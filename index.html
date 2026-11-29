@@ -53,7 +53,7 @@ const FREE={math:{tank:5},science:{world:1},coding:{world:2},music:{unit:2},ches
 // (Korea: March, Ontario: September), so a free family still practises roughly what school is teaching
 const MONTHLY={math:{tank:2},science:{world:1}};
 // licence codes: hash → {org, until 'YYYY-MM-DD'}. Made by _src/plus/licenses.py.
-const LIC={/*LIC*/'ngv2xywrul.1rpbvpeeth8':{org:'family',until:''},'1xohrd8e9hu.19j2nuvroey':{org:'pilot-01',until:'2027-08-31'},'2gffweq8nz4.2a4hqsmddel':{org:'pilot-02',until:'2027-08-31'},'1yw64k0cab.12knbhyfn3l':{org:'pilot-03',until:'2027-08-31'},'ya69p178zq.894eq6vvc6':{org:'pilot-04',until:'2027-08-31'},'19tuegqwc92.j097j8bywo':{org:'pilot-05',until:'2027-08-31'},'29aabny30te.1blphalr06w':{org:'pilot-06',until:'2027-08-31'},'7h0fel1q7r.1421idve94w':{org:'pilot-07',until:'2027-08-31'},'249sj1d4fo9.mw8epkleru':{org:'pilot-08',until:'2027-08-31'},'2d572kc4p4d.19a3chj218t':{org:'pilot-09',until:'2027-08-31'},'d80cygnl2v.2fh1c84wsfm':{org:'pilot-10',until:'2027-08-31'},'lgwu8jc895.21awvpf8uas':{org:'test-expired',until:'2026-01-01'}};
+const LIC={/*LIC*/'1xohrd8e9hu.19j2nuvroey':{org:'pilot-01',until:'2027-08-31'},'2gffweq8nz4.2a4hqsmddel':{org:'pilot-02',until:'2027-08-31'},'1yw64k0cab.12knbhyfn3l':{org:'pilot-03',until:'2027-08-31'},'ya69p178zq.894eq6vvc6':{org:'pilot-04',until:'2027-08-31'},'19tuegqwc92.j097j8bywo':{org:'pilot-05',until:'2027-08-31'},'29aabny30te.1blphalr06w':{org:'pilot-06',until:'2027-08-31'},'7h0fel1q7r.1421idve94w':{org:'pilot-07',until:'2027-08-31'},'249sj1d4fo9.mw8epkleru':{org:'pilot-08',until:'2027-08-31'},'2d572kc4p4d.19a3chj218t':{org:'pilot-09',until:'2027-08-31'},'d80cygnl2v.2fh1c84wsfm':{org:'pilot-10',until:'2027-08-31'},'lgwu8jc895.21awvpf8uas':{org:'test-expired',until:'2026-01-01'}};
 const lang=()=>{try{if(typeof LANG==='string'&&LANG)return LANG}catch(e){}return 'ko'};
 const T=(ko,en)=>lang()==='en'?en:ko;
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -124,34 +124,42 @@ function layer(html,onClose){const host=document.createElement('div');host.setAt
  return {root,close,$:s=>root.querySelector(s)}}
 // ---- the child's lock card: a preview and a neutral line, no price
 let lockOpen=false;
+// The child's lock card is neutral on purpose (UK DMCC Act Sch. 20 and EU UCPD Annex I point 28 ban urging children to
+// buy or to ask a parent to buy; Quebec bans advertising to under-13s; Apple 1.3 and Google Families ban pressure).
+// So it never names Plus, shows no badge or price, has no "show a grown-up" button and says nothing about buying:
+// a picture, the place's name, "this part isn't open yet", what IS open, and one "Keep playing" button. Parents find
+// Plus only in the grown-up places behind the check (mgPlus.parent from the report and grown-up settings).
+// The game's own card text is ignored (older calls said "opens with Coach Moon Plus"); its "free" line is kept unless it
+// talks about Plus. say:true reads the neutral line aloud.
+const NEUTRAL=()=>T('이 부분은 아직 열리지 않았어요. 계속 놀아요!','This part isn’t open yet. Let’s keep playing!');
+const noPlus=x=>x&&!/plus|플러스|구독|결제|subscri|buy|purchase|price/i.test(x)?x:'';
 function lock(c){c=c||{};if(lockOpen)return false;lockOpen=true;
- // say:true → the card reads its title and line aloud (games that speak their own lock line leave it off)
- if(c.say)setTimeout(()=>{try{if(!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance((two(c.title)?two(c.title)+'. ':'')+(two(c.text)||T('다음 이야기는 문코치 Plus에서 열려요.','The next part opens with Coach Moon Plus.')));u.lang=lang()==='en'?'en-US':'ko-KR';speechSynthesis.speak(u)}catch(e){}},250);
+ const title=noPlus(two(c.title));
+ if(c.say)setTimeout(()=>{try{if(!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance((title?title+'. ':'')+NEUTRAL());u.lang=lang()==='en'?'en-US':'ko-KR';speechSynthesis.speak(u)}catch(e){}},250);
  const pic=c.pic?`<img src="${esc(c.pic)}" alt="" onerror="this.remove()">`:'';
- const L1=two(c.text)||T('다음 이야기는 문코치 Plus에서 열려요.','The next part opens with Coach Moon Plus.');
- const F=two(c.free)||T('이달의 단원, 매일 목표, 다른 게임은 지금도 할 수 있어요.','This month’s units, daily goals and other games are open now.');
+ const F=noPlus(two(c.free))||T('이달의 단원, 매일 목표, 다른 게임은 지금도 할 수 있어요.','This month’s units, daily goals and other games are open now.');
  const w=layer(`<div class="card"><button class="x" type="button" aria-label="${T('닫기','Close')}">✕</button>
-  <div class="pic" aria-hidden="true">${esc(c.emoji||'🌙')}${pic}<span class="star">⭐ Plus</span></div>
-  <h2>${esc(two(c.title)||T('새로운 곳이 기다려요','Something new is waiting'))}</h2><p class="t">${esc(L1)}</p><p class="free">${esc(F)}</p>
-  <button class="go" type="button">▶ ${T('계속 놀기','Keep playing')}</button>
-  <button class="ask" type="button">👨‍👩‍👧 ${T('어른에게 보여 주기','Show a grown-up')}</button></div>`,()=>{lockOpen=false;c.onClose&&c.onClose()});
- w.$('.go').addEventListener('click',()=>{w.close();c.onFree&&c.onFree()});
- w.$('.ask').addEventListener('click',()=>{w.close();parent(c.ctx)});return true}
-// shown once a day per game at a big moment (a boss beaten, a unit finished), only to players without Plus
-function tease(c){if(has()||!c||!c.game)return false;let s={};try{s=JSON.parse(localStorage.getItem(SEEN)||'{}')||{}}catch(e){}
- if(s[c.game]===day())return false;s[c.game]=day();try{localStorage.setItem(SEEN,JSON.stringify(s))}catch(e){}return lock(c)}
+  <div class="pic" aria-hidden="true">${esc(c.emoji||'🌙')}${pic}<span class="star">🔒</span></div>
+  <h2>${esc(title||T('아직 열리지 않은 곳','Not open yet'))}</h2><p class="t">${esc(NEUTRAL())}</p><p class="free">${esc(F)}</p>
+  <button class="go" type="button">▶ ${T('계속 놀기','Keep playing')}</button></div>`,()=>{lockOpen=false;c.onClose&&c.onClose()});
+ w.$('.go').addEventListener('click',()=>{w.close();c.onFree&&c.onFree()});return true}
+// The once-a-day preview at big moments is switched off for the same reason: big moments celebrate, they don't sell.
+// (Kept as a function so games can keep calling it; it never shows anything.)
+function tease(c){return false}
 // ---- grown-up check: the app's mgGate (app-bridge.js); on the web a simple question
 // numbers written as words, like the app's check: a child who can multiply still has to read 이십육 / twenty-six
 const KD=['','일','이','삼','사','오','육','칠','팔','구'],koN=n=>{const t=Math.floor(n/10),o=n%10;return (t?(t>1?KD[t]:'')+'십':'')+KD[o]};
 const EO=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'],enN=n=>n<20?EO[n]:['','','twenty','thirty'][Math.floor(n/10)]+(n%10?'-'+EO[n%10]:'');
 const gq=(a,b)=>{const w=koN(b),c=w.charCodeAt(w.length-1)-0xAC00;return T(`${koN(a)} 곱하기 ${w}${c%28?'은':'는'}?`,`What is ${enN(a)} times ${enN(b)}?`)};
 function gate(cb,kind){if(typeof window.mgGate==='function'){window.mgGate(kind||'buy',ok=>cb(!!ok));return}
- let a=13+Math.floor(Math.random()*17),b=3+Math.floor(Math.random()*7);if(a===20)a=23;
+ let a=13+Math.floor(Math.random()*17),b=3+Math.floor(Math.random()*7),passed=false;if(a===20)a=23;
  const w=layer(`<div class="card"><button class="x" type="button" aria-label="${T('닫기','Close')}">✕</button><h2>🔒 ${T('보호자 확인','Grown-ups only')}</h2>
   <p class="free">${T('어린이는 보호자에게 보여 주세요. 아래 계산의 답을 입력해 주세요.','Kids: please show this to a grown-up. Type the answer below.')}</p>
   <p class="q">${gq(a,b)}</p><input class="gin" inputmode="numeric" autocomplete="off" aria-label="${T('숫자로 답해 주세요','Answer with numbers')}" placeholder="${T('숫자로','numbers')}"><p class="msg" aria-live="polite"></p>
-  <button class="go" type="button">${T('확인','Continue')}</button></div>`);
- const go=()=>{if(w.$('.gin').value.trim()===String(a*b)){w.close();cb(true)}else{a=13+Math.floor(Math.random()*17);if(a===20)a=23;b=3+Math.floor(Math.random()*7);w.$('.q').textContent=gq(a,b);w.$('.msg').textContent=T('답이 달라요. 새 문제예요.','Not quite. Here’s a new one.');w.$('.gin').value=''}};
+  <button class="go" type="button">${T('확인','Continue')}</button></div>`,()=>{if(!passed)cb(false)});
+ // closed with ✕, Escape or a tap outside: the caller hears "no" (like the app's mgGate), so a page waiting behind the
+ // check (the parents' report) can go back instead of staying blank
+ const go=()=>{if(w.$('.gin').value.trim()===String(a*b)){passed=true;w.close();cb(true)}else{a=13+Math.floor(Math.random()*17);if(a===20)a=23;b=3+Math.floor(Math.random()*7);w.$('.q').textContent=gq(a,b);w.$('.msg').textContent=T('답이 달라요. 새 문제예요.','Not quite. Here’s a new one.');w.$('.gin').value=''}};
  w.$('.go').addEventListener('click',go);w.$('.gin').addEventListener('keydown',e=>{if(e.key==='Enter')go()});setTimeout(()=>{try{w.$('.gin').focus()}catch(e){}},60)}
 function parent(ctx){if(has()&&mode!=='app'&&mode!=='test'){paywall(ctx);return}gate(ok=>{if(ok)paywall(ctx)})}
 // ---- the parent screen: what Plus opens, the store's prices, restore, licence code, the fine print
@@ -182,7 +190,7 @@ function paywall(ctx){if(sheet){sheet.render();return}
     h+=`<div class="plans">${sorted.map((p,i)=>`<button class="plan${i?'':' best'}" type="button" data-id="${esc(p.id)}"${pending?' disabled':''}><span><b>${perLabel(p)}${i?'':' · '+T('추천','best value')}</b><span>${esc(trialLabel(p.trial)||(p.period==='month'?T('매달 자동 갱신','Renews every month'):T('매년 자동 갱신','Renews every year')))}</span></span><i>${esc(p.price)}<small>/${perUnit(p)}</small></i></button>`).join('')}</div>`}
    else if(!msg)h+=`<p class="ctx">${mode==='app'?T('스토어에서 가격을 불러오고 있어요…','Loading prices from the store…'):T('이 웹사이트에서는 아직 Plus를 팔지 않아요.','Plus is not sold on this website yet.')}</p>`}
   h+=`<p class="msg${good?' ok':''}" aria-live="polite">${esc(note||msg||(pending?T('스토어 화면을 기다리는 중이에요…','Waiting for the store…'):''))}</p>`;
-  h+=`<div class="row">${mode==='app'||mode==='test'?`<button type="button" data-a="restore">${T('구매 복원','Restore purchases')}</button>`:''}${s&&mode==='app'?`<button type="button" data-a="manage">${T('구독 관리·해지','Manage or cancel')}</button>`:''}<button type="button" data-a="code">${T('기관·가족 코드 입력','Enter an organization or family code')}</button></div>`;
+  h+=`<div class="row">${mode==='app'||mode==='test'?`<button type="button" data-a="restore">${T('구매 복원','Restore purchases')}</button>`:''}${s&&mode==='app'?`<button type="button" data-a="manage">${T('구독 관리·해지','Manage or cancel')}</button>`:''}<button type="button" data-a="code">${T('기관 코드 입력','Enter an organization code')}</button></div>`;
   if(codeOpen)h+=`<div class="code"><input class="cin" maxlength="24" autocomplete="off" aria-label="${T('코드','Code')}" placeholder="MOON-XXXX-XXXX-XXXX"><button type="button" data-a="redeem">${T('확인','Use')}</button></div>`;
   h+=`<p class="fine">${T('구독은 선택한 기간(1개월 또는 1년)마다 자동으로 갱신되고, 결제는 App Store 또는 Google Play 계정으로 돼요. 다음 갱신 24시간 전까지 스토어의 구독 설정에서 해지하면 다음 결제가 되지 않아요. 무료 체험이 있는 지역에서는 체험이 끝나면 자동으로 결제돼요. 환불은 각 스토어의 정책을 따라요. Plus가 끝나도 아이가 얻은 기록과 물건은 그대로 남아요.','Subscriptions renew automatically each period (1 month or 1 year) and are charged to your App Store or Google Play account. Cancel in the store’s subscription settings at least 24 hours before renewal to stop the next charge. Where a free trial is offered, it turns into a paid subscription when it ends. Refunds follow each store’s policy. When Plus ends, your child keeps everything they earned.')}</p>
    <div class="row"><a href="notice.html${nq()}#terms"${tgt}>${T('이용 조건','Terms of use')}</a><a href="notice.html${nq()}#privacy"${tgt}>${T('개인정보 처리방침','Privacy policy')}</a></div>`;
@@ -375,7 +383,7 @@ footer{margin-top:22px;text-align:center;color:#8a93b8;font-size:12px}
 .pbtn.red{background:#ff5a6a;box-shadow:0 5px 0 #d8344a}
 .pmask{position:fixed;inset:0;z-index:50;background:rgba(30,40,90,.5);display:grid;place-items:center;padding:16px}
 .pmodal{width:min(460px,100%);max-height:90dvh;overflow:auto;background:#fff;border-radius:26px;padding:22px 18px 18px;box-shadow:0 24px 60px rgba(0,0,0,.3);text-align:center}
-.pmodal:focus{outline:none}.pmodal h2{margin:0 0 6px;font-size:23px}
+.pmodal{position:relative}.pmodal:focus{outline:none}.psay{position:absolute;top:10px;right:10px;min-width:44px;min-height:44px;border:0;border-radius:12px;background:#f0f3ff;font-size:18px;cursor:pointer}.psay:focus-visible{outline:3px solid var(--accent);outline-offset:2px}.pmodal.hassay h2{padding:0 44px}.pmodal h2{margin:0 0 6px;font-size:23px}
 .pmodal p{color:var(--muted);font-weight:700;margin:6px 0 12px;line-height:1.45}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:12px 0}
 .pbig{font:inherit;border:2px solid var(--line);background:#f6f7ff;border-radius:22px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:var(--ink)}
@@ -414,6 +422,9 @@ footer{margin-top:22px;text-align:center;color:#8a93b8;font-size:12px}
 .tstep .ti{font-size:28px;flex:0 0 auto;width:36px;text-align:center}.tstep b{display:block;font-size:15.5px;line-height:1.3}.tstep small{display:block;font-size:13px;color:var(--muted);font-weight:700;line-height:1.35}
 .tstep:focus-visible,.tset:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .tset{min-height:44px;border:0;background:none;color:#4656c8;font:inherit;font-weight:800;font-size:13.5px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:0 4px}
+.movelink{text-align:center;margin:8px 0 0}
+.movebox textarea{width:100%;min-height:88px;font:13px ui-monospace,monospace;border:2px solid var(--line);border-radius:12px;padding:8px}
+.movebox h3{margin:14px 0 4px;font-size:16px;text-align:left}.movebox p{text-align:left}
 .prep.plusb{background:#ffd34d;color:#4a3300;border:0;font:inherit;font-size:13.5px;font-weight:900;cursor:pointer}
 /* 🧭 first exploration: age buttons and the parents' result card */
 .ages{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0 14px}.ages button{min-height:52px;font:inherit;font-size:18px;font-weight:900;border:0;border-radius:14px;background:#eef0ff;color:#2a3470;cursor:pointer;box-shadow:0 4px 0 #cfd5ff}
@@ -474,6 +485,7 @@ footer{margin-top:22px;text-align:center;color:#8a93b8;font-size:12px}
     <img class="mk-logo" src="images/dm-logo.webp" alt="" aria-hidden="true" width="60" height="60" loading="lazy">
   </section>
   <div id="pm"></div>
+  <p class="movelink" id="moveLink" hidden><button type="button" class="tset" id="moveBtn">💾 <span data-en="Move records to another browser or device">기록 옮기기: 다른 브라우저·기기로</span></button></p>
   <footer><a class="nlink" href="notice.html" data-en="🛡️ For grown-ups: safety, privacy & credits">🛡️ 보호자 안내: 안전 · 개인정보 · 저작권</a><br><span data-en="Coach Moon">문코치</span><br>© 2026 Dongsun Moon. <span data-en="All rights reserved.">모든 권리 보유.</span></footer>
 </div>
 
@@ -593,7 +605,7 @@ function renderGames(){document.getElementById('games').innerHTML=orderedGames()
  renderParent();renderCoach()}
 function renderWho(){const el=$('who');
  if(!PROF.list.length){el.innerHTML=`<div class="psetup"><b>👨‍👩‍👧 ${L('프로필을 만들면 형제자매가 모든 게임 기록을 따로 가질 수 있어요!','Make a profile for each player so everyone keeps their own progress in every game!')}</b><small class="pnote">🔒 ${L('별명으로 만들어요. 이 기기에만 저장돼요.','Use a nickname. It stays on this device.')}</small><button type="button" class="pbtn" data-pa="add">➕ ${L('프로필 만들기','Make a profile')}</button></div>`}
- else el.innerHTML=`<div class="pbar"><div class="ptop"><span class="plabel">🎮 ${L('지금 플레이하는 사람 (눌러서 바꿔요)','Now playing (tap to switch)')}</span><span><a class="prep" href="report.html?lang=${LANG}&p=${encodeURIComponent(PROF.cur||'')}">📊 ${L('학부모 리포트','Parent report')}</a>${mgPlus.mode!=='open'?` <button type="button" class="prep plusb" data-pa="plus">⭐ ${mgPlus.has()?'Plus':L('Plus 알아보기','About Plus')}</button>`:''}</span></div><div class="pchips">${PROF.list.map(p=>`<button type="button" class="pchip ${p.id===PROF.cur?'on':''}" data-pid="${p.id}"><span class="pav">${avPic(p.av)}</span><b>${esc(p.name)}</b></button>`).join('')}<button type="button" class="pchip add" data-pa="add" aria-label="${esc(L('프로필 추가','Add a profile'))}">➕</button><button type="button" class="pchip edit" data-pa="manage" aria-label="${esc(L('프로필 고치기','Edit profiles'))}">✏️</button></div></div>`}
+ else el.innerHTML=`<div class="pbar"><div class="ptop"><span class="plabel">🎮 ${L('지금 플레이하는 사람 (눌러서 바꿔요)','Now playing (tap to switch)')}</span><span><a class="prep" href="report.html?lang=${LANG}&p=${encodeURIComponent(PROF.cur||'')}">📊 ${L('학부모 리포트','Parent report')}</a></span></div><div class="pchips">${PROF.list.map(p=>`<button type="button" class="pchip ${p.id===PROF.cur?'on':''}" data-pid="${p.id}"><span class="pav">${avPic(p.av)}</span><b>${esc(p.name)}</b></button>`).join('')}<button type="button" class="pchip add" data-pa="add" aria-label="${esc(L('프로필 추가','Add a profile'))}">➕</button><button type="button" class="pchip edit" data-pa="manage" aria-label="${esc(L('프로필 고치기','Edit profiles'))}">✏️</button></div></div>`}
 function choose(id){PROF.cur=id;coachWait=false;saveProf();try{sessionStorage.setItem('moonGames.picked','1')}catch(e){}closeP();renderWho();renderGames();renderToday()}
 // ---- small dialogs
 let pmPrev=null;
@@ -618,6 +630,7 @@ function profileForm(p){const isNew=!p;let av=p?p.av:AV.find(a=>!PROF.list.some(
      if(isNew){const np={id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,av};PROF.list.push(np);saveProf();offerLegacy(np)}else{p.name=name;p.av=av;saveProf();closeP();renderWho();renderGames()}}});
    setTimeout(()=>{const n=$('pName');n&&n.focus()},50)})}
 function manage(){openP(`<h2>✏️ ${L('프로필 고치기','Edit profiles')}</h2>${PROF.list.map(p=>`<div class="prow2"><span class="pav">${avPic(p.av)}</span><b>${esc(p.name)}</b><button type="button" data-pa="edit" data-pid="${p.id}" aria-label="${esc(L('고치기','Edit'))}">✏️</button></div>`).join('')}
+ ${window.__mgApp?'':`<p><button type="button" class="pbtn ghost" data-pa="move">💾 ${L('기록 옮기기 (다른 브라우저·기기)','Move records (another browser or device)')}</button></p>`}
  <div class="prow3"><button type="button" class="pbtn ghost" data-pa="add">➕ ${L('새 프로필','New profile')}</button><button type="button" class="pbtn" data-pa="cancel">${L('닫기','Close')}</button></div>`,box=>box.addEventListener('click',onAct))}
 function confirmDelete(p){openP(`<h2>🗑️ ${L(`${esc(p.name)} 프로필을 지울까요?`,`Delete ${esc(p.name)}?`)}</h2><p>${L('이 프로필의 모든 게임 기록이 사라지고 되돌릴 수 없어요. 다른 프로필의 기록은 그대로 남아요.','All game progress for this profile will be gone for good. Other profiles keep theirs.')}</p>
  <div class="prow3"><button type="button" class="pbtn ghost" data-pa="cancel">${L('아니요','No')}</button><button type="button" class="pbtn red" data-pa="yes">${L('지울래요','Delete')}</button></div>`,
@@ -647,7 +660,7 @@ function offerLegacy(np){const offers=legacyOffers(np),first=PROF.list.length===
      if(o.name){(done.names[o.k]=done.names[o.k]||[]).push(o.name)}else done.moved[o.k]=true});setJ(LKEY,done)}
    choose(np.id);firstOffer(np)}))}
 function onAct(e){const b=e.target.closest('[data-pid],[data-pa]');if(!b)return;const a=b.dataset.pa;
- if(a==='plus'){mgPlus.parent();return}if(a==='add'){profileForm(null);return}if(a==='manage'){manage();return}if(a==='cancel'){closeP();return}
+ if(a==='move'){moveRecords();return}if(a==='plus'){mgPlus.parent();return}if(a==='add'){profileForm(null);return}if(a==='manage'){manage();return}if(a==='cancel'){closeP();return}
  if(a==='edit'){profileForm(PROF.list.find(p=>p.id===b.dataset.pid));return}
  if(b.dataset.pid)choose(b.dataset.pid)}
 // ---------------------------------------------------------------- Coach Moon
@@ -691,10 +704,12 @@ const CGO=[
  ['어려우면 쉬운 단계부터 다시 해도 돼요. 천천히 해요!','If it’s hard, go back to an easier level. Take your time!'],
  ['눈이 피곤하면 잠깐 쉬어요. 쉬는 것도 실력이에요!','If your eyes get tired, take a little break. Resting is a skill too!']];
 // the coach waits while "who's playing?" is open, and says one thing per player per page view
-let CMSG='',CN=null,CDONE={};
-function coachSay(pose,text,rec){CMSG=text;const pic=$('coPic'),img=$('coImg');img.src=`images/coach-moon-${pose}.webp`;pic.classList.remove('pop');void pic.offsetWidth;pic.classList.add('pop');
- $('coMsg').textContent=text;
- $('coActs').innerHTML=rec?`<a class="co-go" href="${esc(rec)}?lang=${LANG}">▶ ${esc(L(`${gname(rec)} 하러 가기`,`Play ${gname(rec)}`))}</a>`:''}
+let CMSG='',CN=null,CDONE={},CACT=null;
+// act: the ▶ under the line — a game file, {file,href} (today's step 1, maybe with ?go=), or {first:true} (the first exploration)
+function coachSay(pose,text,act){CMSG=text;CACT=act||null;const pic=$('coPic'),img=$('coImg');img.src=`images/coach-moon-${pose}.webp`;pic.classList.remove('pop');void pic.offsetWidth;pic.classList.add('pop');
+ $('coMsg').textContent=text;const a=typeof act==='string'?{file:act,href:`${act}?lang=${LANG}`}:act;
+ $('coActs').innerHTML=!a?'':a.first?`<button type="button" class="co-go" id="coFirst">▶ 🧭 ${esc(L('첫 탐험 하러 가기','Start the first exploration'))}</button>`:`<a class="co-go" href="${esc(a.href)}">▶ ${esc(L(`${gname(a.file)} 하러 가기`,`Play ${gname(a.file)}`))}</a>`;
+ const f=$('coFirst');if(f)f.addEventListener('click',()=>firstOffer(me()))}
 function coachRec(st){const d=st.day.replace(/-/g,'')|0;return CREC.map((f,i)=>[f,st.open[f]||'',(i+d)%CREC.length]).sort((a,b)=>a[1]<b[1]?-1:a[1]>b[1]?1:a[2]-b[2])[0][0]}
 function renderCoach(){const m=me();
  if(!m||coachWait){CN=null;coachSay('hi',PROF.list.length?L('안녕하세요! 저는 문 코치예요. 누가 놀지 골라 주세요.','Hi! I’m Coach Moon. Pick who’s playing.'):L('안녕하세요! 저는 문 코치예요. 위에서 프로필을 만들면 게임마다 내 기록이 따로 저장돼요.','Hi! I’m Coach Moon. Make a profile above and every game keeps your own progress.'));return}
@@ -714,30 +729,37 @@ function renderCoach(){const m=me();
  const nd=(st.played||[]).filter(d=>d>(st.stampLast||'')).sort();let fresh=0;if(nd.length){fresh=nd.length;st.stamps=(st.stamps|0)+fresh;st.stampLast=nd[nd.length-1]}
  const full=fresh&&Math.floor(st.stamps/7)>Math.floor((st.stamps-fresh)/7),stp=fresh?L(` 칭찬 도장 쾅! 🌙`,` Praise stamp! 🌙`):'';
  const newDay=st.day!==today();st.day=today();st.views=newDay?1:(st.views||0)+1;st.snap=now;
- const rec=coachRec(st),nm=m.name;CN=st;setJ(k,st);coachStamps(st,fresh);
- if(full){say('medal',L(`${nm}, 칭찬 도장 7개를 다 모았어요! 🏅 문 코치 메달을 줄게요. 문 코치는 언제나 ${nm} 편이에요!`,`${nm}, you filled all 7 praise stamps! 🏅 Here’s a Coach Moon medal. Coach Moon is always on your side!`),rec);return}
- if(first){say('hi',L(`${nm}, 안녕하세요! 저는 문 코치예요. 잘한 일이 생기면 여기서 꼭 칭찬해 줄게요. 문 코치는 언제나 ${nm} 편이에요!`,`Hi ${nm}! I’m Coach Moon. Whenever you do something great, I’ll cheer for you right here. Coach Moon is always on your side!`)+(fresh?L(' 오늘 첫 칭찬 도장도 쾅! 🌙',' And here’s your first praise stamp! 🌙'):L(` 오늘은 ${gname(rec)} 어때요?`,` How about ${gname(rec)} today?`)),rec);return}
- if(ev.length){const [lvl,pose,txt]=ev[0];say(pose,`${nm}, ${txt} `+(lvl===3?L('정말 대단해요! 🏅','That’s amazing! 🏅'):L('잘했어요! 👏','Great job! 👏'))+(ev.length>1?L(' 다른 게임에서도 열심히 했네요.',' You worked hard in other games too.'):'')+stp,rec);return}
- if(fresh){say('clap',(st.stamps===1?L(`${nm}, 첫 칭찬 도장이에요! 게임을 한 날마다 하나씩 찍어 줄게요. 7개를 모으면 문 코치 메달! 🌙`,`${nm}, your first praise stamp! You get one for every day you play. Collect 7 for a Coach Moon medal! 🌙`):fresh>1?L(`${nm}, 그동안 열심히 했네요! 칭찬 도장 ${fresh}개 쾅! 🌙`,`${nm}, you’ve been working hard! ${fresh} praise stamps! 🌙`):L(`${nm}, 오늘도 열심히 했네요! 칭찬 도장 쾅! 🌙`,`${nm}, you worked hard today! Praise stamp! 🌙`)),rec);return}
- if(newDay){say('hi',L(`${nm}, 반가워요! 오늘은 ${gname(rec)} 어때요?`,`Hi ${nm}! How about ${gname(rec)} today?`),rec);return}
- if(st.views%2)say('idea',nextTip(),rec);else{const g=CGO[st.views/2%CGO.length|0];say('go',L(g[0],g[1]),rec)}}
+ // until today's step 1 is done, the coach names the same game and his ▶ goes to the same place, so there is one first action
+ const ls=learnStep(st),cd=courseNow(),rec=cd.lDone?coachRec(st):ls.file,act=cd.lDone?rec:ls.first?{first:true}:ls,nm=m.name;CN=st;setJ(k,st);coachStamps(st,fresh);
+ if(full){say('medal',L(`${nm}, 칭찬 도장 7개를 다 모았어요! 🏅 문 코치 메달을 줄게요. 문 코치는 언제나 ${nm} 편이에요!`,`${nm}, you filled all 7 praise stamps! 🏅 Here’s a Coach Moon medal. Coach Moon is always on your side!`),act);return}
+ if(first){say('hi',L(`${nm}, 안녕하세요! 저는 문 코치예요. 잘한 일이 생기면 여기서 꼭 칭찬해 줄게요. 문 코치는 언제나 ${nm} 편이에요!`,`Hi ${nm}! I’m Coach Moon. Whenever you do something great, I’ll cheer for you right here. Coach Moon is always on your side!`)+(fresh?L(' 오늘 첫 칭찬 도장도 쾅! 🌙',' And here’s your first praise stamp! 🌙'):L(` 오늘은 ${gname(rec)} 어때요?`,` How about ${gname(rec)} today?`)),act);return}
+ if(ev.length){const [lvl,pose,txt]=ev[0];say(pose,`${nm}, ${txt} `+(lvl===3?L('정말 대단해요! 🏅','That’s amazing! 🏅'):L('잘했어요! 👏','Great job! 👏'))+(ev.length>1?L(' 다른 게임에서도 열심히 했네요.',' You worked hard in other games too.'):'')+stp,act);return}
+ if(fresh){say('clap',(st.stamps===1?L(`${nm}, 첫 칭찬 도장이에요! 게임을 한 날마다 하나씩 찍어 줄게요. 7개를 모으면 문 코치 메달! 🌙`,`${nm}, your first praise stamp! You get one for every day you play. Collect 7 for a Coach Moon medal! 🌙`):fresh>1?L(`${nm}, 그동안 열심히 했네요! 칭찬 도장 ${fresh}개 쾅! 🌙`,`${nm}, you’ve been working hard! ${fresh} praise stamps! 🌙`):L(`${nm}, 오늘도 열심히 했네요! 칭찬 도장 쾅! 🌙`,`${nm}, you worked hard today! Praise stamp! 🌙`)),act);return}
+ if(newDay){say('hi',L(`${nm}, 반가워요! 오늘은 ${gname(rec)} 어때요?`,`Hi ${nm}! How about ${gname(rec)} today?`),act);return}
+ if(st.views%2)say('idea',nextTip(),act);else{const g=CGO[st.views/2%CGO.length|0];say('go',L(g[0],g[1]),act)}}
 function coachStamps(st,fresh){const el=$('coStamps'),n=st.stamps|0;if(!n){el.hidden=true;return}el.hidden=false;
  const on=n%7||(fresh?7:0),medals=Math.floor(n/7);
  el.innerHTML=`<span>🌙 ${L('칭찬 도장','Praise stamps')} ${on}/7</span><span class="cs-row">${[...Array(7)].map((_,i)=>`<i class="cs${i<on?' on':''}${i<on&&i>=on-fresh?' new':''}" style="animation-delay:${.25+(i-(on-fresh))*.18}s"></i>`).join('')}</span>${medals?`<span class="cs-med">🏅 ${L('문 코치 메달','Coach Moon medal')} ×${medals}</span>`:''}`}
 function nextTip(){const st=CN||{};st.tip=((st.tip|0)+1)%CTIPS.length;if(CN&&me())setJ(CKEY+'@'+me().id,CN);const t=CTIPS[st.tip];return L(t[0],t[1])}
-function coachTip(){coachSay('idea',nextTip(),CN&&me()?coachRec(CN):null)}
+function coachTip(){coachSay('idea',nextTip(),CN&&me()?CACT:null)}
 // read aloud with a natural voice (never the macOS novelty voices)
 const NOVELTY=/albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|deranged|hysterical|grandma|grandpa|eddy|flo\b|reed|rocko|sandy|shelley/i;
 // the voice never says the player's name (the bubble still shows it), so every line can be a pre-made clip and no name leaves the device
 function unname(t){const p=me(),n=p&&p.name;if(!n)return t;const e=n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
  t=t.replace(new RegExp('^'+e+', '),'').replace(new RegExp('Hi '+e+'! '),'Hi! ').replace(new RegExp('언제나 '+e+' 편이에요'),'언제나 응원해요');return t.charAt(0).toUpperCase()+t.slice(1)}
-function coachSpeak(){if(!('speechSynthesis' in window)||!CMSG)return;try{speechSynthesis.cancel();const vs=speechSynthesis.getVoices().filter(v=>(v.lang||'').toLowerCase().startsWith(LANG)&&!NOVELTY.test(v.name)),v=vs.find(v=>/google|yuna|sora|samantha|ava|allison|natural|premium|enhanced|siri/i.test(v.name))||vs[0];
- const u=new SpeechSynthesisUtterance(unname(CMSG).replace(/[\u{1F300}-\u{1FAFF}☀-➿]/gu,''));if(v)u.voice=v;u.lang=LANG==='en'?'en-US':'ko-KR';speechSynthesis.speak(u)}catch(e){}}
+function speakLine(t){if(!('speechSynthesis' in window)||!t)return;try{speechSynthesis.cancel();const vs=speechSynthesis.getVoices().filter(v=>(v.lang||'').toLowerCase().startsWith(LANG)&&!NOVELTY.test(v.name)),v=vs.find(v=>/google|yuna|sora|samantha|ava|allison|natural|premium|enhanced|siri/i.test(v.name))||vs[0];
+ const u=new SpeechSynthesisUtterance(t.replace(/[\u{1F300}-\u{1FAFF}☀-➿]/gu,''));if(v)u.voice=v;u.lang=LANG==='en'?'en-US':'ko-KR';speechSynthesis.speak(u)}catch(e){}}
+function coachSpeak(){if(CMSG)speakLine(unname(CMSG))}
+// a 🔊 in a main-page window, for children who don't read yet. The line never has the player's name in it (pre-made clips).
+// It speaks by itself only when the window opened from a tap (browsers allow no sound before one).
+const sayBtn=()=>`<button type="button" class="psay" data-say aria-label="${esc(L('소리로 듣기','Read aloud'))}">🔊</button>`;
+function bindSay(box,line,auto){box.classList.add('hassay');const b=box.querySelector('[data-say]');if(b)b.addEventListener('click',e=>{e.stopPropagation();speakLine(line)});
+ try{if(auto&&navigator.userActivation&&navigator.userActivation.isActive)speakLine(line)}catch(e){}}
 $('coSay').addEventListener('click',coachSpeak);
 $('coPic').addEventListener('click',()=>{coachTip();coachSpeak()});
 // remember which game was opened today so the coach can suggest a different one next time
 function coachOpened(e){const a=e.target.closest('a[href]');const m=me();if(!a||!m)return;const k=CKEY+'@'+m.id,st=getJ(k,{});st.open=st.open||{};st.open[a.getAttribute('href').split('?')[0]]=today();setJ(k,st)}
-$('games').addEventListener('click',coachOpened);$('coActs').addEventListener('click',coachOpened);
+$('games').addEventListener('click',coachOpened);$('coActs').addEventListener('click',coachOpened);$('today').addEventListener('click',coachOpened);
 // with profiles, ask who is playing whenever the site is opened in a new tab
 let picked=false;try{picked=!!sessionStorage.getItem('moonGames.picked')}catch(e){}
 let coachWait=!!(PROF.list.length&&(!picked||!me()));
@@ -755,15 +777,17 @@ const LEARNK={math_aquarium:'mathAquarium.learn',science_guardians:'scienceGuard
 const secsToday=f=>{const r=readSave(LEARNK[f]);const d=r&&r.days&&r.days[today()];return d?d.s|0:0};
 const STUDY=['math_aquarium','science_guardians','coding_island','music_academy','chess_knights','detective_game'];
 function firstOffer(np){if(!np||getJ(FKEY()))return;
- openP(`<h2>🧭 ${L('문코치와 첫 탐험','First exploration with Coach Moon')}</h2><p>${L(`${esc(np.name)}, 수족관에서 물고기 먹이를 주며 10분쯤 놀아요. 어디서부터 시작하면 좋을지 문코치가 함께 찾아요.`,`${esc(np.name)}, let’s feed the fish in the aquarium for about 10 minutes. Coach Moon will find the best place to start.`)}</p>
+ const line=L('수족관에서 물고기 먹이를 주며 10분쯤 놀아요. 어디서부터 시작하면 좋을지 문코치가 함께 찾아요. 몇 살이에요?','Let’s feed the fish in the aquarium for about 10 minutes. Coach Moon will find the best place to start. How old are you?');
+ openP(`${sayBtn()}<h2>🧭 ${L('문코치와 첫 탐험','First exploration with Coach Moon')}</h2><p>${L(`${esc(np.name)}, 수족관에서 물고기 먹이를 주며 10분쯤 놀아요. 어디서부터 시작하면 좋을지 문코치가 함께 찾아요.`,`${esc(np.name)}, let’s feed the fish in the aquarium for about 10 minutes. Coach Moon will find the best place to start.`)}</p>
   <p><b>${L('몇 살이에요?','How old are you?')}</b></p><div class="ages">${[6,7,8,9,10,11,12].map(a=>`<button type="button" data-age="${a}">${a}</button>`).join('')}</div>
   <div class="prow3"><button type="button" class="pbtn ghost" data-pa="later">${L('나중에 할게요','Maybe later')}</button></div>`,
-  box=>box.addEventListener('click',e=>{const b=e.target.closest('[data-age],[data-pa]');if(!b)return;if(b.dataset.pa){closeP();renderToday();return}
-   location.href=`math_aquarium.html?first=1&age=${b.dataset.age}&lang=${LANG}`}))}
+  box=>{bindSay(box,line,true);box.addEventListener('click',e=>{const b=e.target.closest('[data-age],[data-pa]');if(!b)return;try{speechSynthesis.cancel()}catch(x){}if(b.dataset.pa){closeP();renderToday();return}
+   location.href=`math_aquarium.html?first=1&age=${b.dataset.age}&lang=${LANG}`})})}
 function firstDone(){const r=getJ(FKEY());if(!r)return;
- openP(`<img src="images/coach-moon-medal.webp" alt="" width="112" height="136" onerror="this.remove()"><h2>🎉 ${L('첫 탐험 완료!','Exploration complete!')}</h2><p>${L('물고기들이 배불러요. 문코치가 시작할 곳을 맞춰 두었어요.','The fish are full! Coach Moon set up the best place to start.')}</p>
+ const line=L('첫 탐험 완료! 물고기들이 배불러요. 문코치가 시작할 곳을 맞춰 두었어요.','Exploration complete! The fish are full! Coach Moon set up the best place to start.');
+ openP(`${sayBtn()}<img src="images/coach-moon-medal.webp" alt="" width="112" height="136" onerror="this.remove()"><h2>🎉 ${L('첫 탐험 완료!','Exploration complete!')}</h2><p>${L('물고기들이 배불러요. 문코치가 시작할 곳을 맞춰 두었어요.','The fish are full! Coach Moon set up the best place to start.')}</p>
   <div class="prow3"><button type="button" class="pbtn ghost" data-pa="show">👨‍👩‍👧 ${L('어른에게 결과 보여 주기','Show a grown-up')}</button><button type="button" class="pbtn" data-pa="go">👍 ${L('좋아요','Okay!')}</button></div>`,
-  box=>box.addEventListener('click',e=>{const b=e.target.closest('[data-pa]');if(!b)return;if(b.dataset.pa==='go'){closeP();return}mgPlus.gate(ok=>{if(ok)firstCard();else closeP()},'report')}))}
+  box=>{bindSay(box,line,true);box.addEventListener('click',e=>{const b=e.target.closest('[data-pa]');if(!b)return;try{speechSynthesis.cancel()}catch(x){}if(b.dataset.pa==='go'){closeP();return}mgPlus.gate(ok=>{if(ok)firstCard()},'report')})})}
 function firstCard(){const r=getJ(FKEY());if(!r){closeP();return}const pair=x=>Array.isArray(x)?esc(L(x[0],x[1])):'';
  const half=r.half===1?L(' 1학기',' (first half)'):r.half===2?L(' 2학기',' (second half)'):'';
  const lockedStart=r.start&&r.startFree&&r.start!==r.startFree&&!mgPlus.has();
@@ -781,14 +805,20 @@ function firstCard(){const r=getJ(FKEY());if(!r){closeP();return}const pair=x=>A
 function focusSkill(){const r=readSave(LEARNK.math_aquarium);if(!r||!r.mx)return null;let best=null;
  for(const id in r.mx){const e=r.mx[id];if(e.n>=2&&(e.k|0)<2&&/^g\d-\d\d$/.test(e.s||'')&&(!best||e.l>best.l))best=e}
  if(!best)return null;let name=null;((r.sum&&r.sum.areas)||[]).forEach(a=>(a.skills||[]).forEach(k=>{if(k.id===best.s)name=k.name}));return {id:best.s,name}}
-function renderToday(){const el=$('today');if(!me()){el.hidden=true;return}el.hidden=false;
- const d=getJ(DKEY(),{min:15,first:true}),play=d.min>=15?5:3,learn=d.min-play;
+// today's minutes for the current player: learning games together, then play (Marble Rush)
+function courseNow(){const d=getJ(DKEY(),{min:15,first:true}),play=d.min>=15?5:3,learn=d.min-play;
  const lsec=STUDY.reduce((n,f)=>n+secsToday(f),0),psec=secsToday('marble_rush_3d');
- const lDone=lsec>=learn*60*.8,pDone=psec>=play*60*.8,first=getJ(FKEY());
- let lHref,lName;const fs=first&&focusSkill();
- if(!first){lHref=null;lName=L('🧭 첫 탐험 (10분)','🧭 First exploration (10 min)')}
- else if(fs){lHref=`math_aquarium.html?go=${fs.id}&lang=${LANG}`;lName=L(`수학: ${fs.name?fs.name[0]:'연습할 단원'}`,`Math: ${fs.name?fs.name[1]:'a unit to practise'}`)}
- else{const f=(typeof CN!=='undefined'&&CN&&coachRec(CN))||CREC[0];lHref=`${f}?lang=${LANG}`;lName=gname(f)}
+ return {d,play,learn,lsec,psec,lDone:lsec>=learn*60*.8,pDone:psec>=play*60*.8}}
+// step 1 of today's course (and the coach's ▶ while it isn't done): the first exploration until it is done; a math kind
+// the child keeps missing; Math Aquarium for the first week after the exploration (its result card promises "10 in Math
+// Aquarium" and the game now starts at the place it found); after that the learning game opened least recently
+const dAgo=n=>{const x=new Date();x.setDate(x.getDate()-n);return x.toLocaleDateString('en-CA')};
+function learnStep(st){const first=getJ(FKEY());if(!first)return {first:true,file:'math_aquarium.html',href:null,name:L('🧭 첫 탐험 (10분)','🧭 First exploration (10 min)')};
+ const fs=focusSkill();if(fs)return {file:'math_aquarium.html',href:`math_aquarium.html?go=${fs.id}&lang=${LANG}`,name:L(`수학: ${fs.name?fs.name[0]:'연습할 단원'}`,`Math: ${fs.name?fs.name[1]:'a unit to practise'}`)};
+ if(first.at&&String(first.at)>=dAgo(6))return {file:'math_aquarium.html',href:`math_aquarium.html?lang=${LANG}`,name:gname('math_aquarium.html')};
+ st=st||CN;const f=(st&&st.day&&coachRec({open:{},...st}))||CREC[0];return {file:f,href:`${f}?lang=${LANG}`,name:gname(f)}}
+function renderToday(){const el=$('today');if(!me()){el.hidden=true;return}el.hidden=false;
+ const {d,play,learn,lsec,psec,lDone,pDone}=courseNow(),ls=learnStep(),lHref=ls.href,lName=ls.name;
  const lockPlay=d.first&&!lDone;
  // step 3 is a real reward: a 🌙 course stamp for each day both steps are done (moonGames.daily@id .cs: day → 1, 60 days)
  const cs=d.cs||{};if(lDone&&pDone&&!cs[today()]){cs[today()]=1;const ks=Object.keys(cs).sort();ks.slice(0,Math.max(0,ks.length-60)).forEach(k=>delete cs[k]);d.cs=cs;setJ(DKEY(),d)}
@@ -806,10 +836,48 @@ function todaySettings(){const d=getJ(DKEY(),{min:15,first:true});
   <div class="ages" role="group">${[10,15,20,30].map(m=>`<button type="button" data-min="${m}" aria-pressed="${d.min===m}" style="${d.min===m?'background:#4656c8;color:#fff':''}">${m}${L('분',' min')}</button>`).join('')}</div>
   <label style="display:flex;gap:10px;align-items:center;justify-content:center;min-height:44px;font-weight:800"><input type="checkbox" id="tFirstChk" ${d.first?'checked':''} style="width:22px;height:22px"> ${L('공부 먼저, 놀이 나중','Learning first, then play')}</label>
   <p class="phint">${L('오늘의 코스 안내에만 쓰여요. 게임을 잠그거나 시간을 막지는 않아요.','This only shapes the daily course. It doesn’t lock games or limit screen time.')}</p>
+  ${mgPlus.mode!=='open'?`<p><button type="button" class="pbtn ghost" data-pa="plusg">⭐ ${L('문코치 Plus (구독 · 기관 코드)','Coach Moon Plus (subscription · organization code)')}</button></p>`:''}
   <div class="prow3"><button type="button" class="pbtn ghost" data-pa="cancel">${L('취소','Cancel')}</button><button type="button" class="pbtn" data-pa="ok">${L('저장','Save')}</button></div>`,
   box=>box.addEventListener('click',e=>{const m=e.target.closest('[data-min]');if(m){d.min=+m.dataset.min;box.querySelectorAll('[data-min]').forEach(x=>{const on=x===m;x.setAttribute('aria-pressed',on);x.style.cssText=on?'background:#4656c8;color:#fff':''});return}
    if(e.target.closest('[data-pa="cancel"]')){closeP();return}
+   if(e.target.closest('[data-pa="plusg"]')){closeP();mgPlus.paywall();return}   // already behind the grown-up check
    if(e.target.closest('[data-pa="ok"]')){d.first=$('tFirstChk').checked;setJ(DKEY(),d);closeP();renderToday()}}))}
+// ---------------------------------------------------------------- 💾 move records (web only)
+// Saves live in this browser's own storage, so Safari and Chrome (or two devices) don't share them. A grown-up can save
+// every profile and game record to a file (or copy it as text) and open it in the other browser. The app has its own
+// backup, so this is shown on the web only. Left out: Plus and the grown-up PIN, which belong to the device.
+const MOVE_SKIP=/^moonGames\.(plus|plusSeen|gate|plusDev)$/;
+function moveDump(){const keys={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&!MOVE_SKIP.test(k))keys[k]=localStorage.getItem(k)}
+ return JSON.stringify({app:'coach-moon-records',v:1,at:new Date().toISOString(),keys})}
+function moveRead(text){let o;try{o=JSON.parse(String(text||'').trim())}catch(e){return null}
+ if(!o||o.app!=='coach-moon-records'||!o.keys||typeof o.keys!=='object')return null;
+ for(const k in o.keys)if(typeof o.keys[k]!=='string')return null;return o}
+function moveRecords(){mgPlus.gate(ok=>{if(!ok)return;
+ openP(`<div class="movebox"><h2>💾 ${L('기록 옮기기','Move records')}</h2><p>${L('기록은 브라우저마다 따로 저장돼요. 사파리에서 하던 기록을 크롬에서 이어 하려면, 사파리에서 파일로 저장한 뒤 크롬에서 그 파일을 열어 주세요.','Records are saved separately in each browser. To continue in Chrome what was played in Safari, save a file in Safari, then open that file in Chrome.')}</p>
+  <h3>📤 ${L('이 브라우저의 기록 저장하기','Save this browser’s records')}</h3><p class="phint">${L('모든 프로필(별명)과 게임 기록이 들어 있어요. 믿을 수 있는 곳에만 보관해 주세요.','It holds every profile (nicknames) and all game records. Keep it somewhere private.')}</p>
+  <div class="prow3"><button type="button" class="pbtn" data-mv="save">📤 ${L('파일로 저장','Save a file')}</button><button type="button" class="pbtn ghost" data-mv="copy">📋 ${L('글자로 복사','Copy as text')}</button></div>
+  <h3>📥 ${L('다른 곳의 기록 가져오기','Bring records from elsewhere')}</h3><p class="phint">${L('가져오면 이 브라우저의 기록이 파일 내용으로 바뀌어요. 이 브라우저에도 지키고 싶은 기록이 있다면 먼저 위에서 저장해 두세요.','Bringing records in replaces this browser’s records with the file’s. If this browser has records you want to keep, save them above first.')}</p>
+  <div class="prow3"><label class="pbtn ghost" style="display:inline-flex;align-items:center;cursor:pointer">📂 ${L('파일 열기','Open a file')}<input type="file" id="mvFile" accept=".json,application/json,text/plain" hidden></label></div>
+  <textarea id="mvText" aria-label="${esc(L('복사한 기록 붙여넣기','Paste copied records'))}" placeholder="${esc(L('또는 복사한 글자를 여기에 붙여넣기','or paste the copied text here'))}"></textarea>
+  <p class="phint" id="mvMsg" aria-live="polite"></p>
+  <div class="prow3"><button type="button" class="pbtn ghost" data-mv="close">${L('닫기','Close')}</button><button type="button" class="pbtn" data-mv="load">📥 ${L('붙여넣은 기록 가져오기','Bring in pasted records')}</button></div></div>`,
+  box=>{const msg=t=>{$('mvMsg').textContent=t};
+   const confirmIn=o=>{const P=(()=>{try{return JSON.parse(o.keys['moonGames.profiles']||'null')}catch(e){return null}})(),names=P&&Array.isArray(P.list)?P.list.map(p=>p.name).join(', '):'';
+    openP(`<h2>📥 ${L('기록을 바꿀까요?','Replace the records?')}</h2><p>${L(`${new Date(o.at).toLocaleString('ko-KR')}에 저장한 기록이에요.`,`Saved ${new Date(o.at).toLocaleString('en-CA')}.`)}${names?`<br>${L('프로필','Profiles')}: <b>${esc(names)}</b>`:''}</p><p>${L('이 브라우저의 기록은 이 파일 내용으로 바뀌어요.','This browser’s records will be replaced with these.')}</p>
+     <div class="prow3"><button type="button" class="pbtn ghost" data-mv="no">${L('취소','Cancel')}</button><button type="button" class="pbtn red" data-mv="yes">${L('바꾸기','Replace')}</button></div>`,
+     b2=>b2.addEventListener('click',e=>{const x=e.target.closest('[data-mv]');if(!x)return;if(x.dataset.mv==='no'){moveRecords();return}
+      try{const old=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&!MOVE_SKIP.test(k))old.push(k)}old.forEach(k=>localStorage.removeItem(k));
+       for(const k in o.keys)if(!MOVE_SKIP.test(k))localStorage.setItem(k,o.keys[k]);try{sessionStorage.removeItem('moonGames.picked')}catch(e){}
+       openP(`<h2>✅ ${L('기록을 가져왔어요','Records brought in')}</h2><p>${L('이제 이어서 할 수 있어요.','Pick up where you left off.')}</p><div class="prow3"><button type="button" class="pbtn" data-mv="ok">${L('좋아요','Okay')}</button></div>`,b3=>b3.addEventListener('click',()=>location.reload()))}
+      catch(err){openP(`<h2>⚠️ ${L('가져오지 못했어요','Couldn’t bring them in')}</h2><p>${L('저장 공간이 부족할 수 있어요. 다른 브라우저 탭을 닫고 다시 해 주세요.','The browser may be out of storage space. Close other tabs and try again.')}</p><div class="prow3"><button type="button" class="pbtn" data-mv="ok">${L('닫기','Close')}</button></div>`,b3=>b3.addEventListener('click',()=>closeP()))}}))};
+   box.addEventListener('click',e=>{const b=e.target.closest('[data-mv]');if(!b)return;const a=b.dataset.mv;
+    if(a==='close'){closeP();return}
+    if(a==='save'){const blob=new Blob([moveDump()],{type:'application/json'}),u=URL.createObjectURL(blob),x=document.createElement('a');x.href=u;x.download=`coach-moon-records-${today()}.json`;document.body.appendChild(x);x.click();setTimeout(()=>{URL.revokeObjectURL(u);x.remove()},1500);msg(L('파일을 저장했어요. 다른 브라우저에서 ‘파일 열기’로 열어 주세요.','File saved. Open it in the other browser with “Open a file”.'));return}
+    if(a==='copy'){const t=moveDump();const done=()=>msg(L('복사했어요. 다른 브라우저의 이 화면에 붙여넣어 주세요.','Copied. Paste it into this window in the other browser.'));
+     try{navigator.clipboard.writeText(t).then(done,()=>{$('mvText').value=t;$('mvText').select();msg(L('아래 글자를 모두 선택해 복사해 주세요.','Select all of the text below and copy it.'))})}catch(err){$('mvText').value=t;$('mvText').select()}return}
+    if(a==='load'){const o=moveRead($('mvText').value);if(!o){msg(L('문코치 기록이 아니에요. 복사한 글자 전체를 붙여넣어 주세요.','That isn’t a Coach Moon record. Paste the whole copied text.'));return}confirmIn(o)}});
+   $('mvFile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const o=moveRead(r.result);if(!o){msg(L('문코치 기록 파일이 아니에요.','That isn’t a Coach Moon record file.'));return}confirmIn(o)};r.readAsText(f)})})})}
+if(!window.__mgApp){$('moveLink').hidden=false;$('moveBtn').addEventListener('click',moveRecords)}
 mgPlus.on(()=>renderWho());addEventListener('pageshow',e=>{if(e.persisted){renderToday()}});
 renderWho();renderGames();renderToday();
 if(/[?&]first=done\b/.test(location.search)){try{history.replaceState(null,'',location.pathname+'?lang='+LANG)}catch(e){}setTimeout(firstDone,300)}

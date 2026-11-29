@@ -282,7 +282,7 @@ const FREE={math:{tank:5},science:{world:1},coding:{world:2},music:{unit:2},ches
 // (Korea: March, Ontario: September), so a free family still practises roughly what school is teaching
 const MONTHLY={math:{tank:2},science:{world:1}};
 // licence codes: hash → {org, until 'YYYY-MM-DD'}. Made by _src/plus/licenses.py.
-const LIC={/*LIC*/'ngv2xywrul.1rpbvpeeth8':{org:'family',until:''},'1xohrd8e9hu.19j2nuvroey':{org:'pilot-01',until:'2027-08-31'},'2gffweq8nz4.2a4hqsmddel':{org:'pilot-02',until:'2027-08-31'},'1yw64k0cab.12knbhyfn3l':{org:'pilot-03',until:'2027-08-31'},'ya69p178zq.894eq6vvc6':{org:'pilot-04',until:'2027-08-31'},'19tuegqwc92.j097j8bywo':{org:'pilot-05',until:'2027-08-31'},'29aabny30te.1blphalr06w':{org:'pilot-06',until:'2027-08-31'},'7h0fel1q7r.1421idve94w':{org:'pilot-07',until:'2027-08-31'},'249sj1d4fo9.mw8epkleru':{org:'pilot-08',until:'2027-08-31'},'2d572kc4p4d.19a3chj218t':{org:'pilot-09',until:'2027-08-31'},'d80cygnl2v.2fh1c84wsfm':{org:'pilot-10',until:'2027-08-31'},'lgwu8jc895.21awvpf8uas':{org:'test-expired',until:'2026-01-01'}};
+const LIC={/*LIC*/'1xohrd8e9hu.19j2nuvroey':{org:'pilot-01',until:'2027-08-31'},'2gffweq8nz4.2a4hqsmddel':{org:'pilot-02',until:'2027-08-31'},'1yw64k0cab.12knbhyfn3l':{org:'pilot-03',until:'2027-08-31'},'ya69p178zq.894eq6vvc6':{org:'pilot-04',until:'2027-08-31'},'19tuegqwc92.j097j8bywo':{org:'pilot-05',until:'2027-08-31'},'29aabny30te.1blphalr06w':{org:'pilot-06',until:'2027-08-31'},'7h0fel1q7r.1421idve94w':{org:'pilot-07',until:'2027-08-31'},'249sj1d4fo9.mw8epkleru':{org:'pilot-08',until:'2027-08-31'},'2d572kc4p4d.19a3chj218t':{org:'pilot-09',until:'2027-08-31'},'d80cygnl2v.2fh1c84wsfm':{org:'pilot-10',until:'2027-08-31'},'lgwu8jc895.21awvpf8uas':{org:'test-expired',until:'2026-01-01'}};
 const lang=()=>{try{if(typeof LANG==='string'&&LANG)return LANG}catch(e){}return 'ko'};
 const T=(ko,en)=>lang()==='en'?en:ko;
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -353,34 +353,42 @@ function layer(html,onClose){const host=document.createElement('div');host.setAt
  return {root,close,$:s=>root.querySelector(s)}}
 // ---- the child's lock card: a preview and a neutral line, no price
 let lockOpen=false;
+// The child's lock card is neutral on purpose (UK DMCC Act Sch. 20 and EU UCPD Annex I point 28 ban urging children to
+// buy or to ask a parent to buy; Quebec bans advertising to under-13s; Apple 1.3 and Google Families ban pressure).
+// So it never names Plus, shows no badge or price, has no "show a grown-up" button and says nothing about buying:
+// a picture, the place's name, "this part isn't open yet", what IS open, and one "Keep playing" button. Parents find
+// Plus only in the grown-up places behind the check (mgPlus.parent from the report and grown-up settings).
+// The game's own card text is ignored (older calls said "opens with Coach Moon Plus"); its "free" line is kept unless it
+// talks about Plus. say:true reads the neutral line aloud.
+const NEUTRAL=()=>T('이 부분은 아직 열리지 않았어요. 계속 놀아요!','This part isn’t open yet. Let’s keep playing!');
+const noPlus=x=>x&&!/plus|플러스|구독|결제|subscri|buy|purchase|price/i.test(x)?x:'';
 function lock(c){c=c||{};if(lockOpen)return false;lockOpen=true;
- // say:true → the card reads its title and line aloud (games that speak their own lock line leave it off)
- if(c.say)setTimeout(()=>{try{if(!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance((two(c.title)?two(c.title)+'. ':'')+(two(c.text)||T('다음 이야기는 문코치 Plus에서 열려요.','The next part opens with Coach Moon Plus.')));u.lang=lang()==='en'?'en-US':'ko-KR';speechSynthesis.speak(u)}catch(e){}},250);
+ const title=noPlus(two(c.title));
+ if(c.say)setTimeout(()=>{try{if(!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance((title?title+'. ':'')+NEUTRAL());u.lang=lang()==='en'?'en-US':'ko-KR';speechSynthesis.speak(u)}catch(e){}},250);
  const pic=c.pic?`<img src="${esc(c.pic)}" alt="" onerror="this.remove()">`:'';
- const L1=two(c.text)||T('다음 이야기는 문코치 Plus에서 열려요.','The next part opens with Coach Moon Plus.');
- const F=two(c.free)||T('이달의 단원, 매일 목표, 다른 게임은 지금도 할 수 있어요.','This month’s units, daily goals and other games are open now.');
+ const F=noPlus(two(c.free))||T('이달의 단원, 매일 목표, 다른 게임은 지금도 할 수 있어요.','This month’s units, daily goals and other games are open now.');
  const w=layer(`<div class="card"><button class="x" type="button" aria-label="${T('닫기','Close')}">✕</button>
-  <div class="pic" aria-hidden="true">${esc(c.emoji||'🌙')}${pic}<span class="star">⭐ Plus</span></div>
-  <h2>${esc(two(c.title)||T('새로운 곳이 기다려요','Something new is waiting'))}</h2><p class="t">${esc(L1)}</p><p class="free">${esc(F)}</p>
-  <button class="go" type="button">▶ ${T('계속 놀기','Keep playing')}</button>
-  <button class="ask" type="button">👨‍👩‍👧 ${T('어른에게 보여 주기','Show a grown-up')}</button></div>`,()=>{lockOpen=false;c.onClose&&c.onClose()});
- w.$('.go').addEventListener('click',()=>{w.close();c.onFree&&c.onFree()});
- w.$('.ask').addEventListener('click',()=>{w.close();parent(c.ctx)});return true}
-// shown once a day per game at a big moment (a boss beaten, a unit finished), only to players without Plus
-function tease(c){if(has()||!c||!c.game)return false;let s={};try{s=JSON.parse(localStorage.getItem(SEEN)||'{}')||{}}catch(e){}
- if(s[c.game]===day())return false;s[c.game]=day();try{localStorage.setItem(SEEN,JSON.stringify(s))}catch(e){}return lock(c)}
+  <div class="pic" aria-hidden="true">${esc(c.emoji||'🌙')}${pic}<span class="star">🔒</span></div>
+  <h2>${esc(title||T('아직 열리지 않은 곳','Not open yet'))}</h2><p class="t">${esc(NEUTRAL())}</p><p class="free">${esc(F)}</p>
+  <button class="go" type="button">▶ ${T('계속 놀기','Keep playing')}</button></div>`,()=>{lockOpen=false;c.onClose&&c.onClose()});
+ w.$('.go').addEventListener('click',()=>{w.close();c.onFree&&c.onFree()});return true}
+// The once-a-day preview at big moments is switched off for the same reason: big moments celebrate, they don't sell.
+// (Kept as a function so games can keep calling it; it never shows anything.)
+function tease(c){return false}
 // ---- grown-up check: the app's mgGate (app-bridge.js); on the web a simple question
 // numbers written as words, like the app's check: a child who can multiply still has to read 이십육 / twenty-six
 const KD=['','일','이','삼','사','오','육','칠','팔','구'],koN=n=>{const t=Math.floor(n/10),o=n%10;return (t?(t>1?KD[t]:'')+'십':'')+KD[o]};
 const EO=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'],enN=n=>n<20?EO[n]:['','','twenty','thirty'][Math.floor(n/10)]+(n%10?'-'+EO[n%10]:'');
 const gq=(a,b)=>{const w=koN(b),c=w.charCodeAt(w.length-1)-0xAC00;return T(`${koN(a)} 곱하기 ${w}${c%28?'은':'는'}?`,`What is ${enN(a)} times ${enN(b)}?`)};
 function gate(cb,kind){if(typeof window.mgGate==='function'){window.mgGate(kind||'buy',ok=>cb(!!ok));return}
- let a=13+Math.floor(Math.random()*17),b=3+Math.floor(Math.random()*7);if(a===20)a=23;
+ let a=13+Math.floor(Math.random()*17),b=3+Math.floor(Math.random()*7),passed=false;if(a===20)a=23;
  const w=layer(`<div class="card"><button class="x" type="button" aria-label="${T('닫기','Close')}">✕</button><h2>🔒 ${T('보호자 확인','Grown-ups only')}</h2>
   <p class="free">${T('어린이는 보호자에게 보여 주세요. 아래 계산의 답을 입력해 주세요.','Kids: please show this to a grown-up. Type the answer below.')}</p>
   <p class="q">${gq(a,b)}</p><input class="gin" inputmode="numeric" autocomplete="off" aria-label="${T('숫자로 답해 주세요','Answer with numbers')}" placeholder="${T('숫자로','numbers')}"><p class="msg" aria-live="polite"></p>
-  <button class="go" type="button">${T('확인','Continue')}</button></div>`);
- const go=()=>{if(w.$('.gin').value.trim()===String(a*b)){w.close();cb(true)}else{a=13+Math.floor(Math.random()*17);if(a===20)a=23;b=3+Math.floor(Math.random()*7);w.$('.q').textContent=gq(a,b);w.$('.msg').textContent=T('답이 달라요. 새 문제예요.','Not quite. Here’s a new one.');w.$('.gin').value=''}};
+  <button class="go" type="button">${T('확인','Continue')}</button></div>`,()=>{if(!passed)cb(false)});
+ // closed with ✕, Escape or a tap outside: the caller hears "no" (like the app's mgGate), so a page waiting behind the
+ // check (the parents' report) can go back instead of staying blank
+ const go=()=>{if(w.$('.gin').value.trim()===String(a*b)){passed=true;w.close();cb(true)}else{a=13+Math.floor(Math.random()*17);if(a===20)a=23;b=3+Math.floor(Math.random()*7);w.$('.q').textContent=gq(a,b);w.$('.msg').textContent=T('답이 달라요. 새 문제예요.','Not quite. Here’s a new one.');w.$('.gin').value=''}};
  w.$('.go').addEventListener('click',go);w.$('.gin').addEventListener('keydown',e=>{if(e.key==='Enter')go()});setTimeout(()=>{try{w.$('.gin').focus()}catch(e){}},60)}
 function parent(ctx){if(has()&&mode!=='app'&&mode!=='test'){paywall(ctx);return}gate(ok=>{if(ok)paywall(ctx)})}
 // ---- the parent screen: what Plus opens, the store's prices, restore, licence code, the fine print
@@ -411,7 +419,7 @@ function paywall(ctx){if(sheet){sheet.render();return}
     h+=`<div class="plans">${sorted.map((p,i)=>`<button class="plan${i?'':' best'}" type="button" data-id="${esc(p.id)}"${pending?' disabled':''}><span><b>${perLabel(p)}${i?'':' · '+T('추천','best value')}</b><span>${esc(trialLabel(p.trial)||(p.period==='month'?T('매달 자동 갱신','Renews every month'):T('매년 자동 갱신','Renews every year')))}</span></span><i>${esc(p.price)}<small>/${perUnit(p)}</small></i></button>`).join('')}</div>`}
    else if(!msg)h+=`<p class="ctx">${mode==='app'?T('스토어에서 가격을 불러오고 있어요…','Loading prices from the store…'):T('이 웹사이트에서는 아직 Plus를 팔지 않아요.','Plus is not sold on this website yet.')}</p>`}
   h+=`<p class="msg${good?' ok':''}" aria-live="polite">${esc(note||msg||(pending?T('스토어 화면을 기다리는 중이에요…','Waiting for the store…'):''))}</p>`;
-  h+=`<div class="row">${mode==='app'||mode==='test'?`<button type="button" data-a="restore">${T('구매 복원','Restore purchases')}</button>`:''}${s&&mode==='app'?`<button type="button" data-a="manage">${T('구독 관리·해지','Manage or cancel')}</button>`:''}<button type="button" data-a="code">${T('기관·가족 코드 입력','Enter an organization or family code')}</button></div>`;
+  h+=`<div class="row">${mode==='app'||mode==='test'?`<button type="button" data-a="restore">${T('구매 복원','Restore purchases')}</button>`:''}${s&&mode==='app'?`<button type="button" data-a="manage">${T('구독 관리·해지','Manage or cancel')}</button>`:''}<button type="button" data-a="code">${T('기관 코드 입력','Enter an organization code')}</button></div>`;
   if(codeOpen)h+=`<div class="code"><input class="cin" maxlength="24" autocomplete="off" aria-label="${T('코드','Code')}" placeholder="MOON-XXXX-XXXX-XXXX"><button type="button" data-a="redeem">${T('확인','Use')}</button></div>`;
   h+=`<p class="fine">${T('구독은 선택한 기간(1개월 또는 1년)마다 자동으로 갱신되고, 결제는 App Store 또는 Google Play 계정으로 돼요. 다음 갱신 24시간 전까지 스토어의 구독 설정에서 해지하면 다음 결제가 되지 않아요. 무료 체험이 있는 지역에서는 체험이 끝나면 자동으로 결제돼요. 환불은 각 스토어의 정책을 따라요. Plus가 끝나도 아이가 얻은 기록과 물건은 그대로 남아요.','Subscriptions renew automatically each period (1 month or 1 year) and are charged to your App Store or Google Play account. Cancel in the store’s subscription settings at least 24 hours before renewal to stop the next charge. Where a free trial is offered, it turns into a paid subscription when it ends. Refunds follow each store’s policy. When Plus ends, your child keeps everything they earned.')}</p>
    <div class="row"><a href="notice.html${nq()}#terms"${tgt}>${T('이용 조건','Terms of use')}</a><a href="notice.html${nq()}#privacy"${tgt}>${T('개인정보 처리방침','Privacy policy')}</a></div>`;
@@ -785,7 +793,8 @@ body.mgOpen{overflow:hidden}
 .seasonChip{font-size:12px!important}
 .mapPin .pinLabel{font-size:12px!important;white-space:normal!important;line-height:1.15!important;text-align:center;word-break:keep-all}
 .mapPin .pinState{font-size:12px!important;white-space:nowrap}
-.dtPlus{display:inline-block;background:#ffd34d;color:#5a3d00;font-size:12px;font-weight:900;line-height:1.2;border-radius:999px;padding:2px 7px;box-shadow:0 2px 0 #d9a400;white-space:nowrap;letter-spacing:0}.mapPin .dtPlus{position:absolute;top:-10px;right:-8px;pointer-events:none}.mapPin.plus{filter:none!important}.dtPlus.inl{vertical-align:middle;margin-left:4px}
+/* a case that is not open yet (Coach Moon Plus): a neutral 🔒, never the word Plus */
+.dtPlus{display:inline-block;background:#eef1f6;color:#3f4a5e;font-size:13px;font-weight:900;line-height:1.2;border-radius:999px;padding:2px 7px;box-shadow:0 2px 0 #c3cbd8;white-space:nowrap;letter-spacing:0}.mapPin .dtPlus{position:absolute;top:-10px;right:-8px;pointer-events:none}.mapPin.plus{filter:none!important}.dtPlus.inl{vertical-align:middle;margin-left:4px}
 .dtGoHome{display:flex;align-items:center;justify-content:center;min-height:46px;margin:10px auto 0;padding:0 18px;border-radius:14px;background:#eef3ff;color:#2d3f86;font-weight:900;font-size:15px;text-decoration:none;width:fit-content;max-width:100%}.dtGoHome[hidden]{display:none}
 .mapPin.locked{color:#4a586b!important;background:#e8edf3!important;filter:saturate(.35)}
 .mapCompass{font-size:12px!important}
@@ -1269,10 +1278,11 @@ let askedWitness=false,witnessKey=null,excluded=new Set(),view='map';
 // so far + 1 (a case can't be lost, so the case on screen keeps its number until it is solved). Without Plus the first 10
 // cases are free wherever the map leads (the first tour and four areas of the second), and area 1 (Central Plaza) stays free.
 // dtSide: a "special request" case in another area opened by ?go=area-<id> (the map does not move); dtStarted: the case on
-// screen was opened in the Case view (so it is in progress and never locked); dtGo: the ?go unit; dtTeaseNext: show the
-// Plus preview at the next blocked start (right after the 10th case).
+// screen was opened in the Case view (so it is in progress and never locked); dtGo: the ?go unit.
+// A child never sees or hears Plus, a price or "ask a grown-up" (UK DMCC Act Sch. 20, EU, Quebec, Apple 1.3, Google
+// Families; _src/reviews/legal-english.md §7): a locked case shows a neutral 🔒 and "not open yet"; no preview after the 10th case.
 const DT_AREA=[['plaza','중앙 광장','Central Plaza'],['cookie','달콤 쿠키 골목','Sweet Cookie Lane'],['park','해바라기 공원','Sunflower Park'],['library','무지개 도서관','Rainbow Library'],['toy','장난감 거리','Toy Street'],['jewelry','반짝 보석 가게','Sparkle Jewelry Shop']];
-let dtSide=-1,dtStarted=false,dtGo=null,dtTeaseNext=false,dtAutoRead=false;
+let dtSide=-1,dtStarted=false,dtGo=null,dtAutoRead=false;
 const stories=scenes.map(s=>s.desc);
 let difficulty='easy',caseNo=1,clueKeys=[],suspects=[],culprit=0,hintKey=null,wrongCount=0,solved=false,usedHint=false,mode='zoom',modalPerson=null,previousResult=null,soundOn=true,langVoices=[],audioCtx=null;
 const saveKey='little-detective-v3',fresh=()=>({level:1,xp:0,stars:0,coins:0,streak:0,caught:0,best:0,mapStep:0,season:1,inventory:{clue:0,scanner:0,shield:0,booster:0},cosmetics:{rainbow:false},awards:[],history:[],detectiveName:'',buddy:'puppy',sceneStickers:[],secretStars:[],giftClaims:[],patrolRecords:{},thieves:[],expMedals:[],expClaim:0,daily:null,attend:{last:'',streak:0,total:0}});let state=fresh();try{const x=JSON.parse(localStorage.getItem(saveKey));if(x&&Number.isInteger(x.level)&&x.level>=1&&x.level<500)state={...state,...x,awards:Array.isArray(x.awards)?x.awards:[],history:Array.isArray(x.history)?x.history:[]}}catch{}
@@ -1450,10 +1460,10 @@ function renderMap(){
  $('seasonChip').textContent='🏅 '+L(state.season+'번째 탐험','Expedition '+state.season)+' · '+expTitle();$('mapCounter').textContent=L(`${step} / ${scenes.length} 지역 해결`,`${step} / ${scenes.length} areas solved`);
  $('mapMilestone').textContent=finished?L('🎉 도시를 모두 지켰어요!','🎉 You kept the whole city safe!'):step===0?L('첫 번째 사건이 기다려요!','Your first case is waiting!'):L(`다음 목적지는 ${scenes[step].short}`,`Next stop: ${scenes[step].short}`);
  $('mapBar').style.width=100*step/scenes.length+'%';
- $('mapPins').innerHTML=scenes.map((s,i)=>{const stat=i<step?'done':i===step?'current':'locked';const word=stat==='done'?L('✅ 완료','✅ Done'):stat==='current'?L('🚨 출동','🚨 Go'):L('🔒 잠김','🔒 Locked');const plus=i>=step&&dtPinPlus(i);return `<button class="mapPin ${stat}${plus?' plus':''}" style="left:${s.x/740*100}%;top:${s.y/640*100}%" data-region="${i}" aria-label="${L(`${i+1}번 지역 ${s.label}, ${word}`,`Area ${i+1}: ${s.label}, ${word}`)}${plus?', ⭐ Plus':''}"><span class="pinIcon" aria-hidden="true">${scenePic(s)}</span><span class="pinLabel">${s.short}</span><span class="pinState">${word}</span>${plus?'<span class="dtPlus" aria-hidden="true">⭐ Plus</span>':''}</button>`}).join('');
+ $('mapPins').innerHTML=scenes.map((s,i)=>{const stat=i<step?'done':i===step?'current':'locked';const word=stat==='done'?L('✅ 완료','✅ Done'):stat==='current'?L('🚨 출동','🚨 Go'):L('🔒 잠김','🔒 Locked');const plus=i>=step&&dtPinPlus(i);return `<button class="mapPin ${stat}${plus?' plus':''}" style="left:${s.x/740*100}%;top:${s.y/640*100}%" data-region="${i}" aria-label="${L(`${i+1}번 지역 ${s.label}, ${word}`,`Area ${i+1}: ${s.label}, ${word}`)}${plus?L(', 아직 열리지 않았어요',', not open yet'):''}"><span class="pinIcon" aria-hidden="true">${scenePic(s)}</span><span class="pinLabel">${s.short}</span><span class="pinState">${word}</span>${plus?'<span class="dtPlus" aria-hidden="true">🔒</span>':''}</button>`}).join('');
  renderSecrets();
  const scene=finished?scenes.at(-1):scenes[step];$('currentIcon').innerHTML=finished?'🏆':scenePic(scene);$('mapTaskTitle').textContent=finished?L('⭐ 모든 미션 성공','⭐ All missions complete'):L('📍 지금 수사할 곳','📍 Investigate here now');$('currentName').textContent=finished?L('도시 탐험 완주!','City tour complete!'):scene.label;$('mapCurrentDesc').textContent=finished?L(`6개 지역에서 범인을 모두 잡았어요! 다음 탐험: ${expTitle(state.season+1)}`,`You caught the thieves in all 6 areas! Next up: ${expTitle(state.season+1)}.`):scene.desc;
- $('mapStart').textContent=finished?L('🎉 다음 탐험 시작!','🎉 Start the next expedition!'):L('🚨 이 지역 수사하기','🚨 Investigate this area');$('mapStart').disabled=traveling;if(!finished&&dtPinPlus(step))$('mapStart').insertAdjacentHTML('beforeend',' <span class="dtPlus inl">⭐ Plus</span>');
+ $('mapStart').textContent=finished?L('🎉 다음 탐험 시작!','🎉 Start the next expedition!'):L('🚨 이 지역 수사하기','🚨 Investigate this area');$('mapStart').disabled=traveling;if(!finished&&dtPinPlus(step))$('mapStart').insertAdjacentHTML('beforeend',` <span class="dtPlus inl" role="img" aria-label="${L('아직 열리지 않았어요','not open yet')}">🔒</span>`);
  if(!traveling)carAt(finished?scenes.length-1:step);
  renderDaily();
 }
@@ -1635,7 +1645,7 @@ persist();scoreUI();play('hint');switchView('play')}
 $('shopItems').addEventListener('click',e=>{let b=e.target.closest('[data-buy]');if(b)return buyItem(b.dataset.buy);b=e.target.closest('[data-use]');if(b)return useItem(b.dataset.use)});
 function caseHint(){if(solved||usedHint)return;const p=suspects[culprit];const pool=Object.keys(field).filter(k=>!clueKeys.includes(k)&&k!==witnessKey&&!shopHints.includes(k)&&seeable(k)&&new Set(suspects.map(s=>s[k])).size>1);hintKey=sample(pool.length?pool:clueKeys);usedHint=true;$('clues').insertAdjacentHTML('beforeend',clueBox(hintKey,p,true));updatePeek();$('hint').disabled=true;$('hint').textContent=L('✅ 힌트 확인','✅ Hint used');message(L('💡 새로운 단서를 발견했어요! 자세히 살펴보세요.','💡 You found a new clue! Take a close look.'));$('radioLine').textContent=L('새로운 단서를 확보했어요! 범인을 좁혀보세요.','We have a new clue! Narrow down the suspects.');play('hint')}
 function arrest(i){if(solved)return;const p=suspects[i],card=$('card'+i);if(!p.guilty){wrongCount++;coachAnswer(false,'case',lrCaseItem(p));if(caseShield){caseShield=false;shopMessage(L('🛡️ 실수 방패 사용! 연속 체포 기록이 유지됐어요.','🛡️ Oops Shield used! Your streak is safe.'))}else state.streak=0;scoreUI();persist();const wrong=clueKeys.filter(k=>p[k]!==suspects[culprit][k]);card.classList.remove('wrong');void card.offsetWidth;card.classList.add('wrong');const k=wrong[0]||clueKeys[0];const detail=k?L(dtThiefKo(spokenClue(k,suspects[culprit])),spokenClue(k,suspects[culprit])):L('목격자의 단서를 다시 살펴보자.','Let\'s look at the witness clues again.');const encouragement=pickLine('wrong',wrongLines);const coaching=pickLine('v15-main-wrong',[L(`이 사람의 ${(w=>w+(v17Final(w)?'이':'가'))(field[k]?.label||'옷차림')} 단서와 달라요. ${detail}`,`This person's ${(field[k]?.label||'outfit').toLowerCase()} doesn't match the clue. ${detail}`),L(`좋은 시도야! ${(w=>w+(v17Final(w)?'을':'를'))(field[k]?.label||'외모')} 다시 비교해 보자. ${detail}`,`Nice try! Let's compare the ${(field[k]?.label||'looks').toLowerCase()} again. ${detail}`),L(`단서 하나만 더 확인하자. ${detail}`,`Let's check one more clue. ${detail}`)]);message('💡 '+coaching,'bad');if($('feedback').getBoundingClientRect().top>innerHeight-80)dailyToast('💡 '+coaching);dtAgain($('feedback'),'dt:case');buddySay(buddies[state.buddy].emoji+' '+coaching);$('radioLine').textContent=namedText(encouragement+' '+coaching);v15Narrate(encouragement+' '+coaching,'mainWrong');play('wrong');return}
-solved=true;coachAnswer(true,'case',lrCaseItem(p));updateQuestUI();const side=dtSide>=0,clearedRegion=side?dtSide:Math.min(state.mapStep,scenes.length-1);if(!side)state.mapStep=Math.min(scenes.length,clearedRegion+1);state.caught++;dtStarted=false;const goDone=!!(dtGo&&!dtGo.done&&dtGo.r===clearedRegion);if(goDone){dtGo.done=true;try{LR.done(dtGo.unit)}catch(e){}}const tease=!mgPlus.has()&&state.caught===dtFreeCases();state.streak++;const newSticker=!state.sceneStickers.includes(clearedRegion);if(newSticker)state.sceneStickers.push(clearedRegion);const stars=wrongCount===0&&!usedHint?3:wrongCount<=1?2:1;state.perfectRun=stars===3&&!side?(state.perfectRun||0)+1:side?(state.perfectRun||0):0;const earnedXP=(100+stars*20+(state.streak>1?10:0))*(boostReady?2:1);const earnedCoins=8+stars*4+(askedWitness&&didZoom?10:0);state.stars+=stars;state.coins+=earnedCoins;state.xp+=earnedXP;let badgeEarned=[];for(const badge of badgeMilestones){if(state.caught>=badge.at&&!state.awards.includes(badge.id)){state.awards.push(badge.id);state.coins+=badge.bonus;badgeEarned.push(badge)}}state.history.unshift({scene:scenes[clearedRegion].label,icon:scenes[clearedRegion].icon,stars,date:new Date().toLocaleDateString(L('ko-KR','en-US'))});state.history=state.history.slice(0,12);const thief=collectThief(clearedRegion,suspects[culprit],clueKeys[0]);dtCert(clearedRegion);let levelup=false;while(state.xp>=200+(state.level-1)*85){state.xp-=200+(state.level-1)*85;state.level++;levelup=true}persist();scoreUI();card.classList.add('scanning');setTimeout(()=>{card.classList.remove('scanning');card.classList.add('correct')},540);const praise=pickLine('praise',praises);buddySay(pickLine('buddy-win',[L(`우와! ${buddies[state.buddy].name}도 깜짝 놀랐어!`,`Wow! Even ${buddies[state.buddy].name} is amazed!`),L('대단해! 정말 훌륭한 추리였어!','Amazing! That was brilliant detective work!'),L('짝짝짝! 우리가 해냈어!','Clap clap clap! We did it!'),L('새 스티커도 챙기자!','Let\'s grab the new sticker too!')]));$('radioLine').textContent='🚨 '+namedText(praise);document.querySelectorAll('.catch').forEach(b=>b.disabled=true);message('🎊 '+namedText(praise)+' · '+scenes[clearedRegion].label+L(' 수사 완료!',' case solved!'),'good');v15Narrate(praise+' '+pickLine('v15-extra-praise',[L('정말 훌륭한 관찰이었어!','You looked so carefully!'),L('단서를 놓치지 않은 덕분이야!','It\'s because you didn\'t miss a single clue!'),L('와, 네 추리가 딱 맞았어!','Wow, your detective thinking was spot on!')]),'mainWin');play('victory');party(75);previousResult={stars,earnedXP,earnedCoins,levelup,badgeEarned,clearedRegion,praise,newSticker,investigationBonus:askedWitness&&didZoom,thief,side,goDone,tease,up:!side&&state.perfectRun>=3&&state.perfectRun%3===0?DT_UP[difficulty]:null};dailyEvent('case',...(stars===3?['perfect']:[]),...(askedWitness?['ask']:[]));LR.save();renderShop();setTimeout(()=>showWin(i),750)}
+solved=true;coachAnswer(true,'case',lrCaseItem(p));updateQuestUI();const side=dtSide>=0,clearedRegion=side?dtSide:Math.min(state.mapStep,scenes.length-1);if(!side)state.mapStep=Math.min(scenes.length,clearedRegion+1);state.caught++;dtStarted=false;const goDone=!!(dtGo&&!dtGo.done&&dtGo.r===clearedRegion);if(goDone){dtGo.done=true;try{LR.done(dtGo.unit)}catch(e){}}state.streak++;const newSticker=!state.sceneStickers.includes(clearedRegion);if(newSticker)state.sceneStickers.push(clearedRegion);const stars=wrongCount===0&&!usedHint?3:wrongCount<=1?2:1;state.perfectRun=stars===3&&!side?(state.perfectRun||0)+1:side?(state.perfectRun||0):0;const earnedXP=(100+stars*20+(state.streak>1?10:0))*(boostReady?2:1);const earnedCoins=8+stars*4+(askedWitness&&didZoom?10:0);state.stars+=stars;state.coins+=earnedCoins;state.xp+=earnedXP;let badgeEarned=[];for(const badge of badgeMilestones){if(state.caught>=badge.at&&!state.awards.includes(badge.id)){state.awards.push(badge.id);state.coins+=badge.bonus;badgeEarned.push(badge)}}state.history.unshift({scene:scenes[clearedRegion].label,icon:scenes[clearedRegion].icon,stars,date:new Date().toLocaleDateString(L('ko-KR','en-US'))});state.history=state.history.slice(0,12);const thief=collectThief(clearedRegion,suspects[culprit],clueKeys[0]);dtCert(clearedRegion);let levelup=false;while(state.xp>=200+(state.level-1)*85){state.xp-=200+(state.level-1)*85;state.level++;levelup=true}persist();scoreUI();card.classList.add('scanning');setTimeout(()=>{card.classList.remove('scanning');card.classList.add('correct')},540);const praise=pickLine('praise',praises);buddySay(pickLine('buddy-win',[L(`우와! ${buddies[state.buddy].name}도 깜짝 놀랐어!`,`Wow! Even ${buddies[state.buddy].name} is amazed!`),L('대단해! 정말 훌륭한 추리였어!','Amazing! That was brilliant detective work!'),L('짝짝짝! 우리가 해냈어!','Clap clap clap! We did it!'),L('새 스티커도 챙기자!','Let\'s grab the new sticker too!')]));$('radioLine').textContent='🚨 '+namedText(praise);document.querySelectorAll('.catch').forEach(b=>b.disabled=true);message('🎊 '+namedText(praise)+' · '+scenes[clearedRegion].label+L(' 수사 완료!',' case solved!'),'good');v15Narrate(praise+' '+pickLine('v15-extra-praise',[L('정말 훌륭한 관찰이었어!','You looked so carefully!'),L('단서를 놓치지 않은 덕분이야!','It\'s because you didn\'t miss a single clue!'),L('와, 네 추리가 딱 맞았어!','Wow, your detective thinking was spot on!')]),'mainWin');play('victory');party(75);previousResult={stars,earnedXP,earnedCoins,levelup,badgeEarned,clearedRegion,praise,newSticker,investigationBonus:askedWitness&&didZoom,thief,side,goDone,up:!side&&state.perfectRun>=3&&state.perfectRun%3===0?DT_UP[difficulty]:null};dailyEvent('case',...(stars===3?['perfect']:[]),...(askedWitness?['ask']:[]));LR.save();renderShop();setTimeout(()=>showWin(i),750)}
 function party(n){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;for(let i=0;i<n;i++){const s=document.createElement('div');s.className='confetti';s.style.background=sample(['#ffbd44','#f06e79','#6acb9d','#8ab8f9','#ac8fe7']);s.style.left=R(100)+'vw';s.style.setProperty('--dx',(R(180)-90)+'px');s.style.setProperty('--delay',(Math.random()*.5)+'s');s.style.setProperty('--dur',(1.8+Math.random()*1.4)+'s');document.body.appendChild(s);setTimeout(()=>s.remove(),4000)}}
 function zoom(i){didZoom=true;updateQuestUI();mode='zoom';modalPerson=suspects[i];$('popIcon').textContent='🔎';$('popTitle').textContent=L('꼼꼼히 살펴봐요!','Take a close look!');$('popDesc').textContent=L('얼굴, 손, 목, 신발까지 잘 관찰하세요.','Check the face, hands, neck and even the shoes.');$('popStars').textContent='';$('popCoach').innerHTML='';$('rewards').innerHTML='';$('large').innerHTML=avatar(modalPerson);$('advance').textContent=L('단서로 돌아가기','Back to the clues');$('close').hidden=false;$('giftArea').hidden=true;dtGoHome(false);showModal()}
 // Review 2026-11-26: the level only changed in ⚙️, so an older child stayed on Easy (4 suspects). After every three perfect
@@ -1645,7 +1655,7 @@ function dtUpName(d){return {medium:L('🦊 보통','🦊 Medium'),hard:L('🦁 
 function showWin(i){mode='win';modalPerson=suspects[i];const r=previousResult;$('popIcon').textContent=r.levelup?'🏆':'🎉';$('popTitle').textContent=r.levelup?L('레벨 업! 명탐정 탄생!','Level up! A super sleuth is born!'):L('도둑 체포 성공!','Thief caught!');$('popDesc').textContent=namedText(r.badgeEarned.length?L(`새 배지 ${r.badgeEarned.map(b=>b.icon+' '+b.name).join(', ')} 획득!`,`New badge${r.badgeEarned.length>1?'s':''}: ${r.badgeEarned.map(b=>b.icon+' '+b.name).join(', ')}!`):(r.levelup?L(`축하해요! 레벨 ${state.level}${v17Final(String(state.level))?'이':'가'} 되었어요!`,`Congratulations! You reached level ${state.level}!`):r.praise));$('popStars').textContent='⭐'.repeat(r.stars);$('popCoach').innerHTML=coachLine(r.levelup&&state.level%5===0?'big':'up');$('rewards').innerHTML=`<span>✨ +${r.earnedXP} XP</span><span>${COIN} +${r.earnedCoins} ${L('코인','coins')}</span><span>${L(`🔥 ${state.streak} 연속`,`🔥 ${state.streak} in a row`)}</span>${r.badgeEarned.map(b=>`<span>${pic(b.img,b.icon)} ${L('배지','Badge')} +${COIN}${b.bonus}</span>`).join('')}${r.newSticker?L('<span>🎨 새 동네 스티커 획득!</span>','<span>🎨 New neighborhood sticker!</span>'):''}${r.investigationBonus?L('<span>🎯 꼼꼼 수사 +🪙10</span>','<span>🎯 Careful detective +🪙10</span>'):''}${thiefChips(r.thief,r.clearedRegion)}`;$('large').innerHTML=avatar(modalPerson);$('advance').textContent=r.side?L('🗺️ 지도로 돌아가기','🗺️ Back to the map'):state.mapStep>=scenes.length?L('🏆 도시 탐험 완주 확인!','🏆 See your finished city tour!'):L('🚓 지도에서 다음 지역으로 이동!','🚓 Drive to the next area on the map!');$('close').hidden=true;if(r.up&&configs[r.up])$('rewards').insertAdjacentHTML('beforeend',`<button type="button" class="mlx-chip dtUp" data-up="${r.up}">${L(`⬆️ 다음 사건은 ${dtUpName(r.up)} 난이도로 해 볼래요? (용의자 ${configs[r.up].n}명)`,`⬆️ Try ${dtUpName(r.up)} next? (${configs[r.up].n} suspects)`)}</button>`);makeGiftArea();dtGoHome(r.goDone);showModal();setTimeout(()=>animateCoinReward(r.earnedCoins+r.badgeEarned.reduce((n,b)=>n+b.bonus,0)),160);if(r.levelup){party(80);play('level')}}
 function showModal(){$('layer').classList.toggle('zooming',mode==='zoom');$('layer').classList.add('open');$('layer').setAttribute('aria-hidden','false');$('advance').focus()}
 function hideModal(){if(mode==='win')return;$('layer').classList.remove('open');$('layer').setAttribute('aria-hidden','true')}
-function next(){stopSpeaking();dtGoHome(false);$('layer').classList.remove('open');$('layer').setAttribute('aria-hidden','true');if(mode==='win'){const r=previousResult;if(r.side){dtSideDone(r)}else if(state.mapStep>=scenes.length){switchView('map');journeyComplete();if(r.tease)setTimeout(dtTease,2600)}else{dtTeaseNext=!!r.tease;const from=previousResult.clearedRegion;const to=state.mapStep;switchView('map');driveToNext(from,to)}}else hideModal()}
+function next(){stopSpeaking();dtGoHome(false);$('layer').classList.remove('open');$('layer').setAttribute('aria-hidden','true');if(mode==='win'){const r=previousResult;if(r.side){dtSideDone(r)}else if(state.mapStep>=scenes.length){switchView('map');journeyComplete()}else{const from=previousResult.clearedRegion;const to=state.mapStep;switchView('map');driveToNext(from,to)}}else hideModal()}
 function play(kind){if(!soundOn)return;try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();const tones=kind==='victory'?[[660,0,.12],[880,.14,.15],[1100,.29,.23]]:kind==='level'?[[523,0,.14],[659,.15,.14],[784,.3,.14],[1047,.45,.35]]:kind==='hint'?[[580,0,.09],[760,.11,.17]]:[[260,0,.11],[230,.12,.13]];for(const [hz,delay,dur] of tones){const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=hz;g.gain.setValueAtTime(.0001,audioCtx.currentTime+delay);g.gain.exponentialRampToValueAtTime(.07,audioCtx.currentTime+delay+.025);g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+delay+dur);o.connect(g).connect(audioCtx.destination);o.start(audioCtx.currentTime+delay);o.stop(audioCtx.currentTime+delay+dur+.02)}}catch{}}
 // TTS: Android browsers may return an empty voice list but still support lang=ko-KR.
 // A first tap is required; speech synthesis never begins automatically.
@@ -1751,12 +1761,12 @@ function switchView(target){
  if(traveling && target!=='map')return;
  // Never show a case that is already solved: its buttons no longer work. After the whole city is done (also after a reload),
  // the case tab starts the next expedition; a solved case left from before is swapped for a new one.
- if(target==='play'&&dtBlocked()){dtLock(null,dtTeaseNext);dtTeaseNext=false;return}
+ if(target==='play'&&dtBlocked()){dtLock(null);return}
  if(target==='play'){if(dtSide<0&&state.mapStep>=scenes.length)message(startNextExpedition(),'good');else if(solved&&view!=='play')makeCase()}
  if(!['map','play','patrol','shop','awards'].includes(target))target='map';view=target;document.body.dataset.view=target;
  document.querySelectorAll('.navTab').forEach(b=>{const on=b.dataset.view===target;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
  if(target==='shop')renderShop();if(target==='awards')renderAwards();if(target==='map')renderMap();if(target==='patrol'){patrolRender();requestAnimationFrame(()=>patrolCenter('instant'))};
- if(target==='play')dtScrollCase();else window.scrollTo({top:0,behavior:'instant'});
+ if(target==='play')dtScrollCase();else{window.scrollTo({top:0,behavior:'instant'});if(target==='map')dtScrollMap()}
  if(target==='play'){dtStarted=!solved;dtCaseGate()}
 }
 function updatePeek(){
@@ -2905,6 +2915,17 @@ function dtCaseGate(){if(view!=='play'||solved||traveling||MiniLesson.on)return;
  if(id){stopSpeaking();MiniLesson.before(dtLesson(id),()=>setTimeout(dtAutoRadio,300))}else setTimeout(dtAutoRadio,350)}
 // Review 2026-11-26: a new case used to open at the page top (hero, buddy, mission card), so on phones and sideways the clues
 // and suspects were 1–3 screens down. Now the case opens at the clue card (tall screens keep the mission card above it).
+// The map's 🚨 pin must be on screen: on a sideways phone the map opened below the stats and the daily missions, so a new
+// child saw nothing to press (and the police-car drive played off screen). Tall screens that already show the pin stay at the top.
+function dtScrollMap(){if(view!=='map')return;const pin=document.querySelector('#mapPins .mapPin.current')||$('mapFrame');if(!pin)return;
+ const nav=document.querySelector('.gameNav'),ns=nav?getComputedStyle(nav).position:'',top=(($('topBar')||{}).offsetHeight||0)+(ns==='sticky'?nav.offsetHeight+6:0),bot=innerHeight-(ns==='fixed'?nav.offsetHeight+12:0);
+ const r=pin.getBoundingClientRect();if(r.top>=top&&r.bottom<=bot-6)return;
+ window.scrollTo({top:Math.max(0,r.top+scrollY-(top+bot-r.height)/2),behavior:'instant'})}
+addEventListener('load',()=>setTimeout(()=>{if(view==='map'&&scrollY<10)dtScrollMap()},300));
+// Before the very first case, a child who can't read yet hears what to press: her first tap on the page (anywhere but the
+// 🚨 pin itself; browsers allow speech only after a tap) says where to go. Once per visit, never after the first case.
+addEventListener('pointerdown',e=>{if(view!=='map'||state.caught>0||traveling||(e.target.closest&&e.target.closest('.mapPin.current,#mapStart')))return;
+ setTimeout(()=>{if(view==='map'&&!traveling&&!speaking)speakIfPossible([L(`${scenes[0].short}에서 반짝이는 출동 버튼을 눌러 첫 사건을 시작해요!`,`Tap the flashing Go button at ${scenes[0].short} to start your first case!`)])},250)},{capture:true,once:true});
 function dtScrollCase(){const el=document.querySelector(innerHeight>=900?'#gameArea .questPanel':'#gameArea .brief');if(!el){window.scrollTo({top:0,behavior:'instant'});return}
  const nav=document.querySelector('.gameNav'),tb=(($('topBar')||{}).offsetHeight||0)+(nav&&getComputedStyle(nav).position==='sticky'?nav.offsetHeight+6:0);window.scrollTo({top:Math.max(0,el.getBoundingClientRect().top+scrollY-tb-8),behavior:'instant'})}
 // On Easy (the youngest players) the police radio reads the clues once when a case starts, so a child who can't read yet hears them
@@ -2918,35 +2939,32 @@ function dtOpenBook(at){stopSpeaking();const item=m=>({id:m.id,icon:m.icon,title
 const dtAgain=(el,id)=>{if(el&&id&&DT_LES.some(m=>m.id===id))el.insertAdjacentHTML('beforeend',` <button type="button" class="mlx-chip dtl-again" data-dtl="${id}">📖 ${L('개념 다시 보기','See the idea again')}</button>`)};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-dtl]');if(!b)return;stopSpeaking();const ls=dtLesson(b.dataset.dtl);if(ls)MiniLesson.open(ls)});
 $('dtBookCase').addEventListener('click',()=>dtOpenBook(0));$('dtBookPatrol').addEventListener('click',()=>dtOpenBook(1));
-// ===== Coach Moon Plus (_src/plus/GAMES.md): locks, the preview after the 10th case, ?go=area-<id>, certificates =====
+// ===== Coach Moon Plus (_src/plus/GAMES.md): locks, ?go=area-<id>, certificates =====
 // the area of the case on screen (or the one the Case view would open)
 function dtRegion(){return dtSide>=0?dtSide:Math.min(state.mapStep,scenes.length-1)}
 function dtNextRegion(){return dtSide>=0?dtSide:state.mapStep>=scenes.length?0:state.mapStep}
-function dtFreeCases(){try{return mgPlus.free.detective.case||10}catch(e){return 10}}
 // may a case start in region r (0-based)? the first free cases anywhere, and area 1 always
 function dtOpen(r){return mgPlus.open('detective','case',state.caught+1)||mgPlus.open('detective','area',r+1,scenes.length)}
 function dtBlocked(){return !mgPlus.has()&&!dtStarted&&!dtOpen(dtNextRegion())}
 function dtOutOfCases(){return !mgPlus.has()&&!dtOpen(dtNextRegion())}
-// a map pin i (not done yet) shows ⭐ Plus when its case number would be past the free ones
+// a map pin i (not done yet) shows a 🔒 badge when its case number would be past the free ones
 function dtPinPlus(i){if(mgPlus.has())return false;const step=state.mapStep;return !mgPlus.open('detective','case',state.caught+1+(i-step))&&!mgPlus.open('detective','area',i+1,scenes.length)}
 // today's unpaid case missions become patrol missions, so the daily chest stays reachable without Plus
 function dtDailyFix(save=true){const d=state.daily;if(!d||mgPlus.has())return;const caseEv=['case','perfect','ask'],swap=['mini2','memory','nohelp','cctv','cipher','spot3'],ids=d.ids.slice();let ch=false;
  ids.forEach((id,k)=>{const t=dailyPool.find(x=>x.id===id);if(!t||!caseEv.includes(t.ev)||d.paid.includes(id))return;const nw=swap.find(x=>!ids.includes(x));if(!nw)return;ids[k]=nw;delete d.prog[id];ch=true});
  if(ch){d.ids=ids;if(save){persist();renderDaily()}}}
 function dtCard(r){const a=DT_AREA[r],s=scenes[r],n=state.caught;
- return {game:'detective',title:[a[1]+'의 새 사건','A new case at '+a[2]],text:['다음 사건은 문코치 Plus에서 열려요.','The next case opens with Coach Moon Plus.'],
+ return {game:'detective',title:[a[1]+'의 새 사건','A new case at '+a[2]],
   free:['동네 순찰 미니게임과 오늘의 임무는 지금도 할 수 있어요.','Town patrol mini-games and daily missions are open now.'],pic:s.img,emoji:s.icon,
   ctx:[`사건 ${n}개를 해결했어요. 다음 사건은 ${a[1]}에서 기다려요.`,`Solved ${n} case${n===1?'':'s'}. The next case waits at ${a[2]}.`],
   onFree:()=>{stopSpeaking();patrolEnter(Math.min(state.mapStep,scenes.length-1));switchView('patrol')},say:v15VoiceEnabled()}}
-// a case can't start: the preview card (the once-a-day preview right after the last free case, otherwise the lock card)
-function dtLock(r,tease){if(r==null)r=dtNextRegion();stopSpeaking();dtDailyFix();renderMap();const c=dtCard(r);
- $('mapStatus').textContent=L(`⭐ ${scenes[r].short}의 다음 사건은 문코치 Plus에서 열려요. 동네 순찰은 계속할 수 있어요!`,`⭐ The next case at ${scenes[r].short} opens with Coach Moon Plus. Town patrol is still open!`);
- return tease?(mgPlus.tease(c)||mgPlus.lock(c)):mgPlus.lock(c)}
-// right after the 10th case when the next start is still free (a new tour starts in area 1): preview the first locked area
-function dtTease(){if(mgPlus.has())return;let r=dtNextRegion();if(dtOpen(r))r=(r+1)%scenes.length;if(dtOpen(r))return;dtDailyFix();renderMap();mgPlus.tease(dtCard(r))}
+// a case can't start: the neutral lock card (plus.js reads its title and "This part isn’t open yet. Let’s keep playing!")
+function dtLock(r){if(r==null)r=dtNextRegion();stopSpeaking();dtDailyFix();renderMap();const c=dtCard(r);
+ $('mapStatus').textContent=L(`🔒 ${scenes[r].short}의 다음 사건은 아직 열리지 않았어요. 동네 순찰은 계속할 수 있어요!`,`🔒 The next case at ${scenes[r].short} isn’t open yet. Town patrol is still open!`);
+ return mgPlus.lock(c)}
 function dtLeaveSide(){if(dtSide<0)return;dtSide=-1;makeCase()}
 function dtSideDone(r){dtSide=-1;makeCase();switchView('map');const sc=scenes[r.clearedRegion];
- $('mapStatus').textContent=L(`✅ ${sc.short} 특별 의뢰 해결! 지도의 수사를 이어 가요.`,`✅ Special request at ${sc.short} solved! Back to the map.`);if(r.tease)setTimeout(dtTease,700)}
+ $('mapStatus').textContent=L(`✅ ${sc.short} 특별 의뢰 해결! 지도의 수사를 이어 가요.`,`✅ Special request at ${sc.short} solved! Back to the map.`)}
 // "back to the main page" in the win window after a ?go unit is done
 function dtGoHome(on){let a=$('dtGoHome');if(!a){a=document.createElement('a');a.id='dtGoHome';a.className='dtGoHome';a.href='index.html';$('advance').insertAdjacentElement('afterend',a)}
  a.textContent=L('🏠 다 했어요! 메인 화면으로','🏠 All done! Back to the main page');a.hidden=!on}

@@ -281,7 +281,7 @@ const FREE={math:{tank:5},science:{world:1},coding:{world:2},music:{unit:2},ches
 // (Korea: March, Ontario: September), so a free family still practises roughly what school is teaching
 const MONTHLY={math:{tank:2},science:{world:1}};
 // licence codes: hash → {org, until 'YYYY-MM-DD'}. Made by _src/plus/licenses.py.
-const LIC={/*LIC*/'ngv2xywrul.1rpbvpeeth8':{org:'family',until:''},'1xohrd8e9hu.19j2nuvroey':{org:'pilot-01',until:'2027-08-31'},'2gffweq8nz4.2a4hqsmddel':{org:'pilot-02',until:'2027-08-31'},'1yw64k0cab.12knbhyfn3l':{org:'pilot-03',until:'2027-08-31'},'ya69p178zq.894eq6vvc6':{org:'pilot-04',until:'2027-08-31'},'19tuegqwc92.j097j8bywo':{org:'pilot-05',until:'2027-08-31'},'29aabny30te.1blphalr06w':{org:'pilot-06',until:'2027-08-31'},'7h0fel1q7r.1421idve94w':{org:'pilot-07',until:'2027-08-31'},'249sj1d4fo9.mw8epkleru':{org:'pilot-08',until:'2027-08-31'},'2d572kc4p4d.19a3chj218t':{org:'pilot-09',until:'2027-08-31'},'d80cygnl2v.2fh1c84wsfm':{org:'pilot-10',until:'2027-08-31'},'lgwu8jc895.21awvpf8uas':{org:'test-expired',until:'2026-01-01'}};
+const LIC={/*LIC*/'1xohrd8e9hu.19j2nuvroey':{org:'pilot-01',until:'2027-08-31'},'2gffweq8nz4.2a4hqsmddel':{org:'pilot-02',until:'2027-08-31'},'1yw64k0cab.12knbhyfn3l':{org:'pilot-03',until:'2027-08-31'},'ya69p178zq.894eq6vvc6':{org:'pilot-04',until:'2027-08-31'},'19tuegqwc92.j097j8bywo':{org:'pilot-05',until:'2027-08-31'},'29aabny30te.1blphalr06w':{org:'pilot-06',until:'2027-08-31'},'7h0fel1q7r.1421idve94w':{org:'pilot-07',until:'2027-08-31'},'249sj1d4fo9.mw8epkleru':{org:'pilot-08',until:'2027-08-31'},'2d572kc4p4d.19a3chj218t':{org:'pilot-09',until:'2027-08-31'},'d80cygnl2v.2fh1c84wsfm':{org:'pilot-10',until:'2027-08-31'},'lgwu8jc895.21awvpf8uas':{org:'test-expired',until:'2026-01-01'}};
 const lang=()=>{try{if(typeof LANG==='string'&&LANG)return LANG}catch(e){}return 'ko'};
 const T=(ko,en)=>lang()==='en'?en:ko;
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -352,34 +352,42 @@ function layer(html,onClose){const host=document.createElement('div');host.setAt
  return {root,close,$:s=>root.querySelector(s)}}
 // ---- the child's lock card: a preview and a neutral line, no price
 let lockOpen=false;
+// The child's lock card is neutral on purpose (UK DMCC Act Sch. 20 and EU UCPD Annex I point 28 ban urging children to
+// buy or to ask a parent to buy; Quebec bans advertising to under-13s; Apple 1.3 and Google Families ban pressure).
+// So it never names Plus, shows no badge or price, has no "show a grown-up" button and says nothing about buying:
+// a picture, the place's name, "this part isn't open yet", what IS open, and one "Keep playing" button. Parents find
+// Plus only in the grown-up places behind the check (mgPlus.parent from the report and grown-up settings).
+// The game's own card text is ignored (older calls said "opens with Coach Moon Plus"); its "free" line is kept unless it
+// talks about Plus. say:true reads the neutral line aloud.
+const NEUTRAL=()=>T('이 부분은 아직 열리지 않았어요. 계속 놀아요!','This part isn’t open yet. Let’s keep playing!');
+const noPlus=x=>x&&!/plus|플러스|구독|결제|subscri|buy|purchase|price/i.test(x)?x:'';
 function lock(c){c=c||{};if(lockOpen)return false;lockOpen=true;
- // say:true → the card reads its title and line aloud (games that speak their own lock line leave it off)
- if(c.say)setTimeout(()=>{try{if(!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance((two(c.title)?two(c.title)+'. ':'')+(two(c.text)||T('다음 이야기는 문코치 Plus에서 열려요.','The next part opens with Coach Moon Plus.')));u.lang=lang()==='en'?'en-US':'ko-KR';speechSynthesis.speak(u)}catch(e){}},250);
+ const title=noPlus(two(c.title));
+ if(c.say)setTimeout(()=>{try{if(!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance((title?title+'. ':'')+NEUTRAL());u.lang=lang()==='en'?'en-US':'ko-KR';speechSynthesis.speak(u)}catch(e){}},250);
  const pic=c.pic?`<img src="${esc(c.pic)}" alt="" onerror="this.remove()">`:'';
- const L1=two(c.text)||T('다음 이야기는 문코치 Plus에서 열려요.','The next part opens with Coach Moon Plus.');
- const F=two(c.free)||T('이달의 단원, 매일 목표, 다른 게임은 지금도 할 수 있어요.','This month’s units, daily goals and other games are open now.');
+ const F=noPlus(two(c.free))||T('이달의 단원, 매일 목표, 다른 게임은 지금도 할 수 있어요.','This month’s units, daily goals and other games are open now.');
  const w=layer(`<div class="card"><button class="x" type="button" aria-label="${T('닫기','Close')}">✕</button>
-  <div class="pic" aria-hidden="true">${esc(c.emoji||'🌙')}${pic}<span class="star">⭐ Plus</span></div>
-  <h2>${esc(two(c.title)||T('새로운 곳이 기다려요','Something new is waiting'))}</h2><p class="t">${esc(L1)}</p><p class="free">${esc(F)}</p>
-  <button class="go" type="button">▶ ${T('계속 놀기','Keep playing')}</button>
-  <button class="ask" type="button">👨‍👩‍👧 ${T('어른에게 보여 주기','Show a grown-up')}</button></div>`,()=>{lockOpen=false;c.onClose&&c.onClose()});
- w.$('.go').addEventListener('click',()=>{w.close();c.onFree&&c.onFree()});
- w.$('.ask').addEventListener('click',()=>{w.close();parent(c.ctx)});return true}
-// shown once a day per game at a big moment (a boss beaten, a unit finished), only to players without Plus
-function tease(c){if(has()||!c||!c.game)return false;let s={};try{s=JSON.parse(localStorage.getItem(SEEN)||'{}')||{}}catch(e){}
- if(s[c.game]===day())return false;s[c.game]=day();try{localStorage.setItem(SEEN,JSON.stringify(s))}catch(e){}return lock(c)}
+  <div class="pic" aria-hidden="true">${esc(c.emoji||'🌙')}${pic}<span class="star">🔒</span></div>
+  <h2>${esc(title||T('아직 열리지 않은 곳','Not open yet'))}</h2><p class="t">${esc(NEUTRAL())}</p><p class="free">${esc(F)}</p>
+  <button class="go" type="button">▶ ${T('계속 놀기','Keep playing')}</button></div>`,()=>{lockOpen=false;c.onClose&&c.onClose()});
+ w.$('.go').addEventListener('click',()=>{w.close();c.onFree&&c.onFree()});return true}
+// The once-a-day preview at big moments is switched off for the same reason: big moments celebrate, they don't sell.
+// (Kept as a function so games can keep calling it; it never shows anything.)
+function tease(c){return false}
 // ---- grown-up check: the app's mgGate (app-bridge.js); on the web a simple question
 // numbers written as words, like the app's check: a child who can multiply still has to read 이십육 / twenty-six
 const KD=['','일','이','삼','사','오','육','칠','팔','구'],koN=n=>{const t=Math.floor(n/10),o=n%10;return (t?(t>1?KD[t]:'')+'십':'')+KD[o]};
 const EO=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'],enN=n=>n<20?EO[n]:['','','twenty','thirty'][Math.floor(n/10)]+(n%10?'-'+EO[n%10]:'');
 const gq=(a,b)=>{const w=koN(b),c=w.charCodeAt(w.length-1)-0xAC00;return T(`${koN(a)} 곱하기 ${w}${c%28?'은':'는'}?`,`What is ${enN(a)} times ${enN(b)}?`)};
 function gate(cb,kind){if(typeof window.mgGate==='function'){window.mgGate(kind||'buy',ok=>cb(!!ok));return}
- let a=13+Math.floor(Math.random()*17),b=3+Math.floor(Math.random()*7);if(a===20)a=23;
+ let a=13+Math.floor(Math.random()*17),b=3+Math.floor(Math.random()*7),passed=false;if(a===20)a=23;
  const w=layer(`<div class="card"><button class="x" type="button" aria-label="${T('닫기','Close')}">✕</button><h2>🔒 ${T('보호자 확인','Grown-ups only')}</h2>
   <p class="free">${T('어린이는 보호자에게 보여 주세요. 아래 계산의 답을 입력해 주세요.','Kids: please show this to a grown-up. Type the answer below.')}</p>
   <p class="q">${gq(a,b)}</p><input class="gin" inputmode="numeric" autocomplete="off" aria-label="${T('숫자로 답해 주세요','Answer with numbers')}" placeholder="${T('숫자로','numbers')}"><p class="msg" aria-live="polite"></p>
-  <button class="go" type="button">${T('확인','Continue')}</button></div>`);
- const go=()=>{if(w.$('.gin').value.trim()===String(a*b)){w.close();cb(true)}else{a=13+Math.floor(Math.random()*17);if(a===20)a=23;b=3+Math.floor(Math.random()*7);w.$('.q').textContent=gq(a,b);w.$('.msg').textContent=T('답이 달라요. 새 문제예요.','Not quite. Here’s a new one.');w.$('.gin').value=''}};
+  <button class="go" type="button">${T('확인','Continue')}</button></div>`,()=>{if(!passed)cb(false)});
+ // closed with ✕, Escape or a tap outside: the caller hears "no" (like the app's mgGate), so a page waiting behind the
+ // check (the parents' report) can go back instead of staying blank
+ const go=()=>{if(w.$('.gin').value.trim()===String(a*b)){passed=true;w.close();cb(true)}else{a=13+Math.floor(Math.random()*17);if(a===20)a=23;b=3+Math.floor(Math.random()*7);w.$('.q').textContent=gq(a,b);w.$('.msg').textContent=T('답이 달라요. 새 문제예요.','Not quite. Here’s a new one.');w.$('.gin').value=''}};
  w.$('.go').addEventListener('click',go);w.$('.gin').addEventListener('keydown',e=>{if(e.key==='Enter')go()});setTimeout(()=>{try{w.$('.gin').focus()}catch(e){}},60)}
 function parent(ctx){if(has()&&mode!=='app'&&mode!=='test'){paywall(ctx);return}gate(ok=>{if(ok)paywall(ctx)})}
 // ---- the parent screen: what Plus opens, the store's prices, restore, licence code, the fine print
@@ -410,7 +418,7 @@ function paywall(ctx){if(sheet){sheet.render();return}
     h+=`<div class="plans">${sorted.map((p,i)=>`<button class="plan${i?'':' best'}" type="button" data-id="${esc(p.id)}"${pending?' disabled':''}><span><b>${perLabel(p)}${i?'':' · '+T('추천','best value')}</b><span>${esc(trialLabel(p.trial)||(p.period==='month'?T('매달 자동 갱신','Renews every month'):T('매년 자동 갱신','Renews every year')))}</span></span><i>${esc(p.price)}<small>/${perUnit(p)}</small></i></button>`).join('')}</div>`}
    else if(!msg)h+=`<p class="ctx">${mode==='app'?T('스토어에서 가격을 불러오고 있어요…','Loading prices from the store…'):T('이 웹사이트에서는 아직 Plus를 팔지 않아요.','Plus is not sold on this website yet.')}</p>`}
   h+=`<p class="msg${good?' ok':''}" aria-live="polite">${esc(note||msg||(pending?T('스토어 화면을 기다리는 중이에요…','Waiting for the store…'):''))}</p>`;
-  h+=`<div class="row">${mode==='app'||mode==='test'?`<button type="button" data-a="restore">${T('구매 복원','Restore purchases')}</button>`:''}${s&&mode==='app'?`<button type="button" data-a="manage">${T('구독 관리·해지','Manage or cancel')}</button>`:''}<button type="button" data-a="code">${T('기관·가족 코드 입력','Enter an organization or family code')}</button></div>`;
+  h+=`<div class="row">${mode==='app'||mode==='test'?`<button type="button" data-a="restore">${T('구매 복원','Restore purchases')}</button>`:''}${s&&mode==='app'?`<button type="button" data-a="manage">${T('구독 관리·해지','Manage or cancel')}</button>`:''}<button type="button" data-a="code">${T('기관 코드 입력','Enter an organization code')}</button></div>`;
   if(codeOpen)h+=`<div class="code"><input class="cin" maxlength="24" autocomplete="off" aria-label="${T('코드','Code')}" placeholder="MOON-XXXX-XXXX-XXXX"><button type="button" data-a="redeem">${T('확인','Use')}</button></div>`;
   h+=`<p class="fine">${T('구독은 선택한 기간(1개월 또는 1년)마다 자동으로 갱신되고, 결제는 App Store 또는 Google Play 계정으로 돼요. 다음 갱신 24시간 전까지 스토어의 구독 설정에서 해지하면 다음 결제가 되지 않아요. 무료 체험이 있는 지역에서는 체험이 끝나면 자동으로 결제돼요. 환불은 각 스토어의 정책을 따라요. Plus가 끝나도 아이가 얻은 기록과 물건은 그대로 남아요.','Subscriptions renew automatically each period (1 month or 1 year) and are charged to your App Store or Google Play account. Cancel in the store’s subscription settings at least 24 hours before renewal to stop the next charge. Where a free trial is offered, it turns into a paid subscription when it ends. Refunds follow each store’s policy. When Plus ends, your child keeps everything they earned.')}</p>
    <div class="row"><a href="notice.html${nq()}#terms"${tgt}>${T('이용 조건','Terms of use')}</a><a href="notice.html${nq()}#privacy"${tgt}>${T('개인정보 처리방침','Privacy policy')}</a></div>`;
@@ -556,6 +564,7 @@ button,input,select{font:inherit}button{cursor:pointer;touch-action:manipulation
 .standings td.nm{text-align:left}.standings .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;border:1px solid #fff8}
 .standings tr.mine td{color:#ffe16b;font-weight:900}.standings td.pts{color:#7df9c8;font-weight:900}.standings td.tot{font-weight:900}
 .result-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}.result-actions.one{grid-template-columns:1fr}
+.result-actions .lab-try{grid-column:1/-1;min-height:44px;font-size:14px;word-break:keep-all}
 .result-actions button{min-height:50px;padding:12px 8px;font-size:15px}
 .confetti-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:7}
 .confetti{position:absolute;top:-25px;width:8px;height:16px;border-radius:2px;animation:fall var(--d,3s) linear var(--dl,0s) forwards}
@@ -616,9 +625,9 @@ button,input,select{font:inherit}button{cursor:pointer;touch-action:manipulation
 .fun-btn span{font-size:24px;line-height:1;flex:0 0 auto}.fun-btn:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #050a16}
 .map-em{width:48px;height:48px;flex:0 0 48px;border-radius:10px;display:grid;place-items:center;font-size:28px;background:#20304e}
 .map.custom{border-color:#ffd84a66}.map.add{border-style:dashed;background:#101a2e}
-/* Coach Moon Plus: the gold ⭐ Plus badge on a locked world's picture */
+/* Coach Moon Plus: a neutral 🔒 on the picture of a world that is not open yet (never the word Plus) */
 .map-pic{position:relative;flex:0 0 48px;width:48px;height:48px;display:block}.map-pic img,.map-pic .map-em{display:grid;width:48px;height:48px}
-.mr-plus{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);background:#ffd34d;color:#5a3d00;font-size:12px;font-weight:900;line-height:1.25;border-radius:999px;padding:1px 6px;box-shadow:0 2px 0 #d9a400;white-space:nowrap;pointer-events:none}
+.mr-plus{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);background:#eef1f6;color:#3f4a5e;font-size:13px;font-weight:900;line-height:1.25;border-radius:999px;padding:1px 6px;box-shadow:0 2px 0 #8a97ad;white-space:nowrap;pointer-events:none}
 .map.plus{padding-bottom:8px}
 /* today's challenge (one a day, from the date) and its win banner on the result card */
 .day-card{display:flex;align-items:center;gap:10px;width:100%;min-height:64px;margin-top:10px;border:1px solid #ffd84a8c;border-radius:14px;background:linear-gradient(160deg,#2b2a55,#1a2746);color:#fff;padding:8px 10px;text-align:left;box-shadow:0 3px 0 #050a16;font:inherit;cursor:pointer;transition:transform .08s,box-shadow .08s}
@@ -2122,7 +2131,7 @@ function setControls(){
 function renderMaps(){
  const all=[...WORLDS.map((w,i)=>[w,i]),...customs.map((c,k)=>[customTheme(c),WORLDS.length+k])];
  // a world without a picture yet shows its emoji (the image takes over once images/world-<id>.webp exists)
- $('maps').innerHTML=all.map(([w,i])=>`<button type="button" class="map${i===raceWorld&&!labMode?' active':''}${w.custom?' custom':''}${mrPlus(i)?' plus':''}" data-world="${i}">${mrPlus(i)?'<span class="map-pic">':''}${w.custom?`<img src="images/world-custom.webp" alt="" onerror="this.outerHTML='<span class=&quot;map-em&quot; aria-hidden=&quot;true&quot;>🛠️</span>'">`:`<img src="images/world-${w.id}.webp" alt="" onerror="${w.em?`this.outerHTML='<span class=&quot;map-em&quot; aria-hidden=&quot;true&quot;>${w.em}</span>'`:"this.style.visibility='hidden'"}">`}${mrPlus(i)?'<span class="mr-plus">⭐ Plus</span></span>':''}<span><b>${esc(w.name)}</b><small>${esc(w.desc)}</small></span></button>`).join('')
+ $('maps').innerHTML=all.map(([w,i])=>`<button type="button" class="map${i===raceWorld&&!labMode?' active':''}${w.custom?' custom':''}${mrPlus(i)?' plus':''}" data-world="${i}">${mrPlus(i)?'<span class="map-pic">':''}${w.custom?`<img src="images/world-custom.webp" alt="" onerror="this.outerHTML='<span class=&quot;map-em&quot; aria-hidden=&quot;true&quot;>🛠️</span>'">`:`<img src="images/world-${w.id}.webp" alt="" onerror="${w.em?`this.outerHTML='<span class=&quot;map-em&quot; aria-hidden=&quot;true&quot;>${w.em}</span>'`:"this.style.visibility='hidden'"}">`}${mrPlus(i)?`<span class="mr-plus" role="img" aria-label="${L('아직 열리지 않았어요','not open yet')}">🔒</span></span>`:''}<span><b>${esc(w.name)}</b><small>${esc(w.desc)}</small></span></button>`).join('')
   +`<button type="button" class="map add" data-build="1"><span class="map-em" aria-hidden="true">➕</span><span><b>${L('코스 만들기','Build a course')}</b><small>${L('조각을 쌓아 나만의 코스를!','Stack pieces into your own course!')}</small></span></button>`;
  renderDaily();
 }
@@ -2134,6 +2143,7 @@ function renderNames(){
 
 // ---------------------------------------------------------------- results & league
 function startLeague(){const order=mgPlus.has()?shuffle([...Array(WORLDS.length).keys()]):mrLeagueWorlds();league={race:1,n:numBalls,worlds:order.slice(0,LEAGUE_RACES),total:Array(numBalls).fill(0),last:[],done:false};save()}
+let mrLabTold=false;// the lab invitation on the race result card was spoken this visit
 function showResults(){
  phase='finished';$('slowmo').classList.add('hidden');slowTarget=1;$('resultOverlay').classList.remove('lab-ov');
  const rank=Sim.ranking(st),champ=rank[0],me=st.marbles[mine],myRank=rank.findIndex(m=>m.id===mine)+1,won=champ.id===mine;
@@ -2143,7 +2153,7 @@ function showResults(){
  for(const f of FORCE_IDS)if(!stats.forces.includes(f)&&course.sections.some(s=>s.type===f))stats.forces.push(f);
  if(chalRun){chalShow(rank);return}
  const fmt=t=>{const s=Math.max(0,t);return `${Math.floor(s/60)}:${(s%60).toFixed(1).padStart(4,'0')}`};
- let table='',actions='',coachHtml=won?coachLine('race'):theme.custom?coachHere('clap','내가 만든 코스가 멋지게 굴러갔어요! 고쳐 보고 또 달려 봐요. 그게 엔지니어의 방법이에요 🌙','Your own course rolled beautifully! Tweak it and race again: that is how engineers work 🌙'):Math.random()<.6?coachHere('go',...pick(LOSE_LINES)):'',title,leagueDone=false,hero=champ.id,heroText=L(`${nameOf(champ.id)} 우승!`,`${nameOf(champ.id)} wins!`),heroSub='',mineLine=won?L(`🎉 ${myKo} ${esc(nameOf(mine))}${jo(nameOf(mine),'이','가')} 우승했어요! 응원 대성공!`,`🎉 ${myEn}, ${esc(nameOf(mine))}, won! Great cheering!`):L(`${esc(MY)} ${myKo} ${esc(nameOf(mine))}${jo(nameOf(mine),'은','는')} ${myRank}등! 다음엔 1등 할 수 있어요!`,`${esc(MY)} ${myEn}, ${esc(nameOf(mine))}, came ${ord(myRank)}. It could win next time!`);
+ let labTry=false,table='',actions='',coachHtml=won?coachLine('race'):theme.custom?coachHere('clap','내가 만든 코스가 멋지게 굴러갔어요! 고쳐 보고 또 달려 봐요. 그게 엔지니어의 방법이에요 🌙','Your own course rolled beautifully! Tweak it and race again: that is how engineers work 🌙'):Math.random()<.6?coachHere('go',...pick(LOSE_LINES)):'',title,leagueDone=false,hero=champ.id,heroText=L(`${nameOf(champ.id)} 우승!`,`${nameOf(champ.id)} wins!`),heroSub='',mineLine=won?L(`🎉 ${myKo} ${esc(nameOf(mine))}${jo(nameOf(mine),'이','가')} 우승했어요! 응원 대성공!`,`🎉 ${myEn}, ${esc(nameOf(mine))}, won! Great cheering!`):L(`${esc(MY)} ${myKo} ${esc(nameOf(mine))}${jo(nameOf(mine),'은','는')} ${myRank}등! 다음엔 1등 할 수 있어요!`,`${esc(MY)} ${myEn}, ${esc(nameOf(mine))}, came ${ord(myRank)}. It could win next time!`);
  if(mode==='league'&&league&&!league.done){
   const pts=Array(numBalls).fill(0);rank.forEach((m,i)=>{pts[m.id]=POINTS[i]||0;league.total[m.id]+=POINTS[i]||0});league.last=pts;
   const k=league.race,order=[...Array(numBalls).keys()].sort((a,b)=>league.total[b]-league.total[a]||pts[b]-pts[a]);
@@ -2157,7 +2167,7 @@ function showResults(){
   else{league.race++;setTimeout(()=>speak(fill(T.leagueNext,order[0],{k}),false),2600);
    actions=`<div class="result-actions one"><button class="primary" type="button" data-act="next">${L(`▶ 다음 경기 (${league.race}/${LEAGUE_RACES})`,`▶ Next race (${league.race}/${LEAGUE_RACES})`)}</button></div>`}
  }else{
-  title=L('오늘의 우승자!',"Today's winner!");
+  title=L('오늘의 우승자!',"Today's winner!");labTry=!theme.custom&&!labMode&&!Object.keys(stats.labs||{}).length&&mineStats.races>=2;
   // the winner line already said "that is your marble" when it won; otherwise say where it came (spoken, for children who cannot read yet)
   if(!won)setTimeout(()=>{if(phase==='finished'&&!chalRun)speak(L(`내 구슬은 ${myRank}등이에요. 다음 레이스도 같이 응원해요!`,`Your marble came ${ord(myRank)}. Let’s cheer again next race!`))},1300);
   table=`<table class="standings">${rank.slice(0,3).map((m,i)=>`<tr class="${m.id===mine?'mine':''}"><td>${['🥇','🥈','🥉'][i]}</td><td class="nm"><span class="dot" style="background:${PALETTE[m.id][1]}"></span>${esc(nameOf(m.id))}${isSteel(m.id)?' '+matDot('steel',1):''}${m.id===mine?' '+esc(MY):''}</td><td>${m.done?fmt(m.finishTime-st.raceT0):L('추격 중','racing')}</td></tr>`).join('')}</table>`;
@@ -2165,7 +2175,10 @@ function showResults(){
  }
  $('resultCard').innerHTML=`<div class="trophy">${mrPic('mr-trophy','🏆')}</div><h2>${title}</h2>${photo?`<span class="photo">📸 ${L('사진 판정','Photo finish')}</span>`:''}<div class="champ" style="background:${PALETTE[hero][1]};--c:${PALETTE[hero][1]}">${hero+1}</div>
   <div class="win-text" style="color:${PALETTE[hero][1]}">${esc(heroText)}</div><p class="win-sub">${heroSub?esc(heroSub)+' · ':''}${esc(theme.name)} · ${fmt((champ.finishTime||st.t)-st.raceT0)} · ${L(`역전 ${leadChanges}회`,`${leadChanges} lead change${leadChanges===1?'':'s'}`)}</p>
-  <p class="mine-result">${mineLine}<span class="mine-stats">${ME?esc(MY)+' '+L(esc(ME.name)+' · ',''):''}${L(`응원한 구슬 우승 ${mineStats.wins}번 / ${mineStats.races}경기`,`${myEn} won ${mineStats.wins} of ${mineStats.races} race${mineStats.races===1?'':'s'}`)}</span></p>${coachHtml}${table}${rec.length>20?`<button class="small-btn replay-btn" type="button" data-act="replay">📺 ${L('결승 장면 다시 보기 (슬로모션)','Watch the finish again (slow motion)')}</button>`:''}${actions}`;
+  <p class="mine-result">${mineLine}<span class="mine-stats">${ME?esc(MY)+' '+L(esc(ME.name)+' · ',''):''}${L(`응원한 구슬 우승 ${mineStats.wins}번 / ${mineStats.races}경기`,`${myEn} won ${mineStats.wins} of ${mineStats.races} race${mineStats.races===1?'':'s'}`)}</span></p>${coachHtml}${table}${rec.length>20?`<button class="small-btn replay-btn" type="button" data-act="replay">📺 ${L('결승 장면 다시 보기 (슬로모션)','Watch the finish again (slow motion)')}</button>`:''}${labTry?actions.replace('<div class="result-actions">',`<div class="result-actions"><button class="control lab-try" type="button" data-act="tryLab">🔬 ${L('무거운 구슬이 더 빠를까요? 실험실에서 알아봐요!','Is a heavy marble faster? Find out in the lab!')}</button>`):actions}`;
+ // the races are mostly luck; the learning is in the lab. After the second race, a child who never opened the lab gets one
+ // way in from the result card (heard once per visit, after the place line and any badge line)
+ if(labTry&&!mrLabTold){mrLabTold=true;setTimeout(()=>{if(phase==='finished'&&!$('resultOverlay').classList.contains('hidden'))speak(L('무거운 구슬이 더 빠를까요? 실험실에서 알아봐요!','Is a heavy marble faster? Find out in the lab!'))},7600)}
  $('resultOverlay').classList.remove('hidden');confetti();if(won)setTimeout(jingle,600);
  mrAfterRace(myRank,wId);
  save();setControls();updateLeagueUI();
@@ -2967,7 +2980,9 @@ function scrollToScene(){if(matchMedia('(max-width:860px)').matches)$('scenePane
 
 // ---------------------------------------------------------------- Coach Moon Plus (_src/plus/GAMES.md) and today's challenge
 // A world's unit number is its place in WORLDS (1–8); worlds 1–3 are free, my own courses are always open. Locks are checked when
-// a world is picked or started (never during a race or a league already under way); the preview shows once after world 3.
+// a world is picked or started (never during a race or a league already under way). A child never sees or hears Plus, a price
+// or "ask a grown-up" (UK DMCC Act Sch. 20, EU, Quebec, Apple 1.3, Google Families; _src/reviews/legal-english.md §7): a
+// locked world shows a neutral 🔒 and the lock card says "not open yet"; finishing world 3 celebrates without a preview.
 const MR_WN={sky:['무지개 스카이','Rainbow Sky'],neon:['네온 시티','Neon City'],jungle:['정글 어드벤처','Jungle Adventure'],lava:['용암 캐니언','Lava Canyon'],
  space:['우주 스피드웨이','Space Speedway'],chaos:['카오스 랜덤','Chaos Random'],park:['과학 놀이공원','Science Park'],force:['힘의 탐험 기지','Force Base']};
 const mrFree=()=>{try{return mgPlus.free.marble.world||3}catch(e){return 3}};
@@ -2978,7 +2993,7 @@ function mrCert(id){const n=MR_WN[id];if(n)try{LR.cert('marble-'+id,[n[0]+' 완�
 function mrToWorlds(){if(phase==='finished')prepare();const m=$('maps'),b=m.querySelector('.map.active')||m.querySelector('.map');
  try{m.closest('section').scrollIntoView({behavior:RM?'auto':'smooth',block:'center'})}catch(e){}try{b&&b.focus({preventScroll:true})}catch(e){}}
 function mrCard(i){const w=WORLDS[i],n=MR_WN[w.id]||[w.name,w.name],f=mrFree(),done=WORLDS.slice(0,f).filter(x=>stats.worlds.includes(x.id)).length;
- return {game:'marble',title:n,text:['이 월드는 문코치 Plus에서 열려요.','This world opens with Coach Moon Plus.'],
+ return {game:'marble',title:n,
   free:[`월드 1~${f}, 코스 만들기, 구슬 실험실, 오늘의 도전은 지금도 할 수 있어요.`,`Worlds 1–${f}, course building, the marble lab and today’s challenge are open now.`],
   pic:'images/world-'+w.id+'.webp',emoji:w.em||'🔮',say:voiceOn,
   ctx:[`무료 월드 ${f}곳 중 ${done}곳을 완주했어요. ${n[0]}${jo(n[0],'을','를')} 열어 보려고 했어요.`,`Finished ${done} of ${f} free worlds. Tried to open ${n[1]}.`],onFree:mrToWorlds}}
@@ -3010,12 +3025,12 @@ function mrDayWin(){const t=mrToday();if(mrDay.last===t.day)return '';const y=ne
  if(gold)setTimeout(()=>coachTell('medal',`도전 도장 ${MR_GOLD}개! 🥇 황금 구슬 무늬가 열렸어요. 🎨 구슬 꾸미기에서 골라 봐요 🌙`,`${MR_GOLD} challenge stamps! 🥇 The gold marble look is open. Pick it in 🎨 Decorate 🌙`,{gap:4000,ms:6500}),2400);
  return `<div class="day-win" role="status"><b>📅 ${L('오늘의 도전 성공!','Today’s challenge done!')}</b><span>🏅 ${L('도전 도장','Challenge stamp')} +1 · ${L(`모두 ${mrDay.n}개`,`${mrDay.n} in all`)}${mrDay.streak>1?' · 🔥 '+L(`${mrDay.streak}일 연속`,`${mrDay.streak} days in a row`):''}</span>${gold?`<span>🥇 ${L('황금 구슬 무늬가 열렸어요!','The gold marble look is open!')}</span>`:''}</div>`}
 function mrDesignWin(id){const t=mrToday();return t.kind==='design'&&t.ch===id&&mrDay.last!==t.day?mrDayWin():''}
-// after a race's result card: today's challenge, a finished ?go world, and the Plus preview right after the last free world
+// after a race's result card: today's challenge and a finished ?go world
 function mrAfterRace(myRank,wId){const t=mrToday();let html='';
  if(mrDay.last!==t.day&&t.kind!=='design'&&raceWorld===t.w&&!theme.custom&&numBalls>=4&&(t.kind==='podium'?myRank<=3:mrLed||myRank===1))html+=mrDayWin();
  if(mrGo&&!mrGo.done&&wId===mrGo.id){mrGo.done=true;try{LR.done(mrGo.id)}catch(e){}html+=`<p class="go-done"><a href="index.html">🏠 ${L('다 했어요! 메인 화면으로','All done! Back to the main page')}</a></p>`}
  if(html){const a=$('resultCard').querySelector('.result-actions');if(a)a.insertAdjacentHTML('beforebegin',html);else $('resultCard').insertAdjacentHTML('beforeend',html)}
- const f=mrFree();if(!mgPlus.has()&&!theme.custom&&raceWorld===f-1&&f<WORLDS.length)setTimeout(()=>{if(phase==='finished'&&!$('resultOverlay').classList.contains('hidden')&&!modalStack.length&&!MiniLesson.on&&!mgPlus.has())mgPlus.tease(mrCard(f))},3500)}
+}
 // ?go=<worldId>: pick that world (through the lock check), ready to start
 function mrGoStart(){let q='';try{q=new URLSearchParams(location.search).get('go')||''}catch(e){}const i=WORLDS.findIndex(w=>w.id===q);if(i<0)return;
  if(!mrOpen(i)){mrLock(i);return}
@@ -3060,6 +3075,7 @@ $('stopVoice').addEventListener('click',()=>{try{speechSynthesis.cancel()}catch(
 $('voiceSelect').addEventListener('change',e=>{voicePick[LANG]=e.target.value;save();speak(L('안녕하세요! 오늘 구슬 레이스 중계를 맡았습니다.','Hello! I am your marble race announcer today.'),true)});
 $('resultCard').addEventListener('click',e=>{const a=e.target.closest('[data-act]')?.dataset.act;if(!a)return;
  if(a==='again'){prepare();startRace()}else if(a==='nextWorld'){const nx=(worldIdx+1)%WORLDS.length;if(!mrOpen(nx)){mrLock(nx);return}worldIdx=nx;save();prepare();startRace()}
+ else if(a==='tryLab'){$('resultOverlay').classList.add('hidden');enterLab('weight')}
  else if(a==='replay')startReplay();else if(a==='peek'){$('resultOverlay').classList.add('hidden');$('peekBack').classList.remove('hidden');try{$('peekBack').focus({preventScroll:true})}catch(e){}}else if(a==='edit')openBuilder(worldIdx-WORLDS.length,e.target.closest('[data-act]'));
  else if(a==='pred'){labPred=e.target.closest('[data-k]').dataset.k;labFresh=true;tone(700,80,'triangle',.07);coachTell('idea','좋은 예상이에요! 이제 실험으로 확인해 봐요 🌙','Great guess! Now let’s test it 🌙',{gap:45000,ms:3500});startRace()}
  else if(a==='labAgain'){prepare();startRace()}else if(a==='labList')openLabPicker(e.target.closest('[data-act]'));else if(a==='labExit')exitLab();
@@ -3111,6 +3127,9 @@ if('speechSynthesis' in window){speechSynthesis.getVoices();speechSynthesis.addE
 fillVoiceSelect();setTimeout(fillVoiceSelect,600);
 if(!mgPlus.has()&&!mrOpen(worldIdx))worldIdx=0;stats.worlds.forEach(mrCert);try{mgPlus.on(()=>{renderMaps();setControls()})}catch(e){}
 checkBadges(true);resize();prepare();setCaption(L('환영합니다! 응원할 구슬을 고르고 출발 버튼을 눌러요!','Welcome! Pick your marble and press Start!'));mrGoStart();
+// browsers speak only after a tap, so the welcome caption was never heard: the first tap anywhere but Start (often picking a
+// marble) reads it, for a child who can't read yet. Once per visit; nothing if a race or the lab has begun.
+addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#startBtn,#hudStart'))return;setTimeout(()=>{if(phase==='ready'&&!labMode&&!chalRun)speak(L('환영합니다! 응원할 구슬을 고르고 출발 버튼을 눌러요!','Welcome! Pick your marble and press Start!'))},250)},{capture:true,once:true});
 // ---------------------------------------------------------------- parents' report (report.html, see _src/report/SPEC.md)
 // each experiment as a short question in both languages, for the report's list of predictions that missed: q, the guesses, one tip
 const IX={weight:{q:['무거운 쇠구슬과 가벼운 유리구슬이 같은 비탈을 내려가면 누가 먼저 도착할까?','A heavy steel ball and a light glass marble roll down one slide. Which arrives first?'],o:{A:['쇠구슬이 먼저','Steel first'],B:['유리구슬이 먼저','Glass first'],same:['거의 동시에','About the same time']},tip:['무게가 달라도 굴러 내려오는 빠르기는 거의 같아요.','Heavy or light, they roll down at almost the same speed.']},

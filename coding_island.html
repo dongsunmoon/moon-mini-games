@@ -281,7 +281,7 @@ const FREE={math:{tank:5},science:{world:1},coding:{world:2},music:{unit:2},ches
 // (Korea: March, Ontario: September), so a free family still practises roughly what school is teaching
 const MONTHLY={math:{tank:2},science:{world:1}};
 // licence codes: hash → {org, until 'YYYY-MM-DD'}. Made by _src/plus/licenses.py.
-const LIC={/*LIC*/'ngv2xywrul.1rpbvpeeth8':{org:'family',until:''},'1xohrd8e9hu.19j2nuvroey':{org:'pilot-01',until:'2027-08-31'},'2gffweq8nz4.2a4hqsmddel':{org:'pilot-02',until:'2027-08-31'},'1yw64k0cab.12knbhyfn3l':{org:'pilot-03',until:'2027-08-31'},'ya69p178zq.894eq6vvc6':{org:'pilot-04',until:'2027-08-31'},'19tuegqwc92.j097j8bywo':{org:'pilot-05',until:'2027-08-31'},'29aabny30te.1blphalr06w':{org:'pilot-06',until:'2027-08-31'},'7h0fel1q7r.1421idve94w':{org:'pilot-07',until:'2027-08-31'},'249sj1d4fo9.mw8epkleru':{org:'pilot-08',until:'2027-08-31'},'2d572kc4p4d.19a3chj218t':{org:'pilot-09',until:'2027-08-31'},'d80cygnl2v.2fh1c84wsfm':{org:'pilot-10',until:'2027-08-31'},'lgwu8jc895.21awvpf8uas':{org:'test-expired',until:'2026-01-01'}};
+const LIC={/*LIC*/'1xohrd8e9hu.19j2nuvroey':{org:'pilot-01',until:'2027-08-31'},'2gffweq8nz4.2a4hqsmddel':{org:'pilot-02',until:'2027-08-31'},'1yw64k0cab.12knbhyfn3l':{org:'pilot-03',until:'2027-08-31'},'ya69p178zq.894eq6vvc6':{org:'pilot-04',until:'2027-08-31'},'19tuegqwc92.j097j8bywo':{org:'pilot-05',until:'2027-08-31'},'29aabny30te.1blphalr06w':{org:'pilot-06',until:'2027-08-31'},'7h0fel1q7r.1421idve94w':{org:'pilot-07',until:'2027-08-31'},'249sj1d4fo9.mw8epkleru':{org:'pilot-08',until:'2027-08-31'},'2d572kc4p4d.19a3chj218t':{org:'pilot-09',until:'2027-08-31'},'d80cygnl2v.2fh1c84wsfm':{org:'pilot-10',until:'2027-08-31'},'lgwu8jc895.21awvpf8uas':{org:'test-expired',until:'2026-01-01'}};
 const lang=()=>{try{if(typeof LANG==='string'&&LANG)return LANG}catch(e){}return 'ko'};
 const T=(ko,en)=>lang()==='en'?en:ko;
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -352,34 +352,42 @@ function layer(html,onClose){const host=document.createElement('div');host.setAt
  return {root,close,$:s=>root.querySelector(s)}}
 // ---- the child's lock card: a preview and a neutral line, no price
 let lockOpen=false;
+// The child's lock card is neutral on purpose (UK DMCC Act Sch. 20 and EU UCPD Annex I point 28 ban urging children to
+// buy or to ask a parent to buy; Quebec bans advertising to under-13s; Apple 1.3 and Google Families ban pressure).
+// So it never names Plus, shows no badge or price, has no "show a grown-up" button and says nothing about buying:
+// a picture, the place's name, "this part isn't open yet", what IS open, and one "Keep playing" button. Parents find
+// Plus only in the grown-up places behind the check (mgPlus.parent from the report and grown-up settings).
+// The game's own card text is ignored (older calls said "opens with Coach Moon Plus"); its "free" line is kept unless it
+// talks about Plus. say:true reads the neutral line aloud.
+const NEUTRAL=()=>T('이 부분은 아직 열리지 않았어요. 계속 놀아요!','This part isn’t open yet. Let’s keep playing!');
+const noPlus=x=>x&&!/plus|플러스|구독|결제|subscri|buy|purchase|price/i.test(x)?x:'';
 function lock(c){c=c||{};if(lockOpen)return false;lockOpen=true;
- // say:true → the card reads its title and line aloud (games that speak their own lock line leave it off)
- if(c.say)setTimeout(()=>{try{if(!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance((two(c.title)?two(c.title)+'. ':'')+(two(c.text)||T('다음 이야기는 문코치 Plus에서 열려요.','The next part opens with Coach Moon Plus.')));u.lang=lang()==='en'?'en-US':'ko-KR';speechSynthesis.speak(u)}catch(e){}},250);
+ const title=noPlus(two(c.title));
+ if(c.say)setTimeout(()=>{try{if(!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance((title?title+'. ':'')+NEUTRAL());u.lang=lang()==='en'?'en-US':'ko-KR';speechSynthesis.speak(u)}catch(e){}},250);
  const pic=c.pic?`<img src="${esc(c.pic)}" alt="" onerror="this.remove()">`:'';
- const L1=two(c.text)||T('다음 이야기는 문코치 Plus에서 열려요.','The next part opens with Coach Moon Plus.');
- const F=two(c.free)||T('이달의 단원, 매일 목표, 다른 게임은 지금도 할 수 있어요.','This month’s units, daily goals and other games are open now.');
+ const F=noPlus(two(c.free))||T('이달의 단원, 매일 목표, 다른 게임은 지금도 할 수 있어요.','This month’s units, daily goals and other games are open now.');
  const w=layer(`<div class="card"><button class="x" type="button" aria-label="${T('닫기','Close')}">✕</button>
-  <div class="pic" aria-hidden="true">${esc(c.emoji||'🌙')}${pic}<span class="star">⭐ Plus</span></div>
-  <h2>${esc(two(c.title)||T('새로운 곳이 기다려요','Something new is waiting'))}</h2><p class="t">${esc(L1)}</p><p class="free">${esc(F)}</p>
-  <button class="go" type="button">▶ ${T('계속 놀기','Keep playing')}</button>
-  <button class="ask" type="button">👨‍👩‍👧 ${T('어른에게 보여 주기','Show a grown-up')}</button></div>`,()=>{lockOpen=false;c.onClose&&c.onClose()});
- w.$('.go').addEventListener('click',()=>{w.close();c.onFree&&c.onFree()});
- w.$('.ask').addEventListener('click',()=>{w.close();parent(c.ctx)});return true}
-// shown once a day per game at a big moment (a boss beaten, a unit finished), only to players without Plus
-function tease(c){if(has()||!c||!c.game)return false;let s={};try{s=JSON.parse(localStorage.getItem(SEEN)||'{}')||{}}catch(e){}
- if(s[c.game]===day())return false;s[c.game]=day();try{localStorage.setItem(SEEN,JSON.stringify(s))}catch(e){}return lock(c)}
+  <div class="pic" aria-hidden="true">${esc(c.emoji||'🌙')}${pic}<span class="star">🔒</span></div>
+  <h2>${esc(title||T('아직 열리지 않은 곳','Not open yet'))}</h2><p class="t">${esc(NEUTRAL())}</p><p class="free">${esc(F)}</p>
+  <button class="go" type="button">▶ ${T('계속 놀기','Keep playing')}</button></div>`,()=>{lockOpen=false;c.onClose&&c.onClose()});
+ w.$('.go').addEventListener('click',()=>{w.close();c.onFree&&c.onFree()});return true}
+// The once-a-day preview at big moments is switched off for the same reason: big moments celebrate, they don't sell.
+// (Kept as a function so games can keep calling it; it never shows anything.)
+function tease(c){return false}
 // ---- grown-up check: the app's mgGate (app-bridge.js); on the web a simple question
 // numbers written as words, like the app's check: a child who can multiply still has to read 이십육 / twenty-six
 const KD=['','일','이','삼','사','오','육','칠','팔','구'],koN=n=>{const t=Math.floor(n/10),o=n%10;return (t?(t>1?KD[t]:'')+'십':'')+KD[o]};
 const EO=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'],enN=n=>n<20?EO[n]:['','','twenty','thirty'][Math.floor(n/10)]+(n%10?'-'+EO[n%10]:'');
 const gq=(a,b)=>{const w=koN(b),c=w.charCodeAt(w.length-1)-0xAC00;return T(`${koN(a)} 곱하기 ${w}${c%28?'은':'는'}?`,`What is ${enN(a)} times ${enN(b)}?`)};
 function gate(cb,kind){if(typeof window.mgGate==='function'){window.mgGate(kind||'buy',ok=>cb(!!ok));return}
- let a=13+Math.floor(Math.random()*17),b=3+Math.floor(Math.random()*7);if(a===20)a=23;
+ let a=13+Math.floor(Math.random()*17),b=3+Math.floor(Math.random()*7),passed=false;if(a===20)a=23;
  const w=layer(`<div class="card"><button class="x" type="button" aria-label="${T('닫기','Close')}">✕</button><h2>🔒 ${T('보호자 확인','Grown-ups only')}</h2>
   <p class="free">${T('어린이는 보호자에게 보여 주세요. 아래 계산의 답을 입력해 주세요.','Kids: please show this to a grown-up. Type the answer below.')}</p>
   <p class="q">${gq(a,b)}</p><input class="gin" inputmode="numeric" autocomplete="off" aria-label="${T('숫자로 답해 주세요','Answer with numbers')}" placeholder="${T('숫자로','numbers')}"><p class="msg" aria-live="polite"></p>
-  <button class="go" type="button">${T('확인','Continue')}</button></div>`);
- const go=()=>{if(w.$('.gin').value.trim()===String(a*b)){w.close();cb(true)}else{a=13+Math.floor(Math.random()*17);if(a===20)a=23;b=3+Math.floor(Math.random()*7);w.$('.q').textContent=gq(a,b);w.$('.msg').textContent=T('답이 달라요. 새 문제예요.','Not quite. Here’s a new one.');w.$('.gin').value=''}};
+  <button class="go" type="button">${T('확인','Continue')}</button></div>`,()=>{if(!passed)cb(false)});
+ // closed with ✕, Escape or a tap outside: the caller hears "no" (like the app's mgGate), so a page waiting behind the
+ // check (the parents' report) can go back instead of staying blank
+ const go=()=>{if(w.$('.gin').value.trim()===String(a*b)){passed=true;w.close();cb(true)}else{a=13+Math.floor(Math.random()*17);if(a===20)a=23;b=3+Math.floor(Math.random()*7);w.$('.q').textContent=gq(a,b);w.$('.msg').textContent=T('답이 달라요. 새 문제예요.','Not quite. Here’s a new one.');w.$('.gin').value=''}};
  w.$('.go').addEventListener('click',go);w.$('.gin').addEventListener('keydown',e=>{if(e.key==='Enter')go()});setTimeout(()=>{try{w.$('.gin').focus()}catch(e){}},60)}
 function parent(ctx){if(has()&&mode!=='app'&&mode!=='test'){paywall(ctx);return}gate(ok=>{if(ok)paywall(ctx)})}
 // ---- the parent screen: what Plus opens, the store's prices, restore, licence code, the fine print
@@ -410,7 +418,7 @@ function paywall(ctx){if(sheet){sheet.render();return}
     h+=`<div class="plans">${sorted.map((p,i)=>`<button class="plan${i?'':' best'}" type="button" data-id="${esc(p.id)}"${pending?' disabled':''}><span><b>${perLabel(p)}${i?'':' · '+T('추천','best value')}</b><span>${esc(trialLabel(p.trial)||(p.period==='month'?T('매달 자동 갱신','Renews every month'):T('매년 자동 갱신','Renews every year')))}</span></span><i>${esc(p.price)}<small>/${perUnit(p)}</small></i></button>`).join('')}</div>`}
    else if(!msg)h+=`<p class="ctx">${mode==='app'?T('스토어에서 가격을 불러오고 있어요…','Loading prices from the store…'):T('이 웹사이트에서는 아직 Plus를 팔지 않아요.','Plus is not sold on this website yet.')}</p>`}
   h+=`<p class="msg${good?' ok':''}" aria-live="polite">${esc(note||msg||(pending?T('스토어 화면을 기다리는 중이에요…','Waiting for the store…'):''))}</p>`;
-  h+=`<div class="row">${mode==='app'||mode==='test'?`<button type="button" data-a="restore">${T('구매 복원','Restore purchases')}</button>`:''}${s&&mode==='app'?`<button type="button" data-a="manage">${T('구독 관리·해지','Manage or cancel')}</button>`:''}<button type="button" data-a="code">${T('기관·가족 코드 입력','Enter an organization or family code')}</button></div>`;
+  h+=`<div class="row">${mode==='app'||mode==='test'?`<button type="button" data-a="restore">${T('구매 복원','Restore purchases')}</button>`:''}${s&&mode==='app'?`<button type="button" data-a="manage">${T('구독 관리·해지','Manage or cancel')}</button>`:''}<button type="button" data-a="code">${T('기관 코드 입력','Enter an organization code')}</button></div>`;
   if(codeOpen)h+=`<div class="code"><input class="cin" maxlength="24" autocomplete="off" aria-label="${T('코드','Code')}" placeholder="MOON-XXXX-XXXX-XXXX"><button type="button" data-a="redeem">${T('확인','Use')}</button></div>`;
   h+=`<p class="fine">${T('구독은 선택한 기간(1개월 또는 1년)마다 자동으로 갱신되고, 결제는 App Store 또는 Google Play 계정으로 돼요. 다음 갱신 24시간 전까지 스토어의 구독 설정에서 해지하면 다음 결제가 되지 않아요. 무료 체험이 있는 지역에서는 체험이 끝나면 자동으로 결제돼요. 환불은 각 스토어의 정책을 따라요. Plus가 끝나도 아이가 얻은 기록과 물건은 그대로 남아요.','Subscriptions renew automatically each period (1 month or 1 year) and are charged to your App Store or Google Play account. Cancel in the store’s subscription settings at least 24 hours before renewal to stop the next charge. Where a free trial is offered, it turns into a paid subscription when it ends. Refunds follow each store’s policy. When Plus ends, your child keeps everything they earned.')}</p>
    <div class="row"><a href="notice.html${nq()}#terms"${tgt}>${T('이용 조건','Terms of use')}</a><a href="notice.html${nq()}#privacy"${tgt}>${T('개인정보 처리방침','Privacy policy')}</a></div>`;
@@ -841,8 +849,8 @@ button.vm{border:0;background:none;padding:0;display:flex;flex-direction:column;
 .vm.spot .vic{background:linear-gradient(180deg,#fff,#ffe9d6)}
 .vm.ride .vic{background:linear-gradient(180deg,#fff,#e9f0ff)}.vm.ride.locked .vic{filter:grayscale(1);opacity:.5}
 .vm.king .vic{background:linear-gradient(180deg,#e7d9ff,#bfa6ff)}
-/* Coach Moon Plus: a small gold badge on places, bosses, rides and requests that open with Plus (never shown with Plus or on the open web) */
-.plusb{display:inline-block;font-style:normal;font-size:12px;font-weight:900;line-height:1.2;background:#ffd34d;color:#5a3d00;border-radius:999px;padding:2px 7px;box-shadow:0 2px 0 #d9a400;white-space:nowrap;vertical-align:middle}
+/* Coach Moon Plus: a small neutral 🔒 badge on places, bosses, rides and requests that are not open yet (never the word Plus; never shown with Plus or on the open web) */
+.plusb{display:inline-block;font-style:normal;font-size:13px;font-weight:900;line-height:1.2;background:#eef1f6;color:#3f4a5e;border-radius:999px;padding:2px 7px;box-shadow:0 2px 0 #c3cbd8;white-space:nowrap;vertical-align:middle}
 .vm>.plusb{position:absolute;top:-6px;right:-12px;z-index:2;pointer-events:none}.vreq>.plusb{top:-10px;right:-14px}
 .ridecard.plusl .rimg,.ridecard.plusl .ric{filter:grayscale(.75);opacity:.7}.ridecard .rmeta .plusb{font-size:13px}
 .reqrow .rew .plusb{font-size:12.5px}.gohome{text-decoration:none;margin-top:10px}
@@ -927,6 +935,12 @@ img.gico,.rew span img.gico,.gift img.gico{width:1.3em;height:1.3em;object-fit:c
 .mlp-nums{display:flex;gap:8px;justify-content:center}.mlp-nums span{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#fff;font-family:var(--mono);font-size:20px;font-weight:900;color:#7a3fd1;box-shadow:0 2px 0 #e1e7fb}.mlp-nums .x{text-decoration:line-through;opacity:.4}
 .mlp-chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.mlp-chips span{background:#fff;border-radius:12px;padding:6px 10px;font-size:14px;font-weight:800;box-shadow:0 2px 0 #e1e7fb}
 .mlx-talk p code,.mlx-key li code,.mlx-item code,#mlxT code{font-size:.9em}
+
+/* UX 2026-11-28: the welcome's only button stays in view on a phone (the text scrolls behind it) */
+.modal.welcome>.btn.wide:last-child{position:sticky;bottom:-16px;margin-bottom:-16px;box-shadow:0 -12px 14px 6px #fff;z-index:2}
+/* Run pressed before the code is ready: what is still missing glows for a moment */
+#edbox.nudge .slot.empty,#edbox.nudge .cards .ocard,#edbox.nudge .tile,#ask.nudge .copt{animation:pulse .65s ease-in-out 3;box-shadow:0 0 0 3px #ffcf6b}
+@media (prefers-reduced-motion:reduce){#edbox.nudge .slot.empty,#edbox.nudge .cards .ocard,#edbox.nudge .tile,#ask.nudge .copt{animation:none}}
 /* ================================================================ Little Coding Island · park rides */
 .pg{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden;color:var(--ink);user-select:none;-webkit-user-select:none;touch-action:manipulation}
 .pg-top{position:relative;z-index:6;display:flex;align-items:center;gap:8px;padding:6px max(8px,env(safe-area-inset-right)) 6px max(10px,env(safe-area-inset-left));background:rgba(255,255,255,.88);box-shadow:0 2px 10px rgba(0,0,0,.12)}
@@ -5061,13 +5075,15 @@ const kingReady=()=>bossOn()&&BOSSES.some(b=>b.n===13)&&LIVE().every(w=>S.boss.w
 
 // ---------------------------------------------------------------- Coach Moon Plus (mgPlus in the coach block; rules: _src/plus/GAMES.md)
 // Places 1–2 and their bosses are free. Places 3–12, their bosses, King Buggle, the rides and villager requests that need a
-// locked place's idea stay on the map with a gold ⭐ Plus badge; starting one opens the shared lock card instead. Locks are
+// locked place's idea stay on the map with a neutral 🔒 badge; starting one opens the shared lock card instead. Locks are
 // checked only when something starts, never in the middle of a mission. With Plus on, or on the open web (mgPlus.mode
 // 'open'), pyOpen() is always true, so nothing looks or works differently. The shop, decorating and daily goals stay free.
+// A child never sees or hears Plus, a price or "ask a grown-up" (UK DMCC Act Sch. 20, EU, Quebec, Apple 1.3, Google
+// Families; _src/reviews/legal-english.md §7): a lock is a 🔒 and "not open yet", and the big moments never preview a lock.
 const HAS_PLUS=typeof mgPlus!=='undefined';
 const pyOpen=n=>!HAS_PLUS||!(n>0)||mgPlus.open('coding','world',Math.min(n,13),12);   // n: place 1–12, 13 = King Buggle
 const pyTop=()=>{let n=0;for(const w of LIVE()){if(!pyOpen(w.n))break;n=w.n}return n};   // the last place open from the start
-const plusB=()=>`<i class="plusb">⭐ Plus</i>`;
+const plusB=t=>`<i class="plusb">🔒${t?' '+t:''}</i>`;   // t: an optional neutral word after the lock (the ride cards)
 const plusPair=s=>{const p=String(s).split('|');return [p[0],p[1]??p[0]]};
 // the place whose idea m needs: a school mission its own place, a villager request the place that teaches it (0 = none)
 const needOf=m=>{if(!m||m.rb)return 0;if(m.job){const t=JOBS.T.find(x=>x.id===m.job);return t?t.need:0}return m.world||0};
@@ -5084,15 +5100,13 @@ function plusCard(k){
  if(k.ride){const g=k.ride;return {title:plusPair(g.name),emoji:g.icon,pic:typeof RIDE_IMG!=='undefined'&&RIDE_IMG.has(g.id)?`images/pg-ride-${g.id}.webp`:''}}
  if(k.req){const w=k.req.who||[];return {title:[`${w[1]||''}의 부탁`,`${w[2]||''}’s request`],emoji:'🙋',pic:w[0]&&!/^(robot|coach)$/.test(w[0])?`images/aq-me-${w[0]}.webp`:''}}
  const w=WORLDS[k.n-1],nm=plusPair(w.name),con=plusPair(w.concept);return {title:[`${w.n}. ${nm[0]} · ${con[0]}`,`${w.n}. ${nm[1]} · ${con[1]}`],emoji:w.icon,pic:PLACE_IMG.has(w.n)?`images/py-place-${w.n}.webp`:''}}
-const PLUS_SAY='다음 이야기는 문코치 Plus에서 열려요.|The next part opens with Coach Moon Plus.';   // the card's own first line, read aloud
+const LOCK_SAY='이 부분은 아직 열리지 않았어요. 계속 놀아요!|This part isn’t open yet. Let’s keep playing!';   // the card's own line (the same words as plus.js, so one voice clip serves all)
 function pyLock(k,o={}){if(!HAS_PLUS)return false;const a=plusPair(WORLDS[0].name),b=plusPair(WORLDS[1].name);hush();coachTalk.hide();
- const ok=(o.tease?mgPlus.tease:mgPlus.lock)({game:'coding',...plusCard(k),ctx:plusCtx(),
+ const ok=mgPlus.lock({game:'coding',...plusCard(k),ctx:plusCtx(),
   free:[`${a[0]}, ${b[0]}, 로봇 버거 가게, 낚시 부두, 꾸미기는 지금도 할 수 있어요.`,`${a[1]}, ${b[1]}, the burger shop, fishing and decorating are open now.`],
   onFree:o.onFree||(()=>{if(VIEW==='play')go('school')})});
- if(ok)say(T(PLUS_SAY));return ok}
-// the big moment after the last free place: the next place as a preview, once a day (never with Plus)
-const plusTease=()=>{if(HAS_PLUS&&!mgPlus.has()&&WORLDS[2]&&!pyOpen(3))pyLock({n:3},{tease:true})};
-// a place finished: certificates (Python Basics 1–3 after places 4, 8, 12), a ?go= unit, and the tease after the last free place
+ if(ok)say(T(LOCK_SAY));return ok}
+// a place finished: certificates (Python Basics 1–3 after places 4, 8, 12) and a ?go= unit (no preview of a locked place)
 const PY_CERT=[[4,'py-1',['파이썬 기초 1 수료증','Python Basics 1 certificate']],[8,'py-2',['파이썬 기초 2 수료증','Python Basics 2 certificate']],[12,'py-3',['파이썬 기초 3 수료증','Python Basics 3 certificate']]];
 function pyCerts(){if(typeof LR==='undefined'||!LR.cert)return;let k=0;
  for(const [n,id,t] of PY_CERT)if(pyFinished(n)&&LR.cert(id,t,'🐍')){const d=1400+k++*1600;setTimeout(()=>{celebrate(40);toast(`🐍 <b>${esc(L(josa(t[0],'을')+' 받았어요!',`You earned the ${t[1]}!`))}</b>`,3600)},d)}}
@@ -5134,7 +5148,7 @@ function mapHTML(){const cur=nextMission(),w0=cur?cur.world:12,[px,py]=MAP_POS[w
  PLOTS.forEach((p,i)=>{const id=(S.deco||[])[i];if(id&&DECOS[id])h+=`<span class="vm deco" style="left:${p[0]}%;top:${p[1]}%">${decoPic(id)}</span>`});
  for(const w of LIVE()){const [x,y]=MAP_POS[w.n],open=worldOpen(w.n),fix=restored(w.n),left=w.missions.length-worldDone(w),boss=bossReady(w.n);
   const st=!open?'locked':fix?'fixed':'glitch',po=pyOpen(w.n);
-  h+=`<button type="button" class="vm vplace s-${st} ${cur&&cur.world===w.n?'here':''}" style="left:${x}%;top:${y}%" data-a="place" data-n="${w.n}" aria-label="${esc(T(w.name))}${po?'':' (Plus)'}">
+  h+=`<button type="button" class="vm vplace s-${st} ${cur&&cur.world===w.n?'here':''}" style="left:${x}%;top:${y}%" data-a="place" data-n="${w.n}" aria-label="${esc(T(w.name))}${po?'':L(' (아직 열리지 않았어요)',' (not open yet)')}">
    <span class="vic">${PLACE_IMG.has(w.n)?`<img src="images/py-place-${w.n}.webp" alt="">`:w.icon}${po?`${st==='glitch'&&left?`<i class="bugs">🐛${left}</i>`:''}${boss?`<i class="flag">⚔️</i>`:''}${st==='locked'?'<i class="lk">🔒</i>':''}`:''}${st==='fixed'?'<i class="ok">✨</i>':''}${st==='fixed'&&bossOn()&&BOSS_BY[w.n]?`<i class="rideon">${ridePic(BOSS_BY[w.n])}</i>`:''}</span>${po?'':plusB()}<b>${w.n}. ${tx(w.name)}</b></button>`}
  for(const [k,s] of Object.entries(SPOT)){const [x,y]=s.xy,rs=reqAt(k);h+=`<button type="button" class="vm spot" style="left:${x}%;top:${y}%" data-a="spot" data-s="${k}"><span class="vic">${SPOT_IMG.has(k)?`<img src="images/py-spot-${k}.webp" alt="">`:s.icon}</span><b>${tx(s.name)}</b></button>`;
   rs.forEach((r,j)=>{const [ox,oy]=(k==='kitchen'?[[-15,-6],[-15,6],[-3,-11]]:[[0,-10],[-13,5],[-12,-9]])[j]||[-15,0];h+=`<button type="button" class="vm vreq" style="left:${x+ox}%;top:${y+oy}%" data-a="req" data-i="${r.i}" aria-label="${L('주민 부탁','Request')}">${villagerPic(r.m.who)}${pyOpen(needOf(r.m))?'<i class="ex">!</i>':plusB()}</button>`})}
@@ -5209,7 +5223,7 @@ function bossResult(n,res){const b=BOSSES.find(x=>x.n===n);
  if(first)trophy(n===13?'king':'boss'+n);save();sfx('fanfare');celebrate(70);go('school');pyCerts();const goHit=goDone({n});
  modal(`<div class="big">${ridePic(b)}</div><h2>${n===13?L('버그 대왕을 고쳤어요!','King Buggle is debugged!'):L(`${T(WORLDS[n-1].name)} 복구!`,`${T(WORLDS[n-1].name)} restored!`)}</h2>
   <p>${tx(b.defeat||'버그가 무당벌레 친구가 됐어요!|The bug became a ladybug friend!')}</p>${b.friend?`<div class="gift">${friendPic(b)}<b>${tx(b.friend.name)}</b><small>${tx(b.friend.job||'')}</small></div>`:''}
-  <div class="rew"><span>+${apples} 🍎</span><span>+${tk} 🎟️</span>${gift?`<span>${tryPic(['dt-gift-red'],'🎁','gico')} ${gift}</span>`:''}</div>${typeof coachLine==='function'?coachLine('big'):''}<button class="btn wide" type="button" data-act="close">${L('마을 보기','See the village')}</button>${goHit?goHome():''}`,{cls:'wide',onClose:()=>{if(n===2&&first)setTimeout(plusTease,500)}})}
+  <div class="rew"><span>+${apples} 🍎</span><span>+${tk} 🎟️</span>${gift?`<span>${tryPic(['dt-gift-red'],'🎁','gico')} ${gift}</span>`:''}</div>${typeof coachLine==='function'?coachLine('big'):''}<button class="btn wide" type="button" data-act="close">${L('마을 보기','See the village')}</button>${goHit?goHome():''}`,{cls:'wide'})}
 // ---------------------------------------------------------------- trophies (recognition for things done, never for speed)
 // [emoji, 'ko|en', picture?]: the trophy tab shows images/<picture>.webp when one is named (the emoji if it fails); toasts keep the emoji
 const TROPHIES={first:['🌱','첫 미션|First mission'],job1:['🙋','첫 부탁 해결|First request'],job10:['🍔','주민 도우미 10번|10 requests'],job30:['🏅','마을 영웅|Village hero (30 requests)'],bug1:['🐞','첫 버그 고치기|First bug fixed'],bug10:['🔎','버그 탐정|Bug detective (10)'],
@@ -5272,7 +5286,7 @@ const RIDE_IMG=new Set(['fish','race','shoot','dive','lab']);   // card pictures
 RENDER.arcade=()=>{const games=typeof PYGAMES!=='undefined'?PYGAMES.list:[];
  $('v-arcade').innerHTML=`<h2 class="vtitle">🎡 ${L('파이 놀이공원','Py’s Funpark')} <span class="have">🎟️ ${S.tickets}</span></h2>
   <p class="muted">${L('놀이기구는 🎟️ 티켓 1장으로 타요. 티켓은 미션, 주민 부탁, 보스전, 오늘의 상자에서 받아요.','Each ride costs one 🎟️ ticket. Missions, requests, bosses and the daily chest give tickets.')}</p>
-  <div class="rides">${games.map(g=>{const po=pyOpen(g.world),on=rideOpen(g)&&po,best=(S.games.best||{})[g.id];return `<button type="button" class="ridecard ${on?'':po?'locked':'plusl'} ${RIDE_IMG.has(g.id)?'pic':''}" data-a="ride" data-g="${g.id}">${RIDE_IMG.has(g.id)?`<img class="rimg" src="images/pg-ride-${g.id}.webp" alt="" draggable="false">`:`<span class="ric">${g.icon}</span>`}<b>${tx(g.name)}</b><small>${tx(g.desc||'')}</small><span class="rmeta">${!po?plusB():on?`🎟️ 1${best?` · 🏆 ${best}`:''}`:rideLeft(g)}</span></button>`}).join('')||`<p class="muted">${L('놀이기구를 짓는 중이에요!','Rides are being built!')}</p>`}</div>
+  <div class="rides">${games.map(g=>{const po=pyOpen(g.world),on=rideOpen(g)&&po,best=(S.games.best||{})[g.id];return `<button type="button" class="ridecard ${on?'':po?'locked':'plusl'} ${RIDE_IMG.has(g.id)?'pic':''}" data-a="ride" data-g="${g.id}">${RIDE_IMG.has(g.id)?`<img class="rimg" src="images/pg-ride-${g.id}.webp" alt="" draggable="false">`:`<span class="ric">${g.icon}</span>`}<b>${tx(g.name)}</b><small>${tx(g.desc||'')}</small><span class="rmeta">${!po?plusB(L('아직 열리지 않았어요','Not open yet')):on?`🎟️ 1${best?` · 🏆 ${best}`:''}`:rideLeft(g)}</span></button>`}).join('')||`<p class="muted">${L('놀이기구를 짓는 중이에요!','Rides are being built!')}</p>`}</div>
   <h3>🎨 ${L('코딩 놀이터','Coding playground')}</h3><button type="button" class="ridecard wide ${RIDE_IMG.has('lab')?'pic':''}" data-a="lab">${RIDE_IMG.has('lab')?`<img class="rimg" src="images/pg-ride-lab.webp" alt="" draggable="false" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ric',textContent:'🎨'}))">`:'<span class="ric">🎨</span>'}<b>${L('마음대로 코딩하기','Code anything')}</b><small>${L('그림판, 게시판, 정원에서 자유롭게 만들고 작품으로 저장해요.','Draw, print and move Py freely, and save your works.')}</small></button>
   ${COPYRIGHT()}`};
 // a locked ride says where to go and how many missions are left (rideOpen: half of that place's missions)
@@ -5702,7 +5716,7 @@ function done(m,code){if(m.rb==='lesson')return lessonDone(m);const R=st().robot
   modal(`<div class="big">${villagerPic(who(m.robot),'big')}${m.fix?'🐞':'✨'}</div><h2>${m.fix?L('버그를 잡았어요!','Bug caught!'):L(`${m.robot+1}번 로봇이 배웠어요!`,`Robot ${m.robot+1} learned it!`)}</h2>
    <p class="praise">${m.fix?L('버그가 무당벌레 친구가 됐어요. 로봇이 다시 맛있게 만들어요!','The bug became a ladybug friend. The robot cooks right again!'):L(`이제 <b>${nm}</b>${/버거$/.test(nm)?'':' 버거'}를 알아서 만들어요.`,`It now makes ${m.smart?'':'the '}<b>${nm}</b> by itself.`)}</p><div class="learn">💡 ${tx(m.learn)}</div>
    <div class="rew"><span>+${ap} 🍎</span><span>+${m.fix?8:6} XP</span></div>${typeof coachLine==='function'?coachLine(m.fix?'up':firstEver?'big':'up'):''}
-   <button class="btn wide" type="button" data-act="go">🍔 ${L('가게로 가서 팔기!','Back to the shop!')}</button>`,{cls:'result',acts:{go:()=>()=>go('home')},onClose:()=>{if(VIEW!=='home')go('home')}})},900)}
+   <button class="btn wide" type="button" data-act="go">🍔 ${L('가게로 가서 팔기!','Back to the shop!')}</button>`,{cls:'result',acts:{go:()=>()=>go('home')},onClose:()=>{if(VIEW!=='home')go('home')}});say(T(m.learn))},900)}
 // ---------------------------------------------------------------- chip lessons: Coach Moon teaches a chip the moment the shop needs it, right in the kitchen
 const LESSONS={
  for:[{kind:'watch',title:'🔁 반복 칩 · 치즈 탑|🔁 Loop chip · cheese tower',code:'bun()\npatty()\nfor i in range(<<3>>):\n    cheese()\nbun()\nserve()',
@@ -5741,10 +5755,10 @@ function offerSkill(k,item){const s=SKILL[k],m=item&&MENU[item];
   {acts:[{t:`${s.ic} 같이 배우기|${s.ic} Learn together`,f:()=>learnSkill(k)},{t:'나중에|Later'}]})}
 function learnSkill(k){openMission(lessonTask(k,0))}
 function lessonDone(m){const k=m.skill,s=SKILL[k];sfx('win');celebrate(20);addXP(5);
- if(m.step+1<m.steps){setTimeout(()=>modal(`<div class="big">${s.ic}</div><h2>${L('잘했어요!','Well done!')} ${m.step+1}/${m.steps}</h2><div class="learn">💡 ${tx(m.learn)}</div>${typeof coachLine==='function'?coachLine('good'):''}<button class="btn wide" type="button" data-act="go">${L('이제 직접 만들어요','Now you build it')} ▶</button>`,{cls:'result',closable:false,acts:{go:()=>()=>openMission(lessonTask(k,m.step+1))}}),700);return}
+ if(m.step+1<m.steps){setTimeout(()=>{say(T(m.learn));modal(`<div class="big">${s.ic}</div><h2>${L('잘했어요!','Well done!')} ${m.step+1}/${m.steps}</h2><div class="learn">💡 ${tx(m.learn)}</div>${typeof coachLine==='function'?coachLine('good'):''}<button class="btn wide" type="button" data-act="go">${L('이제 직접 만들어요','Now you build it')} ▶</button>`,{cls:'result',closable:false,acts:{go:()=>()=>openMission(lessonTask(k,m.step+1))}})},700);return}
  st().skills[k]=true;CACHE.clear();addApples(5,$('runbar'));bumpDaily('lesson');save();
- setTimeout(()=>modal(`<div class="big">${s.ic}💾</div><h2>${T(s.name)} ${L('장착!','installed!')}</h2><div class="learn">💡 ${tx(m.learn)}</div>${pyLine(k==='for'?'이제 로봇 코드에 🔁 반복 타일이 생겼어요. 긴 레시피도 칩에 쏙!|The 🔁 repeat tile is in the robot code now. Long recipes fit!':k==='if'?'이제 로봇을 누르면 ❓ 주문 보고 골라 만들기를 가르칠 수 있어요!|Tap a robot to teach it to ❓ read the order and choose!':'이제 로봇을 누르면 🚂 주문표대로 뭐든 만들기를 가르칠 수 있어요!|Tap a robot to teach it to make 🚂 anything on the order list!','wow')}
-  <div class="rew"><span>+5 🍎</span></div>${typeof coachLine==='function'?coachLine('big'):''}<button class="btn wide" type="button" data-act="go">🍔 ${L('가게로!','To the shop!')}</button>`,{cls:'result',acts:{go:()=>()=>go('home')},onClose:()=>{if(VIEW!=='home')go('home')}}),700)}
+ setTimeout(()=>{say(T(m.learn));modal(`<div class="big">${s.ic}💾</div><h2>${T(s.name)} ${L('장착!','installed!')}</h2><div class="learn">💡 ${tx(m.learn)}</div>${pyLine(k==='for'?'이제 로봇 코드에 🔁 반복 타일이 생겼어요. 긴 레시피도 칩에 쏙!|The 🔁 repeat tile is in the robot code now. Long recipes fit!':k==='if'?'이제 로봇을 누르면 ❓ 주문 보고 골라 만들기를 가르칠 수 있어요!|Tap a robot to teach it to ❓ read the order and choose!':'이제 로봇을 누르면 🚂 주문표대로 뭐든 만들기를 가르칠 수 있어요!|Tap a robot to teach it to make 🚂 anything on the order list!','wow')}
+  <div class="rew"><span>+5 🍎</span></div>${typeof coachLine==='function'?coachLine('big'):''}<button class="btn wide" type="button" data-act="go">🍔 ${L('가게로!','To the shop!')}</button>`,{cls:'result',acts:{go:()=>()=>go('home')},onClose:()=>{if(VIEW!=='home')go('home')}})},700)}
 // ---------------------------------------------------------------- events: one at a time, from shop level 1, never during a window, a lesson or the first-visit tutorial
 // [icon, ko|en name, seconds]; the first comes 60–90 s into a visit, then every 90–150 s of shop play (the robot bug keeps its own timer)
 const EVK={rush:['🎉','러시 아워|Rush hour',45],vip:['⭐','VIP 손님|VIP guest',45],bday:['🎂','생일 파티|Birthday party',60],deliv:['📦','배달 주문|Delivery order',75],music:['🎶','거리 공연|Street music',40],newdish:['🧑‍🍳','새 메뉴 주문|New dish order',150]};
@@ -5854,10 +5868,14 @@ function nudge(){if(Y.capT&&Y.t-Y.capT<9)return;const s=st(),n=lvOf('robot'),wai
  const bug=s.robots.findIndex((R,i)=>i<n&&R.bug);if(bug>=0)return caption('🐛',L(`${bug+1}번 로봇이 이상한 버거를 만들어요. 로봇을 눌러 버그를 잡아요!`,`Robot ${bug+1} makes odd burgers. Tap it and catch the bug!`));
  const lost=wait.find(d=>d.wait>10&&!s.robots.some((R,i)=>i<n&&robotMakes(R,d.item)===d.item));
  if(lost){const m=MENU[lost.item],free=s.robots.findIndex((R,i)=>i<n&&!R.code);return caption(m.e,free>=0?L(`${m.e} ${josa(T(m.name),'을')} 기다리는 손님이 있어요! ${free+1}번 로봇에게 가르쳐 줘요.`,`A diner wants the ${m.e} ${T(m.name)}! Teach robot ${free+1}.`):L(`${m.e} ${josa(T(m.name),'을')} 만드는 로봇이 없어요! 로봇 하나를 눌러 바꿔 가르치거나, 🛠️ 로봇을 더 사요.${hasSkill('if')?' ❓ 주문 보고 고르는 로봇도 좋아요!':''}`,`No robot makes the ${m.e} ${T(m.name)}! Re-teach a robot, or buy another in 🛠️.${hasSkill('if')?' A ❓ order-reading robot works too!':''}`))}
+ if(backToday())return schoolTip(true);
  const ready=Y.robots.some((r,i)=>i<n&&r.dish.some(d=>d!=='mess'));
  if(wait.some(d=>d.wait>20)&&ready&&!Y.hold.length)return caption('🍔',L('로봇 앞 주황색 바닥으로 가면 버거를 받아요. 그다음 손님 테이블로!','Walk onto the orange floor by a robot to pick up burgers, then to the diners!'));
  if(Y.hold.length&&wait.some(d=>Y.hold.includes(d.item)&&d.wait>25))return caption('🏃',L('들고 있는 버거를 손님 테이블 옆으로 가져가요!','Carry the burgers to the diner’s table!'));
- if(!Y.toldSchool&&s.served>=4&&!UP.some(u=>canBuy(u[0]))&&Math.random()<.3){Y.toldSchool=true;return caption('🏫',L('왼쪽 벽 🏫 학교 문으로 가면 문 코치와 미션을 하고 🍎 사과와 🎟️ 티켓을 더 받아요!','Walk to the 🏫 school door on the left wall: missions with Coach Moon give more 🍎 apples and 🎟️ tickets!'))}}
+ if(!Y.toldSchool&&s.served>=4&&!UP.some(u=>canBuy(u[0]))&&Math.random()<.3)return schoolTip(Object.keys(S.done).length>0&&!(daily().lesson>0))}
+// the school-door tip; a child who comes back on a new day (missions done before, none yet today) hears it once, ~20 s in
+const schoolTip=(speak)=>{Y.toldSchool=true;caption('🏫',L('왼쪽 벽 🏫 학교 문으로 가면 문 코치와 미션을 하고 🍎 사과와 🎟️ 티켓을 더 받아요!','Walk to the 🏫 school door on the left wall: missions with Coach Moon give more 🍎 apples and 🎟️ tickets!'),null,speak)};
+const backToday=()=>!Y.toldSchool&&Y.t>20&&Object.keys(S.done).length>0&&!(daily().lesson>0);
 // A* on tiles for tap-to-walk; `then` runs on arrival
 function route(tx,ty,then){const me=Y.me,sx=Math.floor(me.x),sy=Math.floor(me.y);tx=cl(Math.floor(tx),0,MW-1);ty=cl(Math.floor(ty),0,MH-1);
  if(blocked(tx,ty)){let best=null,bd=9;for(const [a,b] of [[0,1],[1,0],[-1,0],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){const x=tx+a,y=ty+b;if(x<0||y<0||x>=MW||y>=MH||blocked(x,y))continue;const d=Math.hypot(x+.5-me.x,y+.5-me.y);if(d<bd){bd=d;best=[x,y]}}if(!best)return;[tx,ty]=best}
@@ -6303,7 +6321,7 @@ const pyLessonOf=m=>!m||m.rb||!m.world?null:PY_SUB[m.id]?pySubLesson(m.id):pyWor
 const ideaChip=()=>HAS_ML&&P&&!P.job&&pyLessonOf(P.m)?`<button class="mlx-chip" type="button" data-a="idea">📖 ${L('개념 다시 보기','See the idea again')}</button>`:'';
 // 📒 the concept notebook: one group per place, its lesson first and then its short lessons; the place in hand opens
 function openPyBook(n){if(!HAS_ML)return;hush();coachTalk.hide();const at=n||(nextMission()||{}).world||1;
- MiniLesson.book({title:['코딩 개념 노트','Coding concept notebook'],open:at-1,groups:LIVE().map(w=>({name:mlPair(w.name).map(x=>`${w.icon} ${w.n}. ${x}${pyOpen(w.n)?'':' ⭐ Plus'}`),
+ MiniLesson.book({title:['코딩 개념 노트','Coding concept notebook'],open:at-1,groups:LIVE().map(w=>({name:mlPair(w.name).map(x=>`${w.icon} ${w.n}. ${x}${pyOpen(w.n)?'':' 🔒'}`),
   items:[pyWorldLesson(w.n),...w.missions.filter(m=>PY_SUB[m.id]).map(m=>pySubLesson(m.id))].filter(Boolean).map(ls=>({id:ls.id,icon:ls.icon,title:ls.title,key:ls.key,lesson:()=>{if(!pyOpen(w.n)&&!MiniLesson.seen(ls.id)){pyLock({n:w.n},{onFree:()=>{}});return null}return ls.id==='py:w'+w.n?pyWorldLesson(w.n):pySubLesson(ls.id.slice(3))}}))}))})}
 
 // ---------------------------------------------------------------- playing a mission
@@ -6369,7 +6387,9 @@ function stopPlay(){PLAY.n++;if(PLAY.next){const f=PLAY.next;PLAY.next=null;f()}
 // the code to run for this mission right now (null = not ready)
 function currentCode(){const m=P.m;if(m.kind==='predict')return m.code;if(m.kind==='choose')return P.picked==null?null:m.options[P.picked];return P.ed.code()}
 async function runCode(step=false){const m=P.m;const code=currentCode();
- if(code==null){sfx('oops');toast(m.kind==='blank'?L('❓ 빈칸을 모두 채워요','Fill every ❓ blank'):m.kind==='order'?L('카드를 모두 놓아요','Place all the cards'):m.kind==='choose'?L('먼저 코드를 하나 골라요','Pick a code first'):L('먼저 코드를 만들어요','Build some code first'));return}
+ if(code==null){sfx('oops');const w=m.kind==='blank'?L('❓ 빈칸을 모두 채워요','Fill every ❓ blank'):m.kind==='order'?L('카드를 모두 놓아요','Place all the cards'):m.kind==='choose'?L('먼저 코드를 하나 골라요','Pick a code first'):L('먼저 코드를 만들어요','Build some code first');toast(w);
+  // a pre-reader hears it, and what is still missing (❓ blanks, cards, choices, tiles) glows for a moment
+  say(w);for(const id of ['edbox','ask']){const e=$(id);if(e){e.classList.remove('nudge');void e.offsetWidth;e.classList.add('nudge');setTimeout(()=>e.classList.remove('nudge'),2600)}}return}
  S.stats.runs++;markDay();P.ran=true;pySays(`<p>${L('코드를 실행해요…','Running your code…')} ${step?'👣':'▶'}</p>`,'think');
  let r=MISSION.run(m,code,{inputs:P.inputs,seed:P.seed}),skip=0;
  for(;;){const res=await play(r,{step,skip});if(res==='stopped')return;
@@ -6493,7 +6513,7 @@ function worldComplete(w){if(bossOn()&&!S.boss.won[w.n]){const prize=WORLD_PRIZE
  if(prize){const [kind,id]=prize,own=S.owned[kind];if(!own.includes(id)){own.push(id);const item=kind==='color'?COLORS[id]:kind==='hat'?HATS[id]:ACCS[id];gift=`<div class="gift"><span>${tryPic(['dt-gift-red'],'🎁','gico')} ${L('선물','Gift')}:</span> ${kind==='color'?'':wearPic(kind,id,item[0])} <b>${T(kind==='color'?item[3]:item[1])}</b><small>${L('꾸미기에서 입혀 봐요','Try it on in the wardrobe')}</small></div>`}}
  addApples(10);save();sfx('fanfare');celebrate(60);pyCerts();const goHit=goDone({n:w.n});
  modal(`<div class="big">${placePic(w)}</div><h2>🏝️ ${L(`${tx(w.name)} 완성!`,`${tx(w.name)} complete!`)}</h2>${pyLine(`${josa(T(w.concept),'을')} 모두 배웠어요! 마을에 불이 하나 더 켜졌어요.|${T(w.concept)}: learned! Another light is on in the village.`)}
-  <div class="rew"><span>+10 🍎</span></div>${gift}${typeof coachLine==='function'?coachLine('big'):''}<button class="btn wide" type="button" data-act="go">${L('학교 지도 보기','See the school map')} ▶</button>${goHit?goHome():''}`,{cls:'wide',acts:{go:()=>()=>go('school')},onClose:()=>{if(w.n===2)setTimeout(plusTease,500)},onOpen:()=>say(L(`${T(w.name)} 완성! 정말 멋져요!`,`${T(w.name)} complete! Amazing!`))})}
+  <div class="rew"><span>+10 🍎</span></div>${gift}${typeof coachLine==='function'?coachLine('big'):''}<button class="btn wide" type="button" data-act="go">${L('학교 지도 보기','See the school map')} ▶</button>${goHit?goHome():''}`,{cls:'wide',acts:{go:()=>()=>go('school')},onOpen:()=>say(L(`${T(w.name)} 완성! 정말 멋져요!`,`${T(w.name)} complete! Amazing!`))})}
 
 // ---------------------------------------------------------------- hints: nudge → specific → show a way (always free)
 function hint(){const m=P.m;if(!m||!m.hints)return;P.hints++;S.stats.hints++;save(true);const i=P.hints-1;sfx('tap');
@@ -6560,7 +6580,7 @@ function welcome(){modal(`<div class="big">${pySVG('wow',{cls:'big'})}</div><h2>
   <div class="pyline coachline"><img class="cimg" src="images/coach-moon-hi.webp" alt=""><div class="bubble"><p><b>🌙 ${L('문 코치','Coach Moon')}</b> ${L('로봇은 진짜 파이썬 코드대로만 움직여요. 우리가 코드를 가르치면 로봇이 요리하고, 손님이 오고, 가게가 커져요. 내가 옆에서 같이 할게요!','Robots only follow real Python code. Teach them code and they cook, diners come and the shop grows. I’ll be right beside you!')}</p></div></div>
   <ul class="howlist"><li>🤖 ${L('로봇을 눌러 레시피 코드를 가르쳐요.','Tap a robot and teach it a recipe in code.')}</li><li>🍔 ${L('내 캐릭터로 걸어 다니며 버거를 손님께 가져다줘요.','Walk around as yourself and carry burgers to diners.')}</li><li>🛠️ ${L('사과로 로봇, 테이블, 칩을 늘리고 새 메뉴를 열어요.','Spend apples on robots, tables and chips; open new menu items.')}</li><li>🏫 ${L('학교에서 문 코치와 더 배우고, 🎡 놀이공원에서 놀아요.','Learn more with Coach Moon at 🏫 school and play at the 🎡 funpark.')}</li></ul>
   ${careNote('safe','진짜 요리는 꼭 어른과 함께해요. 불, 오븐, 뜨거운 기름, 칼은 어른이 다뤄요.|Cook for real only with a grown-up. Stoves, ovens, hot oil and knives are for grown-ups.')}
-  <button class="btn wide" type="button" data-act="go">🍔 ${L('가게 문 열기!','Open the shop!')}</button>`,{cls:'wide',closable:false,onOpen:()=>sayLines([L('안녕! 나는 아기 뱀 파이예요. 섬에 로봇 버거 가게를 열었는데, 로봇들이 요리를 하나도 몰라요!','Hi! I’m Py, a baby python. I opened a robot burger shop on the island, but the robots can’t cook a thing!'),L('로봇은 진짜 파이썬 코드대로만 움직여요. 우리가 코드를 가르치면 로봇이 요리하고, 가게가 커져요. 내가 옆에서 같이 할게요!','Robots only follow real Python code. Teach them code and they cook, and the shop grows. I’ll be right beside you!')]),
+  <button class="btn wide" type="button" data-act="go">🍔 ${L('가게 문 열기!','Open the shop!')}</button>`,{cls:'wide welcome',closable:false,onOpen:()=>sayLines([L('안녕! 나는 아기 뱀 파이예요. 섬에 로봇 버거 가게를 열었는데, 로봇들이 요리를 하나도 몰라요!','Hi! I’m Py, a baby python. I opened a robot burger shop on the island, but the robots can’t cook a thing!'),L('로봇은 진짜 파이썬 코드대로만 움직여요. 우리가 코드를 가르치면 로봇이 요리하고, 가게가 커져요. 내가 옆에서 같이 할게요!','Robots only follow real Python code. Teach them code and they cook, and the shop grows. I’ll be right beside you!')]),
   acts:{go:()=>{S.tut.hello=1;save();return ()=>{if(VIEW!=='home')go('home');else RENDER.home()}}}})}
 function meCard(){const t=titleOf(S.lvl);modal(`<div class="big">${esc(S.av)}</div><h2>${esc(S.name)}</h2><p><b>${t.icon} ${esc(t.name)}</b> · ${L(`레벨 ${S.lvl}`,`Level ${S.lvl}`)}</p><div class="meter"><i style="width:${Math.min(100,100*S.xp/xpNeed(S.lvl))}%"></i></div><p class="muted">${L(`다음 레벨까지 ${xpNeed(S.lvl)-S.xp} XP`,`${xpNeed(S.lvl)-S.xp} XP to the next level`)}</p>
   <div class="statrow"><span><b>${Object.keys(S.done).length}</b><small>${L('미션','missions')}</small></span><span><b>${S.stats.runs}</b><small>▶ ${L('실행','runs')}</small></span><span><b>${S.stats.fixed}</b><small>🐞 ${L('고친 버그','bugs fixed')}</small></span><span><b>${S.stats.reviews}</b><small>🧠 ${L('복습','reviews')}</small></span></div>

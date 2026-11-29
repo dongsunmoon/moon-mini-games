@@ -317,6 +317,15 @@ function update(s){try{if(typeof s==='string')s=JSON.parse(s)}catch(e){return}if
  if(Array.isArray(s.products))products=s.products;msg=s.msg||'';pending=!!s.pending;
  if('active' in s){const o=get();o.store={active:!!s.active,product:s.product||'',until:s.until||null,trial:!!s.trial,at:Date.now()};put(o)}
  emit();if(sheet)sheet.render()}
+// Store age signals (US state app-store laws: Texas SB 2420, California AB 1043, …). The app asks Apple (Declared Age
+// Range) or Google (Play Age Signals) on each launch; the answer arrives as window.mgAgeUpdate({source, status, lower,
+// upper}) with status 'verified' | 'supervised' | 'approval_pending' | 'approval_denied' | 'declined' | 'unknown' |
+// 'unavailable'. It is kept in memory only (never stored or sent) and used for one thing: when a supervised account's
+// parent hasn't approved (pending/denied), the parent screen shows that approval is needed instead of buy buttons.
+let age=null;
+window.mgAgeUpdate=s=>{try{if(typeof s==='string')s=JSON.parse(s)}catch(e){return}if(s&&typeof s==='object'){age=s;if(sheet)sheet.render()}};
+if(window.__mgAgePending){const p=window.__mgAgePending;window.__mgAgePending=null;window.mgAgeUpdate(p)}
+const ageBlocked=()=>!!age&&(age.status==='approval_pending'||age.status==='approval_denied');
 window.mgPlusUpdate=update;if(window.__mgPlusPending){const p=window.__mgPlusPending;window.__mgPlusPending=null;update(p)}
 if(mode==='app'){try{N()&&N().query()}catch(e){}}
 // ---- shared look (both windows live in a shadow root, so no game's CSS can reach them)
@@ -414,7 +423,8 @@ function paywall(ctx){if(sheet){sheet.render();return}
   if(has()){h+=`<div class="on">✅ ${mode==='open'||mode==='on'?T('이 웹사이트에서는 지금 모든 내용이 열려 있어요.','Everything is open on this website for now.'):l&&!s?T(`기관 코드로 Plus가 열려 있어요 (${l.until?l.until+'까지':'기한 없음'}).`,`Plus is on with an organization code (${l.until?'until '+l.until:'no end date'}).`):T('Plus를 쓰고 있어요. 고마워요!','Plus is on. Thank you!')}</div>`;
    if(s&&s.until)h+=`<p class="fine">${T('다음 갱신일','Next renewal')}: ${esc(new Date(s.until).toLocaleDateString(lang()==='en'?'en-CA':'ko-KR'))}</p>`}
   else{h+=`<p class="t" style="text-align:left">${T('Plus로 열리는 것','What Plus opens')}</p><ul class="list">${OPENS().map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p class="keep">${esc(KEEP())}</p>`;
-   if(mode==='stores')h+=`<p class="ctx">${T('Plus는 앱에서 시작할 수 있어요. App Store나 Google Play에서 "문코치"를 찾아 주세요.','Plus starts in the app. Look for “Coach Moon” on the App Store or Google Play.')}</p>`;
+   if(ageBlocked())h+=`<p class="ctx">${age.status==='approval_denied'?T('이 기기의 계정은 보호자가 이 앱의 구매를 허락하지 않았어요. 보호자의 스토어 가족 설정에서 바꿀 수 있어요.','A parent hasn’t allowed purchases in this app for this account. This can be changed in the parent’s store family settings.'):T('이 기기의 계정은 보호자의 승인이 필요해요. 보호자의 기기에서 승인한 뒤 다시 열어 주세요.','This account needs a parent’s approval first. Approve it on the parent’s device, then open this screen again.')}</p>`;
+   else if(mode==='stores')h+=`<p class="ctx">${T('Plus는 앱에서 시작할 수 있어요. App Store나 Google Play에서 "문코치"를 찾아 주세요.','Plus starts in the app. Look for “Coach Moon” on the App Store or Google Play.')}</p>`;
    else if(ps&&ps.length){const sorted=ps.slice().sort((a,b)=>(a.period==='year'?0:1)-(b.period==='year'?0:1));
     h+=`<div class="plans">${sorted.map((p,i)=>`<button class="plan${i?'':' best'}" type="button" data-id="${esc(p.id)}"${pending?' disabled':''}><span><b>${perLabel(p)}${i?'':' · '+T('추천','best value')}</b><span>${esc(trialLabel(p.trial)||(p.period==='month'?T('매달 자동 갱신','Renews every month'):T('매년 자동 갱신','Renews every year')))}</span></span><i>${esc(p.price)}<small>/${perUnit(p)}</small></i></button>`).join('')}</div>`}
    else if(!msg)h+=`<p class="ctx">${mode==='app'?T('스토어에서 가격을 불러오고 있어요…','Loading prices from the store…'):T('이 웹사이트에서는 아직 Plus를 팔지 않아요.','Plus is not sold on this website yet.')}</p>`}

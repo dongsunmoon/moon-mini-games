@@ -281,7 +281,7 @@ const FREE={math:{tank:5},science:{world:1},coding:{world:2},music:{unit:2},ches
 // (Korea: March, Ontario: September), so a free family still practises roughly what school is teaching
 const MONTHLY={math:{tank:2},science:{world:1}};
 // licence codes: hash → {org, until 'YYYY-MM-DD'}. Made by _src/plus/licenses.py.
-const LIC={/*LIC*/'ngv2xywrul.1rpbvpeeth8':{org:'family',until:''},'1xohrd8e9hu.19j2nuvroey':{org:'pilot-01',until:'2027-08-31'},'2gffweq8nz4.2a4hqsmddel':{org:'pilot-02',until:'2027-08-31'},'1yw64k0cab.12knbhyfn3l':{org:'pilot-03',until:'2027-08-31'},'ya69p178zq.894eq6vvc6':{org:'pilot-04',until:'2027-08-31'},'19tuegqwc92.j097j8bywo':{org:'pilot-05',until:'2027-08-31'},'29aabny30te.1blphalr06w':{org:'pilot-06',until:'2027-08-31'},'7h0fel1q7r.1421idve94w':{org:'pilot-07',until:'2027-08-31'},'249sj1d4fo9.mw8epkleru':{org:'pilot-08',until:'2027-08-31'},'2d572kc4p4d.19a3chj218t':{org:'pilot-09',until:'2027-08-31'},'d80cygnl2v.2fh1c84wsfm':{org:'pilot-10',until:'2027-08-31'},'lgwu8jc895.21awvpf8uas':{org:'test-expired',until:'2026-01-01'}};
+const LIC={/*LIC*/'1xohrd8e9hu.19j2nuvroey':{org:'pilot-01',until:'2027-08-31'},'2gffweq8nz4.2a4hqsmddel':{org:'pilot-02',until:'2027-08-31'},'1yw64k0cab.12knbhyfn3l':{org:'pilot-03',until:'2027-08-31'},'ya69p178zq.894eq6vvc6':{org:'pilot-04',until:'2027-08-31'},'19tuegqwc92.j097j8bywo':{org:'pilot-05',until:'2027-08-31'},'29aabny30te.1blphalr06w':{org:'pilot-06',until:'2027-08-31'},'7h0fel1q7r.1421idve94w':{org:'pilot-07',until:'2027-08-31'},'249sj1d4fo9.mw8epkleru':{org:'pilot-08',until:'2027-08-31'},'2d572kc4p4d.19a3chj218t':{org:'pilot-09',until:'2027-08-31'},'d80cygnl2v.2fh1c84wsfm':{org:'pilot-10',until:'2027-08-31'},'lgwu8jc895.21awvpf8uas':{org:'test-expired',until:'2026-01-01'}};
 const lang=()=>{try{if(typeof LANG==='string'&&LANG)return LANG}catch(e){}return 'ko'};
 const T=(ko,en)=>lang()==='en'?en:ko;
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -352,34 +352,42 @@ function layer(html,onClose){const host=document.createElement('div');host.setAt
  return {root,close,$:s=>root.querySelector(s)}}
 // ---- the child's lock card: a preview and a neutral line, no price
 let lockOpen=false;
+// The child's lock card is neutral on purpose (UK DMCC Act Sch. 20 and EU UCPD Annex I point 28 ban urging children to
+// buy or to ask a parent to buy; Quebec bans advertising to under-13s; Apple 1.3 and Google Families ban pressure).
+// So it never names Plus, shows no badge or price, has no "show a grown-up" button and says nothing about buying:
+// a picture, the place's name, "this part isn't open yet", what IS open, and one "Keep playing" button. Parents find
+// Plus only in the grown-up places behind the check (mgPlus.parent from the report and grown-up settings).
+// The game's own card text is ignored (older calls said "opens with Coach Moon Plus"); its "free" line is kept unless it
+// talks about Plus. say:true reads the neutral line aloud.
+const NEUTRAL=()=>T('이 부분은 아직 열리지 않았어요. 계속 놀아요!','This part isn’t open yet. Let’s keep playing!');
+const noPlus=x=>x&&!/plus|플러스|구독|결제|subscri|buy|purchase|price/i.test(x)?x:'';
 function lock(c){c=c||{};if(lockOpen)return false;lockOpen=true;
- // say:true → the card reads its title and line aloud (games that speak their own lock line leave it off)
- if(c.say)setTimeout(()=>{try{if(!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance((two(c.title)?two(c.title)+'. ':'')+(two(c.text)||T('다음 이야기는 문코치 Plus에서 열려요.','The next part opens with Coach Moon Plus.')));u.lang=lang()==='en'?'en-US':'ko-KR';speechSynthesis.speak(u)}catch(e){}},250);
+ const title=noPlus(two(c.title));
+ if(c.say)setTimeout(()=>{try{if(!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance((title?title+'. ':'')+NEUTRAL());u.lang=lang()==='en'?'en-US':'ko-KR';speechSynthesis.speak(u)}catch(e){}},250);
  const pic=c.pic?`<img src="${esc(c.pic)}" alt="" onerror="this.remove()">`:'';
- const L1=two(c.text)||T('다음 이야기는 문코치 Plus에서 열려요.','The next part opens with Coach Moon Plus.');
- const F=two(c.free)||T('이달의 단원, 매일 목표, 다른 게임은 지금도 할 수 있어요.','This month’s units, daily goals and other games are open now.');
+ const F=noPlus(two(c.free))||T('이달의 단원, 매일 목표, 다른 게임은 지금도 할 수 있어요.','This month’s units, daily goals and other games are open now.');
  const w=layer(`<div class="card"><button class="x" type="button" aria-label="${T('닫기','Close')}">✕</button>
-  <div class="pic" aria-hidden="true">${esc(c.emoji||'🌙')}${pic}<span class="star">⭐ Plus</span></div>
-  <h2>${esc(two(c.title)||T('새로운 곳이 기다려요','Something new is waiting'))}</h2><p class="t">${esc(L1)}</p><p class="free">${esc(F)}</p>
-  <button class="go" type="button">▶ ${T('계속 놀기','Keep playing')}</button>
-  <button class="ask" type="button">👨‍👩‍👧 ${T('어른에게 보여 주기','Show a grown-up')}</button></div>`,()=>{lockOpen=false;c.onClose&&c.onClose()});
- w.$('.go').addEventListener('click',()=>{w.close();c.onFree&&c.onFree()});
- w.$('.ask').addEventListener('click',()=>{w.close();parent(c.ctx)});return true}
-// shown once a day per game at a big moment (a boss beaten, a unit finished), only to players without Plus
-function tease(c){if(has()||!c||!c.game)return false;let s={};try{s=JSON.parse(localStorage.getItem(SEEN)||'{}')||{}}catch(e){}
- if(s[c.game]===day())return false;s[c.game]=day();try{localStorage.setItem(SEEN,JSON.stringify(s))}catch(e){}return lock(c)}
+  <div class="pic" aria-hidden="true">${esc(c.emoji||'🌙')}${pic}<span class="star">🔒</span></div>
+  <h2>${esc(title||T('아직 열리지 않은 곳','Not open yet'))}</h2><p class="t">${esc(NEUTRAL())}</p><p class="free">${esc(F)}</p>
+  <button class="go" type="button">▶ ${T('계속 놀기','Keep playing')}</button></div>`,()=>{lockOpen=false;c.onClose&&c.onClose()});
+ w.$('.go').addEventListener('click',()=>{w.close();c.onFree&&c.onFree()});return true}
+// The once-a-day preview at big moments is switched off for the same reason: big moments celebrate, they don't sell.
+// (Kept as a function so games can keep calling it; it never shows anything.)
+function tease(c){return false}
 // ---- grown-up check: the app's mgGate (app-bridge.js); on the web a simple question
 // numbers written as words, like the app's check: a child who can multiply still has to read 이십육 / twenty-six
 const KD=['','일','이','삼','사','오','육','칠','팔','구'],koN=n=>{const t=Math.floor(n/10),o=n%10;return (t?(t>1?KD[t]:'')+'십':'')+KD[o]};
 const EO=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'],enN=n=>n<20?EO[n]:['','','twenty','thirty'][Math.floor(n/10)]+(n%10?'-'+EO[n%10]:'');
 const gq=(a,b)=>{const w=koN(b),c=w.charCodeAt(w.length-1)-0xAC00;return T(`${koN(a)} 곱하기 ${w}${c%28?'은':'는'}?`,`What is ${enN(a)} times ${enN(b)}?`)};
 function gate(cb,kind){if(typeof window.mgGate==='function'){window.mgGate(kind||'buy',ok=>cb(!!ok));return}
- let a=13+Math.floor(Math.random()*17),b=3+Math.floor(Math.random()*7);if(a===20)a=23;
+ let a=13+Math.floor(Math.random()*17),b=3+Math.floor(Math.random()*7),passed=false;if(a===20)a=23;
  const w=layer(`<div class="card"><button class="x" type="button" aria-label="${T('닫기','Close')}">✕</button><h2>🔒 ${T('보호자 확인','Grown-ups only')}</h2>
   <p class="free">${T('어린이는 보호자에게 보여 주세요. 아래 계산의 답을 입력해 주세요.','Kids: please show this to a grown-up. Type the answer below.')}</p>
   <p class="q">${gq(a,b)}</p><input class="gin" inputmode="numeric" autocomplete="off" aria-label="${T('숫자로 답해 주세요','Answer with numbers')}" placeholder="${T('숫자로','numbers')}"><p class="msg" aria-live="polite"></p>
-  <button class="go" type="button">${T('확인','Continue')}</button></div>`);
- const go=()=>{if(w.$('.gin').value.trim()===String(a*b)){w.close();cb(true)}else{a=13+Math.floor(Math.random()*17);if(a===20)a=23;b=3+Math.floor(Math.random()*7);w.$('.q').textContent=gq(a,b);w.$('.msg').textContent=T('답이 달라요. 새 문제예요.','Not quite. Here’s a new one.');w.$('.gin').value=''}};
+  <button class="go" type="button">${T('확인','Continue')}</button></div>`,()=>{if(!passed)cb(false)});
+ // closed with ✕, Escape or a tap outside: the caller hears "no" (like the app's mgGate), so a page waiting behind the
+ // check (the parents' report) can go back instead of staying blank
+ const go=()=>{if(w.$('.gin').value.trim()===String(a*b)){passed=true;w.close();cb(true)}else{a=13+Math.floor(Math.random()*17);if(a===20)a=23;b=3+Math.floor(Math.random()*7);w.$('.q').textContent=gq(a,b);w.$('.msg').textContent=T('답이 달라요. 새 문제예요.','Not quite. Here’s a new one.');w.$('.gin').value=''}};
  w.$('.go').addEventListener('click',go);w.$('.gin').addEventListener('keydown',e=>{if(e.key==='Enter')go()});setTimeout(()=>{try{w.$('.gin').focus()}catch(e){}},60)}
 function parent(ctx){if(has()&&mode!=='app'&&mode!=='test'){paywall(ctx);return}gate(ok=>{if(ok)paywall(ctx)})}
 // ---- the parent screen: what Plus opens, the store's prices, restore, licence code, the fine print
@@ -410,7 +418,7 @@ function paywall(ctx){if(sheet){sheet.render();return}
     h+=`<div class="plans">${sorted.map((p,i)=>`<button class="plan${i?'':' best'}" type="button" data-id="${esc(p.id)}"${pending?' disabled':''}><span><b>${perLabel(p)}${i?'':' · '+T('추천','best value')}</b><span>${esc(trialLabel(p.trial)||(p.period==='month'?T('매달 자동 갱신','Renews every month'):T('매년 자동 갱신','Renews every year')))}</span></span><i>${esc(p.price)}<small>/${perUnit(p)}</small></i></button>`).join('')}</div>`}
    else if(!msg)h+=`<p class="ctx">${mode==='app'?T('스토어에서 가격을 불러오고 있어요…','Loading prices from the store…'):T('이 웹사이트에서는 아직 Plus를 팔지 않아요.','Plus is not sold on this website yet.')}</p>`}
   h+=`<p class="msg${good?' ok':''}" aria-live="polite">${esc(note||msg||(pending?T('스토어 화면을 기다리는 중이에요…','Waiting for the store…'):''))}</p>`;
-  h+=`<div class="row">${mode==='app'||mode==='test'?`<button type="button" data-a="restore">${T('구매 복원','Restore purchases')}</button>`:''}${s&&mode==='app'?`<button type="button" data-a="manage">${T('구독 관리·해지','Manage or cancel')}</button>`:''}<button type="button" data-a="code">${T('기관·가족 코드 입력','Enter an organization or family code')}</button></div>`;
+  h+=`<div class="row">${mode==='app'||mode==='test'?`<button type="button" data-a="restore">${T('구매 복원','Restore purchases')}</button>`:''}${s&&mode==='app'?`<button type="button" data-a="manage">${T('구독 관리·해지','Manage or cancel')}</button>`:''}<button type="button" data-a="code">${T('기관 코드 입력','Enter an organization code')}</button></div>`;
   if(codeOpen)h+=`<div class="code"><input class="cin" maxlength="24" autocomplete="off" aria-label="${T('코드','Code')}" placeholder="MOON-XXXX-XXXX-XXXX"><button type="button" data-a="redeem">${T('확인','Use')}</button></div>`;
   h+=`<p class="fine">${T('구독은 선택한 기간(1개월 또는 1년)마다 자동으로 갱신되고, 결제는 App Store 또는 Google Play 계정으로 돼요. 다음 갱신 24시간 전까지 스토어의 구독 설정에서 해지하면 다음 결제가 되지 않아요. 무료 체험이 있는 지역에서는 체험이 끝나면 자동으로 결제돼요. 환불은 각 스토어의 정책을 따라요. Plus가 끝나도 아이가 얻은 기록과 물건은 그대로 남아요.','Subscriptions renew automatically each period (1 month or 1 year) and are charged to your App Store or Google Play account. Cancel in the store’s subscription settings at least 24 hours before renewal to stop the next charge. Where a free trial is offered, it turns into a paid subscription when it ends. Refunds follow each store’s policy. When Plus ends, your child keeps everything they earned.')}</p>
    <div class="row"><a href="notice.html${nq()}#terms"${tgt}>${T('이용 조건','Terms of use')}</a><a href="notice.html${nq()}#privacy"${tgt}>${T('개인정보 처리방침','Privacy policy')}</a></div>`;
@@ -584,8 +592,8 @@ main{width:min(980px,100%);margin:0 auto;padding:14px max(12px,env(safe-area-ins
 .chap.on{background:#fff;color:var(--ink);box-shadow:0 6px 16px rgba(0,0,0,.25)}
 .chap.locked{opacity:.55}
 .chap.final:not(.locked){background:linear-gradient(135deg,#8c3fb8,#2a2470)}
-/* Coach Moon Plus badges (only without Plus): ⭐ Plus on locked worlds, 🎁 on this month's free world */
-.plusb{display:inline-block;padding:2px 8px;border-radius:99px;background:#ffd34d;color:#5a3d00;font-size:11.5px;font-weight:900;font-style:normal;line-height:1.3;box-shadow:0 2px 0 #d9a400;white-space:nowrap;vertical-align:middle}
+/* Coach Moon Plus badges (only without Plus): a neutral 🔒 on worlds that are not open yet (never the word Plus), 🎁 on this month's world */
+.plusb{display:inline-block;padding:2px 8px;border-radius:99px;background:#eef1f6;color:#3f4a5e;font-size:13px;font-weight:900;font-style:normal;line-height:1.3;box-shadow:0 2px 0 #c3cbd8;white-space:nowrap;vertical-align:middle}
 .plusb.mo{background:#e3fbe9;color:#11673a;box-shadow:0 2px 0 #86d6a4}
 .chap .plusb{margin-top:3px;white-space:normal;text-align:center;max-width:100%}
 .chap.plus{opacity:.9}
@@ -1504,6 +1512,13 @@ button.ty-prog:active{transform:translateY(2px)}
 /*SHOPCSS:END*/
 .mlx .svgi{width:1.25em;height:1.25em;display:inline-block;vertical-align:-.25em}.mlx .sgl .sic .svgi{width:64px;height:64px}
 .sgl{display:grid;justify-items:center;gap:6px;text-align:center;width:100%}.sgl .sic{font-size:56px;line-height:1}.sgl .sic .svgi,.sgl .sic img{width:64px;height:64px}
+/* picture lessons (SCI_TEACH): one idea per page, a drawn picture, one small thing to try */
+.sgt{width:100%;display:grid;justify-items:center;gap:8px}.sgt-svg{width:100%;max-width:440px;height:auto;max-height:min(56vh,320px);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.sgt [data-tap]{cursor:pointer}.sgt [data-tap].sgt-on{filter:drop-shadow(0 0 4px #ffd400) drop-shadow(0 0 8px #ffd400)}
+.sgt .sgt-hide{opacity:0;transition:opacity .35s}.sgt .sgt-hide.sgt-in{opacity:1}.sgt .sgt-drop{transition:transform .9s cubic-bezier(.3,.7,.4,1)}
+.sgt-b{min-height:48px;min-width:44px;padding:0 18px;border:0;border-radius:14px;background:#7b61ff;color:#fff;font:800 16px/1 system-ui,-apple-system,'Apple SD Gothic Neo',sans-serif;box-shadow:0 3px 0 #5a46c8;cursor:pointer}.sgt-b:disabled{opacity:.45;box-shadow:none}
+@media (prefers-reduced-motion:reduce){.sgt .sgt-hide,.sgt .sgt-drop{transition:none}}
+html:lang(ko) .mlx-talk p,html:lang(ko) .sgl p,html:lang(ko) .mlx-key li{word-break:keep-all;overflow-wrap:break-word}
 .sgl b{font-size:19px}.sgl p{margin:0;font-size:15.5px;line-height:1.5;font-weight:700;color:#33405f}.sgl .life{background:#fff7e0;border-radius:12px;padding:8px 10px;font-size:14px;font-weight:700;color:#6b5210;width:100%;box-sizing:border-box}
 .cards-top{display:flex;gap:8px;flex-wrap:wrap}.cards-top .btn{flex:1 1 200px}
 .ava{overflow:hidden}
@@ -5528,23 +5543,32 @@ const worldStars=w=>{let n=0;for(let k=0;k<STAGES;k++)n+=S.stars[w+'-'+k]||0;ret
 // it opens out of order so a free child can go there. The other worlds, their labs, the concept-notebook topics that
 // only they teach, and the map's final boss need Plus. Locks are checked only when something starts (a store day, a
 // boss, a lab), never in the middle of a shop day or a battle. With Plus, or on the open web, nothing here changes.
+// A child never sees or hears Plus, a price or "ask a grown-up" (UK DMCC Act Sch. 20, EU, Quebec, Apple 1.3, Google
+// Families; _src/reviews/legal-english.md §7): a locked world, lab or topic shows a neutral 🔒, the lock card says "not open
+// yet" and what is open, and a boss win celebrates without previewing a locked world. The ctx line is for the parent screen only.
 const NW=WORLDS.length;
 const wFree=w=>mgPlus.open('science','world',w+1,NW);
 const wMonthly=w=>!mgPlus.has()&&mgPlus.monthly('science','world',NW).includes(w+1);
 // a world the child already has stars in stays open (a month's free world they played, then Plus)
 const worldPlayed=w=>{for(let k=0;k<STAGES;k++)if(S.stars[w+'-'+k])return true;return false};
-const plusB=w=>mgPlus.has()?'':!wFree(w)?'<em class="plusb">⭐ Plus</em>':wMonthly(w)?`<em class="plusb mo">🎁 ${L('이달의 무료','Free this month')}</em>`:'';
+// the badge: a 🔒 (with words: "🔒 Not open yet"; without, its label says it) or 🎁 "This month"; no money words. A lab
+// whose "🔒 opens in …" line shows gets no badge (one lock is enough).
+const NOT_OPEN=()=>L('아직 열리지 않았어요','Not open yet');
+const lockB=(words=false)=>words?`<em class="plusb">🔒 ${NOT_OPEN()}</em>`:`<em class="plusb" role="img" aria-label="${NOT_OPEN()}">🔒</em>`;
+const plusB=(w,words=false)=>mgPlus.has()?'':!wFree(w)?lockB(words):wMonthly(w)?`<em class="plusb mo">🎁 ${L('이달의 단원','This month')}</em>`:'';
 const GLAB={'1':['1~2학년','Grades 1–2'],g:['3학년','Grade 3'],'2':['4학년','Grade 4'],f:['5학년','Grade 5'],'3':['6학년','Grade 6']};
 const sciCert=gk=>{const g=GLAB[gk];if(g)try{LR.cert('sci-'+gk,[`${g[0]} 과학 지도 완주`,`${g[1]} science map complete`],'🔬')}catch(e){}};
-// the lock card for world w (or 'final'): its picture, what it teaches, what stays free, and one line for the parent
+// the lock card for world w (or 'final'): its picture and name, what is open now, and one line for the parent (plus.js adds
+// the neutral "not open yet" line and ignores any text of ours; the game reads the same line aloud)
 function sciCard(w){const fin=w==='final',W=fin?null:WORLDS[w],g=GLAB[gradeOf(S.diff,!!S.gentle)]||GLAB['2'],n=S.bossWins.length,st=totalStars();
  const m=mgPlus.monthly('science','world',NW).map(i=>WORLDS[i-1]).filter(Boolean)[0],nm=fin?FINAL.name:W.name;
  return {game:'science',title:nm,pic:fin?FINAL.img:W.img,emoji:fin?FINAL.icon:W.icon,
-  text:fin?L(`${NW}개 세계의 과학이 모두 나오는 최종 대결은 문코치 Plus에서 열려요.`,`The final battle with every world’s science opens with Coach Moon Plus.`):L(`배울 것: ${W.topic}. 문코치 Plus에서 열려요.`,`You’ll learn: ${W.topic}. Opens with Coach Moon Plus.`),
   free:L(`첫 세계${m?`와 이달의 세계(${m.name})`:''}는 지금도 할 수 있어요. 가게 키우기와 별 모으기도 계속할 수 있어요.`,`The first world${m?` and this month’s world (${m.name})`:''} ${m?'are':'is'} open now. You can keep growing your store and collecting stars too.`),
   ctx:L(`${g[0]} 과학 지도: ${n?`보스 ${n}명을 이겼어요`:'첫 세계를 하고 있어요'} (별 ${st}개). 다음: ${fin?nm:`${w+1}번째 세계 ${nm}`}`,`${g[1]} science map: ${n?`beat ${n} boss${n===1?'':'es'}`:'on the first world'} (${st} stars). Next: ${fin?nm:`world ${w+1}, ${nm}`}`),
   onFree:()=>{mapWorld=nextStage().w;go('map')}}}
-const sciLock=w=>mgPlus.lock(sciCard(w));
+// the neutral line read aloud at a lock (the same words as the shared lock card in plus.js, so one voice clip serves all)
+const LOCK_SAY=['이 부분은 아직 열리지 않았어요. 계속 놀아요!','This part isn’t open yet. Let’s keep playing!'];
+const sciLock=w=>{const ok=mgPlus.lock(sciCard(w));if(ok)speak(L(...LOCK_SAY));return ok};
 // ?go=<gradeKey>-<worldId> (a teacher's task or the daily course, e.g. g-dir): that grade's map, that world
 const GO=(()=>{try{const v=new URLSearchParams(location.search).get('go')||'',m=/^([1g2f3])-([a-z]+)$/.exec(v),w=m?WORLDS.findIndex(x=>x.id===m[2]):-1;return w<0?null:{id:v,g:m[1],w}}catch(e){return null}})();
 const worldOpen=w=>w===0||S.bossWins.includes(w-1)||wMonthly(w)||worldPlayed(w);
@@ -6166,8 +6190,8 @@ function renderMap(){
  const tabs=`<div class="gtabs" role="tablist" aria-label="${esc(L('학년별 지도','Map for each grade'))}">${DIFF_LIST().map(d=>{const k=String(d.id),m=gm(k);
   return `<button type="button" role="tab" aria-selected="${k===gk}" class="${k===gk?'on':''}" data-grade="${k}"><span>${d.icon}</span><b>${esc(d.name)}</b><small>${m.finalWin?'👑':`🏆 ${(m.bossWins||[]).length}/${WORLDS.length}`}</small></button>`}).join('')}</div>`;
  $('v-map').innerHTML=tabs+`<div class="chapters">${WORLDS.map((x,i)=>{const pl=!wFree(i),op=worldOpen(i);return `<button class="chap ${i===w?'on':''} ${pl?'plus':op?'':'locked'}" type="button" data-world="${i}"><span class="ic">${op||pl?pic(x.img,x.icon):'🔒'}</span><b>${esc(x.name)}</b><small>⭐ ${worldStars(i)}/${STAGES*3}${S.bossWins.includes(i)?' 👑':''}</small>${plusB(i)}</button>`}).join('')}
-  <button class="chap final ${fin?'':'locked'}" type="button" data-final><span class="ic">${fin?pic(FINAL.img,FINAL.icon):'🔒'}</span><b>${esc(FINAL.name)}</b><small>${S.finalWin?'👑':L('최종 보스','Final boss')}</small>${mgPlus.has()?'':'<em class="plusb">⭐ Plus</em>'}</button></div>
- <div class="banner" style="background:${W.grad}"><div class="art">${pic(W.img,W.icon)}</div><div><h2>${w+1}. ${esc(W.name)}</h2><span class="skill">🔬 ${esc(W.topic)}</span>${plusB(w)}
+  <button class="chap final ${fin?'':'locked'}" type="button" data-final><span class="ic">${fin?pic(FINAL.img,FINAL.icon):'🔒'}</span><b>${esc(FINAL.name)}</b><small>${S.finalWin?'👑':L('최종 보스','Final boss')}</small>${mgPlus.has()?'':lockB()}</button></div>
+ <div class="banner" style="background:${W.grad}"><div class="art">${pic(W.img,W.icon)}</div><div><h2>${w+1}. ${esc(W.name)}</h2><span class="skill">🔬 ${esc(W.topic)}</span>${plusB(w,true)}
   <div class="prog">⭐ ${worldStars(w)}/${STAGES*3} · ${S.bossWins.includes(w)?L('👑 보스 격파!','👑 Boss defeated!'):open?L(`보스: ${W.boss.name}`,`Boss: ${W.boss.name}`):L('🔒 이전 지역의 보스를 이기면 열려요','🔒 Beat the previous boss to open')}</div>
   <button class="btn small ghost learn" type="button" data-cards="${w}">📚 ${L('이 지역 과학 카드','This world’s cards')} ${availCards(w).filter(c=>S.cards[c.id]).length}/${availCards(w).length}</button></div></div>
  <div class="path" style="height:${H}px"><svg viewBox="0 0 100 ${H}" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" d="${pts.map(([x,y],k)=>(k?'L':'M')+x+' '+y).join(' ')}"/></svg>${nodes}</div>`;
@@ -7087,9 +7111,138 @@ $('v-cards').addEventListener('click',e=>{
 MiniLesson.cfg({voice:t=>speak(t),stop:()=>stopVoice(),who:{img:'images/buddy-puppy.webp',name:L('멍멍 박사','Dr. Woof')}});
 const SG_TOPICS=[];SG_AREAS.forEach(a=>a[4].forEach(([id,name,ids])=>SG_TOPICS.push({id,area:a[0],ic:a[1],name:T(name),cards:ids.split(' ').filter(x=>CARD[x])})));
 const topicOfCard=id=>SG_TOPICS.find(tp=>tp.cards.includes(id));
+// ---------------------------------------------------------------- picture lessons for crowded cards (ux review 2026-11-28)
+// A child said the map lesson was too hard: scale, distance and contour lines sat on one text page with only a set-square
+// icon. These cards now teach one idea per page with a drawn picture, and the child does one small thing (see → hear →
+// try; "Show me" always works). The notebook topic and the pre-day lesson both use these pages in place of the card's
+// single text page. The card itself, the shop, battles and the key lines to remember are unchanged.
+const sgSvg=(inner,h=200,lab='')=>`<svg class="sgt-svg" viewBox="0 0 320 ${h}" role="img" aria-label="${esc(lab)}" font-family="system-ui,-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif" font-weight="800">${inner}</svg>`;
+const sgT=(x,y,t,o='')=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="13" fill="#33405f" ${o}>${esc(t)}</text>`;
+const sgE=(x,y,e,sz=28,o='')=>`<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="${sz}" ${o}>${e}</text>`;
+// a picture with tap targets ([data-tap]); pick(key,el) answers each tap
+function sgTap(svg,pick,extra=''){return (box,api)=>{box.innerHTML=`<div class="sgt">${svg}${extra}</div>`;box.querySelectorAll('[data-tap]').forEach(el=>el.addEventListener('click',()=>{try{SFX.click()}catch(e){}pick(el.dataset.tap,el,box,api)}))}}
+const sgMark=(box,k)=>box.querySelectorAll(`[data-tap="${k}"]`).forEach(el=>el.classList.add('sgt-on'));
+// a ➕ button under the picture that reveals the next part; n parts, line(k) says what part k is
+function sgSteps(svg,btn,n,line,show){return {art:(box,api)=>{let k=0;box.innerHTML=`<div class="sgt">${svg}<button type="button" class="sgt-b">${btn}</button></div>`;const b=box.querySelector('.sgt-b');
+  const step=()=>{if(k>=n)return;k++;box.querySelectorAll(`[data-k="${k}"]`).forEach(el=>el.classList.add('sgt-in'));const [ko,en]=line(k);api.say(ko,en);if(k>=n){b.disabled=true;api.done()}};
+  b.addEventListener('click',()=>{try{SFX.click()}catch(e){}step()});box._all=()=>{while(k<n)step()}},try:true,show:(box)=>{if(box._all)box._all()}}}
+const SCI_TEACH={
+ // 🗺️ Reading a map (grades 1–2): from above → symbols (tap the pond) → the N arrow (tap the north end)
+ mapread:()=>[
+  {say:L('지도는 새처럼 하늘 위에서 내려다본 모습을 그린 그림이에요.','A map shows a place the way a bird sees it: from high above, looking down.'),
+   art:`<div class="sgt">${sgSvg(`<rect x="6" y="8" width="148" height="160" rx="14" fill="#eaf6ff" stroke="#cfe0f7"/><rect x="6" y="130" width="148" height="38" fill="#cfe9b8"/>
+    <polygon points="24,130 52,88 80,130" fill="#ff9f43"/><line x1="52" y1="88" x2="52" y2="130" stroke="#c46a14" stroke-width="3"/><rect x="104" y="104" width="8" height="26" fill="#8d5a2b"/><circle cx="108" cy="92" r="20" fill="#3cb371"/><ellipse cx="70" cy="140" rx="26" ry="4" fill="#4aa3ff"/>
+    <rect x="166" y="8" width="148" height="160" rx="14" fill="#dff2d0" stroke="#bcd9a6"/><rect x="186" y="40" width="44" height="30" rx="3" fill="#ff9f43"/><line x1="186" y1="55" x2="230" y2="55" stroke="#c46a14" stroke-width="3"/><circle cx="276" cy="56" r="20" fill="#3cb371"/><circle cx="276" cy="56" r="6" fill="#2b8a50"/><ellipse cx="232" cy="124" rx="38" ry="22" fill="#4aa3ff"/>
+    ${sgT(80,196,'🚶 '+L('옆에서','From the side'))}${sgT(240,196,'🦅 '+L('위에서 = 지도','From above = a map'))}`,210,L('옆에서 본 캠핑장과 위에서 본 캠핑장','A camp seen from the side and from above'))}</div>`},
+  {say:L('지도에서는 작은 기호가 진짜 물건을 나타내요. 오른쪽 기호표를 보고, 지도에서 연못을 찾아 눌러 봐요.','On a map, little symbols stand for real things. Look at the key on the right, then find the pond on the map and tap it.'),try:true,
+   art:sgTap(sgSvg(`<rect x="6" y="8" width="206" height="190" rx="14" fill="#e8f6e0" stroke="#9cc58a"/><path d="M20 188 C70 150 60 110 110 120 S180 60 200 20" fill="none" stroke="#a0855b" stroke-width="4" stroke-dasharray="9 7"/>
+    <g data-tap="tent"><rect x="24" y="30" width="80" height="56" fill="transparent"/><polygon points="34,74 50,44 66,74" fill="#ff9f43"/><polygon points="62,80 78,50 94,80" fill="#ff9f43"/></g>
+    <g data-tap="pond"><ellipse cx="146" cy="104" rx="40" ry="26" fill="#4aa3ff"/></g>
+    <g data-tap="tree"><rect x="104" y="140" width="96" height="54" fill="transparent"/><circle cx="122" cy="166" r="11" fill="#2e9d5b"/><circle cx="150" cy="178" r="11" fill="#2e9d5b"/><circle cx="178" cy="162" r="11" fill="#2e9d5b"/></g>
+    <rect x="220" y="8" width="94" height="190" rx="14" fill="#fff" stroke="#dfe6fb"/>${sgT(267,30,L('기호표','Key'))}
+    <polygon points="232,62 242,44 252,62" fill="#ff9f43"/>${sgT(282,58,L('⛺ 텐트','⛺ tent'))}<circle cx="242" cy="88" r="9" fill="#2e9d5b"/>${sgT(282,93,L('🌲 나무','🌲 tree'))}
+    <ellipse cx="242" cy="124" rx="13" ry="9" fill="#4aa3ff"/>${sgT(282,129,L('💧 연못','💧 pond'))}<line x1="230" y1="162" x2="254" y2="162" stroke="#a0855b" stroke-width="4" stroke-dasharray="6 4"/>${sgT(284,167,L('🚶 길','🚶 path'))}`,206,L('기호로 그린 캠핑장 지도','A camp map drawn with symbols')),
+    (k,el,box,api)=>{if(k==='pond'){sgMark(box,'pond');api.say('맞아요! 파란 모양이 연못이에요.','Yes! The blue shape is the pond.');api.done()}
+     else api.say(k==='tent'?'그건 세모, 텐트예요. 기호표에서 연못 기호를 보고 같은 모양을 찾아봐요.':'그건 동그라미, 나무예요. 기호표에서 연못 기호를 보고 같은 모양을 찾아봐요.',k==='tent'?'Those triangles are tents. Check the key for the pond symbol, then find that shape.':'Those circles are trees. Check the key for the pond symbol, then find that shape.')}),
+   show:box=>sgMark(box,'pond')},
+  {say:L('N 화살표는 북쪽을 가리켜요. 지도는 보통 위쪽이 북쪽이에요. 지도에서 북쪽 끝에 있는 것을 눌러 봐요.','The N arrow points north. On most maps, north is at the top. Tap the thing at the north end of this map.'),try:true,
+   art:sgTap(sgSvg(`<rect x="6" y="8" width="238" height="192" rx="14" fill="#e8f6e0" stroke="#9cc58a"/>
+    <g data-tap="flag"><circle cx="124" cy="40" r="25" fill="transparent"/>${sgE(124,40,'🚩',30)}</g><g data-tap="house"><circle cx="124" cy="170" r="25" fill="transparent"/>${sgE(124,170,'🏠',30)}</g>
+    <g data-tap="tent"><circle cx="40" cy="104" r="25" fill="transparent"/>${sgE(40,104,'⛺',30)}</g><g data-tap="tree"><circle cx="208" cy="104" r="25" fill="transparent"/>${sgE(208,104,'🌲',30)}</g>
+    <circle cx="282" cy="96" r="32" fill="#fff" stroke="#dfe6fb"/><polygon points="282,68 292,100 282,94 272,100" fill="#e2574c"/><polygon points="282,124 292,100 282,106 272,100" fill="#9aa6c4"/>${sgT(282,58,'N','font-size="16" fill="#e2574c"')}${sgT(282,150,L('방위표','North arrow'))}`,206,L('방위표가 있는 지도','A map with a north arrow')),
+    (k,el,box,api)=>{if(k==='flag'){sgMark(box,'flag');api.say('맞아요! 깃발이 지도의 북쪽 끝에 있어요.','Yes! The flag is at the north end of the map.');api.done()}
+     else api.say('N 화살표가 가리키는 쪽, 지도의 위쪽을 봐요.','Look where the N arrow points: the top of the map.')}),
+   show:box=>sgMark(box,'flag')}],
+ // 📐 Map scale and contour lines (grades 5–6): smaller → the scale bar → measure with it → contour rings → close rings are steep
+ mapscale:()=>[
+  {say:L('지도는 진짜 장소를 아주 작게 줄여서 그린 그림이에요. 그래야 종이 한 장에 들어가요.','A map draws a real place much smaller, so it fits on one sheet of paper.'),
+   art:`<div class="sgt">${sgSvg(`<rect x="6" y="10" width="170" height="168" rx="14" fill="#e8f6e0" stroke="#9cc58a"/><path d="M20 160 C60 120 110 130 160 30" fill="none" stroke="#c9b28a" stroke-width="10" stroke-linecap="round"/>${sgE(52,62,'🏠',44)}${sgE(130,132,'🌳',44)}
+    <path d="M186 94 h26" stroke="#7b61ff" stroke-width="5"/><polygon points="212,84 226,94 212,104" fill="#7b61ff"/>${sgT(206,74,L('줄이기','shrink'),'font-size="12" fill="#5a46c8"')}
+    <rect x="236" y="54" width="78" height="78" rx="8" fill="#fffdf2" stroke="#d6c58e"/><path d="M243 125 C255 110 272 112 306 62" fill="none" stroke="#c9b28a" stroke-width="3"/>${sgE(256,76,'🏠',15)}${sgE(288,108,'🌳',15)}
+    ${sgT(91,196,L('진짜 공원','The real park'))}${sgT(275,150,L('지도','The map'))}`,206,L('진짜 공원과 작게 줄인 지도','A real park and the small map of it'))}</div>`},
+  {say:L('축척은 지도 위 길이가 실제로 얼마나 먼지 알려 줘요. 이 지도에서는 1cm가 실제로 100m예요.','The scale tells you how far a length on the map really is. On this map, 1 cm stands for 100 m.'),
+   art:`<div class="sgt">${sgSvg(`${sgT(160,24,L('축척 막대','Scale bar'),'font-size="14"')}${[0,1,2,3].map(k=>`<rect x="${40+60*k}" y="48" width="60" height="14" fill="${k%2?'#fff':'#33405f'}" stroke="#33405f" stroke-width="2"/>`).join('')}
+    ${[0,1,2,3,4].map(k=>sgT(40+60*k,42,k?k*100+' m':'0','font-size="12"')).join('')}
+    <rect x="28" y="96" width="264" height="44" rx="6" fill="#ffe9a8" stroke="#d8b64a"/>${Array.from({length:41},(_,k)=>`<line x1="${40+6*k}" y1="96" x2="${40+6*k}" y2="${k%10?103:111}" stroke="#6b5210" stroke-width="${k%10?1:2}"/>`).join('')}
+    ${[0,1,2,3,4].map(k=>sgT(40+60*k,128,k+(k?'':' cm'),'font-size="12" fill="#6b5210"')).join('')}${sgE(300,82,'📏',20)}
+    <rect x="40" y="152" width="60" height="30" rx="8" fill="#eef0ff"/>${sgT(70,172,'1 cm','font-size="13"')}${sgT(120,172,'=','font-size="16"')}<rect x="140" y="152" width="140" height="30" rx="8" fill="#e8f6e0"/>${sgT(210,172,L('실제로 100m','100 m for real'))}`,196,L('축척 막대와 자','A scale bar and a ruler'))}</div>`},
+  {say:L('집에서 학교까지 재 봐요. ➕를 눌러서 축척 막대를 하나씩 놓아요.','Let’s measure from home to school. Tap ➕ to lay the scale bar down, one block at a time.'),
+   ...sgSteps(sgSvg(`<rect x="6" y="8" width="308" height="190" rx="14" fill="#e8f6e0" stroke="#9cc58a"/><line x1="40" y1="88" x2="220" y2="88" stroke="#b9b2a2" stroke-width="12" stroke-linecap="round"/>${sgE(40,56,'🏠',34)}${sgE(220,56,'🏫',34)}
+    ${[1,2,3].map(k=>`<g data-k="${k}" class="sgt-hide"><rect x="${40+60*(k-1)}" y="102" width="60" height="16" fill="${k%2?'#33405f':'#fff'}" stroke="#33405f" stroke-width="2"/>${sgT(40+60*k,136,k*100+' m','font-size="13" fill="#5a46c8"')}</g>`).join('')}
+    <rect x="28" y="148" width="216" height="36" rx="6" fill="#ffe9a8" stroke="#d8b64a"/>${Array.from({length:31},(_,k)=>`<line x1="${40+6*k}" y1="148" x2="${40+6*k}" y2="${k%10?154:161}" stroke="#6b5210" stroke-width="${k%10?1:2}"/>`).join('')}${[0,1,2,3].map(k=>sgT(40+60*k,177,k+(k?'':' cm'),'font-size="12" fill="#6b5210"')).join('')}
+    ${sgT(282,120,L('1cm =','1 cm ='),'font-size="12"')}${sgT(282,136,'100 m','font-size="12"')}`,206,L('집에서 학교까지 길이 재기','Measuring from home to school')),
+    `➕ ${L('축척 막대 놓기','Lay a scale block')}`,3,k=>k<3?[`${k*100}m`,`${k*100} m`]:['300m! 지도에서 3cm니까, 집에서 학교까지 실제로 300m예요.','300 m! It’s 3 cm on the map, so home to school is really 300 m.'])},
+  {say:L('등고선은 높이가 같은 곳을 이은 선이에요. 산을 같은 높이로 빙 둘러 자르면, 위에서는 고리 모양으로 보여요.','A contour line joins places at the same height. Slice a hill all the way round at one height, and from above each slice looks like a ring.'),
+   art:`<div class="sgt">${sgSvg(`${sgT(160,16,L('옆에서 본 산','The hill from the side'),'font-size="12"')}<polygon points="40,110 160,30 280,110" fill="#c9e7b0" stroke="#6f9d4f" stroke-width="2"/>
+    ${[[90,'#4a90e2','100 m'],[70,'#7b61ff','200 m'],[50,'#e2574c','300 m']].map(([y,c,t])=>{const d=1.5*(110-y);return `<line x1="${40+d}" y1="${y}" x2="${280-d}" y2="${y}" stroke="${c}" stroke-width="3" stroke-dasharray="7 4"/>${sgT(280-d+24,y+4,t,`font-size="12" fill="${c}"`)}<line x1="${40+d}" y1="${y}" x2="${40+d}" y2="${170}" stroke="${c}" stroke-width="1" stroke-dasharray="2 4" opacity=".6"/>`}).join('')}
+    ${[[90,'#4a90e2'],[60,'#7b61ff'],[30,'#e2574c']].map(([rx,c])=>`<ellipse cx="160" cy="170" rx="${rx}" ry="${Math.round(rx/2.6)}" fill="none" stroke="${c}" stroke-width="3"/>`).join('')}${sgE(160,170,'⛰️',14)}
+    ${sgT(160,214,L('위에서 본 산 = 등고선','From above: contour lines'),'font-size="12"')}`,220,L('옆에서 본 산과 위에서 본 등고선','A hill from the side and its contour lines from above'))}</div>`},
+  {say:L('고리 사이가 촘촘하면 조금만 가도 높이가 많이 변해요. 그래서 가팔라요. A와 B 중에서 더 가파른 쪽을 눌러 봐요.','Where the rings are close together, the height changes a lot in a short way, so it’s steep. Which side is steeper, A or B? Tap it.'),try:true,
+   art:sgTap(sgSvg(`<rect x="6" y="6" width="308" height="146" rx="14" fill="#f3faec" stroke="#cfe3bf"/>
+    ${[[100,16,11,'#e2574c'],[116,40,28,'#7b61ff'],[142,74,52,'#4a90e2']].map(([cx,rx,ry,c])=>`<ellipse cx="${cx}" cy="80" rx="${rx}" ry="${ry}" fill="none" stroke="${c}" stroke-width="3"/>`).join('')}${sgE(100,80,'⛰️',14)}
+    <g data-tap="A"><rect x="8" y="30" width="58" height="100" fill="transparent"/><circle cx="36" cy="80" r="22" fill="#fff" stroke="#33405f" stroke-width="2"/>${sgT(36,86,'A','font-size="18"')}</g>
+    <g data-tap="B"><rect x="232" y="30" width="78" height="100" fill="transparent"/><circle cx="268" cy="80" r="22" fill="#fff" stroke="#33405f" stroke-width="2"/>${sgT(268,86,'B','font-size="18"')}</g>
+    <g class="sgt-hide" data-k="side"><polygon points="66,214 100,170 222,214" fill="#c9e7b0" stroke="#6f9d4f" stroke-width="2"/>${sgE(72,186,'🧗',18)}${sgE(186,192,'🚶',18)}${sgT(40,206,'A','font-size="14"')}${sgT(262,206,'B','font-size="14"')}${sgT(160,232,L('옆에서 보면','Seen from the side'),'font-size="12"')}</g>`,238,L('한쪽이 촘촘한 등고선','Contour rings bunched on one side')),
+    (k,el,box,api)=>{if(k==='A'){sgMark(box,'A');box.querySelector('[data-k=side]').classList.add('sgt-in');api.say('맞아요! A쪽은 고리가 촘촘해서 가팔라요. B쪽은 고리 사이가 넓어서 완만해요.','Yes! On side A the rings are packed close, so it’s steep. On side B they’re far apart, so it’s gentle.');api.done()}
+     else api.say('B쪽은 고리 사이가 넓어요. 넓으면 완만해요. 고리가 촘촘한 쪽을 찾아봐요.','On side B the rings are far apart, and far apart means gentle. Find the side where they’re packed close.')}),
+   show:box=>{sgMark(box,'A');const s=box.querySelector('[data-k=side]');if(s)s.classList.add('sgt-in')}}],
+ // 📈 Earthquake strength and tsunamis: focus and epicentre → tap the epicentre → closer shakes harder → ×32 → tsunami
+ quake3:()=>{const cut=(lab)=>`<rect x="0" y="0" width="320" height="70" fill="#e4f3ff"/><rect x="0" y="70" width="320" height="140" fill="#d4a373"/><rect x="0" y="120" width="320" height="90" fill="#bf8b5e"/><line x1="0" y1="70" x2="320" y2="70" stroke="#6b4a2b" stroke-width="3"/>
+   ${[28,56,84].map(r=>`<circle cx="160" cy="160" r="${r}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="5 5" opacity=".75"/>`).join('')}<line x1="160" y1="150" x2="160" y2="72" stroke="#e2574c" stroke-width="2" stroke-dasharray="4 4"/>
+   <g data-tap="focus"><circle cx="160" cy="160" r="24" fill="transparent"/>${sgE(160,160,'💥',26)}</g><g data-tap="epi"><circle cx="160" cy="66" r="24" fill="transparent"/><circle cx="160" cy="70" r="8" fill="#e2574c" stroke="#fff" stroke-width="2"/></g>${sgE(262,54,'🏠',24)}
+   ${lab?`${sgT(160,40,L('진앙','Epicentre'),'font-size="14" fill="#c0392b"')}<rect x="186" y="150" width="76" height="24" rx="8" fill="#fff"/>${sgT(224,167,L('진원','Focus'),'font-size="14" fill="#c0392b"')}`:''}`;
+  return [
+  {say:L('지진이 처음 시작된 땅속 지점이 진원이에요. 진원 바로 위, 땅 위의 지점은 진앙이에요.','The spot underground where an earthquake starts is the focus. The point on the surface right above it is the epicentre.'),
+   art:`<div class="sgt">${sgSvg(cut(true),210,L('진원과 진앙','The focus and the epicentre'))}</div>`},
+  {say:L('이번에는 진앙을 찾아 눌러 봐요.','Now find the epicentre and tap it.'),try:true,
+   art:sgTap(sgSvg(cut(false),210,L('땅속 단면','A slice of the ground')),(k,el,box,api)=>{if(k==='epi'){sgMark(box,'epi');api.say('맞아요! 진앙은 진원 바로 위, 땅 위에 있어요.','Yes! The epicentre is on the surface, right above the focus.');api.done()}
+    else api.say('거기는 땅속, 진원이에요. 그 바로 위 땅 위를 눌러 봐요.','That’s underground: the focus. Tap the spot on the surface right above it.')}),show:box=>sgMark(box,'epi')},
+  {say:L('같은 지진이라도 진앙에서 가까울수록 더 세게 흔들려요.','The same quake shakes harder the closer you are to the epicentre.'),
+   art:`<div class="sgt">${sgSvg(`<rect x="0" y="0" width="320" height="120" fill="#e4f3ff"/><rect x="0" y="120" width="320" height="60" fill="#d4a373"/><line x1="0" y1="120" x2="320" y2="120" stroke="#6b4a2b" stroke-width="3"/><circle cx="40" cy="120" r="8" fill="#e2574c" stroke="#fff" stroke-width="2"/>${sgT(40,150,L('진앙','Epicentre'),'font-size="12"')}
+    ${sgE(110,92,'🏠',36)}${[0,1,2].map(k=>`<path d="M${80+k*10} ${56-k*8} l6 -6 l6 6 l6 -6 l6 6" fill="none" stroke="#e2574c" stroke-width="3"/>`).join('')}${sgT(110,150,L('가까이: 세게','Near: strong'))}
+    ${sgE(270,100,'🏠',28)}<path d="M258 70 l5 -4 l5 4 l5 -4 l5 4" fill="none" stroke="#f0a500" stroke-width="2"/>${sgT(270,150,L('멀리: 약하게','Far: weak'))}`,180,L('가까운 집과 먼 집의 흔들림','Shaking near and far'))}</div>`},
+  {say:L('규모는 지진이 내는 에너지의 크기예요. 규모가 1 커지면 에너지는 약 32배가 돼요.','Magnitude tells how much energy a quake sends out. One step up in magnitude is about 32 times the energy.'),
+   art:`<div class="sgt">${sgSvg(`<rect x="6" y="8" width="96" height="176" rx="14" fill="#fff" stroke="#dfe6fb"/>${sgT(54,32,L('규모 5','Magnitude 5'))}<rect x="46" y="96" width="16" height="16" rx="3" fill="#f0a500"/>${sgT(54,150,'×1','font-size="16"')}
+    <rect x="114" y="8" width="200" height="176" rx="14" fill="#fff" stroke="#dfe6fb"/>${sgT(214,32,L('규모 6','Magnitude 6'))}${Array.from({length:32},(_,k)=>`<rect x="${142+(k%8)*19}" y="${54+Math.floor(k/8)*19}" width="16" height="16" rx="3" fill="#e2574c"/>`).join('')}${sgT(214,150,L('×32 에너지','×32 energy'),'font-size="16"')}`,192,L('규모 5와 규모 6의 에너지','Energy of magnitude 5 and 6'))}</div>`},
+  {say:L('바다 밑에서 큰 지진이 나면 거대한 파도, 지진 해일(쓰나미)이 올 수 있어요. 바닷가에서 땅이 크게 흔들리면 바로 높은 곳으로 대피해요.','A big quake under the sea can send a giant wave called a tsunami. If the ground shakes hard at the beach, go to high ground right away.'),
+   art:`<div class="sgt">${sgSvg(`<rect x="0" y="0" width="320" height="200" fill="#e4f3ff"/><path d="M0 110 Q40 100 80 110 T160 110 T200 104 Q228 40 250 96 L250 200 L0 200 Z" fill="#4aa3ff"/><path d="M0 170 L250 170 L320 70 L320 200 L0 200 Z" fill="#c79a6b"/>${sgE(110,182,'💥',20)}
+    <path d="M250 92 L320 70 L320 60 L262 60 Z" fill="#9ccf7f"/>${sgE(296,44,'🏃',22)}<path d="M262 76 l24 -20" stroke="#2e9d5b" stroke-width="3" marker-end="url(#sgArr)"/><defs><marker id="sgArr" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#2e9d5b"/></marker></defs>
+    ${sgT(110,150,L('바다 밑 지진','Quake under the sea'),'font-size="12" fill="#fff"')}${sgT(206,24,L('높은 곳으로!','To high ground!'),'font-size="13" fill="#2e7d32"')}`,200,L('바다 밑 지진과 지진 해일','A quake under the sea and a tsunami'))}</div>`}]},
+ // 🚢 Buoyancy and density: the push up → drop wood and steel → the hollow steel ship → salt water
+ buoy2:()=>{const tank=(x,w,salt)=>`<rect x="${x}" y="70" width="${w}" height="120" rx="6" fill="${salt?'#cfe8ff':'#e4f3ff'}" stroke="#7aa7d8" stroke-width="2"/><rect x="${x+2}" y="96" width="${w-4}" height="92" fill="${salt?'#6fb6f7':'#8fc8ff'}" opacity=".85"/>`;
+  return [
+  {say:L('물에 넣은 물체는 물을 옆으로 밀어내요. 그러면 물이 물체를 위로 밀어 올려요. 이 힘이 부력이고, 밀어낸 물의 무게만큼 세요.','An object in water pushes some water aside, and the water pushes the object back up. That push is buoyancy, and it equals the weight of the water pushed aside.'),
+   art:`<div class="sgt">${sgSvg(`${tank(30,170)}<path d="M200 96 q16 0 18 18" fill="none" stroke="#4a90e2" stroke-width="5"/><rect x="214" y="132" width="48" height="58" rx="6" fill="#fff" stroke="#7aa7d8" stroke-width="2"/><rect x="216" y="150" width="44" height="38" fill="#8fc8ff"/>
+    <rect x="88" y="78" width="56" height="44" rx="4" fill="#c98b4f" stroke="#8d5a2b" stroke-width="2"/><path d="M116 176 v-46" stroke="#2e9d5b" stroke-width="5"/><polygon points="104,134 116,116 128,134" fill="#2e9d5b"/>${sgT(116,188,L('부력','buoyancy'),'font-size="13" fill="#2e7d32"')}
+    ${sgT(238,124,L('밀어낸 물','water pushed aside'),'font-size="12"')}`,200,L('물체를 밀어 올리는 부력','Buoyancy pushing an object up'))}</div>`},
+  {say:L('물보다 밀도가 작으면 뜨고, 크면 가라앉아요. 나무토막과 쇠공을 하나씩 눌러 물에 넣어 봐요.','Things less dense than water float; denser things sink. Tap the wood block and the steel ball to drop them in.'),try:true,
+   art:(box,api)=>{const got=new Set();sgTap(sgSvg(`${tank(30,260)}<g data-tap="wood" class="sgt-drop"><rect x="68" y="16" width="64" height="50" fill="transparent"/><rect x="76" y="26" width="48" height="30" rx="4" fill="#c98b4f" stroke="#8d5a2b" stroke-width="2"/></g>
+     <g data-tap="steel" class="sgt-drop"><circle cx="220" cy="40" r="26" fill="transparent"/><circle cx="220" cy="40" r="17" fill="#8e9aaf" stroke="#5b6478" stroke-width="2"/><circle cx="214" cy="34" r="5" fill="#d7dde8"/></g>${sgT(100,16,L('나무','wood'),'font-size="12"')}${sgT(220,16,L('쇠공','steel ball'),'font-size="12"')}`,200,L('나무토막과 쇠공을 물에 넣기','Dropping wood and steel into water')),
+     (k,el,box,api_)=>{if(got.has(k))return;got.add(k);el.style.transform=k==='wood'?'translateY(62px)':'translateY(130px)';
+      if(k==='wood')api.say('나무는 물보다 밀도가 작아서 둥둥 떠요.','Wood is less dense than water, so it floats.');else api.say('쇠공은 물보다 밀도가 커서 가라앉아요.','The steel ball is denser than water, so it sinks.');if(got.size>=2)api.done()})(box,api)},
+   show:box=>{const w=box.querySelector('[data-tap=wood]'),s=box.querySelector('[data-tap=steel]');if(w)w.style.transform='translateY(62px)';if(s)s.style.transform='translateY(130px)'}},
+  {say:L('쇠공은 가라앉지만, 같은 쇠로 속이 빈 배를 만들면 떠요. 안의 공기까지 합치면 배 전체의 밀도가 물보다 작아요.','A steel ball sinks, but the same steel made into a hollow boat floats. Count the air inside, and the whole boat is less dense than water.'),
+   art:`<div class="sgt">${sgSvg(`${tank(10,140)}${tank(170,140)}<circle cx="80" cy="172" r="15" fill="#8e9aaf" stroke="#5b6478" stroke-width="2"/><path d="M196 84 L292 84 L280 112 L208 112 Z" fill="#8e9aaf" stroke="#5b6478" stroke-width="3"/><rect x="204" y="86" width="80" height="6" fill="#eef4ff"/>
+    ${sgT(80,56,L('쇠공: 가라앉아요','Ball: sinks'),'font-size="12"')}${sgT(240,56,L('속 빈 쇠 배: 떠요','Hollow boat: floats'),'font-size="12"')}`,200,L('쇠공과 쇠 배','A steel ball and a steel boat'))}</div>`},
+  {say:L('소금물은 맹물보다 밀도가 커요. 그래서 더 세게 밀어 올려서, 맹물에서 가라앉던 달걀도 떠요.','Salt water is denser than fresh water, so it pushes up harder. An egg that sinks in fresh water floats in it.'),
+   art:`<div class="sgt">${sgSvg(`${tank(10,140)}${tank(170,140,true)}${sgE(80,172,'🥚',26)}${sgE(240,104,'🥚',26)}${sgE(300,52,'🧂',22)}${sgT(80,56,L('맹물','Fresh water'))}${sgT(240,56,L('소금물','Salt water'))}`,200,L('맹물과 소금물 속 달걀','An egg in fresh and salt water'))}</div>`}]},
+ // 🌏 Inside the Earth: like an egg → dig down layer by layer
+ earthin:()=>{const earth=(cx,cy,r)=>`<circle cx="${cx}" cy="${cy}" r="${r}" fill="#8d5a2b"/><circle cx="${cx}" cy="${cy}" r="${r*.92}" fill="#f08c3a"/><circle cx="${cx}" cy="${cy}" r="${r*.55}" fill="#ffc93c"/><circle cx="${cx}" cy="${cy}" r="${r*.2}" fill="#fff2a8"/>`;
+  return [
+  {say:L('지구의 속은 달걀처럼 여러 층이에요. 달걀 껍데기는 지각, 흰자는 맨틀, 노른자는 핵이라고 생각해 봐요.','Inside, Earth has layers, a bit like an egg: think of the shell as the crust, the white as the mantle and the yolk as the core.'),
+   art:`<div class="sgt">${sgSvg(`<ellipse cx="80" cy="96" rx="58" ry="70" fill="#f3e3c3"/><ellipse cx="80" cy="96" rx="54" ry="66" fill="#fff"/><circle cx="80" cy="104" r="28" fill="#ffc93c"/>${sgT(80,190,L('달걀','Egg'),'font-size="14"')}
+    <path d="M148 96 h20" stroke="#7b61ff" stroke-width="4"/><polygon points="168,88 180,96 168,104" fill="#7b61ff"/>${earth(248,96,66)}${sgT(248,190,L('지구','Earth'),'font-size="14"')}`,200,L('달걀과 지구의 층','The layers of an egg and of Earth'))}</div>`},
+  {say:L('지구 속으로 파 내려가 봐요. ⛏️ 버튼을 누를 때마다 한 층씩 더 깊이 들어가요.','Let’s dig down into Earth. Each time you tap ⛏️, you go one layer deeper.'),
+   ...sgSteps(sgSvg(`${earth(160,250,230)}${sgE(118,10,'🏠',16)}${sgE(160,8,'⛏️',16)}
+    ${[[1,20,36,29,L('지각','Crust')],[2,36,123,80,L('맨틀','Mantle')],[3,123,204,165,L('외핵 (액체)','Outer core (liquid)')],[4,204,250,224,L('내핵 (고체)','Inner core (solid)')]].map(([k,y0,y1,y,t])=>`<g data-k="${k}" class="sgt-hide"><line x1="160" y1="${y0}" x2="160" y2="${y1}" stroke="#33405f" stroke-width="4" stroke-dasharray="6 4"/><rect x="168" y="${y-12}" width="${t.length*7.4+16}" height="22" rx="8" fill="#fff" opacity=".94"/><text x="176" y="${y+4}" font-size="12" fill="#33405f">${esc(t)}</text></g>`).join('')}`,240,L('지구 표면에서 중심까지','From Earth’s surface down to its centre')),
+    `⛏️ ${L('더 깊이','Dig deeper')}`,4,k=>[['지각: 가장 바깥의 얇은 껍데기예요. 우리는 지각 위에 살아요.','Crust: the thin outer shell. We live on it.'],['맨틀: 두껍고 뜨거운 층이에요.','Mantle: a thick, hot layer.'],['외핵: 녹은 액체 금속이에요. 주로 철이에요.','Outer core: liquid metal, mostly iron.'],['내핵: 단단한 고체 금속이에요. 지구 중심은 5000°C가 넘어요.','Inner core: solid metal. The centre is hotter than 5000°C.']][k-1])}]}
+};
+// the lesson pages for one card: its picture pages, or the card's one text page
+const cardSteps=id=>{const c=CARD[id];if(SCI_TEACH[id]){try{const st=SCI_TEACH[id]();if(c.safe&&st.length)st[st.length-1].warn=c.safe;return st}catch(e){}}
+ return [{say:`${c.title}. ${c.text}`,art:`<div class="sgl"><span class="sic">${icon(c.icon)}</span><b>${esc(c.title)}</b><p>${esc(c.text)}</p><div class="life">🏡 ${esc(c.life)}</div></div>`,warn:c.safe||null}]};
 function sciLesson(tp,first=[]){const b=BUDDIES[S.equip.buddy]||BUDDIES.puppy;
  const ids=[...first.filter(id=>tp.cards.includes(id)),...tp.cards.filter(id=>!first.includes(id))].filter(id=>cardOk(CARD[id])).slice(0,5);
- const steps=ids.map(id=>{const c=CARD[id];return {say:`${c.title}. ${c.text}`,art:`<div class="sgl"><span class="sic">${icon(c.icon)}</span><b>${esc(c.title)}</b><p>${esc(c.text)}</p><div class="life">🏡 ${esc(c.life)}</div></div>`,warn:c.safe||null}});
+ const steps=ids.flatMap(cardSteps);
  const key=ids.filter(id=>LEARN[id]).slice(0,3).map(id=>T(LEARN[id].thanks));
  return {id:'sg:'+tp.id,icon:CARD[ids[0]]?icon(CARD[ids[0]].icon):tp.ic,title:tp.name,who:{img:b.img||'images/buddy-puppy.webp',name:b.name},steps,key:key.length?key:ids.slice(0,2).map(id=>CARD[id].text)}}
 // Before a store day: one short lesson with a page for each new card of the child's own grade band (at most 3), then
@@ -7099,14 +7252,14 @@ function sciLesson(tp,first=[]){const b=BUDDIES[S.equip.buddy]||BUDDIES.puppy;
 function sciLessonsFor(ids,then){const top=kDiff(gradeOf(S.diff,!!S.gentle)),cs=ids.filter(id=>CARD[id]&&cardOk(CARD[id])&&CARD[id].lv>=top&&topicOfCard(id)).slice(0,3);
  if(!cs.length){then();return}
  const tps=[...new Set(cs.map(topicOfCard))],b=BUDDIES[S.equip.buddy]||BUDDIES.puppy;
- const steps=cs.map(id=>{const c=CARD[id];return {say:`${c.title}. ${c.text}`,art:`<div class="sgl"><span class="sic">${icon(c.icon)}</span><b>${esc(c.title)}</b><p>${esc(c.text)}</p><div class="life">🏡 ${esc(c.life)}</div></div>`,warn:c.safe||null}});
+ const steps=cs.flatMap(cardSteps);
  const key=cs.map(id=>LEARN[id]?T(LEARN[id].thanks):CARD[id].text);
  let went=false;const g=()=>{if(!went){went=true;then()}};
  MiniLesson.open({id:'sg:'+tps[0].id,icon:icon(CARD[cs[0]].icon),title:tps.length===1?tps[0].name:L('오늘 배울 과학','Today’s science'),who:{img:b.img||'images/buddy-puppy.webp',name:b.name},steps,key},
   {onDone:()=>{tps.forEach(tp=>{try{LR.les('sg:'+tp.id)}catch(e){}});g()},onClose:g})}
-// without Plus, a topic taught only in locked worlds (and not watched yet) shows ⭐ Plus and opens the lock card
+// without Plus, a topic taught only in locked worlds (and not watched yet) shows 🔒 and opens the lock card
 const tpLockW=tp=>{if(mgPlus.has()||MiniLesson.seen('sg:'+tp.id))return -1;const ws=tp.cards.filter(id=>cardOk(CARD[id])).map(id=>CARD[id].w);return ws.length&&!ws.some(wFree)?ws[0]:-1};
-function openSciBook(){MiniLesson.book({title:['과학 개념 노트','Science concept notebook'],groups:SG_AREAS.map(a=>({name:a[1]+' '+T(a[2]),items:SG_TOPICS.filter(tp=>tp.area===a[0]&&tp.cards.some(id=>cardOk(CARD[id]))).map(tp=>{const lw=tpLockW(tp);return {id:'sg:'+tp.id,icon:icon(CARD[tp.cards[0]].icon),title:lw<0?tp.name:tp.name+' ⭐ Plus',key:LEARN[tp.cards[0]]?[T(LEARN[tp.cards[0]].thanks)]:[],lesson:lw<0?()=>sciLesson(tp):()=>{MiniLesson.close();sciLock(lw);return null}}})})).filter(g=>g.items.length)})}
+function openSciBook(){MiniLesson.book({title:['과학 개념 노트','Science concept notebook'],groups:SG_AREAS.map(a=>({name:a[1]+' '+T(a[2]),items:SG_TOPICS.filter(tp=>tp.area===a[0]&&tp.cards.some(id=>cardOk(CARD[id]))).map(tp=>{const lw=tpLockW(tp);return {id:'sg:'+tp.id,icon:icon(CARD[tp.cards[0]].icon),title:lw<0?tp.name:tp.name+' 🔒',key:LEARN[tp.cards[0]]?[T(LEARN[tp.cards[0]].thanks)]:[],lesson:lw<0?()=>sciLesson(tp):()=>{MiniLesson.close();sciLock(lw);return null}}})})).filter(g=>g.items.length)})}
 
 // ---------------------------------------------------------------- play sessions (battles, review, daily, labs)
 let PS=null;
@@ -7436,15 +7589,16 @@ function finish(){
  }
  S.wins++;track('win');SFX.win();celebrate();
  const mistakes=P.wrong-P.blocked+Math.floor((P.retries||0)/2),stars=mistakes<=0?3:mistakes===1?2:1;S.lossRun=0;S.easyRun=S.diff===1&&stars===3?(S.easyRun||0)+1:0;const goUp=S.diff===1&&S.easyRun>=3;
- let coins=0,xp=20+P.right*5,extra='',title=L('승리!','Victory!'),sub='',next=null,teaseW=-1,goDone=false;
+ let coins=0,xp=20+P.right*5,extra='',title=L('승리!','Victory!'),sub='',next=null,goDone=false;
  if(P.mode==='stage'){const key=P.w+'-'+P.s,prev=S.stars[key]||0;coins=Math.round((15+stars*10)*mult)+(prev?0:30);if(stars>prev)S.stars[key]=stars;if(stars===3)track('star3');
   next=P.s<STAGES-1?{label:L('다음 스테이지 ▶','Next stage ▶'),fn:()=>startStage(P.w,P.s+1)}:{label:L('보스에게 도전! ▶','Fight the boss! ▶'),fn:()=>bossIntro(P.w)};sub=L(`스테이지 ${P.w+1}-${P.s+1} 클리어`,`Stage ${P.w+1}-${P.s+1} cleared`)}
- else if(P.mode==='boss'){const first=!S.bossWins.includes(P.w);coins=Math.round((80+P.w*20)*mult)+(first?150+P.w*50:0);xp+=60;if(first){S.bossWins.push(P.w);extra=P.w<WORLDS.length-1?`<span class="item">🗺️ ${L('새 지역','New world')}: ${esc(WORLDS[P.w+1].name)}</span>`:`<span class="item">🦹 ${L('최종 보스가 나타났어요!','The final boss appears!')}</span>`}
-  // Plus: the first time a boss falls and the next world is locked, its preview card comes after the chest (once a day)
-  if(first&&P.w+1<NW&&!wFree(P.w+1))teaseW=P.w+1;
+ else if(P.mode==='boss'){const first=!S.bossWins.includes(P.w);coins=Math.round((80+P.w*20)*mult)+(first?150+P.w*50:0);xp+=60;if(first){S.bossWins.push(P.w);extra=P.w<WORLDS.length-1?(wFree(P.w+1)?`<span class="item">🗺️ ${L('새 지역','New world')}: ${esc(WORLDS[P.w+1].name)}</span>`:''):`<span class="item">🦹 ${L('최종 보스가 나타났어요!','The final boss appears!')}</span>`}
+  // the next world not open yet (Coach Moon Plus): no "new world" chip and no preview of it (big moments celebrate, they
+  // don't sell); "keep going" opens the map at a world the child can play now
   // a world opened by ?go= is cleared: tell the report, and offer the way back to the main page
   if(GO&&GO.w===P.w&&GO.g===gradeOf(S.diff,!!S.gentle)){goDone=true;try{LR.done(GO.id)}catch(e){}}
-  title=L('보스 격파!','Boss defeated!');sub=esc(P.foe.lose||'');next=P.w<WORLDS.length-1?{label:L('새 지역으로 ▶','To the new world ▶'),fn:()=>{mapWorld=P.w+1;go('map');if(teaseW>=0)mgPlus.tease(sciCard(teaseW))}}:{label:L('최종 대결로 ▶','To the final battle ▶'),fn:()=>finalIntro()}}
+  title=L('보스 격파!','Boss defeated!');sub=esc(P.foe.lose||'');next=P.w<WORLDS.length-1?(wFree(P.w+1)?{label:L('새 지역으로 ▶','To the new world ▶'),fn:()=>{mapWorld=P.w+1;go('map')}}
+   :{label:L('계속하기 ▶','Keep going ▶'),fn:()=>{mapWorld=nextStage().w;go('map')}}):{label:L('최종 대결로 ▶','To the final battle ▶'),fn:()=>finalIntro()}}
  else if(P.mode==='final'){const first=!S.finalWin;P.firstFinal=first;S.finalWin=true;sciCert(gradeOf(S.diff,!!S.gentle));coins=Math.round(150*mult)+(first?500:0);xp+=120;title=L('헷갈 박사를 막았어요!','You stopped Dr. Mix-Up!');sub=esc(FINAL.lose)}
  else if(P.mode==='review'){coins=Math.round(P.right*12*mult);track('review');title=L('복습 완료!','Review complete!')}
  else if(P.mode==='daily'){if(!P.practice){const y=new Date();y.setDate(y.getDate()-1);S.daily.streak=S.daily.last===dayKey(y)?S.daily.streak+1:1;S.daily.last=dayKey();S.daily.day=dayKey();S.daily.done=true;coins=Math.round((80+10*Math.min(10,S.daily.streak))*mult);xp+=30;track('daily');sub=L(`오늘의 실험 성공! 연속 ${S.daily.streak}일`,`Daily experiment won! ${S.daily.streak}-day streak`)}else{coins=0;sub=L('연습 완료!','Practice complete!')}}
@@ -7456,7 +7610,7 @@ function finish(){
   ${rewardChips(r,extra)}${goUp?`<div class="gentle"><p>🍀 ${L('1~2학년 단계를 척척 깨고 있어요! 한 단계 위 <b>3학년</b>에 도전해 볼까요?','You’re breezing through grades 1–2! Ready for <b>Grade 3</b>?')}</p><button class="btn gold" type="button" data-act="up">🍀 ${L('3학년으로 올리기','Move up to Grade 3')}</button></div>`:''}${newCards.length&&!learnCheckHTML(P)?`<div class="mons sm">${newCards.slice(0,10).map(id=>`<span>${icon(CARD[id].icon)}</span>`).join('')}</div><p class="sub">${L(`이번에 연습한 과학 카드 ${newCards.length}장`,`${newCards.length} science card${newCards.length===1?'':'s'} practiced`)}</p>`:''}${learnCheckHTML(P)}${mistakesHTML(P.mistakes)}
   ${missedCards(P).length&&P.mode!=='review'?`<button class="btn ghost small ls-again" type="button" data-act="relearn">🏪 ${L('헷갈린 카드 가게에서 다시 배우기','Relearn the tricky cards in the shop')}</button>`:''}
   <div class="row">${goDone?`<button class="btn ghost" type="button" data-act="main">🏠 ${L('메인 화면으로','Main page')}</button>`:''}${next?`<button class="btn ghost" type="button" data-act="out">${L('지도','Map')}</button><button class="btn green" type="button" data-act="next">${next.label}</button>`:`<button class="btn ghost" type="button" data-act="again">🔁 ${L('다시 하기','Play again')}</button><button class="btn green" type="button" data-act="out">${L('좋아요!','Great!')}</button>`}</div>`,
- {closable:false,acts:{relearn:()=>()=>chestThen(P,stars,()=>shopOpen(missedCards(P),()=>go(backView2(P)),{mode:'review',grad:P.grad})),next:()=>()=>chestThen(P,stars,()=>next.fn()),out:()=>()=>chestThen(P,stars,()=>{if(teaseW<0){go(backView2(P));return}mapWorld=teaseW;go('map');mgPlus.tease(sciCard(teaseW))}),main:()=>()=>chestThen(P,stars,()=>{location.href='index.html?lang='+LANG}),again:()=>()=>chestThen(P,stars,()=>retry(P)),up:b=>{setDiff('g');S.easyRun=0;save();b.closest('.gentle').innerHTML=`<p>🍀 ${L('3학년으로 바꿨어요! 다음 판부터 새 문제가 나와요.','Switched to Grade 3! New questions from the next battle.')}</p>`;return false}},onOpen:b=>{if(P.mode==='stage')b.querySelectorAll('.bigstars span').forEach((s,i)=>{if(i<stars)setTimeout(()=>{s.classList.add('in');SFX.star(i)},300+i*260)});if(r.coins)setTimeout(()=>flyCoins(b.querySelector('.rewards'),r.coins),500);speak(title+' '+(P.foe.lose||''))}});
+ {closable:false,acts:{relearn:()=>()=>chestThen(P,stars,()=>shopOpen(missedCards(P),()=>go(backView2(P)),{mode:'review',grad:P.grad})),next:()=>()=>chestThen(P,stars,()=>next.fn()),out:()=>()=>chestThen(P,stars,()=>go(backView2(P))),main:()=>()=>chestThen(P,stars,()=>{location.href='index.html?lang='+LANG}),again:()=>()=>chestThen(P,stars,()=>retry(P)),up:b=>{setDiff('g');S.easyRun=0;save();b.closest('.gentle').innerHTML=`<p>🍀 ${L('3학년으로 바꿨어요! 다음 판부터 새 문제가 나와요.','Switched to Grade 3! New questions from the next battle.')}</p>`;return false}},onOpen:b=>{if(P.mode==='stage')b.querySelectorAll('.bigstars span').forEach((s,i)=>{if(i<stars)setTimeout(()=>{s.classList.add('in');SFX.star(i)},300+i*260)});if(r.coins)setTimeout(()=>flyCoins(b.querySelector('.rewards'),r.coins),500);speak(title+' '+(P.foe.lose||''))}});
  if(P.firstFinal)modal(`<div class="cert"><div class="ct">🏅 ${L('과학 수호대 수료증','Science Guardian Certificate')}</div><div class="cn">${avatarHTML()}<b>${esc(S.name)}</b></div>
   <p>${L(`위 대원은 진짜 과학으로 헷갈 박사를 막고 ${WORLDS.length}개 지역을 모두 지켜 냈기에 이 수료증을 드립니다.`,`For stopping Dr. Mix-Up with real science and protecting all ${WORLDS.length} worlds, this certificate is proudly given to the guardian above.`)}</p>
   <div class="cd">${dayKey()} · ${D().icon} ${esc(D().name)}</div></div>${coachLine('big')}<p>${S.diff===3&&!isFive(S)?L('이제 모든 카드를 골드로 만들어 보세요!','Next, turn every card gold!'):L('이제 다음 학년 단계에도 도전해 보세요!','Next, try the next grade up!')}</p><div class="row"><button class="btn gold" type="button" data-act="close">🎉 ${L('만세!','Hooray!')}</button></div>`,{onOpen:()=>{celebrate('fireworks');speak(L('축하해요! 진짜 과학 수호대가 되었어요!','Congratulations! You are a true Science Guardian!'))}});
@@ -7516,7 +7670,7 @@ function speedEnd(){
 // ---------------------------------------------------------------- labs list
 function renderLabs(){
  $('v-labs').innerHTML=`<h2 class="section-title">🔬 ${L('실험실','Science labs')}</h2><p class="hintp">${L('하트 걱정 없이 마음껏 실험해요. 성공할 때마다 코인 +3 (하루 60개까지)','Experiment freely with no hearts to lose. +3 coins per success (up to 60 a day).')}</p>${safeNote('safe',L('여기 실험은 화면 놀이예요. 진짜로 해 볼 때는 꼭 어른과 함께해요.','These labs happen on screen. To try one for real, always do it with a grown-up.'),null,'labsafe')}
- <div class="grid2">${LABS.map(l=>{const open=worldOpen(l.w);return `<button class="bot ${open?'':'locked'}" type="button" data-lab="${l.id}"><span class="pt" style="background:${WORLDS[l.w].grad}">${l.icon}</span><span><b>${esc(l.name)}</b><small>${WORLDS[l.w].icon} ${esc(WORLDS[l.w].name)}</small>${open?'':`<small>🔒 ${L(`${WORLDS[l.w].name}에 가면 열려요`,`Opens in ${WORLDS[l.w].name}`)}</small>`}${wFree(l.w)?'':'<em class="plusb">⭐ Plus</em>'}</span></button>`}).join('')}</div>`;
+ <div class="grid2">${LABS.map(l=>{const open=worldOpen(l.w);return `<button class="bot ${open?'':'locked'}" type="button" data-lab="${l.id}"><span class="pt" style="background:${WORLDS[l.w].grad}">${l.icon}</span><span><b>${esc(l.name)}</b><small>${WORLDS[l.w].icon} ${esc(WORLDS[l.w].name)}</small>${open?'':`<small>🔒 ${L(`${WORLDS[l.w].name}에 가면 열려요`,`Opens in ${WORLDS[l.w].name}`)}</small>`}${wFree(l.w)||!open?'':lockB(true)}</span></button>`}).join('')}</div>`;
 }
 $('v-labs').addEventListener('click',e=>{const b=e.target.closest('[data-lab]');if(!b)return;const l=LABS.find(x=>x.id===b.dataset.lab);if(!wFree(l.w)){SFX.click();sciLock(l.w);return}if(!worldOpen(l.w)){toast('🔒 '+L('그 지역을 먼저 열어요!','Open that world first!'));return}SFX.click();startLab(l.id)});
 

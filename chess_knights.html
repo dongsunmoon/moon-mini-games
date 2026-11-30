@@ -1216,7 +1216,8 @@ main{width:min(1120px,100%);margin:0 auto;padding:14px max(12px,env(safe-area-in
 .rung{min-height:52px;border:0;border-radius:14px;background:#f1f3ff;color:var(--ink);display:grid;place-items:center;align-content:center;line-height:1.15;padding:4px}
 .rung b{font-size:15px;font-weight:900}.rung small{font-size:12px;font-weight:800;color:var(--muted)}
 .rung.full{background:#e3f8eb}.rung.cur{background:var(--brand);color:#fff;box-shadow:0 4px 0 var(--brand-d)}.rung.cur small{color:#ece9ff}
-.cqtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:10px;max-width:640px}
+.cqtabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:10px;max-width:760px}
+@media (max-width:560px){.cqtabs{grid-template-columns:repeat(2,minmax(0,1fr))}} /* four courses: two rows on a phone */
 .cqtabs button{display:grid;place-items:center;gap:0;padding:4px 6px;border-radius:16px;min-height:52px;line-height:1.2}
 .cqtabs button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
 .cqtabs button small{font-size:12px;opacity:.85}
@@ -5363,11 +5364,12 @@ const BOSS_ELO={chick:0,frog:390,turtle:820,wolf:1060,bear:1400,lion:1500,dragon
 const powShow=e=>Math.max(100,Math.round((+e||0)/50)*50);
 BOTS.forEach(b=>{b.elo=BOSS_ELO[b.id]});
 const bossPow=b=>powShow(b.elo!=null?b.elo:b.power);
-// Sparring partners: practice opponents between the top bosses (🐻 1400 → 🦁 1500 → 🐉 1710 → 🤖 2020), made by tuning
+// Sparring partners: practice opponents between the top bosses (🐺 1060 → 🐻 1400 → 🦁 1500 → 🐉 1710 → 🤖 2020), made by tuning
 // the bosses' own AI settings and measured with _src/dev/chess-strength/match.js against the bosses next to them
 // (_src/chess/SPARRING.md). Small rewards, no unlocking; their games count for the chess power at their measured
-// strength and can be reviewed. Kept apart from BOTS (whose order is the unlock ladder): a game's bi is 100 + index.
-const SPAR_ELO={cub:1460,babydragon:1610,junior:1855};
+// strength and can be reviewed. Kept apart from BOTS (whose order is the unlock ladder): a game's bi is 100 + index, so
+// a new partner is always added at the end (the Bear Cub, 2026-11-30, comes last although it is the weakest).
+const SPAR_ELO={cub:1460,babydragon:1610,junior:1855,bearcub:1235};
 const SPARS=[
  {id:'cub',icon:'🦁',name:L('아기 사자','Lion Cub'),power:1450,reward:30,ai:{depth:3,q:true,noise:32,blunder:.045,ms:900},
   hi:L('어흥! 대왕님을 만나기 전에 나랑 연습하자!','Roar! Practice with me before you meet the king!'),win:L('어흥! 조금만 더 연습해 봐!','Roar! A little more practice!'),lose:L('어흥… 이제 대왕님께 가도 되겠어!','Roar… you are ready for the king!'),boss:'lion'},
@@ -5375,9 +5377,13 @@ const SPARS=[
   hi:L('크앙! 아빠 드래곤처럼 불을 뿜어 볼게!','Rawr! I breathe fire just like my dad!'),win:L('크앙! 내 불꽃이 이겼다!','Rawr! My fire won!'),lose:L('크앙… 너라면 탑 꼭대기도 갈 수 있어!','Rawr… you can make it to the top of the tower!'),boss:'dragon'},
  {id:'junior',icon:'🤖',name:L('체크봇 주니어','CheckBot Junior'),power:1850,reward:40,ai:{depth:5,q:true,noise:24,blunder:.02,ms:1500},
   hi:L('삐빅. 연습 모드 시작. 준비됐나요?','Beep. Practice mode on. Ready?'),win:L('삐빅. 연습 승리. 다시 해요.','Beep. Practice won. Try again.'),lose:L('삐빅! 큰 체크봇도 이길 수 있겠어요!','Beep! You could beat the big CheckBot!'),boss:'robot'},
+ // the bridge from Sir Wolf (1060) to Lord Bear (1400): +340, the biggest step past the beginner bosses (_src/chess/SPARRING.md)
+ {id:'bearcub',icon:'🐻',name:L('아기 곰','Bear Cub'),power:1250,reward:25,ai:{depth:3,q:true,noise:65,blunder:.1,ms:700},
+  hi:L('으르렁! 곰 성주님 성에 가기 전에 나랑 연습하자!','Grr! Practice with me before you visit Lord Bear’s castle!'),win:L('으르렁! 내 작은 성도 튼튼하지?','Grr! My little castle is strong too!'),lose:L('으르렁… 이제 곰 성주님께 가도 되겠어!','Grr… you are ready for Lord Bear!'),boss:'bear'},
 ];
-// a sparring partner opens once the boss before it is beaten (cub after the bear, baby dragon after the lioness, junior after the dragon)
-const SPAR_PRE={cub:'bear',babydragon:'lion',junior:'dragon'};
+// a sparring partner opens once the boss before it is beaten (bear cub after the wolf, cub after the bear, baby dragon after
+// King Leo, junior after the dragon)
+const SPAR_PRE={cub:'bear',babydragon:'lion',junior:'dragon',bearcub:'wolf'};
 SPARS.forEach((p,k)=>{p.spar=true;p.pre=SPAR_PRE[p.id];p.bi=100+k;p.elo=SPAR_ELO[p.id];p.img=`images/chess-bot-${p.boss}.webp`;p.of=BOTS.findIndex(b=>b.id===p.boss)});
 const botOf=bi=>bi>=100?SPARS[bi-100]||SPARS[0]:BOTS[bi]||BOTS[0];
 const CHAPTERS=[
@@ -6638,7 +6644,16 @@ function startSpar(k,back){const sp=SPARS[k];if(!sp)return;if(!sparOpen(sp)){SFX
 // ---- the boss courses. Step kinds: ls (lessons watched to the end), pz (puzzles solved in these themes at this rating or
 // more), dr (endgame drills done), my (my puzzles solved on their review day), pow (chess power), sp (sparring wins), boss.
 const TACTIC_TH=['f','p','s','d','dc','br','df','h','m2','a'],ADV_TH=['dc','df','at','cd','ov','in','cl','xr','iz','tp','sm','m3','sc','qm','dm'];
+// Lord Bear's course (2026-11-30) is pitched for a 6–7-year-old who has just beaten Sir Wolf: short, concrete steps that
+// mostly reuse what the child already knows (free pieces, checks, captures, threats, mate with the queen, castling).
 const COURSES=[
+ {id:'bear',boss:'bear',spar:'bearcub',steps:[
+  {k:'ls',icon:'👀',ids:['free','cct','theirIdea','blunder'],r:['‘두기 전에 살펴보기’ 수업 4개 (공짜 기물, 체크·잡기·공격, 상대의 노림수, 블런더 체크)','“Look before you move” lessons (free pieces, checks, captures, threats, the opponent’s idea, blunder check)'],t:['두기 전에 살펴보기','Look before you move'],g:['두기 전에 공짜 기물, 체크·잡기·공격, 상대의 노림수를 봐요','Before you move, look for free pieces, checks, captures, threats and their idea']},
+  {k:'pz',icon:'🍴',th:['f','h','m1'],min:1000,of:10,r:['난이도 1000 이상 포크·공짜 기물·1수 메이트 퍼즐 10개 풀기','Solve 10 fork, free-piece and mate-in-one puzzles rated 1000 or more'],t:['포크와 메이트 퍼즐','Fork and mate puzzles'],g:['1000점이 넘는 포크·공짜 기물·1수 메이트 퍼즐 10개 풀기','Solve 10 fork, free-piece and mate-in-one puzzles rated 1000+']},
+  {k:'dr',icon:'👑',ids:['q1','q3','r1'],r:['킹+퀸, 킹+룩 체크메이트 연습 3개 성공','Win 3 practice endings: mate with king and queen, then king and rook'],t:['메이트 연습','Mate practice'],g:['킹과 퀸, 그다음 킹과 룩으로 메이트하는 드릴 3개 성공','Win 3 drills: mate with king and queen, then king and rook']},
+  {k:'ls',icon:'🏰',ids:['castle','castleEarly','kingSafety'],r:['킹 지키기 수업 3개 (캐슬링, 일찍 캐슬링, 킹 앞의 폰 방패)','King safety lessons (castling, castle early, the pawn shield in front of the king)'],t:['곰처럼 성 지키기','Guard your castle like Bear'],g:['캐슬링하고, 킹 앞의 폰 방패는 그대로 둬요','Castle, and keep the pawn shield in front of your king']},
+  {k:'sp',icon:'🤝',of:2,t:['연습 대국','Practice games'],g:['아기 곰을 2번 이기기','Beat the Bear Cub 2 times']},
+  {k:'boss',icon:'🏁',t:['보스 대결','Boss match'],g:['곰 성주를 이기기!','Beat Lord Bear!']}]},
  {id:'lion',boss:'lion',spar:'cub',steps:[
   {k:'ls',icon:'🧠',ids:['cct','theirIdea','blunder','count'],r:['‘생각하는 법’ 수업 4개 (두기 전에 체크·잡기·공격과 상대의 노림수 보기)','“How to think” lessons (checks, captures, threats and the opponent’s idea before each move)'],t:['생각하는 법','How to think'],g:['수를 두기 전에 체크·잡기·공격, 그리고 상대의 노림수를 봐요','Before each move: checks, captures, threats, and what they want']},
   {k:'pz',icon:'🍴',th:TACTIC_TH,min:1300,of:10,r:['난이도 1300 이상 전술 퍼즐 10개 풀기','Solve 10 tactics puzzles rated 1300 or more'],t:['전술 사다리','Tactics ladder'],g:['1300점이 넘는 전술 퍼즐 10개 풀기','Solve 10 tactics puzzles rated 1300 or more']},
@@ -6672,17 +6687,18 @@ function stepProg(c,s){
 const doneAt=(c,i)=>((S.cdone||{})[c.id]||[]).includes(i)||(()=>{const p=stepProg(c,c.steps[i]);return p.n>=p.of})();
 const courseCurD=c=>c.steps.findIndex((s,i)=>!doneAt(c,i));
 const courseNumD=c=>c.steps.filter((s,i)=>doneAt(c,i)).length;
-// the course on the home screen: the first top boss not beaten yet, once Lord Bear is beaten (King Leo is open)
+// the course on the home screen: the first course boss not beaten yet, once Sir Wolf is beaten (Lord Bear is open)
 const courseNow=()=>botUnlocked(COURSES[0].bi)?COURSES.find(c=>!(S.botWins[c.boss]>0))||null:null;
 const courseFocus=()=>courseNow()||COURSES.find(c=>!(S.botWins[c.boss]>0))||COURSES[COURSES.length-1];
-// a step done for the first time: a toast and a small gift (quiet the first time a save is looked at, so nothing floods)
-function courseTick(quiet){if(!quiet&&!plusOK('course'))return;
+// a step done for the first time: a toast and a small gift (quiet the first time a save is looked at, so nothing floods;
+// only = one course id, for a course that is new to an existing save)
+function courseTick(quiet,only){if(!quiet&&!plusOK('course'))return;
  if(!S.cdone||typeof S.cdone!=='object'){S.cdone={};quiet=true}let msg=null;
- for(const c of COURSES){const was=S.cdone[c.id]||[];const now=c.steps.map((s,i)=>{const p=stepProg(c,s);return p.n>=p.of?i:-1}).filter(i=>i>=0&&!was.includes(i));
+ for(const c of COURSES){if(only&&c.id!==only)continue;const was=S.cdone[c.id]||[];const now=c.steps.map((s,i)=>{const p=stepProg(c,s);return p.n>=p.of?i:-1}).filter(i=>i>=0&&!was.includes(i));
   if(!now.length)continue;S.cdone[c.id]=was.concat(now);if(!quiet){for(const i of now)grant({coins:50,xp:20});msg={c,i:now[now.length-1]}}}
  if(msg){const s=msg.c.steps[msg.i];toast(`🧭 ✅ ${BOTS[msg.c.bi].icon} ${L(`코스 ${msg.i+1}단계 완료! ‘${tx(s.t)}’`,`Course step ${msg.i+1} done: ${tx(s.t)}!`)} ${COIN} +50`);try{SFX.star(2);LR.save()}catch(e){}}
  if(msg||quiet)save()}
-let CQ='lion',courseBack='home';
+let CQ='bear',courseBack='home';
 function openCourse(id,back){if(!plusOK('course')){courseLock(id);return}CQ=id||courseFocus().id;courseBack=back||'home';go('course')}
 function openLesson(id){const re=()=>{if(VIEW==='course'){courseTick();renderCourse()}};MiniLesson.open(chL(id),{onDone:re,onClose:re})}
 const STEP_GO={ls:['📖','수업 듣기','Watch'],pz:['🧩','퍼즐 풀기','Solve'],dr:['🏁','드릴 하기','Play'],my:['📜','복습하기','Review'],pow:['♟️','대국하기','Play'],sp:['🤝','연습 대국','Practice'],boss:['🏁','도전!','Challenge!']};
@@ -6741,8 +6757,9 @@ function courseBoss(c){if(!botUnlocked(c.bi)){toast('🔒 '+L(`${josa(BOTS[c.bi-
 function courseCard(c){const n=courseNumD(c),cur=courseCurD(c),s=cur>=0?c.steps[cur]:null,sp=c.sp,b=BOTS[c.bi];
  return `<div class="bot cqcard"><div class="tx"><b>🧭 ${L(`${b.name} 정복 코스`,`Road to ${b.name}`)} <span class="cqcnt">${n}/${c.steps.length}</span></b><small>${s?`${L('다음','Next')}: ${cur+1}. ${esc(tx(s.t))}`:L('준비 끝! 도전해요','All set! Go for it')}</small><span class="cqdots" aria-hidden="true">${c.steps.map((x,i)=>`<i class="${doneAt(c,i)?'on':''}"></i>`).join('')}</span></div>
   <div class="cqbtns"><button class="btn small green" type="button" data-cq="${c.id}">🧭 ${L('코스','Course')}${plusBadge(plusOK('course'))}</button><button class="btn small ghost" type="button" data-spar="${SPARS.indexOf(sp)}">${!plusOK('spar')?`🤝 ${esc(sp.name)}<span class="plusb pcorner">🔒</span>`:sparOpen(sp)?`🤝 ${esc(sp.name)} · 💪${bossPow(sp)}`:esc(sparLockText(sp))}</button></div></div>`}
-// the home banner: where the child is on the road to the next top boss
-function courseBanner(){const c=courseNow();if(!c)return '';const b=BOTS[c.bi],i=courseCurD(c),s=i>=0?c.steps[i]:null;
+// the home banner: where the child is on the road to the next course boss (not shown while courses are locked: the home
+// screen already has the small locked Lord Bear row, and a second lock would only tease)
+function courseBanner(){const c=courseNow();if(!c||!plusOK('course'))return '';const b=BOTS[c.bi],i=courseCurD(c),s=i>=0?c.steps[i]:null;
  return `<button class="resume cqban" type="button" data-go="course"><span class="ic">${pic(b.img,b.icon)}</span><span class="cqbt"><b>🧭 ${L(`${b.name} 정복 코스`,`Road to ${b.name}`)}${plusBadge(plusOK('course'))}</b><small class="sub">${s?`${L('다음','Next')}: ${i+1}. ${esc(tx(s.t))}`:L('준비 끝! 보스에게 도전해요','All set! Challenge the boss')}</small></span><span class="gdot">${courseNumD(c)}/${c.steps.length}</span></button>`}
 
 // ---------------------------------------------------------------- shop
@@ -6909,7 +6926,7 @@ function learnSummary(){
  ['gain','promote','discover','mate3','deflect','advanced','defend','endgame'].forEach(id=>byId[id]=pool(id));
  // endgame drills: mastered when all 15 are done (the game's own rule), practising from the first try
  {const n=CH_DRILLS.filter(d=>drOk(d.id)).length,x=LR.stat('drills'),o={id:'drills',name:SK_NAME.drills,st:n>=CH_DRILLS.length?2:n||x?1:0,p:r2(n/CH_DRILLS.length)};if(x){o.r=x.r;o.w=x.w}byId.drills=o}
- // the boss courses, step by step (the computer levels 6, 7 and 8; a step once done stays done)
+ // the boss courses, step by step (the computer levels 5, 6, 7 and 8; a step once done stays done)
  const cqName=(c,s)=>s.r||(s.k==='sp'?[`연습 상대(체스 힘 약 ${powShow(c.sp.elo)})를 2번 이기기`,`Beat a practice opponent (strength about ${powShow(c.sp.elo)}) twice`]:[`컴퓨터 ${c.bi+1}단계(체스 힘 약 ${powShow(BOSS_ELO[c.boss])}) 이기기`,`Beat computer level ${c.bi+1} (strength about ${powShow(BOSS_ELO[c.boss])})`]);
  const cqSkills=COURSES.flatMap(c=>c.steps.map((s,i)=>{const p=stepProg(c,s),d=doneAt(c,i),nm=cqName(c,s);
   return {id:`q${c.bi+1}s${i+1}`,name:[`컴퓨터 ${c.bi+1}단계 코스 ${i+1}/${c.steps.length}: ${nm[0]}`,`Level ${c.bi+1} course, step ${i+1} of ${c.steps.length}: ${nm[1]}`],st:d?2:p.n>0?1:0,p:d?1:r2(p.pow?(p.n-600)/(p.of-600):p.n/p.of)}}));
@@ -6929,7 +6946,7 @@ function learnSummary(){
    return {id:'ai'+(i+1),name:[`컴퓨터 ${i+1}단계 이기기${e[0]}`,`Beat computer level ${i+1}${e[1]}`],st:w?2:0,p:w?1:0}}).concat([
    // the game's rule: five puzzles made from the child's own mistakes solved on all four review days (1, 3, 7, 14)
    (()=>{const m=S.myPz.filter(q=>q.box>=4).length,on=S.myPz.length>0||S.games.some(g=>g.rev&&g.rev.made);return sk('review',m>=5?2:on||LR.stat('review')?1:0,m/5)})()])},
-  {id:'course',icon:'🧭',name:['상위 컴퓨터(6~8단계) 준비 코스','Courses for the top computer levels (6 to 8)'],skills:cqSkills},
+  {id:'course',icon:'🧭',name:['컴퓨터 5~8단계 준비 코스','Courses for computer levels 5 to 8'],skills:cqSkills},
  ];
  const stars=totalStars(),bw=S.bossWins.length,F=[],pl=(n,a,b)=>`${n} ${n===1?a:b}`;
  if(S.solved)F.push(['🧩',`퍼즐 ${S.solved}번 성공 (실수·힌트 없이 ${S.clean}번)`,`${pl(S.solved,'puzzle solve','puzzle solves')} (${S.clean} with no mistakes or hints)`]);
@@ -7800,7 +7817,8 @@ function learnMoves(){const ids=['rook','queen','knight','pawn'].filter(id=>CH_L
 
 // ---------------------------------------------------------------- start
 boardBuild();applyLang();updateHud();ensureMissions();$('homeLink').href='index.html?lang='+LANG;
-if(!S.cdone)courseTick(true); // the course steps a save had already done count as done, quietly
+if(!S.cdone){S.cqBear=1;courseTick(true)} // the course steps a save had already done count as done, quietly
+else if(!S.cqBear){S.cqBear=1;courseTick(true,'bear')} // the same for Lord Bear's course (new on 2026-11-30) in an older save
 if(!SHOT)BOTS.forEach(b=>{if(S.botWins[b.id]>0)bossCert(b)}); // (Plus) a certificate for every boss beaten before certificates existed
 try{mgPlus.on(plusRedraw)}catch(e){}
 // ?shot=boss: a boss match from the adventure (Sir Wolf, a free boss), a few moves in, the child to move

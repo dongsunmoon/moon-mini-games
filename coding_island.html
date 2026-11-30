@@ -705,7 +705,7 @@ code{font-family:var(--mono);background:#eef6f3;border-radius:6px;padding:1px 5p
  background:linear-gradient(180deg,#0b6d67,#109086);color:#fff;box-shadow:0 4px 18px rgba(0,60,60,.28)}
 .hbtn{width:44px;height:44px;flex:0 0 44px;border-radius:12px;display:grid;place-items:center;font-size:20px;text-decoration:none;background:#ffffff1f;border:0;color:#fff}
 .lvl{display:flex;align-items:center;gap:8px;background:#ffffff1f;border:0;border-radius:14px;padding:4px 10px 4px 4px;min-width:0;flex:0 1 auto;text-align:left;color:#fff}
-.lvl .badge{position:relative;width:38px;height:38px;flex:0 0 38px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:22px}
+.lvl .badge{position:relative;width:38px;height:38px;flex:0 0 38px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:22px}.lvl .badge .hud-me{width:36px;height:36px;object-fit:contain;border-radius:50%;display:block}
 .lvl .badge b{position:absolute;right:-5px;bottom:-4px;min-width:20px;height:20px;padding:0 4px;border-radius:10px;background:var(--sun);color:#5a3a00;font-size:12px;display:grid;place-items:center;border:2px solid #109086}
 .lvl .info{display:flex;flex-direction:column;gap:4px;min-width:0}
 .lvl .name{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}.lvl .name small{opacity:.85;font-weight:700}
@@ -4062,7 +4062,7 @@ const pyLine=(text,mood='happy',o={})=>`<div class="pyline ${o.cls||''}">${pySVG
 document.addEventListener('click',e=>{const b=e.target.closest('[data-say]');if(!b)return;sfx('tap');say(T(b.dataset.say),{force:true})});
 
 // ---------------------------------------------------------------- HUD, toasts, effects, windows
-function updateHud(){if(!$('hudLvl'))return;const t=titleOf(S.lvl);$('hudLvl').textContent=S.lvl;$('hudAv').textContent=S.av;$('hudName').textContent=S.name;$('hudTitle').textContent=t.icon+' '+t.name;
+function updateHud(){if(!$('hudLvl'))return;const t=titleOf(S.lvl);$('hudLvl').textContent=S.lvl;{const h=$('hudAv'),k=typeof RIDER==='function'?RIDER():'kid';if(h.dataset.k!==k+S.av){h.dataset.k=k+S.av;h.textContent='';const im=new Image();im.alt='';im.draggable=false;im.className='hud-me';im.onerror=()=>{h.textContent=S.av};im.src=`images/aq-me-${k}.webp`;h.appendChild(im)}}$('hudName').textContent=S.name;$('hudTitle').textContent=t.icon+' '+t.name;
  $('hudXp').style.width=Math.min(100,100*S.xp/xpNeed(S.lvl))+'%';$('hudApples').textContent=S.apples;$('hudTickets').textContent=S.tickets;$('hudBugs').textContent=S.stats.fixed}
 const TQ=[];let tOn=0;
 function toast(html,ms=2400){TQ.push([html,ms]);pumpToast()}
@@ -4390,7 +4390,7 @@ function KitchenView(host,m){const want=MISSION.ref(m).stage.result();let plate=
  render();
  return {apply,reset:()=>{plate=[];served=0;render()},el:host}}
 // ---------------------------------------------------------------- the funpark ride: ferris wheel, roller coaster, or the boarding gate with its queue
-const LIGHTC={red:'#ff5a5a',yellow:'#ffd23f',green:'#4cd36a',blue:'#4f9bff',purple:'#a46bff',pink:'#ff7ec0',orange:'#ff9b3d',white:'#ffffff'};
+const LIGHTC={red:'#ff5a5a',yellow:'#ffd23f',green:'#4cd36a',blue:'#4f9bff',purple:'#a46bff',pink:'#ff7ec0',orange:'#ff9b3d',white:'#ffffff'};const RIDER=()=>({'🐰':'bunny','🐻':'bear','🦊':'fox','🐼':'panda','🐨':'koala','🐯':'tiger','🦁':'lion','🐸':'frog','🐱':'cat','🐶':'puppy','🐥':'chick','🦄':'unicorn','🐙':'octopus','🐬':'dolphin','🦖':'dino','⭐':'star'})[String(S.av||'').replace(/\uFE0F/g,'').trim()]||'kid'; // the child's own character rides (images/aq-me-*.webp)
 function ParkView(host,m){const ride=(m.park&&m.park.ride)||'wheel',want=MISSION.ref(m).stage.result().events;let lights='white',queue=[],gen=0,co=null;
  const goalIcons=want.map(e=>{const [a,v]=e.split(':');return {spin:'🎡',bell:'🔔',photo:'📸',up:'⬆️',down:'⬇️',loop:'🔄',ride:'🎟️',wave:'👋',light:'💡'}[a]+(a==='light'?`<i class="lc" style="background:${LIGHTC[v]}"></i>`:'')});
  // animations run by requestAnimationFrame with SVG transform attributes (CSS transforms on SVG parts turn about the corner of
@@ -4401,8 +4401,8 @@ function ParkView(host,m){const ride=(m.park&&m.park.ride)||'wheel',want=MISSION
  // ferris wheel: the rim turns about the hub and each gondola turns back about its own hook, so it keeps hanging straight down
  function wheelSVG(){const pts=[...Array(8)].map((_,i)=>{const a=i*Math.PI/4;return [+(60+46*Math.cos(a)).toFixed(2),+(60+46*Math.sin(a)).toFixed(2)]});
   const spokes=pts.map(([x,y])=>`<line x1="60" y1="60" x2="${x}" y2="${y}" stroke="#7a6bd8" stroke-width="3"/>`).join('');
-  const cabs=pts.map(([x,y],i)=>`<g class="cab" data-x="${x}" data-y="${y}"><path d="M${x} ${y}v4" stroke="#5a4bb8" stroke-width="1.6"/><rect x="${x-7}" y="${y+3}" width="14" height="11" rx="4" fill="${['#ff7aa8','#ffd23f','#5fd3e6','#9be36b'][i%4]}" stroke="#fff" stroke-width="1.6"/><rect x="${x-4.5}" y="${y+5}" width="9" height="3.5" rx="1.5" fill="#fff" opacity=".8"/><circle cx="${x}" cy="${y}" r="2" fill="#5a4bb8"/></g>`).join('');
-  return `<svg viewBox="0 0 120 150" class="wheel"><path d="M60 60 L30 145 M60 60 L90 145" stroke="#5a4bb8" stroke-width="5"/><g class="rot">${spokes}<circle cx="60" cy="60" r="46" fill="none" stroke="#7a6bd8" stroke-width="4"/><circle cx="60" cy="60" r="46" class="glow" fill="none" stroke-width="7" stroke-dasharray="2 8"/>${cabs}</g><circle cx="60" cy="60" r="7" fill="#5a4bb8"/></svg>`}
+  const cabs=pts.map(([x,y],i)=>`<g class="cab" data-x="${x}" data-y="${y}"><g><path d="M${x} ${y}v4" stroke="#5a4bb8" stroke-width="1.6"/><rect x="${x-7}" y="${y+3}" width="14" height="11" rx="4" fill="${['#ff7aa8','#ffd23f','#5fd3e6','#9be36b'][i%4]}" stroke="#fff" stroke-width="1.6"/><rect x="${x-4.5}" y="${y+5}" width="9" height="3.5" rx="1.5" fill="#fff" opacity=".8"/><circle cx="${x}" cy="${y}" r="2" fill="#5a4bb8"/></g><image href="images/py-wheel-cab-${['pink','yellow','blue','green'][i%4]}.webp" x="${x-8.5}" y="${y-1}" width="17" height="17" onload="this.previousElementSibling.style.display='none'" onerror="this.remove()"/>${i===2?`<image href="images/aq-me-${RIDER()}.webp" x="${x-5}" y="${y+2}" width="10" height="10" preserveAspectRatio="xMidYMax meet" onerror="this.remove()"/>`:''}</g>`).join(''); // pictures (step 29) when present, the drawing until then; the child rides the bottom cabin
+  return `<svg viewBox="0 0 120 150" class="wheel"><path d="M60 60 L30 145 M60 60 L90 145" stroke="#5a4bb8" stroke-width="5"/><image href="images/py-wheel-stand.webp" x="24" y="56" width="72" height="94" preserveAspectRatio="xMidYMin meet" onload="this.previousElementSibling.style.display='none'" onerror="this.remove()"/><g class="rot"><g>${spokes}<circle cx="60" cy="60" r="46" fill="none" stroke="#7a6bd8" stroke-width="4"/></g><image href="images/py-wheel-ring.webp" x="14" y="14" width="92" height="92" onload="this.previousElementSibling.style.display='none'" onerror="this.remove()"/><circle cx="60" cy="60" r="46" class="glow" fill="none" stroke-width="7" stroke-dasharray="2 8"/>${cabs}</g><circle cx="60" cy="60" r="7" fill="#5a4bb8"/></svg>`}
  function setAng(a){const r=host.querySelector('.rot');if(!r)return;r.setAttribute('transform',`rotate(${a} 60 60)`);host.querySelectorAll('.cab').forEach(c=>c.setAttribute('transform',`rotate(${-a} ${c.dataset.x} ${c.dataset.y})`))}
  // roller coaster: the code lays the track. Each up() / down() / loop() adds one piece and the car rides it, so the ride on
  // screen is exactly the code; the requested ride shows as a faint dashed track to compare. Heights are levels 0–4: the
@@ -4419,7 +4419,7 @@ function ParkView(host,m){const ride=(m.park&&m.park.ride)||'wheel',want=MISSION
   return `<svg viewBox="${vb(moves(want).length)}" class="coaster" id="cSvg"><path d="M-20 101H2000" stroke="#c9a46a" stroke-width="4"/>
    <path d="M6 ${lvY(1)+2}V100M${X0-4} ${lvY(1)+2}V100" stroke="#e0b98a" stroke-width="2.5"/><path d="M2 ${lvY(1)}H${X0}" stroke="#ff7a5c" stroke-width="4" stroke-linecap="round"/>
    <path d="${ghost}" fill="none" stroke="#ff7a5c" stroke-opacity=".4" stroke-width="2.5" stroke-dasharray="3 4" stroke-linecap="round"/><g id="cPosts"></g><g id="cTrack"></g>
-   <g class="ccar"><rect x="-8" y="-11" width="16" height="9" rx="3.5" fill="#4f9bff"/><circle cx="-4.5" cy="-2.5" r="2.5" fill="#333"/><circle cx="4.5" cy="-2.5" r="2.5" fill="#333"/><text x="0" y="-12" font-size="9" text-anchor="middle">🐍</text></g></svg>`}
+   <g class="ccar"><text x="0" y="-9" font-size="10" text-anchor="middle">${esc(S.av||'🙂')}</text><image href="images/aq-me-${RIDER()}.webp" x="-8" y="-26" width="16" height="20" preserveAspectRatio="xMidYMax meet" onload="this.previousElementSibling&amp;&amp;this.previousElementSibling.remove()" onerror="this.remove()"/><g><rect x="-8" y="-11" width="16" height="9" rx="3.5" fill="#4f9bff"/><circle cx="-4.5" cy="-2.5" r="2.5" fill="#333"/><circle cx="4.5" cy="-2.5" r="2.5" fill="#333"/></g><image href="images/py-coaster-car.webp" x="-12" y="-15" width="24" height="15" preserveAspectRatio="xMidYMax meet" onload="this.previousElementSibling.style.display='none'" onerror="this.remove()"/></g></svg>`}
  function carAt(f,t){const c=host.querySelector('.ccar');if(!c)return;const p=f(t),a=f(Math.max(0,t-.004)),b=f(Math.min(1,t+.004));
   c.setAttribute('transform',`translate(${p[0].toFixed(2)} ${p[1].toFixed(2)}) rotate(${(Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI).toFixed(1)})`)}
  function rideOn(a,d){const svg=host.querySelector('#cSvg'),trk=host.querySelector('#cTrack');if(!svg||!trk)return 0;
@@ -4433,7 +4433,7 @@ function ParkView(host,m){const ride=(m.park&&m.park.ride)||'wheel',want=MISSION
     post.setAttribute('stroke','#e0b98a');post.setAttribute('stroke-width','2.5');const ps=host.querySelector('#cPosts');if(ps)ps.appendChild(post)}})}
  function draw(){gen++;
   host.innerHTML=`<div class="parkv ${ride}"><div class="pgoal"><small>${L('부탁','Request')}</small>${goalIcons.map(g=>`<span class="pgi">${g}</span>`).join('')}</div>
-   <div class="pscene">${ride==='coaster'?coasterSVG():wheelSVG()}<div class="pbell" id="pBell">🔔</div><div class="pflash" id="pFlash">📸</div>
+   <div class="pscene">${ride==='coaster'?coasterSVG():wheelSVG()}<div class="pbell" id="pBell"><img src="images/py-park-bell.webp" alt="" style="width:1.15em;height:1.15em;vertical-align:middle" onerror="this.replaceWith('🔔')"></div><div class="pflash" id="pFlash"><img src="images/py-park-camera.webp" alt="" style="width:1.15em;height:1.15em;vertical-align:middle" onerror="this.replaceWith('📸')"></div>
    ${ride==='gate'?`<div class="pgate"><div class="pq" id="pQ"></div><div class="pboard" id="pBoard"></div></div>`:''}</div>
    </div>`;
   if(ride==='gate'){const hs=(/heights? = \[?([^\]\n]*)/.exec(curStart()||'')||[,''])[1].split(',').map(x=>x.trim()).filter(Boolean);queue=hs.map((h,i)=>({h,em:['🐰','🐻','🦊','🐼','🐨','🐯'][i%6]}));drawQ()}

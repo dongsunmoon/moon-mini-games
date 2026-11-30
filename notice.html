@@ -38,6 +38,7 @@ section h2{margin:0 0 10px;font-size:20px;line-height:1.3;text-wrap:balance}
 section ul{margin:0;padding:0;list-style:none;display:grid;gap:12px}
 section li{display:grid;grid-template-columns:28px 1fr;gap:8px;align-items:start}
 section li .ic{font-size:20px;line-height:1.4}
+#policy li .ic{font-size:15px;font-weight:900;color:var(--info-ink);background:var(--info-bg);border-radius:50%;width:26px;height:26px;display:grid;place-items:center}
 section li b{display:block;font-size:16px}
 section li p{margin:2px 0 0;font-size:15px;color:#3b4677;max-width:64ch}
 .safe{background:var(--safe-bg);border-color:var(--safe-line)}.safe h2{color:var(--safe-ink)}
@@ -62,7 +63,12 @@ footer{margin-top:24px;text-align:center;color:#8a93b8;font-size:12.5px}
 <script>
 // Notices for grown-ups: health and safety, privacy, no ads or purchases, the learning content, copyright and credits.
 // Every game's ⚙️ settings window links here (safeLink() in the coach block), and the main page has it in its footer.
-const UPDATED='2026-11-28';
+const UPDATED='2026-11-29';
+// who sells Plus and who answers privacy questions. Empty fields stay hidden until they are filled in (D4, D5): never a
+// placeholder on screen. Keep in step with SELLER in _src/coach/plus.js (_src/dev/day1/shell.js checks they match).
+const SELLER={name:'Dongsun Moon',email:'',phone:'',address:['',''],bizNo:'',mailOrderNo:''};
+const OFFICER={name:'',email:''};   // 개인정보 보호책임자 (PIPA §31) / privacy officer
+const KO=LANG!=='en';
 // in the Android/iPhone app (app-bridge.js sets __mgApp) Plus can be bought; on this website everything is free for now.
 // The Plus parent screen links here with &sale=1 wherever it sells (the app, a store-locked web, a ?plus= test), and a
 // ?plus= test in this tab counts too, so its "Terms of use" link always lands on the terms.
@@ -76,8 +82,8 @@ const S=[
    '구슬, 작은 자석, 동전 모양 전지(코인 전지·단추 전지)는 어린 동생이 삼키기 쉬워요. 자석 두 개 이상이나 코인 전지를 삼키면 몸속에서 큰 상처를 낼 수 있어요. 아이 손이 닿지 않는 곳에 보관해 주세요.',
    'Marbles, small magnets and coin (button) batteries are easy for young children to swallow. Swallowing two or more magnets or a coin battery can cause serious injury inside the body. Keep them out of reach of little ones.'],
   ['🕵️','탐정 놀이는 게임 안에서만','Detective play stays in the game',
-   '꼬마 탐정단은 지어낸 이야기예요. 실제로 모르는 사람을 따라가거나, 몰래 지켜보거나, 사진을 찍지 않도록 이야기해 주세요. 위험한 일을 보면 혼자 해결하지 말고 믿을 수 있는 어른에게 알리고, 급하면 한국은 112(경찰)나 119(소방·구급), 캐나다·미국은 911, 영국은 999, 호주는 000에 전화해요.',
-   'Little Sleuths is make-believe. Please remind your child never to follow, secretly watch or take photos of real people they don’t know. If they see something unsafe, they should tell a trusted grown-up instead of handling it alone, and in an emergency call your local emergency number (911 in Canada and the US, 999 in the UK, 000 in Australia).'],
+   '꼬마 탐정단은 지어낸 이야기예요. 실제로 모르는 사람을 따라가거나, 몰래 지켜보거나, 사진을 찍지 않도록 이야기해 주세요. 위험한 일을 보면 혼자 해결하지 말고 믿을 수 있는 어른에게 알리고, 급하면 한국은 112(경찰)나 119(소방·구급), 캐나다·미국은 911, 영국은 999, 호주는 000, 뉴질랜드는 111, 아일랜드는 112에 전화해요.',
+   'Little Sleuths is make-believe. Please remind your child never to follow, secretly watch or take photos of real people they don’t know. If they see something unsafe, they should tell a trusted grown-up instead of handling it alone, and in an emergency call your local emergency number (911 in Canada and the US, 999 in the UK, 000 in Australia, 111 in New Zealand, 112 in Ireland).'],
   ['🌊','물가와 동물','Water and animals',
    '게임 속 낚시, 다이빙, 운전은 놀이예요. 진짜 물가나 바다에서는 어른과 함께 구명조끼를 입고, 그곳 낚시 규칙을 지켜요. 해파리·가오리·성게처럼 쏘거나 찌르는 동물이 있으니 바다 동물은 만지지 않아요. 야생 동물은 잡아 오지 않고(법으로 보호받는 동물이 많아요), 기르던 물고기나 거북을 강·호수·바다에 놓아주지 않아요.',
    'Fishing, diving and driving in the games are pretend. Near real water, stay with a grown-up, wear a life jacket and follow local fishing rules. Some sea animals, like jellyfish, stingrays and sea urchins, can sting, so don’t touch them. Don’t take wild animals home (many are protected by law), and never let pet fish or turtles go in a river, lake or the sea.'],
@@ -90,15 +96,19 @@ const S=[
   ['🎧','소리는 알맞게','Keep the volume comfortable',
    '이어폰이나 헤드폰을 쓸 때는 소리를 작게 맞춰 주세요. 큰 소리를 오래 들으면 귀가 상할 수 있어요.',
    'With earbuds or headphones, keep the volume low. Loud sound for a long time can damage hearing.']],
-  call:['급한 일이 생기면 한국은 119(소방·구급)나 112(경찰), 캐나다와 미국은 911, 영국은 999, 호주는 000에 전화해요. 전지나 자석을 삼킨 것 같으면 바로 응급실로 가 주세요.',
-   'In an emergency, call your local emergency number: 911 in Canada and the US, 999 in the UK, 000 in Australia (119 or 112 in Korea). If you think your child swallowed a battery or magnets, go to the emergency department right away.']},
+  call:['급한 일이 생기면 그 나라의 긴급 번호로 전화해요: 한국은 119(소방·구급)나 112(경찰), 캐나다와 미국은 911, 영국은 999, 호주는 000, 뉴질랜드는 111, 아일랜드는 112예요. 전지나 자석, 세제처럼 해로운 것을 삼킨 것 같으면 기다리지 말고 바로 긴급 번호로 전화해 주세요.',
+   'In an emergency, call your local emergency number: 911 in Canada and the US, 999 in the UK, 000 in Australia, 111 in New Zealand, 112 in Ireland (119 or 112 in Korea). If you think your child swallowed a battery, magnets or something harmful such as a cleaner, call the emergency number right away.'],
+  poison:['중독 상담 전화(급하지 않은 궁금증): 미국 1-800-222-1222 · 캐나다 1-844-764-7669(1-844-POISON-X, 퀘벡은 1-800-463-5060) · 호주 13 11 26 · 뉴질랜드 0800 764 766 · 아일랜드 01 809 2166(오전 8시~오후 10시) · 영국은 NHS 111 · 한국은 119. 숨쉬기 힘들거나 깨어나지 않으면 바로 긴급 번호로 전화해요.',
+   'Poison help lines (for advice): US 1-800-222-1222 · Canada 1-844-764-7669 (1-844-POISON-X; Quebec 1-800-463-5060) · Australia 13 11 26 · New Zealand 0800 764 766 · Ireland 01 809 2166 (8 am–10 pm) · UK: NHS 111 · Korea: 119. If someone has trouble breathing or won’t wake up, call the emergency number right away.']},
  {id:'privacy',cls:'info',h:['🔒 개인정보','🔒 Privacy'],items:[
   ['🙅','회원 가입이 없어요','No accounts',
    '이름, 이메일, 사진, 위치를 묻지 않아요. 프로필에는 진짜 이름 대신 별명을 써 주세요.',
    'We never ask for a name, email, photo or location. Please use a nickname, not a real name, for each profile.'],
-  ['💾','기록은 이 기기에만','Progress stays on this device',
+  ...(APP?[['💾','우리에게 보내지 않아요','Never sent to us',
+   '별명과 게임 기록은 이 기기의 앱 저장 공간에 저장되고, 만든 사람에게는 절대 보내지 않아요. 우리는 볼 수 없어요. 기기 백업이 켜져 있으면 보호자의 Google·Apple 계정 백업에 함께 담길 수 있어요. 광고, 추적·분석 도구, 쿠키, 외부 스크립트도 쓰지 않아요.',
+   'Nicknames and progress are saved in the app’s storage on this device and are never sent to us; we can’t see them. If device backup is on, they can also be in the grown-up’s Google or Apple account backup. There are no ads, tracking or analytics tools, cookies or outside scripts.']]:[['💾','기록은 이 기기에만','Progress stays on this device',
    '별명과 게임 기록은 지금 쓰는 기기의 브라우저 저장 공간(localStorage)에만 저장돼요. 만든 사람에게 보내지지 않고, 우리는 볼 수 없어요. 광고, 추적·분석 도구, 쿠키, 외부 스크립트도 쓰지 않아요.',
-   'Nicknames and progress are saved only in this browser’s storage (localStorage). Nothing is sent to us, and we can’t see it. There are no ads, tracking or analytics tools, cookies or outside scripts.'],
+   'Nicknames and progress are saved only in this browser’s storage (localStorage). Nothing is sent to us, and we can’t see it. There are no ads, tracking or analytics tools, cookies or outside scripts.']]),
   ['🗑️','지우는 방법','How to delete it',
    '각 게임의 ⚙️ 설정에서 ‘이 게임 기록 지우기’를 누르면 그 게임 기록만 지워져요. 첫 화면에서 프로필을 지우면 그 프로필의 모든 게임 기록이, 브라우저 설정에서 이 사이트의 데이터를 지우면 전부 지워져요.',
    'In any game, ⚙️ Settings → “Clear this game’s progress” clears just that game. Deleting a profile on the main page removes all of that profile’s progress, and clearing this site’s data in your browser settings removes everything.'],
@@ -106,8 +116,11 @@ const S=[
    '노래 연습에서만 마이크로 음 높이를 들어요. 소리는 기기 안에서 바로 분석하고 녹음·저장하거나 보내지 않아요. 허락하지 않아도 다른 연습은 모두 할 수 있어요.',
    'Only the singing practice uses the microphone, to hear the pitch. The sound is analysed right on the device and is never recorded, saved or sent. Every other activity works without it.'],
   ...(APP?[['⏳','얼마나 보관하나요','How long records are kept',
-   '기록은 지우기 전까지 이 기기에만 남아요. 게임 기록 지우기, 프로필 지우기, 앱 삭제로 언제든 지울 수 있어요. 우리 쪽에는 보관하는 기록이 없어요.',
-   'Records stay on this device until you delete them: clear a game, delete a profile or remove the app at any time. We keep no records on our side.'],
+   '기록은 지우기 전까지 이 기기(와 켜 둔 기기 백업)에 남아요. 게임 기록 지우기, 프로필 지우기, 앱 삭제로 언제든 지울 수 있어요. 우리 쪽에는 보관하는 기록이 없어요.',
+   'Records stay on this device (and in a device backup, if it is on) until you delete them: clear a game, delete a profile or remove the app at any time. We keep no records on our side.'],
+  ['📦','목소리 묶음 내려받기','Voice pack downloads',
+   '읽어 주는 목소리 중 일부는 앱을 설치한 뒤 Google Play 또는 Apple(App Store)에서 목소리 묶음으로 내려받아요. 내려받기는 스토어가 맡고, 아이에 대한 정보는 보내지 않으며 우리에게도 아무것도 오지 않아요. 크기는 내려받기 전에 보여 드려요.',
+   'Some read-aloud voices come as voice packs that download from Google Play or Apple (the App Store) after the app is installed. The store handles the download; nothing about your child is sent, and nothing comes to us. The size is shown before the download.'],
   ['☁️','Android 백업','Android backup',
    'Android 기기에서는 기기의 백업 설정에 따라 게임 기록이 보호자의 Google 계정 백업에 함께 저장될 수 있어요. 새 기기로 옮길 때 기록이 따라와요. 백업은 기기 설정에서 끌 수 있어요.',
    'On Android, depending on the device’s backup setting, progress can be included in the grown-up’s Google account backup so it moves to a new phone. You can turn backup off in the device settings.'],
@@ -128,29 +141,61 @@ const S=[
   ['🌐','사이트 운영','Hosting',
    '이 사이트는 GitHub Pages에서 제공돼요. GitHub는 서비스 운영과 보안을 위해 접속 기록(IP 주소 등)을 남길 수 있어요. 자세한 내용은 GitHub 개인정보 처리방침을 따라요.',
    'This site is hosted on GitHub Pages. GitHub may keep access logs (such as IP addresses) to run and secure the service, under GitHub’s own privacy statement.']]},
+ // 개인정보 처리방침 (PIPA §30①, decree §31①) and the same points in English (PIPEDA, Quebec Law 25, COPPA). The officer
+ // and the contact lines appear only once OFFICER / SELLER.email are filled in (D5).
+ {id:'policy',cls:'info',h:['📜 개인정보 처리방침','📜 Privacy policy'],items:[
+  ['1','처리하는 개인정보와 목적','What we collect, and why',
+   '회원 가입이 없고, 이름·이메일·전화번호·사진·위치를 묻거나 모으지 않아요. 프로필 별명과 게임 기록, 학습 리포트는 기기 안에서만 쓰이고 우리(만든 사람)에게 오지 않아요.'+(SELLER.email?' 보호자가 문의 메일을 보내면, 답장에 필요한 이메일 주소와 문의 내용만 처리해요.':''),
+   'There are no accounts. We never ask for or collect a name, email, phone number, photo or location. Profile nicknames, game records and the learning report are used only on the device and never come to us (the maker).'+(SELLER.email?' If a grown-up emails us, we use only the email address and the message, to reply.':'')],
+  ['2','보유 기간과 파기','How long, and deleting it',
+   '기기 안의 기록은 지우기 전까지 기기에 남고, 게임 설정의 ‘이 게임 기록 지우기’, 첫 화면의 프로필 지우기, 앱 삭제(웹은 사이트 데이터 지우기)로 바로 지워져요.'+(SELLER.email?' 문의 메일은 답한 뒤 12개월 안에 복구할 수 없게 지워요.':' 우리 쪽에는 보관하는 개인정보가 없어요.'),
+   'Records on the device stay until you delete them: “Clear this game’s progress” in a game’s settings, deleting a profile on the main page, or removing the app (on the web, clearing the site’s data) deletes them at once.'+(SELLER.email?' Support emails are deleted for good within 12 months of our reply.':' We keep no personal information on our side.')],
+  ['3','제3자 제공 · 처리 위탁 · 국외 이전','Sharing, processors and other countries',
+   '개인정보를 남에게 제공하거나 처리를 맡기지 않아요. 앱의 결제는 Apple·Google이 각자의 개인정보 처리방침에 따라 직접 처리해요. 웹사이트는 미국 GitHub, Inc.의 GitHub Pages로 제공되어, GitHub가 서비스 운영과 보안을 위해 접속 기록(IP 주소 등)을 미국 등 국외에서 처리할 수 있어요. 앱은 화면을 기기 안에서 열기 때문에 이런 접속 기록이 생기지 않아요.',
+   'We don’t share personal information or hand its processing to anyone. Payments in the app are handled by Apple or Google under their own privacy policies. The website is served by GitHub Pages (GitHub, Inc., USA), and GitHub may process access logs (such as IP addresses) in the US and elsewhere to run and secure the service. The app opens its pages on the device, so it creates no such logs.'],
+  ['4','민감정보 · 가명정보 · 쿠키','Sensitive data, pseudonymised data, cookies',
+   '민감정보와 가명정보는 처리하지 않아요. 쿠키, 광고·분석 도구처럼 정보를 자동으로 모으는 장치를 쓰지 않아요.',
+   'We process no sensitive or pseudonymised information, and we use no cookies, ad or analytics tools, or anything else that collects information automatically.'],
+  ['5','아이와 보호자의 권리','Rights of children and parents',
+   '아이와 법정대리인(14세 미만 아이는 보호자)은 개인정보의 열람·정정·삭제·처리정지를 요구할 수 있어요. 기기 안의 기록은 보호자가 학습 리포트에서 직접 보고, 위의 방법으로 바로 지울 수 있어요.'+(SELLER.email?` 이메일(${SELLER.email})로도 요청할 수 있어요.`:''),
+   'Children and their parents or guardians can ask to see, correct or delete personal information, or to stop its use. A parent can see the records on the device in the learning report and delete them at once as shown above.'+(SELLER.email?` You can also ask by email (${SELLER.email}).`:'')],
+  ...(OFFICER.name&&OFFICER.email?[['6','개인정보 보호책임자','Privacy officer',`${OFFICER.name} · ${OFFICER.email}`,`${OFFICER.name} · ${OFFICER.email}`]]:[]),
+  ['7','안전성 확보 조치','Keeping it safe',
+   '우리는 개인정보를 받거나 보관하지 않아요. 앱은 화면을 기기 안에서 열고, 결제 확인 말고는 인터넷으로 아이의 정보를 보내지 않아요.',
+   'We don’t receive or store personal information. The app opens its pages on the device and sends nothing about your child over the internet; the network is used only for the store’s purchases and downloads.'],
+  ['8','권익침해 구제 방법','Where to complain',
+   '개인정보 침해에 대한 상담이나 신고는 개인정보분쟁조정위원회(1833-6972, www.kopico.go.kr), 개인정보침해신고센터(국번 없이 118, privacy.kisa.or.kr), 대검찰청(국번 없이 1301, www.spo.go.kr), 경찰청(국번 없이 182, ecrm.police.go.kr)에 할 수 있어요.',
+   'You can raise a privacy concern with your privacy regulator, for example the Office of the Privacy Commissioner of Canada (priv.gc.ca), Quebec’s Commission d’accès à l’information (cai.gouv.qc.ca) or the US Federal Trade Commission (ftc.gov).'],
+  ['9','바뀔 때','Changes',
+   '이 처리방침이 바뀌면 이 페이지에 적고 맨 아래의 ‘마지막 수정’ 날짜를 고쳐요. 새 기능이 개인정보를 다루게 되면 그 전에 먼저 알려 드려요.',
+   'If this policy changes, we update this page and its “Last updated” date at the bottom. If a new feature would handle personal information, we tell you here first.']]},
  {id:'money',cls:'info',h:APP?['🪙 광고 없음 · 결제는 보호자만','🪙 No ads · only grown-ups can buy']:['🪙 광고 · 결제 없음','🪙 No ads, no purchases'],items:[
   ...(APP?[['⭐','문코치 Plus','Coach Moon Plus',
-   '각 게임의 앞부분, 이달의 무료 단원, 매일 목표, 부모 도구는 무료예요. 나머지 내용과 부모 리포트 전체는 문코치 Plus(월간·연간 구독)로 열 수 있어요. 아이 화면에는 가격이나 구매 버튼이 없고, 결제는 보호자 확인을 거친 부모 화면에서 App Store·Google Play 계정으로만 해요. 자세한 조건은 아래 ‘이용 조건’에 있어요.',
-   'The start of every game, this month’s free units, daily goals and parent tools are free. Everything else and the full parents’ report open with Coach Moon Plus (a monthly or yearly subscription). Children never see prices or buy buttons: buying happens only on the parent screen, behind the grown-up check, through your App Store or Google Play account. See “Terms of use” below.']]:[]),
+   '각 게임의 앞부분, 이달의 무료 단원, 매일 목표, 부모 도구는 무료예요. 나머지 내용과 부모 리포트 전체는 문코치 Plus(월간 구독 또는 12개월 이용권)로 열 수 있어요. 아이 화면에는 가격이나 구매 버튼이 없고, 결제는 보호자 확인을 거친 부모 화면에서 App Store·Google Play 계정으로만 해요. 자세한 조건은 아래 ‘이용 조건’에 있어요.',
+   'The start of every game, this month’s free units, daily goals and parent tools are free. Everything else and the full parents’ report open with Coach Moon Plus (a monthly subscription or a 12-month pass). Children never see prices or buy buttons: buying happens only on the parent screen, behind the grown-up check, through your App Store or Google Play account. See “Terms of use” below.']]:[]),
   ['🎮','게임 속 돈은 놀이용','In-game money is pretend',
-   (APP?'광고가 없어요. ':'현재 모든 게임은 무료이고 광고와 결제가 없어요. ')+'게임 속 동전, 보석, 별, 상점 물건은 놀이용이라 진짜 돈으로 사거나 진짜 돈·물건으로 바꿀 수 없어요. 진짜 돈이 드는 뽑기나 내기는 없어요. 수학 아쿠아리움의 인형뽑기도 게임 속 코인만 써요.',
-   (APP?'There are no ads. ':'All games are currently free, with no ads and no purchases. ')+'Coins, gems, stars and shop items in the games are pretend: they can’t be bought with real money or traded for money or real things. There are no loot boxes or bets that use real money; the claw machine in Math Aquarium uses only game coins.']]},
+   (APP?'광고가 없어요. ':'현재 모든 게임은 무료이고 광고와 결제가 없어요. ')+'게임 속 동전, 보석, 별, 상점 물건은 놀이용이라 진짜 돈으로 사거나 진짜 돈·물건으로 바꿀 수 없어요. 진짜 돈이나 게임 코인으로 사는 뽑기나 내기는 없고, Plus에도 코인이나 뽑기는 들어 있지 않아요.',
+   (APP?'There are no ads. ':'All games are currently free, with no ads and no purchases. ')+'Coins, gems, stars and shop items in the games are pretend: they can’t be bought with real money or traded for money or real things. There are no loot boxes, draws or bets bought with real money or game coins, and Plus never includes coins or draws.']]},
  ...(APP?[{id:'terms',cls:'info',h:['📄 이용 조건','📄 Terms of use'],items:[
-  ['🔁','자동 갱신 구독','Auto-renewing subscription',
-   '문코치 Plus는 월간 또는 연간 자동 갱신 구독이에요. 가격은 구매 화면에 스토어가 보여 주는 금액이고, 결제는 구매를 확인할 때 App Store 또는 Google Play 계정으로 돼요. 다음 갱신 24시간 전까지 해지하지 않으면 같은 기간과 가격으로 자동 갱신돼요. 가격이 바뀌면 스토어가 미리 알리고 필요한 동의를 받아요.',
-   'Coach Moon Plus is a monthly or yearly auto-renewing subscription. The price is the amount the store shows on the purchase screen, charged to your App Store or Google Play account when you confirm. It renews automatically for the same period and price unless cancelled at least 24 hours before the renewal. If the price changes, the store tells you first and asks for consent where required.'],
-  ['🎁','무료 체험','Free trial',
-   '무료 체험이 있는 지역에서는 체험이 끝나는 날 자동으로 유료 구독이 시작돼요. 체험 중에 해지하면 결제되지 않아요.',
-   'Where a free trial is offered, the paid subscription starts automatically when the trial ends. Cancel during the trial and you won’t be charged.'],
+  ['🔁','월간 구독 (자동 갱신)','Monthly subscription (auto-renewing)',
+   '문코치 Plus 월간 구독은 매달 자동으로 갱신돼요. 가격은 구매 화면에 스토어가 보여 주는 금액이고, 결제는 구매를 확인할 때 App Store 또는 Google Play 계정으로 돼요. 다음 결제 24시간 전까지 해지하지 않으면 같은 가격으로 갱신되고, 구독을 이어 가는 동안 가격이 그대로예요. 1년에 한 번, 부모 화면에서 이 조건을 다시 알려 드려요. 무료 체험이나 할인 기간은 없어요.',
+   'The Coach Moon Plus monthly subscription renews automatically every month. The price is the amount the store shows on the purchase screen, charged to your App Store or Google Play account when you confirm. Unless cancelled at least 24 hours before the next charge it renews at the same price, and the price stays the same while your subscription continues. Once a year the parent screen shows these terms again. There are no free trials or discounted periods.'],
+  ['🎫','12개월 이용권 (갱신 없음)','12-month pass (doesn’t renew)',
+   '12개월 이용권은 한 번만 결제되고 저절로 갱신되지 않아요. 구매한 스토어 계정에 적용되고(가족 공유에는 들어가지 않아요), 끝나는 날은 부모 화면에 나와요. 끝나기 14일 전에 부모 화면에서 알려 드리고, 계속 쓰려면 다시 구매하면 돼요.',
+   'The 12-month pass is charged once and doesn’t renew by itself. It covers the store account that buys it (it isn’t shared with a family group), and the parent screen shows its end date. The parent screen gives a note 14 days before it ends; buy it again to keep Plus.'],
   ['✋','해지와 환불','Cancelling and refunds',
-   'iPhone·iPad는 설정 › 이름 › 구독에서, Android는 Play 스토어 › 프로필 › 결제 및 정기 결제 › 정기 결제에서 해지할 수 있어요. 해지해도 이미 결제한 기간이 끝날 때까지 Plus를 쓸 수 있어요. 환불은 App Store·Google Play의 환불 정책과 관련 법에 따라 각 스토어에 요청해 주세요.',
-   'On iPhone and iPad, cancel in Settings › your name › Subscriptions; on Android, in the Play Store › profile › Payments & subscriptions › Subscriptions. After cancelling, Plus stays on until the paid period ends. For refunds, ask the store under its refund policy and the law that applies to you.'],
+   'iPhone·iPad는 설정 › 이름 › 구독에서, Android는 Play 스토어 › 프로필 › 결제 및 정기 결제 › 정기 결제에서 해지할 수 있어요. 해지해도 이미 결제한 기간이 끝날 때까지 Plus를 쓸 수 있어요. 환불은 App Store·Google Play의 환불 정책과 관련 법에 따라 요청할 수 있고, 앱의 부모 화면(보호자 확인 뒤)에 ‘환불 요청’이 있어요.',
+   'On iPhone and iPad, cancel in Settings › your name › Subscriptions; on Android, in the Play Store › profile › Payments & subscriptions › Subscriptions. After cancelling, Plus stays on until the paid period ends. Refunds follow the store’s refund policy and the law that applies to you; the app’s parent screen (behind the grown-up check) has a “Request a refund” button.'],
   ['🏫','기관 코드','Organization codes',
    '학원, 학교 같은 기관이 받은 코드는 그 기관과 정한 기간과 기기에서만 써요. 코드로 연 Plus는 기관과의 약속을 따르고, 스토어 구독과는 따로예요.',
    'A code given to an organization such as a learning centre or school is used only for the period and devices agreed with it. Plus opened with a code follows that agreement and is separate from store subscriptions.'],
   ['📱','Apple 표준 약관','Apple’s standard terms',
    'App Store에서 받은 앱에는 Apple의 표준 사용권 계약(Licensed Application End User License Agreement)이 함께 적용돼요.',
    'For the app from the App Store, Apple’s standard Licensed Application End User License Agreement also applies.'],
+  ...(KO?[['↩️','청약철회','청약철회',
+   '결제한 날부터 7일 안에는 청약철회(구매 취소)를 요청할 수 있어요. 결제와 환불은 App Store·Google Play가 맡고 있어서, 부모 화면의 ‘환불 요청’이나 구매한 스토어의 환불 요청 화면에서 요청해 주세요. 받은 내용이 표시나 광고와 다르면 받은 날부터 3개월 안에, 또는 그 사실을 안 날부터 30일 안에 청약철회를 요청할 수 있어요.',''],
+  ['🧾','판매자 정보','판매자 정보',
+   [['판매자',SELLER.name],['이메일',SELLER.email],['전화',SELLER.phone],['주소',SELLER.address[0]],['사업자등록번호',SELLER.bizNo],['통신판매업 신고번호',SELLER.mailOrderNo]].filter(x=>x[1]).map(x=>x[0]+': '+x[1]).join(' · ')+' · 결제·환불 처리: App Store(Apple), Google Play(Google)','']]:[]),
   ['🧸','Plus가 끝나면','When Plus ends',
    'Plus가 끝나도 아이가 얻은 기록, 동전, 물건은 그대로 남아요. Plus 내용만 다시 잠기고, 다시 시작하면 이어서 할 수 있어요.',
    'When Plus ends, your child keeps their progress, coins and items. Only the Plus content locks again, and it picks up where it left off if Plus starts again.']]}]:[]),
@@ -164,6 +209,31 @@ const S=[
   ['🔎','꼼꼼히 확인했지만','Checked with care',
    '내용을 여러 번 확인했지만 틀린 부분이 남아 있을 수 있어요. 게임 속 안전 안내는 일반적인 내용이며, 의료나 응급 상황에서는 전문가와 응급 서비스의 안내를 따라 주세요.',
    'We checked the content many times, but mistakes can remain. Safety tips in the games are general. For medical or emergency situations, follow professionals and emergency services.']]},
+ // honest accessibility claims: what works and what doesn't yet (FTC Act §5, Competition Act, 표시·광고법)
+ {id:'access',cls:'info',h:['♿ 접근성','♿ Accessibility'],items:[
+  ['🔊','지금 되는 것','What works now',
+   '모든 게임의 위쪽 막대에 🔊 ‘다시 듣기’가 있어 방금 들은 말을 다시 들려줘요. ‘읽어 주기’는 새 창의 제목과 첫 문장을 읽어 주고, 7세 이하(또는 나이를 모를 때) 처음부터 켜져 있어요. 첫 화면에서 한 번에 끌 수 있어요. 누르는 곳은 대부분 44픽셀 이상이고, 화면을 돌려도 쓸 수 있어요. Plus 화면과 웹사이트의 보호자 확인 창에는 화면 읽기 프로그램용 이름표가 있고, 앱의 보호자 확인 창은 VoiceOver·TalkBack으로 확인하는 중이에요.',
+   'Every game has 🔊 “Say it again” in its top bar, which repeats the last thing said. “Read to me” reads a new window’s title and first sentence; it starts on for ages 7 and under (or when the age isn’t known), and one tap on the main page turns it off. Most buttons are at least 44 pixels, and screens work in both orientations. The Plus screen and the website’s grown-up check have labels for screen readers; the app’s grown-up check is still being tested with VoiceOver and TalkBack.'],
+  ['🚧','아직 안 되는 것','What doesn’t work yet',
+   '대부분의 게임 화면(체스판, 구슬 레이스, 음악 리듬, 수족관 놀이 등)은 아직 VoiceOver·TalkBack 같은 화면 읽기 프로그램으로 할 수 없어요. 체스와 구슬 레이스는 눈으로 보고 손으로 눌러야 해요. 음악의 리듬 놀이는 박자에 맞춰 빨리 눌러야 해요. 앱 안에 글자 크기 설정은 아직 없어요. 키보드만으로는 일부 화면을 쓸 수 없어요. 접근성 보고서(VPAT)도 아직 없어요.',
+   'Most game screens (the chess board, marble races, music rhythm play, aquarium play and others) can’t yet be used with a screen reader such as VoiceOver or TalkBack. Chess and Marble Rally need sight and touch. The music rhythm games need quick taps on the beat. There is no in-app text-size setting yet, and some screens don’t work with a keyboard alone. There is no accessibility report (VPAT) yet.']].concat(SELLER.email?[['✉️','불편한 점 알려 주기','Tell us what gets in the way',`${SELLER.email}로 알려 주시면 고칠 순서를 정하는 데 쓸게요.`,`Email ${SELLER.email} and we’ll use it to decide what to fix first.`]]:[])},
+ // a page for schools and learning centres (b2b.md #5): every sentence must be literally true
+ {id:'schools',cls:'info',h:['🏫 학교·학원·교육 기관','🏫 For schools and learning centres'],items:[
+  ['🔒','학생 정보','Student information',
+   '앱과 웹사이트는 학생 계정을 만들지 않고, 이름·이메일·사진·위치를 묻지 않아요. 별명과 학습 기록은 그 기기 안에만 저장되고(앱은 기기 백업에 담길 수 있어요), 우리(만든 사람)에게 오지 않아요. 우리는 학생 정보를 어디에도, 캐나다 안에도 밖에도 보관하지 않아요.',
+   'Neither the app nor the website creates student accounts or asks for names, emails, photos or locations. Nicknames and learning records are stored only on that device (the app’s records can be in a device backup) and never come to us, the maker. We store no student information anywhere, inside or outside Canada.'],
+  ['🌐','네트워크','Network use',
+   '앱은 화면과 목소리를 기기 안에서 열어요. 인터넷은 스토어의 결제와 스토어에서 내려받는 목소리 묶음에만 쓰여요. 웹사이트는 GitHub Pages에서 제공되고, GitHub가 접속 기록(IP 주소 등)을 남길 수 있어요. 광고, 채팅, 친구 목록, 순위표, 외부 링크가 아이 화면에 없어요.',
+   'The app opens its pages and voices on the device. The network is used only for store purchases and for voice packs downloaded from the store. The website is served by GitHub Pages, and GitHub may keep access logs (such as IP addresses). Children’s screens have no ads, chat, friend lists, leaderboards or outside links.'],
+  ['🎫','기관 코드','Organization codes',
+   '기관 코드는 서면 이용 계약을 맺은 학교·학원·교육 기관에만 드려요. 코드 하나로 기기 한 대에서 Plus가 열리고, 코드를 쓸 때도 우리에게 아무것도 보내지 않아요(코드는 기기 안에서 확인해요). 가정용 코드는 없어요.',
+   'Organization codes go only to schools, learning centres and community classes with a written licence. One code opens Plus on one device, and using it sends nothing to us (it is checked on the device). There are no codes for families.'],
+  ['🧑‍🏫','수업에서 쓸 때','In class',
+   '학생마다 진짜 이름 대신 별명으로 프로필을 만들고, 학기가 끝나면 첫 화면에서 프로필을 지워 주세요. 학습 리포트는 게임 기록을 정리한 참고 자료이고 성적이나 공식 평가가 아니에요.',
+   'Make each student’s profile with a nickname, not a real name, and delete the profiles on the main page at the end of the term. The learning report summarises game records for reference; it isn’t a grade or an official assessment.'],
+  ['📚','교육과정','Curriculum',
+   '한국어는 2022 개정 교육과정, 영어는 온타리오 교육과정을 참고해 학년을 나눴어요. 교육부, 교육청, 학교의 승인이나 인증을 받은 게임이 아니에요.',
+   'Grades follow Korea’s 2022 national curriculum (Korean) and the Ontario curriculum (English) as a guide. The games aren’t approved or endorsed by any ministry of education, school board or school.']].concat(SELLER.email?[['✉️','문의','Contact',`${SELLER.email}`,`${SELLER.email}`]]:[])},
  {id:'credits',cls:'info credits',h:['© 저작권 · 상표 · 출처','© Copyright, trademarks and credits'],items:[
   ['©','© 2026 Dongsun Moon','© 2026 Dongsun Moon',
    '게임의 글, 그림, 캐릭터, 소리 효과, 코드는 만든 사람의 저작물이에요. 아래 공개 자료를 빼고는 허락 없이 복사하거나 다시 배포할 수 없어요.',
@@ -191,7 +261,7 @@ document.querySelectorAll('.lang button').forEach(b=>{b.setAttribute('aria-press
 document.getElementById('main').innerHTML=`<h1>${L('보호자 안내','For grown-ups')}</h1>
  <p class="lead">${L('아이와 함께 안전하고 즐겁게 놀 수 있도록, 안전과 개인정보, 저작권에 대해 알려 드려요.','How to keep play safe and fun, and what we do (and don’t do) with your information.')}</p>
  <ul class="toc">${S.map(x=>`<li><a href="#${x.id}">${esc(L(...x.h))}</a></li>`).join('')}</ul>
- ${S.map(x=>`<section id="${x.id}" class="${x.cls}" aria-labelledby="${x.id}-h"><h2 id="${x.id}-h">${esc(L(...x.h))}</h2><ul>${x.items.map(i=>`<li><span class="ic" aria-hidden="true">${i[0]}</span><div><b>${esc(L(i[1],i[2]))}</b><p>${esc(L(i[3],i[4]))}</p></div></li>`).join('')}</ul>${x.call?`<p class="call">🚑 ${esc(L(...x.call))}</p>`:''}</section>`).join('')}`;
+ ${S.map(x=>`<section id="${x.id}" class="${x.cls}" aria-labelledby="${x.id}-h"><h2 id="${x.id}-h">${esc(L(...x.h))}</h2><ul>${x.items.map(i=>`<li><span class="ic" aria-hidden="true">${i[0]}</span><div><b>${esc(L(i[1],i[2]))}</b><p>${esc(L(i[3],i[4]))}</p></div></li>`).join('')}</ul>${x.call?`<p class="call">🚑 ${esc(L(...x.call))}</p>`:''}${x.poison?`<p class="call">☎️ ${esc(L(...x.poison))}</p>`:''}</section>`).join('')}`;
 document.getElementById('foot').innerHTML=`${L('마지막 수정','Last updated')}: ${UPDATED}<br>${L('문코치','Coach Moon')} · © 2026 Dongsun Moon. ${L('모든 권리 보유.','All rights reserved.')}`;
 // the sections are drawn by script, so jump to #terms / #privacy once they exist
 if(location.hash){const t=document.getElementById(location.hash.slice(1));if(t)setTimeout(()=>t.scrollIntoView(),0)}

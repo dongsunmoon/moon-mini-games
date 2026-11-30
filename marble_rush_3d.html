@@ -35,10 +35,23 @@ const L=(ko,en)=>LANG==='en'?en:ko;
 // · ls: the mini lessons (MiniLesson, in lesson.js) the child watched to the end, with the first day.
 // · ct: certificates (LR.cert), dn: units finished from a ?go= link or the daily course (LR.done).
 // A game's reset must call LR.forget() so the report forgets only that game; LR.resume() starts a fresh record.
+// · ?shot=<scene> (store screenshots, debug only): while it is in the address, nothing is saved (localStorage writes go
+//   to memory for this page view only) and profile nicknames read back blank, so a scene never writes a save or shows a name.
+// · 🔊 "say it again" sits left of ⚙️ in every game's top bar and repeats the last line the game spoke (mgSpeak).
+// · 🗣️ Read to me reads a new window's title and first sentence aloud when the game itself stays silent. It starts on
+//   for ages 7 and under (or when the age is unknown), per profile and language; one tap on its chip turns it off.
+// · After the day's course (index.html, 📅) is done, the next result window says "Great place to stop".
+const MG_SHOT=(()=>{try{return new URLSearchParams(location.search).get('shot')||''}catch(e){return ''}})();
+if(MG_SHOT&&!window.__mgShotShim){window.__mgShotShim=1;try{const P=Storage.prototype,g=P.getItem,s=P.setItem,r=P.removeItem,c=P.clear,mem=new Map(),ls=window.localStorage;
+ const blank=v=>{try{const o=JSON.parse(v);if(o&&Array.isArray(o.list)){o.list.forEach(p=>{if(p&&typeof p==='object')p.name=''});return JSON.stringify(o)}}catch(e){}return v};
+ P.getItem=function(k){if(this!==ls)return g.call(this,k);k=String(k);const v=mem.has(k)?mem.get(k):g.call(this,k);return k==='moonGames.profiles'&&v!=null?blank(v):v};
+ P.setItem=function(k,v){if(this!==ls)return s.call(this,k,v);mem.set(String(k),String(v))};
+ P.removeItem=function(k){if(this!==ls)return r.call(this,k);mem.set(String(k),null)};
+ P.clear=function(){if(this!==ls)return c.call(this);for(let i=0;i<ls.length;i++)mem.set(ls.key(i),null);[...mem.keys()].forEach(k=>mem.set(k,null))}}catch(e){}}
 const LR=(()=>{const f=(location.pathname.split('/').pop()||'').replace(/\.html$/,'');
  const KEY={math_aquarium:'mathAquarium.learn',science_guardians:'scienceGuardians.learn',music_academy:'musicAcademy.learn',chess_knights:'chessKnights.learn',detective_game:'little-detective-learn',marble_rush_3d:'marbleRush.learn',coding_island:'pythonIsland.learn',python_island:'pythonIsland.learn'}[f];
  const day=()=>new Date().toLocaleDateString('en-CA'),week=(n=0)=>{const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7-7*n);return d.toLocaleDateString('en-CA')};
- const two=x=>Array.isArray(x)?x.slice(0,2).map(v=>String(v==null?'':v).slice(0,140)):undefined;let R=null,fn=null,off=!KEY,dirty=false,last=0;
+ const two=x=>Array.isArray(x)?x.slice(0,2).map(v=>String(v==null?'':v).slice(0,140)):undefined;let R=null,fn=null,off=!KEY||!!MG_SHOT,dirty=false,last=0;
  const load=()=>{if(R)return R;try{R=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}if(!R||R.v!==1)R={v:1,days:{},when:{}};return R};
  const today=()=>{const r=load(),d=day();return r.days[d]||(r.days[d]={s:0,r:0,w:0})};
  const save=()=>{if(off)return;const r=load();
@@ -68,9 +81,9 @@ const LR=(()=>{const f=(location.pathname.split('/').pop()||'').replace(/\.html$
   // a unit a teacher or the daily course asked for was finished (?go=unit): unit → the last day it was done
   done(unit){const r=load(),d=r.dn||(r.dn={});unit=String(unit).slice(0,40);d[unit]=day();const ks=Object.keys(d);if(ks.length>200)ks.sort((a,b)=>d[a]<d[b]?-1:1).slice(0,ks.length-200).forEach(k=>delete d[k]);dirty=true;if(!off)save()},
   forget(){off=true;R=null;try{localStorage.removeItem(KEY)}catch(e){}},
-  resume(){off=!KEY;R=null;dirty=false}}})();
+  resume(){off=!KEY||!!MG_SHOT;R=null;dirty=false}}})();
 const coachEsc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const coachNm=()=>{try{return MGP.me&&MGP.me.name||''}catch(e){return ''}};
+const coachNm=()=>{if(MG_SHOT)return '';try{return MGP.me&&MGP.me.name||''}catch(e){return ''}};
 const coachPick=a=>a[Math.random()*a.length|0];
 // the player's face as their game character (images/aq-me-<key>.webp) from the emoji the profile stores; other emoji stay as they are
 const COACH_ME={'🐰':'bunny','🐻':'bear','🦊':'fox','🐼':'panda','🐨':'koala','🐯':'tiger','🦁':'lion','🐸':'frog','🐱':'cat','🐶':'puppy','🐥':'chick','🦄':'unicorn','🐙':'octopus','🐬':'dolphin','🦖':'dino','⭐':'star'};
@@ -87,7 +100,10 @@ const COACH={
  try:['go',[['괜찮아요! 연습하면 다음엔 더 잘할 거예요.','That’s okay! With practice you’ll do even better next time.'],['끝까지 해낸 게 멋져요. 다음에 또 해 봐요!','You finished, and that’s great. Let’s try again next time!'],['틀린 문제에서 제일 많이 배워요. 문 코치가 응원해요 🌙','We learn the most from mistakes. Coach Moon is cheering for you 🌙'],['{nm}, 할 수 있어요! 한 번 더 해 봐요 🌙','You can do it, {nm}! One more try 🌙']]],
  good:['go',[['잘했어요! 조금만 더 연습하면 별 3개예요 ⭐','Nice work! A little more practice and it’s 3 stars ⭐'],['좋아요! 한 번 더 하면 더 잘할 거예요 🌙','Good job! One more go and you’ll do even better 🌙'],['실력이 쑥쑥 자라고 있어요! 문 코치가 응원해요 🌙','Your skills are growing fast! Coach Moon is cheering 🌙'],['{nm}, 점점 더 잘하고 있어요!','You’re getting better and better, {nm}!']]],
  race:['clap',[['응원한 보람이 있어요! 정말 신나요!','Your cheering paid off! So exciting!'],['끝까지 응원한 게 최고예요!','Cheering to the very end was the best!'],['와, 우승이에요! 문 코치도 같이 응원했어요 🎉','A win! Coach Moon was cheering too 🎉']]]};
-function coachLine(k){const [pose,ls]=COACH[k];return `<div class="mcoach"><img src="images/coach-moon-${pose}.webp" alt="" width="58" height="70" onerror="this.parentNode.remove()"><p><b>${L('문 코치','Coach Moon')}</b>${coachSay_(ls)}</p></div>`}
+// a result or level-up window is a natural break: once today's course is done, its line says "great place to stop"
+// (once a day per player); otherwise one of the kind's lines
+function coachLine(k){let [pose,ls]=COACH[k];let say=null;try{if(coachStopDue()){coachStopSaid();pose='clap';say=L('오늘의 코스를 다 했어요! 여기서 멈추기 딱 좋아요. 내일 또 만나요 🌙','You finished today’s course! This is a great place to stop. See you tomorrow 🌙')}}catch(e){}
+ return `<div class="mcoach"><img src="images/coach-moon-${pose}.webp" alt="" width="58" height="70" onerror="this.parentNode.remove()"><p><b>${L('문 코치','Coach Moon')}</b>${say||coachSay_(ls)}</p></div>`}
 let coachAt=0,coachRun=0,coachMiss=0;
 // true while a game window (dialog) is open, so the bubble never covers one
 const coachBusy=()=>[...document.querySelectorAll('[role="dialog"],[aria-modal="true"]')].some(e=>e.getAttribute('aria-hidden')!=='true'&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden');
@@ -95,7 +111,7 @@ const coachBusy=()=>[...document.querySelectorAll('[role="dialog"],[aria-modal="
 // quick praise during play still shows
 const coachQuiet=()=>coachBusy()||[...document.querySelectorAll('[data-coach-quiet]')].some(e=>e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden');
 function coachLater(fn,left=180){if(!coachQuiet()){fn();return}if(left>0)setTimeout(()=>coachLater(fn,left-1),1000)}
-function coachPop(pose,ko,en,o={}){const now=Date.now();if(!o.force&&now-coachAt<(o.gap||60000))return false;if(!o.force&&coachBusy())return false;coachAt=now;
+function coachPop(pose,ko,en,o={}){if(MG_SHOT)return false;const now=Date.now();if(!o.force&&now-coachAt<(o.gap||60000))return false;if(!o.force&&coachBusy())return false;coachAt=now;
  let el=document.getElementById('coachPop');if(!el){el=document.createElement('div');el.id='coachPop';el.setAttribute('role','status');document.body.appendChild(el)}
  el.innerHTML=`<img src="images/coach-moon-${pose}.webp" alt="" onerror="this.remove()"><p><b>${L('문 코치','Coach Moon')}</b>${L(ko,en)}</p>`;
  el.classList.remove('show');void el.offsetWidth;el.classList.add('show');clearTimeout(el._t);clearInterval(el._w);
@@ -110,7 +126,7 @@ function coachAnswer(ok,skill,item){try{LR.ans(ok,skill,item)}catch(e){}
 // Once a day per game he says hello, a few minutes in he shares a tip, and after 20 minutes he suggests a little rest.
 // Each day a game is opened is noted for the main page's praise-stamp board.
 function coachStart(hello,tips){const game=(location.pathname.split('/').pop()||'index').replace(/\.html$/,''),k='moonGames.coach'+(MGP.me?'@'+MGP.me.id:''),d=new Date().toLocaleDateString('en-CA');
- const notes=f=>{let st={};try{st=JSON.parse(localStorage.getItem(k)||'{}')||{}}catch(e){}f(st);try{localStorage.setItem(k,JSON.stringify(st))}catch(e){}return st};
+ const notes=f=>{let st={};try{st=JSON.parse(localStorage.getItem(k)||'{}')||{}}catch(e){}f(st);if(!MG_SHOT)try{localStorage.setItem(k,JSON.stringify(st))}catch(e){}return st};
  const st=notes(st=>{st.played=(st.played||[]).filter(x=>x!==d).concat(d).slice(-14)}),nm=coachEsc(coachNm());
  // the very first visit to a game belongs to the game's own welcome: Coach Moon says hello from the next day on
  if(!st.hello||!(game in st.hello)){notes(st=>{(st.hello=st.hello||{})[game]=d})}
@@ -159,6 +175,10 @@ function mgSayable(t,lang){t=String(t==null?'':t);const ko=lang!=='en',o=t;
 // Starting a sentence the instant after cancel() is a common trigger, so a sentence that follows a cancel waits a moment.
 // A sentence that has not started after 3 seconds is cancelled and tried once more; if that try is stuck too,
 // Coach Moon says once how to get the voice back, instead of the game going quiet with no reason.
+// Every line also passes mgHeard (below), so 🔊 can say the last one again. In the app, app-bridge.js has already put its
+// own speechSynthesis (pre-made clips, then the phone's voice) in place, so this wraps the app's voice too.
+let MG_LAST=null,MG_SAID=-1e9;
+const mgHeard=u=>{if(!u||!u.text)return;if(!u.__mgNoRepeat)MG_LAST={text:String(u.text),lang:u.lang,voice:u.voice||null,rate:u.rate,pitch:u.pitch};if(!u.__mgRtm&&!u.__mgAgain)MG_SAID=performance.now()};
 (()=>{const ss=window.speechSynthesis;if(!ss||ss.__mgGuard||typeof SpeechSynthesisUtterance!=='function')return;ss.__mgGuard=1;
  const speak0=ss.speak.bind(ss),cancel0=ss.cancel.bind(ss),live=new Set();let gen=0,cutAt=0,told=false;
  ss.cancel=()=>{gen++;if(ss.speaking||ss.pending)cutAt=performance.now();live.clear();cancel0()};
@@ -169,7 +189,100 @@ function mgSayable(t,lang){t=String(t==null?'':t);const ko=lang!=='en',o=t;
    if(!retry){const c=new SpeechSynthesisUtterance(u.text);['lang','voice','rate','pitch','volume'].forEach(k=>{try{c[k]=u[k]}catch(e){}});setTimeout(()=>send(c,my,true),200)}
    else if(!told){told=true;if(typeof coachPop==='function')coachPop('idea','목소리가 잠깐 멈췄어요. 브라우저를 완전히 껐다 켜면 다시 들려요 🌙','The voice got stuck. Close the browser fully and open it again to hear it 🌙',{force:true,ms:8000})}},3000)};
  ss.speak=u=>{try{const lg=String(u.lang||'').slice(0,2)||(typeof LANG==='string'?LANG:'ko');u.text=mgSayable(u.text,lg==='en'?'en':'ko')}catch(e){}
+  try{mgHeard(u)}catch(e){}
   const my=gen,wait=cutAt+150-performance.now();if(wait>0)setTimeout(()=>send(u,my,false),wait);else send(u,my,false)}})();
+// ---- 🔊 say it again, 🗣️ Read to me, and "great place to stop"
+const coachPid=()=>{try{return MGP&&MGP.me?String(MGP.me.id):''}catch(e){return ''}};
+const coachDay=()=>new Date().toLocaleDateString('en-CA');
+const coachGame=(location.pathname.split('/').pop()||'').replace(/\.html$/,'');
+// the voice never says a nickname: it is taken out of anything 🔊 or Read to me says
+const coachUnnick=t=>{t=String(t||'');const n=coachNm();if(!n)return t;return t.split(n).join('').replace(/^[\s,!.]+/,'').replace(/\s+([,.!?])/g,'$1').replace(/\s{2,}/g,' ').trim()};
+const coachVis=e=>!!e&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden'&&e.getAttribute('aria-hidden')!=='true';
+// a play area marked data-coach-quiet (the chess board, a rhythm round, a race) is on screen: Read to me waits
+const coachHush=()=>[...document.querySelectorAll('[data-coach-quiet]')].some(coachVis);
+// is the game's own 🗣️ voice switched on? (each game keeps it in its own save; unknown counts as on)
+function coachVoiceOn(){try{if(typeof window.mgVoiceOn==='function')return !!window.mgVoiceOn()}catch(e){}
+ try{if(coachGame==='chess_knights')return S.voice!==false;if(coachGame==='science_guardians'||coachGame==='music_academy')return ROOT.opt.voice!==false;
+  if(coachGame==='math_aquarium'||coachGame==='coding_island'||coachGame==='python_island')return S.opt.voice!==false;
+  if(coachGame==='detective_game')return state.voiceGuide!==false;if(coachGame==='marble_rush_3d')return voiceOn!==false}catch(e){}return true}
+// Read to me: moonGames.read@<profile> = {ko:true|false, en:true|false}. Unset: on when the first exploration's age
+// (moonGames.first@<profile>, from the main page) is 7 or under, or when there is no age (the exploration was skipped).
+const coachRtmKey=()=>'moonGames.read@'+coachPid();
+function coachRtmOn(){if(MG_SHOT)return false;const lg=L('ko','en');let o=null,f=null;try{o=JSON.parse(localStorage.getItem(coachRtmKey())||'null')}catch(e){}if(o&&typeof o[lg]==='boolean')return o[lg];
+ try{f=JSON.parse(localStorage.getItem('moonGames.first@'+coachPid())||'null')}catch(e){}const a=f&&+f.age;return !a||a<=7}
+function coachRtmSet(on){if(MG_SHOT)return;const lg=L('ko','en');let o=null;try{o=JSON.parse(localStorage.getItem(coachRtmKey())||'null')}catch(e){}o=o&&typeof o==='object'?o:{};o[lg]=!!on;try{localStorage.setItem(coachRtmKey(),JSON.stringify(o))}catch(e){}}
+// a window's title and its first sentence, emoji and nickname taken out
+function coachReadable(d){const h=d.querySelector('h1,h2,h3,[role="heading"]');let t=h?(h.innerText||h.textContent||'').trim():'',b='';
+ for(const p of d.querySelectorAll('p,li,[data-read]')){if(h&&(h.contains(p)||p.contains(h)))continue;const x=(p.innerText||'').trim();if(x){b=x;break}}
+ const m=/^[\s\S]*?[.!?。](\s|$)/.exec(b);b=(m?m[0]:b).slice(0,160);
+ const clean=s=>s.replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{21FF}\u{2300}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu,' ').replace(/\s+/g,' ').trim();
+ t=clean(t);b=clean(b);return coachUnnick(t&&b?(/[.!?]$/.test(t)?t+' ':t+'. ')+b:t||b)}
+// never a lock, Plus or price window, a window where the child types, or a window that asks not to be read
+const COACH_NOREAD=/plus|플러스|₩|\$\s?\d|구독|subscri|price|가격|결제|🔒|purchase/i;
+const coachReadOK=d=>!d.closest('[data-coach-noread]')&&!d.querySelector('[data-coach-noread],input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]),textarea,[contenteditable="true"]')&&!COACH_NOREAD.test(d.textContent||'');
+const coachTopDialog=()=>{const ds=[...document.querySelectorAll('[role="dialog"],[role="alertdialog"],[aria-modal="true"]')].filter(coachVis);return ds[ds.length-1]||null};
+const coachVoicePick=()=>{try{const lg=L('ko','en'),vs=speechSynthesis.getVoices().filter(v=>String(v.lang||'').toLowerCase().startsWith(lg)&&!/albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|deranged|hysterical|grandma|grandpa|eddy|flo\b|reed|rocko|sandy|shelley/i.test(v.name));return vs.find(v=>/google|yuna|sora|samantha|ava|allison|natural|premium|enhanced|siri/i.test(v.name))||vs[0]||null}catch(e){return null}};
+let coachRtmU=null,coachRtmPend=null;
+function coachChip(mode){if(MG_SHOT)return;let c=document.getElementById('mgRtmChip');
+ if(!mode){if(c){clearTimeout(c._t);c._t=setTimeout(()=>{if(!coachRtmU&&!coachRtmPend)c.remove()},1500)}return}
+ if(!c){c=document.createElement('button');c.type='button';c.id='mgRtmChip';c.setAttribute('data-coach-noread','');document.body.appendChild(c);
+  c.addEventListener('click',e=>{e.stopPropagation();coachRtmSet(false);coachRtmPend=null;const u=coachRtmU;coachRtmU=null;if(u){try{speechSynthesis.cancel()}catch(x){}}c.textContent='🔇 '+L('읽어 주기 꺼짐','Read to me is off');c.disabled=true;clearTimeout(c._t);c._t=setTimeout(()=>c.remove(),2200)})}
+ clearTimeout(c._t);c.disabled=false;c.textContent='🔇 '+L('읽어 주기 끄기','Turn off Read to me');
+ const a=document.getElementById('mgAgain'),r=a&&coachVis(a)?a.getBoundingClientRect():null;
+ c.style.top=r?Math.round(r.bottom+6)+'px':'';c.style.right=r?Math.max(8,Math.round(innerWidth-r.right))+'px':''}
+function coachRtmSay(text){if(!text||!('speechSynthesis' in window))return false;try{const u=new SpeechSynthesisUtterance(text);u.lang=L('ko-KR','en-US');u.__mgRtm=1;const v=coachVoicePick();if(v)u.voice=v;
+ const end=()=>{if(coachRtmU===u){coachRtmU=null;coachChip(false)}};u.addEventListener('end',end);u.addEventListener('error',end);
+ coachRtmU=u;coachChip(true);speechSynthesis.speak(u);setTimeout(()=>{if(coachRtmU===u&&!speechSynthesis.speaking&&!speechSynthesis.pending)end()},Math.min(20000,1500+text.length*120));return true}catch(e){return false}}
+// a new window: if the game hasn't spoken by 0.9 s after it opened, read its title and first sentence. Before the child's
+// first tap a browser blocks speech, so the line waits for that tap (and is dropped if the window has closed by then).
+function coachRtmTry(d){const t0=performance.now();setTimeout(()=>{if(!coachVis(d)||!coachRtmOn()||!coachVoiceOn()||coachHush()||!coachReadOK(d))return;
+ if(MG_SAID>=t0-400)return;try{if(speechSynthesis.speaking||speechSynthesis.pending)return}catch(e){return}
+ const text=coachReadable(d);if(!text)return;
+ if(!window.__mgApp&&navigator.userActivation&&!navigator.userActivation.hasBeenActive){coachRtmPend={d,text};return}
+ coachRtmSay(text)},900)}
+const COACH_SEEN=new Map();
+function coachWatch(){const ds=[...document.querySelectorAll('[role="dialog"],[role="alertdialog"],[aria-modal="true"]')].filter(coachVis),now=new Set(ds);
+ for(const d of [...COACH_SEEN.keys()])if(!now.has(d))COACH_SEEN.delete(d);
+ for(const d of ds){const h=d.querySelector('h1,h2,h3,[role="heading"]'),sig=(h?h.textContent:'')+'|'+String(d.textContent||'').length;if(COACH_SEEN.get(d)===sig)continue;const fresh=!COACH_SEEN.has(d)||COACH_SEEN.get(d).split('|')[0]!==sig.split('|')[0];COACH_SEEN.set(d,sig);if(fresh)coachRtmTry(d)}
+ // the 🔊 comes back if a game redraws its top bar, and finds its place again as the bar's numbers change
+ if(!document.getElementById('mgAgain'))coachEar();else if(++coachTick%5===0)coachEarFit()}
+let coachTick=0;
+// one tap anywhere stops what Read to me is saying (WCAG 1.4.2); a line waiting for the first tap is read after it
+document.addEventListener('pointerdown',e=>{const on=e.target&&e.target.closest&&e.target.closest('#mgRtmChip,#mgAgain');if(on)return;
+ if(coachRtmU){coachRtmU=null;try{speechSynthesis.cancel()}catch(x){}coachChip(false)}
+ const p=coachRtmPend;coachRtmPend=null;if(p){const t=performance.now();setTimeout(()=>{if(coachVis(p.d)&&MG_SAID<t&&coachRtmOn()&&!coachHush())coachRtmSay(p.text);else coachChip(false)},350)}},{capture:true,passive:true});
+// 🔊: the last line again (a typed tap, so it plays even with the game's voice off); with nothing said yet, the open window
+function mgAgain(){if(!('speechSynthesis' in window))return false;const l=MG_LAST;let text=l&&l.text;const d=coachTopDialog();
+ if(!text&&d&&coachReadOK(d))text=coachReadable(d);text=coachUnnick(text);if(!text)return false;
+ try{coachRtmU=null;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=l&&l.lang||L('ko-KR','en-US');if(l)['voice','rate','pitch'].forEach(k=>{try{if(l[k]!=null)u[k]=l[k]}catch(e){}});u.__mgAgain=1;speechSynthesis.speak(u);return true}catch(e){return false}}
+// the button takes the ⚙️'s own class, so it looks the same in each game and needs no game change. It sits just left of
+// the ⚙️; when that would push part of the bar out of view (a scrolling row of pills, the bar itself, the page) on a narrow
+// screen, it hangs as a tab right under the ⚙️ instead. Not shown in a ?shot= screenshot.
+const coachGear=()=>document.getElementById('gearBtn')||document.getElementById('settingsBtn');
+const coachOver=p=>{let n=Math.max(0,p.scrollWidth-p.clientWidth)+Math.max(0,document.documentElement.scrollWidth-innerWidth);for(const c of p.children){if(c.id==='mgAgain')continue;const o=getComputedStyle(c).overflowX;if(o==='auto'||o==='scroll')n+=Math.max(0,c.scrollWidth-c.clientWidth)}return n};
+let coachHung=false;
+function coachEarFit(){const b=document.getElementById('mgAgain'),g=coachGear();if(!b||!g||!g.parentNode||!g.getClientRects().length)return;const p=g.parentNode;
+ if(b.parentNode!==p||b.nextSibling!==g)p.insertBefore(b,g);b.classList.remove('mg-hang');b.style.right='';b.style.marginLeft='';if(b.dataset.gm!=null){g.style.marginLeft=b.dataset.gm;delete b.dataset.gm}
+ b.style.display='none';const before=coachOver(p);b.style.display='';const after=coachOver(p);coachHung=after>before+1;
+ if(coachHung){if(getComputedStyle(p).position==='static')p.style.position='relative';b.classList.add('mg-hang');b.style.right=Math.max(0,Math.round(p.getBoundingClientRect().right-g.getBoundingClientRect().right))+'px';return}
+ const gap=g.getBoundingClientRect().left-b.getBoundingClientRect().right;if(gap>16){b.dataset.gm=g.style.marginLeft;b.style.marginLeft='auto';g.style.marginLeft='6px'}}
+function coachEar(){const g=coachGear();if(MG_SHOT||!g||!g.parentNode||document.getElementById('mgAgain'))return;
+ const b=document.createElement('button');b.type='button';b.id='mgAgain';b.className=g.className+' mg-again';b.setAttribute('aria-label',L('다시 듣기','Say it again'));b.setAttribute('data-coach-noread','');b.textContent='🔊';
+ g.parentNode.insertBefore(b,g);coachEarFit();
+ b.addEventListener('click',e=>{e.stopPropagation();b.classList.add('mg-on');setTimeout(()=>b.classList.remove('mg-on'),400);if(!mgAgain()){b.classList.add('mg-none');setTimeout(()=>b.classList.remove('mg-none'),500)}})}
+let coachFitT=0;addEventListener('resize',()=>{clearTimeout(coachFitT);coachFitT=setTimeout(coachEarFit,200)});
+// "Great place to stop": today's course from the main page (moonGames.daily@<profile>: minutes; learning = these six
+// games, play = Marble Rally) is done when 80% of both parts is played, the same rule as the main page's ✅
+const COACH_STUDY=['mathAquarium.learn','scienceGuardians.learn','pythonIsland.learn','musicAcademy.learn','chessKnights.learn','little-detective-learn'];
+function coachCourseDone(){const pid=coachPid();if(!pid)return false;let d=null;try{d=JSON.parse(localStorage.getItem('moonGames.daily@'+pid)||'null')}catch(e){}
+ const min=d&&+d.min||15,play=min>=15?5:3,learn=min-play,td=coachDay();
+ const sec=k=>{try{const r=JSON.parse(localStorage.getItem(k)||'null'),x=r&&r.days&&r.days[td];return x?x.s|0:0}catch(e){return 0}};
+ return COACH_STUDY.reduce((n,k)=>n+sec(k),0)>=learn*60*.8&&sec('marbleRush.learn')>=play*60*.8}
+const coachNotesKey=()=>'moonGames.coach'+(coachPid()?'@'+coachPid():'');
+function coachStopDue(){if(MG_SHOT||!coachPid())return false;let st={};try{st=JSON.parse(localStorage.getItem(coachNotesKey())||'{}')||{}}catch(e){}return st.stop!==coachDay()&&coachCourseDone()}
+function coachStopSaid(){let st={};try{st=JSON.parse(localStorage.getItem(coachNotesKey())||'{}')||{}}catch(e){}st.stop=coachDay();try{localStorage.setItem(coachNotesKey(),JSON.stringify(st))}catch(e){}}
+window.mgSpeak={last:()=>MG_LAST?MG_LAST.text:'',again:mgAgain,readToMe:coachRtmOn,setReadToMe:coachRtmSet,readable:coachReadable,voiceOn:coachVoiceOn};
+(()=>{const go=()=>{coachEar();setInterval(coachWatch,600)};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go()})();
 // Mini lessons (미니 수업) and the concept notebook (개념 노트), shared by every game. Kids asked for time to learn
 // before solving, so a teacher talks the child through a few short pages first: see, hear, then do one small thing.
 // · A lesson: {id, title:[ko,en], icon, who?:{img,name:[ko,en]}, steps:[...], key:[[ko,en],...], cta?:[ko,en]}
@@ -254,34 +367,54 @@ const MiniLesson=(()=>{let C={voice:null,who:null},el=null,cur=null,back=null,la
 // Who sells Plus:
 //  · In the Android/iOS app, the store (Google Play Billing / StoreKit 2). app-bridge.js gives mgBillingNative
 //    {query,buy,restore,manage}; the native side reports with window.mgPlusUpdate(state), where state is
-//    {active, product, until (ms or null), trial, products:[{id:'yearly'|'monthly', price, period:'year'|'month',
-//    trial:'P7D'|null}], msg, pending}.
+//    {active, product, kind:'monthly'|'pass', until (ms or null; for a subscription in billing grace, the grace end;
+//    Android sends null for monthly), grace (true while the store is retrying a payment), renews (false once a monthly
+//    subscription is cancelled), family (true when the purchase is Family Sharing's), since (ms, optional), products:
+//    [{id:'monthly', price, period:'month', renews:true, family}, {id:'pass', price, period:'P1Y', renews:false}], msg,
+//    pending}. A key that is left out is unknown (the store wasn't reached): the last known value is kept. The full
+//    contract is at the top of _src/android/web/app-bridge.js.
+//    There are no free trials or intro offers anywhere (Korean e-commerce law, Quebec Law 10).
+//    The 12-month pass never renews: it covers the store account that bought it, ends on `until`, and the parent screen
+//    says so 14 days before. The monthly plan auto-renews; the parent screen shows its terms again once a year.
+//  · More bridge calls, each optional (the row hides when the app doesn't have it):
+//    window.mgRefund() (iOS beginRefundRequest; Android opens the refund help) · window.mgReview() (iOS requestReview;
+//    Android does nothing) · window.mgStoreLink('write-review') · window.mgShowStoreMessages() (shows the store
+//    messages the app held back from the child). The app reports held messages with window.mgStoreMessages(n);
+//    one that arrives before this file has run waits in window.__mgStoreMsgPending.
 //  · On the web, WEB_SALE says what happens: 'open' = nothing is locked (now: the family's site before launch);
 //    'stores' = the web locks like the app and the parent screen points to the app stores; 'web' = a later web sale
 //    with accounts on a server (not built: it would plug in where mgBillingNative does).
-//  · An organization licence code (hagwon, school, family) opens Plus on one device. LIC holds only hashes of the
-//    codes; the codes themselves live in _src/plus/ (never in the repo).
+//  · An organization licence code (hagwon, school) opens Plus on one device. LIC holds only hashes of the codes; the
+//    codes themselves live in _src/plus/ (never in the repo). REV lists codes taken back before their end date.
 // Free for everyone: the front of each game (FREE), this month's free units (MONTHLY, rotating with the school year),
 // daily goals and every parent tool. Plus: everything else, the full parents' report and all certificates.
 // Kids' category rules: the child never sees a price or a buy button. A lock shows a neutral preview card with
-// "keep playing free"; buying happens only on the parent screen behind the grown-up check (mgGate). Locks are only
+// "keep playing"; buying happens only on the parent screen behind the grown-up check (mgGate). Locks are only
 // checked when something starts, never in the middle of an activity. Nothing earned or bought is taken away.
 // API: mgPlus.has() · open(game,kind,idx,total) · monthly(game,kind,total) · lock(card) · tease(card) ·
 //      paywall(ctx) · parent(ctx) (grown-up check, then paywall) · gate(cb,kind) (the grown-up check alone; kind picks
-//      its line: 'buy', 'report', 'settings', 'share', 'link') · redeem(code) ·
-//      on(fn) · state() · mode
-// Testing on the web: ?plus=lock (locks like the app, with a pretend store), ?plus=on (Plus on), ?plus=reset (forget a
-// pretend purchase, a code and today's previews, then lock), ?plus=off (back). A 🧪 bar in the corner switches them.
+//      its line: 'buy', 'report', 'settings', 'share', 'link') · redeem(code) · held() (store messages waiting) ·
+//      notices() (parent-screen notes: the pass ends soon, the yearly reminder of the monthly terms, a payment to fix) ·
+//      review() (the store's own rating prompt, with every rule checked) · seller · on(fn) · state() · mode
+// Testing on the web: ?plus=lock (locks like the app, with a pretend store that sells the monthly plan and the pass,
+// holds store messages and takes refunds), ?plus=on (Plus on), ?plus=reset (forget a pretend purchase, a code and
+// today's previews, then lock), ?plus=off (back). A 🧪 bar in the corner switches them; its 📬 holds a pretend message.
 (()=>{if(window.mgPlus)return;
 const WEB_SALE='open';
 const KEY='moonGames.plus',SEEN='moonGames.plusSeen';
+// who sells Plus. Empty fields stay hidden until they are filled in (D4/D5): never a placeholder on screen.
+// notice.html keeps the same values in its own SELLER (keep them in step; _src/dev/day1/shell.js checks).
+const SELLER={name:'Dongsun Moon',email:'',phone:'',address:['',''],bizNo:'',mailOrderNo:''};
 // game → kind → how many from the start are free (idx is 1-based in the game's own order)
 const FREE={math:{tank:5},science:{world:1},coding:{world:2},music:{unit:2},chess:{boss:4,lesson:15,ladder:1},detective:{area:1,case:10},marble:{world:3}};
 // this month's free units, on top of FREE: they rotate through the locked ones from the start of the school year
 // (Korea: March, Ontario: September), so a free family still practises roughly what school is teaching
 const MONTHLY={math:{tank:2},science:{world:1}};
-// licence codes: hash → {org, until 'YYYY-MM-DD'}. Made by _src/plus/licenses.py.
-const LIC={/*LIC*/'1xohrd8e9hu.19j2nuvroey':{org:'pilot-01',until:'2027-08-31'},'2gffweq8nz4.2a4hqsmddel':{org:'pilot-02',until:'2027-08-31'},'1yw64k0cab.12knbhyfn3l':{org:'pilot-03',until:'2027-08-31'},'ya69p178zq.894eq6vvc6':{org:'pilot-04',until:'2027-08-31'},'19tuegqwc92.j097j8bywo':{org:'pilot-05',until:'2027-08-31'},'29aabny30te.1blphalr06w':{org:'pilot-06',until:'2027-08-31'},'7h0fel1q7r.1421idve94w':{org:'pilot-07',until:'2027-08-31'},'249sj1d4fo9.mw8epkleru':{org:'pilot-08',until:'2027-08-31'},'2d572kc4p4d.19a3chj218t':{org:'pilot-09',until:'2027-08-31'},'d80cygnl2v.2fh1c84wsfm':{org:'pilot-10',until:'2027-08-31'},'lgwu8jc895.21awvpf8uas':{org:'test-expired',until:'2026-01-01'}};
+// licence codes: hash → {org, until 'YYYY-MM-DD'}. Made by _src/plus/licenses.py (add, spare, revoke, write).
+const LIC={/*LIC*/'1xohrd8e9hu.19j2nuvroey':{org:'pilot-01',until:'2027-08-31'},'2gffweq8nz4.2a4hqsmddel':{org:'pilot-02',until:'2027-08-31'},'1yw64k0cab.12knbhyfn3l':{org:'pilot-03',until:'2027-08-31'},'ya69p178zq.894eq6vvc6':{org:'pilot-04',until:'2027-08-31'},'19tuegqwc92.j097j8bywo':{org:'pilot-05',until:'2027-08-31'},'29aabny30te.1blphalr06w':{org:'pilot-06',until:'2027-08-31'},'7h0fel1q7r.1421idve94w':{org:'pilot-07',until:'2027-08-31'},'249sj1d4fo9.mw8epkleru':{org:'pilot-08',until:'2027-08-31'},'2d572kc4p4d.19a3chj218t':{org:'pilot-09',until:'2027-08-31'},'d80cygnl2v.2fh1c84wsfm':{org:'pilot-10',until:'2027-08-31'},'lgwu8jc895.21awvpf8uas':{org:'test-expired',until:'2026-01-01'},'xin2ciyx68.1dt8vax8nu6':{org:'org-0001',until:'2027-08-31'},'1fl1kuonag2.2fnilxshqgm':{org:'org-0002',until:'2027-08-31'},'1y489gesbt8.mhraudw4u8':{org:'org-0003',until:'2027-08-31'},'wmrrp7llau.sz4yjm36sz':{org:'org-0004',until:'2027-08-31'},'22tp2jpo0k4.z9f0awi13f':{org:'org-0005',until:'2027-08-31'},'17ia1441fpx.1a2vdlmo77d':{org:'org-0006',until:'2027-08-31'},'bdpk4xxpgk.cwhjqw4of8':{org:'org-0007',until:'2027-08-31'},'24ldj7zmwnk.1dafcwpwymg':{org:'org-0008',until:'2027-08-31'},'25isqej2ezi.1i2f1oeied4':{org:'org-0009',until:'2027-08-31'},'1bad7vxjwxd.1s0y4t55od5':{org:'org-0010',until:'2027-08-31'},'1azocwki128.2azvk7677tt':{org:'org-0011',until:'2027-08-31'},'554h2udgu0.vo1mqcerr0':{org:'org-0012',until:'2027-08-31'},'xa9nx3rfap.24382ok2p2t':{org:'org-0013',until:'2027-08-31'},'1wciun3ly10.1rrqfy2qmfh':{org:'org-0014',until:'2027-08-31'},'3wdlyhk7yk.2dt0wp727f4':{org:'org-0015',until:'2027-08-31'},'pwfs610aqq.u13vurik8z':{org:'org-0016',until:'2027-08-31'},'1an1r6c5jnf.1xd9jo3f7zh':{org:'org-0017',until:'2027-08-31'},'1iyzft50iau.3vpt932mqq':{org:'org-0018',until:'2027-08-31'},'43741mhf0k.wn7t4qykve':{org:'org-0019',until:'2027-08-31'},'1qnvay7y9zu.23wdhcdww5i':{org:'org-0020',until:'2027-08-31'}};
+// codes taken back early: 'hash' → 1 or 'org:<org>' → 1. A device that already used one loses the code's Plus on the
+// next start (what the child earned stays). Made by _src/plus/licenses.py revoke.
+const REV={/*REV*/'1mfzk1iz0fn.175zuqhlltq':1,'org:test-revoked':1};
 const lang=()=>{try{if(typeof LANG==='string'&&LANG)return LANG}catch(e){}return 'ko'};
 const T=(ko,en)=>lang()==='en'?en:ko;
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -289,10 +422,12 @@ const two=x=>Array.isArray(x)?T(x[0],x[1]):x==null?'':String(x);
 const day=()=>new Date().toLocaleDateString('en-CA');
 const get=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){return {}}};
 const put=o=>{try{localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}};
+const ses=(k,v)=>{try{if(v===undefined)return sessionStorage.getItem(k);if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v)}catch(e){}return null};
 const inApp=!!window.__mgApp;
+const shot=/[?&]shot=/.test(location.search);
 // ?plus=reset also forgets a pretend purchase, a licence code and today's previews, then locks again
-const dev=(()=>{try{const q=new URLSearchParams(location.search).get('plus');if(q==='off')sessionStorage.removeItem('moonGames.plusDev');
- else if(q==='reset'){localStorage.removeItem(KEY);localStorage.removeItem(SEEN);sessionStorage.setItem('moonGames.plusDev','lock')}
+const dev=(()=>{try{const q=new URLSearchParams(location.search).get('plus');if(q==='off'){sessionStorage.removeItem('moonGames.plusDev');sessionStorage.removeItem('moonGames.plusMsgs')}
+ else if(q==='reset'){localStorage.removeItem(KEY);localStorage.removeItem(SEEN);sessionStorage.setItem('moonGames.plusDev','lock');sessionStorage.removeItem('moonGames.plusMsgs')}
  else if(q==='lock'||q==='on')sessionStorage.setItem('moonGames.plusDev',q);return sessionStorage.getItem('moonGames.plusDev')||''}catch(e){return ''}})();
 const mode=inApp?'app':dev==='lock'?'test':dev==='on'?'on':WEB_SALE;
 const N=()=>window.mgBillingNative||null;
@@ -300,21 +435,26 @@ const cyrb=(s,seed)=>{let h1=0xdeadbeef^seed,h2=0x41c6ce57^seed;for(let i=0,ch;i
  h1=Math.imul(h1^(h1>>>16),2246822507);h1^=Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507);h2^=Math.imul(h1^(h1>>>13),3266489909);return (4294967296*(2097151&h2)+(h1>>>0)).toString(36)};
 const licHash=c=>{const s='moon-lic|'+c;return cyrb(s,1)+'.'+cyrb(s,2)};
 const norm=c=>String(c||'').toUpperCase().replace(/[^0-9A-Z]/g,'');
-const lic=()=>{const l=get().lic;return l&&(!l.until||l.until>=day())?l:null};
-const store=()=>{const s=get().store;if(!s||!s.active)return null;if(s.until&&s.until+3*864e5<Date.now())return null;return s};
+const lic=()=>{const l=get().lic;if(!l)return null;if((l.h&&REV[l.h])||REV['org:'+l.org])return null;return !l.until||l.until>=day()?l:null};
+// a subscription keeps a 3-day margin past `until` (renewals can arrive late); the pass ends on its day
+const store=()=>{const s=get().store;if(!s||!s.active)return null;const end=Math.max(+s.until||0,typeof s.grace==='number'?s.grace:0);
+ if(end&&end+(s.kind==='pass'?0:3*864e5)<Date.now())return null;return s};
 const has=()=>mode==='open'||mode==='on'||!!(store()||lic());
 const subs=[];const emit=()=>{subs.slice().forEach(f=>{try{f(has())}catch(e){}});try{dispatchEvent(new CustomEvent('mgplus',{detail:{plus:has()}}))}catch(e){}};
 const schoolMonth=()=>{const m=new Date().getMonth()+1;return lang()==='en'?(m+3)%12:(m+9)%12};
 function monthly(game,kind,total){const f=(FREE[game]||{})[kind]||0,n=(MONTHLY[game]||{})[kind]||0;if(!n||!total||total<=f)return [];
  const span=total-f,out=[];for(let i=0;i<n;i++){const v=f+1+((schoolMonth()*n+i)%span);if(!out.includes(v))out.push(v)}return out}
 function open(game,kind,idx,total){if(has())return true;const f=(FREE[game]||{})[kind];if(f==null)return false;return idx<=f||monthly(game,kind,total).includes(idx)}
-// pretend store for ?plus=lock on the web, so the whole flow can be tried and tested
-const FAKE=()=>lang()==='en'?[{id:'yearly',price:'$49.99',period:'year',trial:'P7D'},{id:'monthly',price:'$6.99',period:'month',trial:null}]:[{id:'yearly',price:'₩49,000',period:'year',trial:null},{id:'monthly',price:'₩6,900',period:'month',trial:null}];
+// pretend store for ?plus=lock on the web, so the whole flow can be tried and tested (made-up prices, not D8's)
+const FAKE=()=>lang()==='en'?[{id:'monthly',price:'$7.99',period:'month'},{id:'pass',price:'$54.99',period:'P1Y',renews:false}]:[{id:'monthly',price:'₩7,900',period:'month'},{id:'pass',price:'₩44,000',period:'P1Y',renews:false}];
 // sheet (the open parent screen) is declared up here: a store state can arrive before the rest of this file has run
 let products=null,msg='',pending=false,sheet=null;
+const kindOf=(s,prev)=>s.kind||(s.product==='pass'?'pass':s.product==='monthly'?'monthly':s.product==='yearly'?'yearly':(prev&&prev.kind)||'');
 function update(s){try{if(typeof s==='string')s=JSON.parse(s)}catch(e){return}if(!s||typeof s!=='object')return;
  if(Array.isArray(s.products))products=s.products;msg=s.msg||'';pending=!!s.pending;
- if('active' in s){const o=get();o.store={active:!!s.active,product:s.product||'',until:s.until||null,trial:!!s.trial,at:Date.now()};put(o)}
+ if('active' in s){const o=get(),p=o.store||{},kind=kindOf(s,p),k=(n,d)=>n in s?s[n]:(p.kind===kind&&n in p?p[n]:d);
+  o.store={active:!!s.active,product:s.product||kind||'',kind,until:k('until',null)||null,grace:k('grace',null)||null,renews:k('renews',null),family:k('family',null),
+   since:s.since||(p.active&&p.kind===kind&&p.since)||(s.active?Date.now():null),at:Date.now()};put(o)}
  emit();if(sheet)sheet.render()}
 // Store age signals (US state app-store laws: Texas SB 2420, California AB 1043, …). The app asks Apple (Declared Age
 // Range) or Google (Play Age Signals) on each launch; the answer arrives as window.mgAgeUpdate({source, status, lower,
@@ -326,7 +466,15 @@ window.mgAgeUpdate=s=>{try{if(typeof s==='string')s=JSON.parse(s)}catch(e){retur
 if(window.__mgAgePending){const p=window.__mgAgePending;window.__mgAgePending=null;window.mgAgeUpdate(p)}
 const ageBlocked=()=>!!age&&(age.status==='approval_pending'||age.status==='approval_denied');
 window.mgPlusUpdate=update;if(window.__mgPlusPending){const p=window.__mgPlusPending;window.__mgPlusPending=null;update(p)}
+// Store messages (price-rise consent, billing problems, win-back offers) that the app held back from the child.
+// The count stays for this tab (the next page shows the dot at once); the app reports it again on each page.
+let held=+(ses('moonGames.storeMsgs')||0)||0;
+window.mgStoreMessages=n=>{held=Math.max(0,parseInt(n,10)||0);ses('moonGames.storeMsgs',held?String(held):null);emit();if(sheet)sheet.render()};
+if(window.__mgStoreMsgPending!=null){const p=window.__mgStoreMsgPending;window.__mgStoreMsgPending=null;window.mgStoreMessages(p)}
+if(mode==='test'&&!held)held=+(ses('moonGames.plusMsgs')||0)||0;
 if(mode==='app'){try{N()&&N().query()}catch(e){}}
+// the review prompt waits for a session with no lock card and no parent screen in it (see review())
+const noReview=()=>!!ses('moonGames.noReview');
 // ---- shared look (both windows live in a shadow root, so no game's CSS can reach them)
 const CSS=':host{all:initial}*{box-sizing:border-box;font-family:system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}'+
  '.bg{position:fixed;inset:0;z-index:2147483600;background:rgba(12,20,40,.7);display:flex;align-items:center;justify-content:center;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}'+
@@ -334,30 +482,43 @@ const CSS=':host{all:initial}*{box-sizing:border-box;font-family:system-ui,-appl
  '.x{position:absolute;right:10px;top:10px;min-width:44px;min-height:44px;border:0;border-radius:14px;background:#eef2fb;font-size:18px;color:#1d2a4a;cursor:pointer}'+
  '.pic{width:150px;height:150px;margin:6px auto 4px;border-radius:26px;background:linear-gradient(160deg,#fff4d6,#ffe2b8);display:flex;align-items:center;justify-content:center;font-size:76px;position:relative;overflow:hidden}'+
  '.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.star{position:absolute;right:6px;bottom:6px;background:#ffd34d;color:#5a3d00;font-size:13px;font-weight:900;border-radius:999px;padding:3px 9px;box-shadow:0 2px 0 #d9a400}'+
- 'h2{margin:8px 34px 4px;font-size:21px;line-height:1.3;word-break:keep-all}.t{margin:4px 0;font-size:15.5px;font-weight:700;line-height:1.5;color:#34407a;word-break:keep-all}'+
+ 'h2{margin:8px 34px 4px;font-size:21px;line-height:1.3;word-break:keep-all}h2:focus{outline:none}.t{margin:4px 0;font-size:15.5px;font-weight:700;line-height:1.5;color:#34407a;word-break:keep-all}'+
  '.free{margin:8px 0 12px;font-size:14px;color:#56607a;line-height:1.5;word-break:keep-all}'+
  '.go{display:block;width:100%;min-height:54px;border:0;border-radius:16px;background:#2f9e5b;color:#fff;font-size:18px;font-weight:900;box-shadow:0 4px 0 #1f7a43;cursor:pointer}'+
- '.ask{display:block;width:100%;min-height:44px;margin-top:10px;border:0;background:none;color:#4656c8;font-size:14.5px;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer}'+
  '.wide{width:min(460px,100%);text-align:left}.wide h2{margin:2px 40px 8px 0}.ctx{background:#f3f6ff;border-radius:14px;padding:10px 12px;font-size:14.5px;font-weight:700;color:#34407a;margin:6px 0 10px}'+
  '.list{margin:6px 0 12px;padding:0;list-style:none;display:grid;gap:6px}.list li{font-size:14.5px;line-height:1.45;padding-left:24px;position:relative}.list li::before{content:"✓";position:absolute;left:4px;color:#2f9e5b;font-weight:900}'+
- '.plans{display:grid;gap:8px;margin:8px 0}.plan{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:60px;border:2px solid #d7def0;border-radius:16px;background:#fff;padding:10px 14px;text-align:left;cursor:pointer;font:inherit;color:#1d2a4a}'+
- '.plan.best{border-color:#4656c8;background:#f5f7ff}.plan b{font-size:16px}.plan span{font-size:13px;color:#56607a;display:block}.plan i{font-style:normal;font-size:17px;font-weight:900;white-space:nowrap}'+
+ '.plans{display:grid;gap:8px;margin:8px 0}.plan{display:grid;gap:1px;width:100%;min-height:60px;border:2px solid #d7def0;border-radius:16px;background:#fff;padding:10px 14px;text-align:left;cursor:pointer;font:inherit;color:#1d2a4a}'+
+ '.plan .amt{font-style:normal;font-size:22px;font-weight:900;line-height:1.2}.plan .amt small{font-size:13.5px;font-weight:800;color:#56607a;margin-left:6px}.plan b{font-size:15.5px;line-height:1.35}.plan span{font-size:13px;color:#56607a;display:block;line-height:1.45}'+
  '.plan:disabled{opacity:.55;cursor:default}.msg{min-height:20px;font-size:14px;font-weight:700;color:#b4232c;margin:4px 0}.msg.ok{color:#2b8a3e}'+
- '.row{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0}.row button,.row a{min-height:44px;border:0;background:none;padding:0;color:#4656c8;font-size:14px;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer;display:inline-flex;align-items:center}'+
+ '.row{display:flex;flex-wrap:wrap;gap:4px 14px;margin:6px 0}.row button,.row a{position:relative;min-height:44px;border:0;background:none;padding:0;color:#4656c8;font-size:14px;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer;display:inline-flex;align-items:center}'+
  '.fine{font-size:12.5px;color:#6b7390;line-height:1.55;margin:8px 0 0}.code{display:flex;gap:8px;margin:6px 0}.code input{flex:1;min-width:0;min-height:48px;border:2px solid #d7def0;border-radius:12px;padding:0 12px;font-size:17px;font-weight:800;letter-spacing:1px;text-transform:uppercase}'+
  '.code button{min-height:48px;border:0;border-radius:12px;background:#4656c8;color:#fff;font-weight:900;padding:0 16px;font-size:15px;cursor:pointer}'+
- '.on{background:#e9f8ef;border-radius:14px;padding:12px;font-weight:800;color:#1f6b3e;margin:6px 0}'+
+ '.on{background:#e9f8ef;border-radius:14px;padding:12px;font-weight:800;color:#1f6b3e;margin:6px 0}.on small{display:block;font-size:13.5px;font-weight:700;color:#2e5d43;margin-top:4px;line-height:1.5}'+
  '.q{font-size:22px;font-weight:900;margin:8px 0;line-height:1.35;word-break:keep-all}.gin{width:100%;min-height:52px;font-size:24px;font-weight:900;text-align:center;border:2px solid #d7def0;border-radius:14px}'+
- '.plan i small{font-size:13px;font-weight:800;color:#56607a}.keep{background:#f6f7fb;border-radius:14px;padding:9px 12px;font-size:13.5px;line-height:1.5;color:#3b4677;margin:0 0 10px}'+
- 'button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #ffb703;outline-offset:2px}'+
+ '.keep{background:#f6f7fb;border-radius:14px;padding:9px 12px;font-size:13.5px;line-height:1.5;color:#3b4677;margin:0 0 10px}'+
+ '.note{background:#fff7e0;border:1px solid #f1d38a;border-radius:14px;padding:10px 12px;font-size:14px;font-weight:700;line-height:1.5;color:#553f00;margin:6px 0}.note button{min-height:44px;margin-top:4px;border:0;border-radius:12px;background:#fff;color:#4656c8;font:inherit;font-weight:900;padding:0 14px;cursor:pointer;box-shadow:0 2px 0 #ead9a8}'+
+ '.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e8590c;margin-left:6px}'+
+ 'details{margin:6px 0;border:1px solid #e3e8f5;border-radius:14px;padding:0 12px}summary{min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:800;color:#34407a;cursor:pointer}details p,details li{font-size:13px;line-height:1.55;color:#4b5578;margin:0 0 8px}details ul{margin:0 0 8px;padding-left:1.1em}'+
+ 'button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #ffb703;outline-offset:2px}'+
  '@media (max-height:560px){.pic{width:96px;height:96px;font-size:48px}.card{padding:12px 14px}}'+
  // a phone turned sideways: a wider parent screen with the list in two columns, so the prices are not far below
- '@media (max-height:560px) and (min-width:700px){.wide{width:min(760px,100%)}.wide .list{grid-template-columns:1fr 1fr;column-gap:16px}}';
-function layer(html,onClose){const host=document.createElement('div');host.setAttribute('data-mg-plus','');const root=host.attachShadow?host.attachShadow({mode:'open'}):host;
- const st=document.createElement('style');st.textContent=CSS;root.appendChild(st);const bg=document.createElement('div');bg.className='bg';bg.setAttribute('role','dialog');bg.setAttribute('aria-modal','true');bg.innerHTML=html;root.appendChild(bg);(document.body||document.documentElement).appendChild(host);
+ '@media (max-height:560px) and (min-width:700px){.wide{width:min(760px,100%)}.wide .list{grid-template-columns:1fr 1fr;column-gap:16px}.wide .plans{grid-template-columns:1fr 1fr}}';
+let lid=0;
+// a window in a shadow root: the card is the dialog, named by its title; Tab stays inside; ✕ comes last in the
+// reading order (it still sits in the corner), so a screen reader starts with the title and the content
+function layer(html,onClose,o={}){const host=document.createElement('div');host.setAttribute('data-mg-plus','');const root=host.attachShadow?host.attachShadow({mode:'open'}):host;
+ const st=document.createElement('style');st.textContent=CSS;root.appendChild(st);const bg=document.createElement('div');bg.className='bg';bg.innerHTML=html;root.appendChild(bg);(document.body||document.documentElement).appendChild(host);
+ const card=bg.querySelector('.card'),h=card&&card.querySelector('h2'),id='mgp'+(++lid);
+ if(card){card.setAttribute('role',o.alert?'alertdialog':'dialog');card.setAttribute('aria-modal','true');if(h){h.id=id+'t';h.tabIndex=-1;card.setAttribute('aria-labelledby',h.id)}
+  const d=card.querySelector('[data-desc]');if(d){d.id=id+'d';card.setAttribute('aria-describedby',d.id)}
+  const x0=card.querySelector('.x');if(x0)card.appendChild(x0)}
  const prev=document.activeElement,close=()=>{try{host.remove()}catch(e){}try{prev&&prev.focus&&prev.focus()}catch(e){}onClose&&onClose()};
- root.querySelector('.bg').addEventListener('click',e=>{if(e.target.classList.contains('bg'))close()});host.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();close()}});
- const x=root.querySelector('.x');if(x)x.addEventListener('click',close);setTimeout(()=>{try{(root.querySelector('.go,.x')||{}).focus()}catch(e){}},40);
+ bg.addEventListener('click',e=>{if(e.target===bg)close()});
+ host.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();close();return}
+  if(e.key==='Tab'&&card){const f=[...card.querySelectorAll('button:not([disabled]),a[href],input,summary,[tabindex="0"]')].filter(x=>x.getClientRects().length);if(!f.length)return;
+   const a=root.activeElement,i=f.indexOf(a);if(e.shiftKey&&(i<=0)){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&(i<0||i===f.length-1)){e.preventDefault();f[0].focus()}}});
+ const x=root.querySelector('.x');if(x)x.addEventListener('click',close);
+ setTimeout(()=>{try{const f=o.focus?root.querySelector(o.focus):null;(f||(card&&card.querySelector('h2'))||root.querySelector('.go,.x')||{}).focus()}catch(e){}},40);
  return {root,close,$:s=>root.querySelector(s)}}
 // ---- the child's lock card: a preview and a neutral line, no price
 let lockOpen=false;
@@ -367,18 +528,18 @@ let lockOpen=false;
 // a picture, the place's name, "this part isn't open yet", what IS open, and one "Keep playing" button. Parents find
 // Plus only in the grown-up places behind the check (mgPlus.parent from the report and grown-up settings).
 // The game's own card text is ignored (older calls said "opens with Coach Moon Plus"); its "free" line is kept unless it
-// talks about Plus. say:true reads the neutral line aloud.
+// talks about Plus. say:true reads the neutral line aloud (never repeated by 🔊 and never read by Read to me).
 const NEUTRAL=()=>T('이 부분은 아직 열리지 않았어요. 계속 놀아요!','This part isn’t open yet. Let’s keep playing!');
 const noPlus=x=>x&&!/plus|플러스|구독|결제|subscri|buy|purchase|price/i.test(x)?x:'';
-function lock(c){c=c||{};if(lockOpen)return false;lockOpen=true;
+function lock(c){c=c||{};if(lockOpen)return false;lockOpen=true;ses('moonGames.noReview','1');
  const title=noPlus(two(c.title));
- if(c.say)setTimeout(()=>{try{if(!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance((title?title+'. ':'')+NEUTRAL());u.lang=lang()==='en'?'en-US':'ko-KR';speechSynthesis.speak(u)}catch(e){}},250);
+ if(c.say)setTimeout(()=>{try{if(!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance((title?title+'. ':'')+NEUTRAL());u.lang=lang()==='en'?'en-US':'ko-KR';u.__mgNoRepeat=1;speechSynthesis.speak(u)}catch(e){}},250);
  const pic=c.pic?`<img src="${esc(c.pic)}" alt="" onerror="this.remove()">`:'';
  const F=noPlus(two(c.free))||T('이달의 단원, 매일 목표, 다른 게임은 지금도 할 수 있어요.','This month’s units, daily goals and other games are open now.');
- const w=layer(`<div class="card"><button class="x" type="button" aria-label="${T('닫기','Close')}">✕</button>
+ const w=layer(`<div class="card" data-coach-noread><button class="x" type="button" aria-label="${T('닫기','Close')}">✕</button>
   <div class="pic" aria-hidden="true">${esc(c.emoji||'🌙')}${pic}<span class="star">🔒</span></div>
-  <h2>${esc(title||T('아직 열리지 않은 곳','Not open yet'))}</h2><p class="t">${esc(NEUTRAL())}</p><p class="free">${esc(F)}</p>
-  <button class="go" type="button">▶ ${T('계속 놀기','Keep playing')}</button></div>`,()=>{lockOpen=false;c.onClose&&c.onClose()});
+  <h2>${esc(title||T('아직 열리지 않은 곳','Not open yet'))}</h2><p class="t" data-desc>${esc(NEUTRAL())}</p><p class="free">${esc(F)}</p>
+  <button class="go" type="button">▶ ${T('계속 놀기','Keep playing')}</button></div>`,()=>{lockOpen=false;c.onClose&&c.onClose()},{focus:'.go'});
  w.$('.go').addEventListener('click',()=>{w.close();c.onFree&&c.onFree()});return true}
 // The once-a-day preview at big moments is switched off for the same reason: big moments celebrate, they don't sell.
 // (Kept as a function so games can keep calling it; it never shows anything.)
@@ -390,69 +551,116 @@ const EO=['zero','one','two','three','four','five','six','seven','eight','nine',
 const gq=(a,b)=>{const w=koN(b),c=w.charCodeAt(w.length-1)-0xAC00;return T(`${koN(a)} 곱하기 ${w}${c%28?'은':'는'}?`,`What is ${enN(a)} times ${enN(b)}?`)};
 function gate(cb,kind){if(typeof window.mgGate==='function'){window.mgGate(kind||'buy',ok=>cb(!!ok));return}
  let a=13+Math.floor(Math.random()*17),b=3+Math.floor(Math.random()*7),passed=false;if(a===20)a=23;
- const w=layer(`<div class="card"><button class="x" type="button" aria-label="${T('닫기','Close')}">✕</button><h2>🔒 ${T('보호자 확인','Grown-ups only')}</h2>
-  <p class="free">${T('어린이는 보호자에게 보여 주세요. 아래 계산의 답을 입력해 주세요.','Kids: please show this to a grown-up. Type the answer below.')}</p>
-  <p class="q">${gq(a,b)}</p><input class="gin" inputmode="numeric" autocomplete="off" aria-label="${T('숫자로 답해 주세요','Answer with numbers')}" placeholder="${T('숫자로','numbers')}"><p class="msg" aria-live="polite"></p>
-  <button class="go" type="button">${T('확인','Continue')}</button></div>`,()=>{if(!passed)cb(false)});
+ const w=layer(`<div class="card" data-coach-noread><button class="x" type="button" aria-label="${T('보호자 확인 닫기','Close the grown-up check')}">✕</button><h2>🔒 ${T('보호자 확인','Grown-ups only')}</h2>
+  <p class="free" data-desc>${T('어린이는 보호자에게 보여 주세요. 아래 계산의 답을 숫자로 입력해 주세요.','Kids: please show this to a grown-up. Type the answer below in numbers.')}</p>
+  <p class="q" id="mgGateQ">${gq(a,b)}</p><input class="gin" inputmode="numeric" autocomplete="off" aria-labelledby="mgGateQ" aria-describedby="mgGateM" placeholder="${T('숫자로','numbers')}"><p class="msg" id="mgGateM" role="status" aria-live="polite"></p>
+  <button class="go" type="button">${T('확인','Continue')}</button></div>`,()=>{if(!passed)cb(false)},{focus:'.gin'});
  // closed with ✕, Escape or a tap outside: the caller hears "no" (like the app's mgGate), so a page waiting behind the
  // check (the parents' report) can go back instead of staying blank
- const go=()=>{if(w.$('.gin').value.trim()===String(a*b)){passed=true;w.close();cb(true)}else{a=13+Math.floor(Math.random()*17);if(a===20)a=23;b=3+Math.floor(Math.random()*7);w.$('.q').textContent=gq(a,b);w.$('.msg').textContent=T('답이 달라요. 새 문제예요.','Not quite. Here’s a new one.');w.$('.gin').value=''}};
- w.$('.go').addEventListener('click',go);w.$('.gin').addEventListener('keydown',e=>{if(e.key==='Enter')go()});setTimeout(()=>{try{w.$('.gin').focus()}catch(e){}},60)}
+ const go=()=>{if(w.$('.gin').value.trim()===String(a*b)){passed=true;w.close();cb(true)}else{a=13+Math.floor(Math.random()*17);if(a===20)a=23;b=3+Math.floor(Math.random()*7);w.$('.q').textContent=gq(a,b);w.$('.msg').textContent=T('답이 달라요. 새 문제예요.','Not quite. Here’s a new one.');w.$('.gin').value='';try{w.$('.gin').focus()}catch(e){}}};
+ w.$('.go').addEventListener('click',go);w.$('.gin').addEventListener('keydown',e=>{if(e.key==='Enter')go()})}
 function parent(ctx){if(has()&&mode!=='app'&&mode!=='test'){paywall(ctx);return}gate(ok=>{if(ok)paywall(ctx)})}
-// ---- the parent screen: what Plus opens, the store's prices, restore, licence code, the fine print
+// ---- the parent screen: what Plus opens, the store's prices, restore, refund, licence code, the fine print
 const OPENS=()=>[T('수학 아쿠아리움: 1~6학년 수족관 120곳 모두','Math Aquarium: all 120 aquariums, grades 1–6'),T('코딩 섬: 파이썬 미션 84개와 보스 13명','Coding Island: all 84 Python missions and 13 bosses'),
  T('꼬마 체스 기사단: 보스 8명, 연습 상대, 대국 복기, 보스 코스, 레슨 57개','Little Chess Knights: all 8 bosses, practice partners, game review, boss courses, 57 lessons'),T('과학·음악의 모든 세계와 단원, 꼬마 탐정의 모든 사건, 구슬 레이스의 모든 세계','Every science world and music unit, every detective case, every Marble Rally world'),
  T('부모 리포트 전체: 과목별 분석, 틀린 문제, 집에서 돕기, 인쇄','The full parents’ report: subjects, missed questions, home plan, printing'),T('모든 수료증','Every certificate')];
 // what stays free without Plus (the same as FREE/MONTHLY and the report's free part), and that one Plus covers the family
 const KEEP=()=>T('Plus가 없어도 각 게임의 앞부분, 이달의 무료 단원, 매일 목표, 리포트의 ‘한눈에’ 화면, 보호자 도구는 계속 무료예요. Plus 하나면 이 기기의 모든 아이 프로필에 적용돼요.','Free without Plus: the first part of every game, this month’s free units, daily goals, the report overview and the grown-up tools. One Plus covers every child profile on this device.');
-const perLabel=p=>p.period==='month'?T('월간','Monthly'):T('연간','Yearly');
-const perUnit=p=>p.period==='month'?T('월','mo'):T('년','yr');
-const trialLabel=t=>{const m=/P(\d+)([DWMY])/.exec(t||'');if(!m)return '';const n=+m[1],u=m[2];if(u==='M'||u==='Y')return u==='M'?T(`${n}개월 무료 체험 뒤 결제`,`${n}-month free trial, then`):T(`${n}년 무료 체험 뒤 결제`,`${n}-year free trial, then`);const d=n*(u==='W'?7:1);return T(`${d}일 무료 체험 뒤 결제`,`${d}-day free trial, then`)};
+const isPass=p=>p&&(p.id==='pass'||p.period==='P1Y'||p.renews===false);
+const ORDER=p=>isPass(p)?1:p.period==='month'?0:2;
+const fmtDay=ms=>new Date(ms).toLocaleDateString(lang()==='en'?'en-CA':'ko-KR',{year:'numeric',month:'long',day:'numeric'});
+const yearOn=()=>{const d=new Date();d.setFullYear(d.getFullYear()+1);return d.getTime()};
+// one plan: the billed amount first, then what it is, then how it renews. Every plan has the same look.
+function planHTML(p){const pass=isPass(p),m=p.period==='month';
+ const bill=pass?T('한 번 결제','charged once'):m?T('매달 청구','billed monthly'):T('매년 청구','billed yearly');
+ const name=pass?T('12개월 이용권','12-month pass'):m?T('월간 구독','Monthly subscription'):T('연간 구독','Yearly subscription');
+ const how=pass?T(`자동 갱신 없음 · 이 스토어 계정에 적용 · ${fmtDay(yearOn())}까지`,`Doesn’t renew · Covers this store account · Until ${fmtDay(yearOn())}`)
+  :m?T('매달 자동 갱신 · 스토어에서 언제든 해지 · 구독을 이어 가는 동안 가격이 그대로예요','Renews every month · Cancel any time in the store · The price stays the same while your subscription continues')+(p.family?T(' · 가족 공유 그룹에서도 쓸 수 있어요',' · Shared with your Family Sharing group'):'')
+  :T('매년 자동 갱신 · 스토어에서 언제든 해지','Renews every year · Cancel any time in the store');
+ return `<button class="plan" type="button" data-id="${esc(p.id)}"${pending?' disabled':''}><i class="amt">${esc(p.price)}<small>${bill}</small></i><b>${name}</b><span>${how}</span></button>`}
+// notes for the parent screen only (never a child's screen): the pass ends in 14 days or has ended, the store is retrying
+// a payment, and once a year the monthly plan's terms again (California's yearly reminder; we send no email)
+function notices(){const out=[],o=get(),s=o.store,now=Date.now();if(!s)return out;
+ const ps=(mode==='test'?FAKE():products)||[],mp=ps.find(p=>p.period==='month');
+ if(s.kind==='pass'&&s.until){const left=s.until-now;
+  if(s.active&&left>0&&left<=14*864e5)out.push({id:'pass-end',text:T(`12개월 이용권이 ${fmtDay(s.until)}에 끝나요. 이용권은 저절로 갱신되지 않아요. 계속 쓰려면 이 화면에서 다시 구매할 수 있고, 끝나도 아이가 얻은 기록과 물건은 그대로 남아요.`,`The 12-month pass ends on ${fmtDay(s.until)}. It doesn’t renew by itself. You can buy it again on this screen to keep Plus, and your child keeps everything they earned either way.`)});
+  else if(left<=0&&left>-30*864e5)out.push({id:'pass-over',text:T(`12개월 이용권이 ${fmtDay(s.until)}에 끝났어요. 아이가 얻은 기록과 물건은 그대로 있어요.`,`The 12-month pass ended on ${fmtDay(s.until)}. Your child’s progress and items are all still here.`)})}
+ if(s.active&&s.grace)out.push({id:'grace',text:T('스토어가 결제를 다시 시도하고 있어요. App Store 또는 Google Play의 결제 수단을 확인해 주세요. 그동안 Plus는 계속 열려 있어요.','The store is retrying a payment. Please check the payment method in the App Store or Google Play. Plus stays on meanwhile.')});
+ if(s.active&&s.kind==='monthly'){const since=+s.since||+s.at||now,seen=+o.remind||since;
+  if(now-since>=330*864e5&&now-seen>=330*864e5)out.push({id:'year',ack:1,text:T(`연간 안내: 문코치 Plus 월간 구독을 쓰고 있어요. 매달 자동으로 갱신되고${mp?` (매달 청구 금액 ${mp.price})`:''}, App Store 또는 Google Play 계정으로 결제돼요. 해지는 아래 ‘구독 관리·해지’에서 언제든 할 수 있고, 다음 결제 24시간 전까지 해지하면 다음 결제가 되지 않아요.`,`Yearly reminder: you have the Coach Moon Plus monthly subscription. It renews automatically every month${mp?` (billed ${mp.price} a month)`:''} and is charged to your App Store or Google Play account. You can cancel any time with “Manage or cancel” below; cancel at least 24 hours before the next charge to stop it.`)})}
+ return out}
 // in the app the notice page opens in the same view (a new window would go nowhere); on the web in a new tab
 const tgt=inApp?'':' target="_blank" rel="noopener"';
 // where Plus is on sale (the app, a store-locked web, ?plus= tests) the notice page shows its Plus and terms sections
 const nq=()=>`?lang=${lang()}${mode==='open'?'':'&sale=1'}`;
-function paywall(ctx){if(sheet){sheet.render();return}
- const w=layer(`<div class="card wide"><button class="x" type="button" aria-label="${T('닫기','Close')}">✕</button><div class="body"></div></div>`,()=>{sheet=null});
+const can=f=>mode==='test'||(mode==='app'&&typeof window[f]==='function');
+// Korean UI only (전자상거래법 §13, §17): who sells, and the 7-day withdrawal. Empty seller fields stay hidden.
+function krBlocks(){if(lang()!=='ko')return '';const S=SELLER,li=(k,v)=>v?`<li>${k}: ${esc(v)}</li>`:'';
+ return `<details><summary>청약철회 안내</summary><p>결제한 날부터 7일 안에는 청약철회(구매 취소)를 요청할 수 있어요. 결제와 환불은 App Store·Google Play가 맡고 있어서, 이 화면의 ‘환불 요청’이나 구매한 스토어의 환불 요청 화면에서 요청해 주세요${S.email?`. 판매자에게 이메일(${esc(S.email)})로 알려 주셔도 돼요`:''}.</p><p>받은 내용이 표시나 광고와 다르면, 받은 날부터 3개월 안에 또는 그 사실을 안 날부터 30일 안에 청약철회를 요청할 수 있어요. 환불은 스토어를 거쳐 결제한 수단으로 돌려 드려요.</p></details>
+  <details><summary>판매자 정보</summary><ul>${li('판매자',S.name)}${li('이메일',S.email)}${li('전화',S.phone)}${li('주소',S.address[0])}${li('사업자등록번호',S.bizNo)}${li('통신판매업 신고번호',S.mailOrderNo)}<li>결제·환불 처리: App Store(Apple), Google Play(Google)</li></ul></details>`}
+function paywall(ctx){ses('moonGames.noReview','1');if(sheet){sheet.render();return}
+ const w=layer(`<div class="card wide" data-coach-noread><button class="x" type="button" aria-label="${T('닫기','Close')}">✕</button><div class="body"></div></div>`,()=>{sheet=null});
  let codeOpen=false,note='',good=false;
- const buy=id=>{note='';if(mode==='test'){const o=get();o.store={active:true,product:id,until:Date.now()+(id==='monthly'?31:366)*864e5,trial:false,at:Date.now()};put(o);good=true;note=T('고마워요! Plus가 열렸어요.','Thank you! Plus is on.');emit();sheet&&sheet.render();return}
+ const buy=id=>{note='';if(mode==='test'){const o=get(),pass=id==='pass',now=Date.now();o.store={active:true,product:id,kind:pass?'pass':'monthly',until:now+(pass?365:31)*864e5,grace:null,since:now,at:now};put(o);good=true;note=T('고마워요! Plus가 열렸어요.','Thank you! Plus is on.');emit();sheet&&sheet.render();return}
   const n=N();if(mode==='app'&&n){pending=true;sheet.render();n.buy(id)}};
- const render=()=>{const b=w.$('.body'),s=store(),l=lic(),ps=mode==='test'?FAKE():products;let h=`<h2>⭐ ${T('문코치 Plus','Coach Moon Plus')}</h2>`;
+ const render=()=>{const b=w.$('.body'),s=store(),l=lic(),ps=(mode==='test'?FAKE():products||[]).slice().sort((a,c)=>ORDER(a)-ORDER(c));let h=`<h2>⭐ ${T('문코치 Plus','Coach Moon Plus')}</h2>`;
   if(ctx)h+=`<p class="ctx">${esc(two(ctx))}</p>`;
-  if(has()){h+=`<div class="on">✅ ${mode==='open'||mode==='on'?T('이 웹사이트에서는 지금 모든 내용이 열려 있어요.','Everything is open on this website for now.'):l&&!s?T(`기관 코드로 Plus가 열려 있어요 (${l.until?l.until+'까지':'기한 없음'}).`,`Plus is on with an organization code (${l.until?'until '+l.until:'no end date'}).`):T('Plus를 쓰고 있어요. 고마워요!','Plus is on. Thank you!')}</div>`;
-   if(s&&s.until)h+=`<p class="fine">${T('다음 갱신일','Next renewal')}: ${esc(new Date(s.until).toLocaleDateString(lang()==='en'?'en-CA':'ko-KR'))}</p>`}
+  notices().forEach(n=>{h+=`<div class="note" role="note">${esc(n.text)}${n.ack?`<br><button type="button" data-a="ack">${T('확인했어요','Got it')}</button>`:''}</div>`});
+  if(has()){let sub='';
+   if(s&&s.kind==='pass'&&s.until)sub=T(`12개월 이용권 · ${fmtDay(s.until)}에 끝나요 · 자동 갱신 없음 · 이 스토어 계정에 적용`,`12-month pass · Ends ${fmtDay(s.until)} · Doesn’t renew · Covers this store account`);
+   else if(s&&s.renews===false&&s.until)sub=T(`${s.kind==='monthly'?'월간 구독':'구독'} · 해지됨: ${fmtDay(s.until)}까지 쓸 수 있고, 그 뒤에는 갱신되지 않아요`,`${s.kind==='monthly'?'Monthly subscription':'Subscription'} · Cancelled: on until ${fmtDay(s.until)}, then it won’t renew`);
+   else if(s&&s.until)sub=T(`${s.kind==='monthly'?'월간 구독':'구독'} · 다음 갱신일 ${fmtDay(s.until)}`,`${s.kind==='monthly'?'Monthly subscription':'Subscription'} · Next renewal ${fmtDay(s.until)}`);
+   else if(s&&s.kind==='monthly')sub=T('월간 구독 · 매달 자동 갱신','Monthly subscription · Renews every month');
+   if(sub&&s&&s.family)sub+=T(' · 가족 공유',' · Family Sharing');
+   h+=`<div class="on" role="status">✅ ${mode==='open'||mode==='on'?T('이 웹사이트에서는 지금 모든 내용이 열려 있어요.','Everything is open on this website for now.'):l&&!s?T(`기관 코드로 Plus가 열려 있어요 (${l.until?l.until+'까지':'기한 없음'}).`,`Plus is on with an organization code (${l.until?'until '+l.until:'no end date'}).`):T('Plus를 쓰고 있어요. 고마워요!','Plus is on. Thank you!')}${sub?`<small>${esc(sub)}</small>`:''}</div>`}
   else{h+=`<p class="t" style="text-align:left">${T('Plus로 열리는 것','What Plus opens')}</p><ul class="list">${OPENS().map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p class="keep">${esc(KEEP())}</p>`;
    if(ageBlocked())h+=`<p class="ctx">${age.status==='approval_denied'?T('이 기기의 계정은 보호자가 이 앱의 구매를 허락하지 않았어요. 보호자의 스토어 가족 설정에서 바꿀 수 있어요.','A parent hasn’t allowed purchases in this app for this account. This can be changed in the parent’s store family settings.'):T('이 기기의 계정은 보호자의 승인이 필요해요. 보호자의 기기에서 승인한 뒤 다시 열어 주세요.','This account needs a parent’s approval first. Approve it on the parent’s device, then open this screen again.')}</p>`;
    else if(mode==='stores')h+=`<p class="ctx">${T('Plus는 앱에서 시작할 수 있어요. App Store나 Google Play에서 "문코치"를 찾아 주세요.','Plus starts in the app. Look for “Coach Moon” on the App Store or Google Play.')}</p>`;
-   else if(ps&&ps.length){const sorted=ps.slice().sort((a,b)=>(a.period==='year'?0:1)-(b.period==='year'?0:1));
-    h+=`<div class="plans">${sorted.map((p,i)=>`<button class="plan${i?'':' best'}" type="button" data-id="${esc(p.id)}"${pending?' disabled':''}><span><b>${perLabel(p)}${i?'':' · '+T('추천','best value')}</b><span>${esc(trialLabel(p.trial)||(p.period==='month'?T('매달 자동 갱신','Renews every month'):T('매년 자동 갱신','Renews every year')))}</span></span><i>${esc(p.price)}<small>/${perUnit(p)}</small></i></button>`).join('')}</div>`}
+   else if(ps.length)h+=`<div class="plans" role="group" aria-label="${T('요금제','Plans')}">${ps.map(planHTML).join('')}</div>`;
    else if(!msg)h+=`<p class="ctx">${mode==='app'?T('스토어에서 가격을 불러오고 있어요…','Loading prices from the store…'):T('이 웹사이트에서는 아직 Plus를 팔지 않아요.','Plus is not sold on this website yet.')}</p>`}
-  h+=`<p class="msg${good?' ok':''}" aria-live="polite">${esc(note||msg||(pending?T('스토어 화면을 기다리는 중이에요…','Waiting for the store…'):''))}</p>`;
-  h+=`<div class="row">${mode==='app'||mode==='test'?`<button type="button" data-a="restore">${T('구매 복원','Restore purchases')}</button>`:''}${s&&mode==='app'?`<button type="button" data-a="manage">${T('구독 관리·해지','Manage or cancel')}</button>`:''}<button type="button" data-a="code">${T('기관 코드 입력','Enter an organization code')}</button></div>`;
-  if(codeOpen)h+=`<div class="code"><input class="cin" maxlength="24" autocomplete="off" aria-label="${T('코드','Code')}" placeholder="MOON-XXXX-XXXX-XXXX"><button type="button" data-a="redeem">${T('확인','Use')}</button></div>`;
-  h+=`<p class="fine">${T('구독은 선택한 기간(1개월 또는 1년)마다 자동으로 갱신되고, 결제는 App Store 또는 Google Play 계정으로 돼요. 다음 갱신 24시간 전까지 스토어의 구독 설정에서 해지하면 다음 결제가 되지 않아요. 무료 체험이 있는 지역에서는 체험이 끝나면 자동으로 결제돼요. 환불은 각 스토어의 정책을 따라요. Plus가 끝나도 아이가 얻은 기록과 물건은 그대로 남아요.','Subscriptions renew automatically each period (1 month or 1 year) and are charged to your App Store or Google Play account. Cancel in the store’s subscription settings at least 24 hours before renewal to stop the next charge. Where a free trial is offered, it turns into a paid subscription when it ends. Refunds follow each store’s policy. When Plus ends, your child keeps everything they earned.')}</p>
+  h+=`<p class="msg${good?' ok':''}" role="status" aria-live="polite">${esc(note||msg||(pending?T('스토어 화면을 기다리는 중이에요…','Waiting for the store…'):''))}</p>`;
+  const sale=mode==='app'||mode==='test';
+  h+=`<div class="row">${held&&(mode==='test'||typeof window.mgShowStoreMessages==='function')?`<button type="button" data-a="msgs">📬 ${T(`스토어 메시지 ${held}개 보기`,`Show ${held} store message${held>1?'s':''}`)}<i class="dot" aria-hidden="true"></i></button>`:''}${sale?`<button type="button" data-a="restore">${T('구매 복원','Restore purchases')}</button>`:''}${s&&s.kind!=='pass'&&mode==='app'?`<button type="button" data-a="manage">${T('구독 관리·해지','Manage or cancel')}</button>`:''}${s&&sale&&can('mgRefund')?`<button type="button" data-a="refund">${T('환불 요청','Request a refund')}</button>`:''}<button type="button" data-a="code">${T('기관 코드 입력','Enter an organization code')}</button></div>`;
+  if(codeOpen)h+=`<div class="code"><input class="cin" maxlength="24" autocomplete="off" aria-label="${T('기관 코드','Organization code')}" placeholder="MOON-XXXX-XXXX-XXXX"><button type="button" data-a="redeem">${T('확인','Use')}</button></div>`;
+  h+=`<p class="fine">${T('월간 구독은 매달 자동으로 갱신되고 App Store 또는 Google Play 계정으로 결제돼요. 다음 결제 24시간 전까지 스토어의 구독 설정에서 해지하면 다음 결제가 되지 않아요. 12개월 이용권은 한 번만 결제되고 저절로 갱신되지 않으며, 구매한 스토어 계정에만 적용되고 가족 공유에는 들어가지 않아요. 아이가 쓰는 기기의 스토어 계정으로 구매해 주세요. 환불은 각 스토어의 정책과 관련 법을 따라요. Plus가 끝나도 아이가 얻은 기록과 물건은 그대로 남아요.','The monthly subscription renews automatically every month and is charged to your App Store or Google Play account. Cancel in the store’s subscription settings at least 24 hours before the next charge to stop it. The 12-month pass is charged once and doesn’t renew; it covers the store account that buys it and isn’t shared with a family group, so buy it with the store account on the device your child uses. Refunds follow each store’s policy and the law that applies to you. When Plus ends, your child keeps everything they earned.')}</p>
+   <p class="fine">${T('판매자','Seller')}: ${esc(SELLER.name)}${SELLER.email?` · <a href="mailto:${esc(SELLER.email)}">${esc(SELLER.email)}</a>`:''}</p>${krBlocks()}
    <div class="row"><a href="notice.html${nq()}#terms"${tgt}>${T('이용 조건','Terms of use')}</a><a href="notice.html${nq()}#privacy"${tgt}>${T('개인정보 처리방침','Privacy policy')}</a></div>`;
-  b.innerHTML=h;
+  const had=!!w.root.activeElement;b.innerHTML=h;
+  // the title names the window for a screen reader; a redraw that took the focus away puts it back on the title
+  const t2=b.querySelector('h2');if(t2){t2.id='mgpPayT';t2.tabIndex=-1;w.$('.card').setAttribute('aria-labelledby','mgpPayT');if(had&&!w.root.activeElement)try{t2.focus()}catch(e){}}
   b.querySelectorAll('.plan').forEach(x=>x.addEventListener('click',()=>buy(x.dataset.id)));
   b.querySelectorAll('[data-a]').forEach(x=>x.addEventListener('click',()=>{const a=x.dataset.a,n=N();
    if(a==='restore'){note='';if(mode==='test'){note=T('복원할 구매가 없어요.','No purchases to restore.');render();return}if(n){pending=true;render();n.restore()}}
    else if(a==='manage'){n&&n.manage()}
+   else if(a==='ack'){const o=get();o.remind=Date.now();put(o);render()}
+   else if(a==='msgs'){if(mode==='test'){ses('moonGames.plusMsgs',null);testMsgs();window.mgStoreMessages(0);return}try{window.mgShowStoreMessages()}catch(e){}}
+   else if(a==='refund'){if(mode==='test'){const o=get();if(o.store){o.store.active=false;put(o)}good=true;note=T('환불을 요청했어요 (테스트 스토어). 아이가 얻은 기록과 물건은 그대로예요.','Refund requested (test store). Your child keeps everything they earned.');emit();render();return}try{window.mgRefund()}catch(e){}}
    else if(a==='code'){codeOpen=!codeOpen;render();setTimeout(()=>{try{w.$('.cin').focus()}catch(e){}},30)}
    else if(a==='redeem'){const ok=redeem(w.$('.cin').value);good=ok;note=ok?T('코드가 확인됐어요. Plus가 열렸어요.','Code accepted. Plus is on.'):T('코드를 다시 확인해 주세요.','Please check the code.');if(ok)codeOpen=false;render()}}));
   };
  sheet={render,close:w.close};render()}
-function redeem(code){const c=norm(code);if(c.length<12)return false;const e=LIC[licHash(c)];if(!e||(e.until&&e.until<day()))return false;
- const o=get();o.lic={org:e.org,until:e.until||'',at:Date.now()};put(o);emit();return true}
+// the pretend store's held messages (?plus=lock): what the app would show from StoreKit or Play
+function testMsgs(){const w=layer(`<div class="card wide" data-coach-noread><button class="x" type="button" aria-label="${T('닫기','Close')}">✕</button><h2>📬 ${T('스토어 메시지 (테스트)','Store messages (test)')}</h2><p class="t" data-desc>${T('결제 수단을 확인해 주세요. 앱에서는 이 자리에 App Store·Google Play의 메시지가 나와요.','Please check your payment method. In the app, the App Store or Google Play message shows here.')}</p><button class="go" type="button">${T('확인','OK')}</button></div>`);w.$('.go').addEventListener('click',w.close)}
+function redeem(code){const c=norm(code);if(c.length<12)return false;const h=licHash(c),e=LIC[h];if(!e||REV[h]||REV['org:'+e.org]||(e.until&&e.until<day()))return false;
+ const o=get();o.lic={org:e.org,until:e.until||'',h,at:Date.now()};put(o);emit();return true}
+// The store's own rating prompt, asked by the parents' report after a grown-up has been on it for 20 seconds. Only in the
+// app (or the test store), at most every 30 days, never in a session that showed a lock card or the parent screen,
+// never while an organization code is on (shared tablets don't belong to a parent), and never after a question of ours.
+function review(){if(!(mode==='app'||mode==='test')||shot)return false;if(noReview()||lic())return false;
+ let last=0;try{last=+localStorage.getItem('moonGames.review')||0}catch(e){}if(Date.now()-last<30*864e5)return false;
+ try{localStorage.setItem('moonGames.review',String(Date.now()))}catch(e){}
+ if(mode==='test'){ses('moonGames.reviewTest',String(Date.now()));return true}
+ try{if(typeof window.mgReview==='function'){window.mgReview();return true}}catch(e){}return false}
 // 🧪 while testing (?plus=lock / on), a small bar in the corner switches the mode without typing addresses.
-// It never shows for normal players (no ?plus= in this tab) or inside the app.
-if(dev&&!inApp){const bar=()=>{if(document.querySelector('[data-mg-plustest]'))return;const host=document.createElement('div');host.setAttribute('data-mg-plustest','');
+// It never shows for normal players (no ?plus= in this tab), inside the app or in a ?shot= screenshot.
+if(dev&&!inApp&&!shot){const bar=()=>{if(document.querySelector('[data-mg-plustest]'))return;const host=document.createElement('div');host.setAttribute('data-mg-plustest','');
  const r=host.attachShadow?host.attachShadow({mode:'open'}):host,go=v=>{const u=new URL(location.href);u.searchParams.set('plus',v);location.replace(u.toString())};
  const st=document.createElement('style');st.textContent=':host{all:initial}.b{position:fixed;left:max(6px,env(safe-area-inset-left));bottom:max(6px,env(safe-area-inset-bottom));z-index:2147483500;display:flex;gap:4px;align-items:center;background:rgba(20,24,48,.88);color:#fff;border-radius:14px;padding:4px 6px;font:700 12px system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.3)}button{min-height:32px;border:0;border-radius:10px;padding:0 8px;font:inherit;cursor:pointer;background:#3a4170;color:#fff}button.on{background:#ffd34d;color:#3a2a00}';
- const b=document.createElement('div');b.className='b';b.innerHTML=`<span>🧪 ${T('Plus 테스트','Plus test')}</span><button data-v="lock" class="${mode==='test'?'on':''}">🔒 ${T('잠금','Locked')}</button><button data-v="on" class="${mode==='on'?'on':''}">⭐ Plus</button><button data-v="reset">↺ ${T('처음부터','Reset')}</button><button data-v="off">✕</button>`;
- b.addEventListener('click',e=>{const x=e.target.closest('[data-v]');if(x)go(x.dataset.v)});r.appendChild(st);r.appendChild(b);(document.body||document.documentElement).appendChild(host)};
+ const b=document.createElement('div');b.className='b';b.innerHTML=`<span>🧪 ${T('Plus 테스트','Plus test')}</span><button data-v="lock" class="${mode==='test'?'on':''}">🔒 ${T('잠금','Locked')}</button><button data-v="on" class="${mode==='on'?'on':''}">⭐ Plus</button>${mode==='test'?`<button data-m="1" title="${T('스토어 메시지 하나 보류','Hold a store message')}">📬</button>`:''}<button data-v="reset">↺ ${T('처음부터','Reset')}</button><button data-v="off">✕</button>`;
+ b.addEventListener('click',e=>{const m=e.target.closest('[data-m]');if(m){const n=held+1;ses('moonGames.plusMsgs',String(n));window.mgStoreMessages(n);return}const x=e.target.closest('[data-v]');if(x)go(x.dataset.v)});r.appendChild(st);r.appendChild(b);(document.body||document.documentElement).appendChild(host)};
  if(document.body)bar();else addEventListener('DOMContentLoaded',bar)}
-window.mgPlus={get mode(){return mode},has,open,monthly,lock,tease,paywall,parent,gate,redeem,on(f){subs.push(f)},
- state(){return {plus:has(),mode,store:store(),lic:lic(),products:mode==='test'?FAKE():products}},free:FREE}})();
+window.mgPlus={get mode(){return mode},has,open,monthly,lock,tease,paywall,parent,gate,redeem,review,notices,held:()=>held,seller:SELLER,on(f){subs.push(f)},
+ state(){return {plus:has(),mode,store:store(),lic:lic(),held,products:mode==='test'?FAKE():products}},free:FREE}})();
 /*PLUS:END*/
 /*COACH:END*/
 function applyLang(){if(LANG!=='en')return;document.querySelectorAll('[data-en]').forEach(el=>{el.textContent=el.dataset.en});document.querySelectorAll('[data-en-html]').forEach(el=>{el.innerHTML=el.dataset.enHtml});for(const a of ['aria-label','placeholder','title'])document.querySelectorAll('[data-en-'+a+']').forEach(el=>el.setAttribute(a,el.getAttribute('data-en-'+a)))}
@@ -854,6 +1062,16 @@ button,input,select{font:inherit}button{cursor:pointer;touch-action:manipulation
 .mrl-cycle .c3{left:50%;bottom:29px;transform:translate(-50%,50%) rotate(180deg)}.mrl-cycle .c4{left:calc(25% - 10px);top:50%;transform:translate(-50%,-50%) rotate(-90deg)}
 @media(max-width:520px){.lab-books{grid-template-columns:1fr}.mrl-two{grid-template-columns:1fr}}@media(max-width:400px){.mrl-steps4 i{display:none}}
 @media (prefers-reduced-motion:reduce){.mrl-hands.rub span{animation:none}.mrl-sponge,.mrl-sponge.sq,.mrl-meter i{transition:none}}
+/* the first screen for a new player (panel plan C): one picture, one line that is also spoken, one big button */
+.mr-welcome{position:fixed;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;padding:calc(14px + var(--sat)) calc(14px + var(--sar)) calc(14px + var(--sab)) calc(14px + var(--sal));background:#030914d9;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.wl-card{width:min(420px,100%);max-height:100%;overflow:auto;overscroll-behavior:contain;background:linear-gradient(155deg,#1b3157,#0e1a30);border:1px solid #7cc9eb9c;border-radius:24px;padding:14px 14px 16px;text-align:center;box-shadow:0 15px 90px #000c}
+.wl-pic{display:block;width:100%;aspect-ratio:960/789;max-height:42vh;object-fit:cover;border-radius:16px;background:#24375d;cursor:pointer}
+.wl-card h2{margin:12px 4px 6px;font-size:24px;line-height:1.25}
+.wl-card p{margin:0 6px 14px;font-size:18px;line-height:1.5;color:#e6efff;word-break:keep-all;cursor:pointer}
+.wl-card .primary{min-height:60px;font-size:20px}
+@media (orientation:landscape) and (max-height:560px){.wl-card{width:min(680px,100%);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:16px;align-items:center;text-align:left}.wl-pic{grid-row:1/4;max-height:calc(100vh - 64px)}.wl-card h2{margin:0 0 4px}.wl-card p{margin:0 0 10px;font-size:17px}}
+/* two missed guesses in a row: the idea button on the lab result stands out */
+.mrl-again.help{background:linear-gradient(110deg,#ffe27a,#ffb84d);color:#3a2600;box-shadow:0 3px 0 #a86a10}
 /*COACH:BEGIN*/
 /* Coach Moon: one line inside result windows (.mcoach) and a corner bubble at good moments (#coachPop, never takes taps) */
 .mcoach{display:flex;align-items:flex-end;gap:8px;margin:10px auto 6px;max-width:330px;text-align:left}
@@ -872,7 +1090,15 @@ button,input,select{font:inherit}button{cursor:pointer;touch-action:manipulation
 .mg-safe{background:#fff3e6;border-color:#ffc58f;color:#6e3500}.mg-safe b{color:#c2410c}
 .mg-info{background:#eef5ff;border-color:#c5d9fb;color:#23407a}.mg-info b{color:#2f5fd0}
 .mg-notice-link{display:inline-flex;align-items:center;min-height:44px;padding:0 4px;font-size:13.5px;font-weight:800;color:#4656c8;text-decoration:underline;text-underline-offset:3px}
-@media (prefers-reduced-motion:reduce){#coachPop{transition:opacity .2s;transform:none}}
+/* 🔊 say it again: the game's own ⚙️ class gives its look; a short glow when it speaks, a nudge when there is nothing yet */
+.mg-again{transition:transform .15s ease,box-shadow .2s ease}.mg-again.mg-on{transform:scale(1.08);box-shadow:0 0 0 3px #ffd34d}
+.mg-again.mg-none{animation:mgNudge .4s ease}
+/* a crowded top bar on a narrow phone: the 🔊 hangs as a tab right under the ⚙️ (coach.js coachEarFit) */
+.mg-again.mg-hang{position:absolute!important;top:100%;left:auto;margin:0!important;width:44px!important;height:40px!important;min-height:0!important;flex:none!important;border:0!important;border-radius:0 0 14px 14px!important;background:#2a3470!important;color:#fff!important;box-shadow:0 6px 14px rgba(10,20,60,.28)!important;z-index:5;font-size:19px}@keyframes mgNudge{25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+/* 🗣️ Read to me: while it reads, one tap on this chip turns it off (it sits under the 🔊) */
+#mgRtmChip{position:fixed;right:max(8px,env(safe-area-inset-right));top:calc(var(--coach-top,62px) + env(safe-area-inset-top));z-index:2147483001;display:flex;align-items:center;gap:6px;min-height:44px;max-width:calc(100vw - 16px);padding:0 14px;border:2px solid #c9d4ff;border-radius:999px;background:#fff;color:#2a3470;font:800 14px/1.2 system-ui,-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;box-shadow:0 8px 20px rgba(20,30,80,.22);cursor:pointer}
+#mgRtmChip:disabled{cursor:default;opacity:.9}#mgRtmChip:focus-visible{outline:3px solid #ffb703;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){#coachPop{transition:opacity .2s;transform:none}.mg-again,.mg-again.mg-none{transition:none;animation:none}}
 /* Mini lessons (.mlx) and the concept notebook (.mlx.book): one window, a picture, the teacher's line, big buttons */
 .mlx{position:fixed;inset:0;z-index:2147483100;display:grid;place-items:center;padding:max(10px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:rgba(18,24,58,.55);font-family:system-ui,-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;color:#22305e;animation:mlxIn .2s ease}
 @keyframes mlxIn{from{opacity:0}}
@@ -982,6 +1208,12 @@ button,input,select{font:inherit}button{cursor:pointer;touch-action:manipulation
   <p class="copy">© 2026 Dongsun Moon. <span data-en="All rights reserved.">모든 권리 보유.</span></p>
  </footer>
 </div>
+<div class="mr-welcome hidden" id="mrWelcome" role="dialog" aria-modal="true" aria-labelledby="wlTitle" aria-describedby="wlText">
+ <div class="wl-card"><img class="wl-pic" src="images/cover-marble.webp" alt="" draggable="false" data-say="1" onerror="this.remove()">
+  <h2 id="wlTitle" data-en="Little Marble Rally">꼬마 구슬 레이스</h2>
+  <p id="wlText" data-say="1" data-en="Today we cheer on marbles and find out what makes them fast!">오늘은 구슬을 응원하고, 무엇이 구슬을 빠르게 하는지 알아봐요!</p>
+  <button class="primary" id="wlGo" type="button" data-en="🏁 Start race!">🏁 레이스 시작!</button></div>
+</div>
 <div class="modal hidden" id="buildModal" role="dialog" aria-modal="true" aria-labelledby="buildTitle">
  <div class="modal-card wide"><button class="modal-x" type="button" data-close aria-label="닫기" data-en-aria-label="Close">✕</button>
   <h2 id="buildTitle" data-en="🛠️ Build your own course">🛠️ 나만의 코스 만들기</h2><div id="buildBody" class="build-body"></div></div>
@@ -1032,6 +1264,11 @@ button,input,select{font:inherit}button{cursor:pointer;touch-action:manipulation
 <script>
 (()=>{'use strict';
 applyLang();wireLangTools();
+// ?shot=<scene> builds a store screenshot (debug only): a fixed seed, nothing read from or written to the save, no profile name.
+// Scenes (mrShot below): race (a colourful race under way) and lab (a lab prediction).
+const SHOT=(()=>{try{return (new URLSearchParams(location.search).get('shot')||'').replace(/[^a-z]/g,'').slice(0,12)}catch(e){return ''}})();
+if(SHOT)try{LR.set=()=>{};LR.ans=()=>{};LR.done=()=>{};LR.cert=()=>false}catch(e){}  // nor does it add to the parents' report
+if(SHOT){let a=0x2f6b1d3;Math.random=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296}}
 /*SIM-START*/
 // Marble-run physics: circles (marbles) against thick line segments, pegs/bumpers and rotating spinner arms.
 // World units are pixels at zoom 1; y grows downward. No DOM access so it can be tested headless.
@@ -1468,7 +1705,7 @@ const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const ord=n=>n+(n%100>=11&&n%100<=13?'th':['th','st','nd','rd'][n%10]||'th');
 const TAU=Math.PI*2,R=Sim.R;
 // the player picked on the main page (null when no profile): their avatar marks "my marble" everywhere
-const ME=MGP.me?{av:String(MGP.me.av||'⭐'),name:String(MGP.me.name||'').trim()||L('플레이어','Player')}:null,MY=ME?ME.av:'⭐';
+const ME=MGP.me&&!SHOT?{av:String(MGP.me.av||'⭐'),name:String(MGP.me.name||'').trim()||L('플레이어','Player')}:null,MY=ME?ME.av:'⭐';
 const RM=(()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}})();
 const hex=h=>{const n=parseInt(h.slice(1),16);return [n>>16,n>>8&255,n&255]};
 const mix=(a,b,t)=>{const A=hex(a),B=hex(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')};
@@ -1689,23 +1926,27 @@ let worldIdx=0,numBalls=8,voiceOn=true,sfxOn=true,mine=0,mineStats={races:0,wins
 // added later: my own courses, my marble's look, badge progress (cheers, worlds raced, experiments done…)
 // fixes: a saved course whose pieces were changed and raced again (build → test → improve), counted since 2026-11
 // notes: times the lab notebook was opened (added 2026-11); labs[id] also keeps the last guess (p), result (w) and measured values (v) for the notebook
+// (in the first setup's lane order), and since 2026-11-29 f = setups whose counted first guess was right (bits 1, 2), d = the last day
+// a guess was counted on each setup, s = the setup shown last (honest mastery: see labExplain)
 // forces (added 2026-11-15): which new force pieces (FORCE_IDS) the child has met in a finished race
 const freshStats=()=>({cheers:0,worlds:[],builds:0,customRaces:0,labs:{},leagues:0,replays:0,fixes:0,notes:0,forces:[]});
 // chal[id]: design challenge progress. s = stars won (bits: 1 goal, 2 and 4 bonuses), n = test runs, met = runs that met the goal,
 // mods/theme = the challenge course, prev = the last test {m: pieces, t: winner's seconds}, hist = recent test times,
 // dirs = one-change wins that went slower (1) / faster (2), imp = goal met after an earlier test missed it, key = last run counted in the report
 let customs=[],skin={pat:'plain',trail:'none'},stats=freshStats(),badges=[],chal={};
-// mrDay (added 2026-11): today's challenge. n = challenge stamps won (one a day), streak = days in a row, last = the last day
+// mrDay (added 2026-11): today's challenge. n = challenge stamps won (one a day, never taken away), streak = an old days-in-a-row
+// count (kept in the save so older versions still read it; since 2026-11-29 nothing counts or shows it), last = the last day
 // one was won (YYYY-MM-DD, local). mrLed: my marble was in front during this race; mrGo: the world a ?go= link opened.
 let mrDay={n:0,streak:0,last:''},mrLed=false,mrGo=null;
 // wv: how many built-in worlds there were when this was saved (my own courses are listed after them, so their index moves when a world is added)
-function save(){try{localStorage.setItem('marbleRush.v2',JSON.stringify({worldIdx,numBalls,voiceOn,sfxOn,mine,mineStats,voicePick,names,mode,league,customs,skin,stats,badges,chal,dly:mrDay,wv:WORLDS.length}))}catch(e){}}
-(function load(){try{const d=JSON.parse(localStorage.getItem('marbleRush.v2')||'null')||JSON.parse(localStorage.getItem('marble3dsettings')||'{}');
+function save(){if(SHOT)return;try{localStorage.setItem('marbleRush.v2',JSON.stringify({worldIdx,numBalls,voiceOn,sfxOn,mine,mineStats,voicePick,names,mode,league,customs,skin,stats,badges,chal,dly:mrDay,wv:WORLDS.length}))}catch(e){}}
+(function load(){if(SHOT)return;try{const d=JSON.parse(localStorage.getItem('marbleRush.v2')||'null')||JSON.parse(localStorage.getItem('marble3dsettings')||'{}');
  const nn=(v,max=1e6)=>Math.max(0,Math.min(max,Math.floor(Number(v)||0)));
  if(Array.isArray(d.customs))customs=d.customs.filter(c=>c&&Array.isArray(c.mods)).slice(0,6).map(c=>({name:String(c.name||'').replace(/[<>]/g,'').slice(0,12)||L('나의 코스','My course'),theme:clamp(nn(c.theme),0,WORLDS.length-1),mods:c.mods.filter(okMod).slice(0,8)})).filter(c=>c.mods.length);
  if(d.skin&&typeof d.skin==='object')skin={pat:String(d.skin.pat||'plain'),trail:String(d.skin.trail||'none')};
  if(d.stats&&typeof d.stats==='object'){const x=d.stats;stats={cheers:nn(x.cheers),worlds:Array.isArray(x.worlds)?x.worlds.filter(w=>WORLDS.some(W=>W.id===w)):[],builds:nn(x.builds),customRaces:nn(x.customRaces),labs:{},leagues:nn(x.leagues),replays:nn(x.replays),fixes:nn(x.fixes),notes:nn(x.notes),forces:Array.isArray(x.forces)?FORCE_IDS.filter(f=>x.forces.includes(f)):[]};
-  const K=['A','B','same'];if(x.labs&&typeof x.labs==='object')for(const k in x.labs)if(EXP_IDS.includes(k)){const y=x.labs[k]||{},e={n:nn(y.n),right:nn(y.right)};if(K.includes(y.p))e.p=y.p;if(K.includes(y.w))e.w=y.w;if(Array.isArray(y.v)&&y.v.length===2&&y.v.every(q=>Number.isFinite(+q)))e.v=y.v.map(q=>clamp(+q,0,999));stats.labs[k]=e}}
+  const K=['A','B','same'];if(x.labs&&typeof x.labs==='object')for(const k in x.labs)if(EXP_IDS.includes(k)){const y=x.labs[k]||{},e={n:nn(y.n),right:nn(y.right)};if(K.includes(y.p))e.p=y.p;if(K.includes(y.w))e.w=y.w;if(Array.isArray(y.v)&&y.v.length===2&&y.v.every(q=>Number.isFinite(+q)))e.v=y.v.map(q=>clamp(+q,0,999));
+   if(y.f!=null)e.f=nn(y.f,3);else if(e.n===1&&e.right===1)e.f=1;if(Array.isArray(y.d))e.d=[0,1].map(i=>/^\d{4}-\d{2}-\d{2}$/.test(y.d[i])?y.d[i]:'');if(y.s===0||y.s===1)e.s=y.s;stats.labs[k]=e}}
  const mods=a=>Array.isArray(a)?a.filter(okMod).slice(0,MAX_PIECES):[];
  if(d.chal&&typeof d.chal==='object')for(const c of CHALS){const x=d.chal[c.id];if(!x||typeof x!=='object')continue;
   const pv=x.prev&&typeof x.prev==='object'&&Number.isFinite(+x.prev.t)&&mods(x.prev.m).length?{m:mods(x.prev.m),t:clamp(+x.prev.t,0,999)}:null;
@@ -1767,7 +2008,7 @@ const LOSE_LINES=[['끝까지 응원한 마음이 멋져요! 구슬도 힘이 �
 const fill=(s,i,extra={})=>s.replace('{n}',sayName(i)).replace('{N}',sayName(i,true)).replace('{r}',String(extra.r??'')).replace('{k}',String(extra.k??''));
 
 // ---------------------------------------------------------------- race state
-const panelEl=$('scenePanel'),C=$('scene'),ctx=C.getContext('2d'),MM=$('minimap'),mctx=MM.getContext('2d');
+const panelEl=$('scenePanel'),C=$('scene'),MM=$('minimap'),mctx=MM.getContext('2d');let ctx=C.getContext('2d');
 let vw=1,vh=1,dpr=1,course=null,st=null,theme=WORLDS[0],phase='ready',paused=false,raceRate=1,timeScale=1,slowTarget=1,clock=0;
 let cheerTold=false,shownCount=-1,countdownT=0,cheersLeft=CHEERS,leaderId=-1,leadChanges=0,lastLeadTalk=-99,secIdx=-1,winnerT=null,photo=false,sparks=[],rings=[],mineBestRank=99,mineTalk=-99,lastHud=0,flashUntil=0,slowShown=false,raceWorld=0;
 const cam={x:360,y:120,z:1,mode:0};
@@ -1783,7 +2024,7 @@ function prepare(){
   if(theme.id==='chaos'){const hues=['#ff6b6b','#ffd93d','#6bcb77','#4d96ff','#c77dff','#ff9f1c'];course.shapes.forEach((s,i)=>{if(!['frame','glass','gate','tramp','net'].includes(s.style))s.tint=hues[i%hues.length]})}
   st=Sim.createState(course,numBalls,shuffle([...Array(numBalls).keys()]));steelTeam();
   for(let i=0;i<40;i++)Sim.step(st,1/60)}
- forceSaid={};chalAt=null;
+ forceSaid={};chalAt=null;scId++;
  phase='ready';paused=false;mrLed=false;timeScale=1;slowTarget=1;cheersLeft=CHEERS;leaderId=-1;leadChanges=0;secIdx=-1;winnerT=null;photo=false;sparks=[];rings=[];mineBestRank=99;slowShown=false;
  $('resultOverlay').classList.add('hidden');$('confettiLayer').innerHTML='';$('slowmo').classList.add('hidden');$('slowmo').textContent=L('🎬 슬로모션','🎬 SLOW MOTION');$('replaySkip').classList.add('hidden');$('peekBack').classList.add('hidden');
  $('startBanner').innerHTML=labMode?`<h2>🔬</h2><p>${esc(L('예상을 고르면 실험이 시작돼요!','Pick your guess to start the experiment!'))}</p>`:chalRun?`<h2>🎯</h2><p>${esc(CHAL_BY[chalRun.id].team?L('시험 주행! 어느 팀이 먼저 들어올지 지켜봐요.','Test run! Watch which team arrives first.'):CHAL_BY[chalRun.id].sort?L('시험 주행! 누가 점프를 건너는지 지켜봐요.','Test run! Watch who makes it across the jump.'):L('시험 주행! 출발 버튼을 누르면 우승 시간을 재요.','Test run! Press Start to time the winner.'))}</p>`:`<h2>${esc(L('준비됐나요?','READY?'))}</h2><p>${esc(L('출발 버튼을 누르면 문이 열려요!','Press Start to open the gate!'))}</p>`;
@@ -1797,7 +2038,7 @@ function prepare(){
 let forceSaid={},chalAt=null;
 const hasSteel=()=>!!(course&&!course.lab&&course.magnets.length),isSteel=i=>hasSteel()&&i%2===1;
 function steelTeam(){if(!hasSteel())return;for(const m of st.marbles)if(m.id%2){m.mass=3;m.mag=1}}
-function startRace(){
+function startRace(){mrWelClose();
  if(labMode){if(phase!=='ready')prepare();if(!labPred){labPredictCard();return}$('resultOverlay').classList.add('hidden');phase='countdown';countdownT=0;shownCount=-1;setControls();speak(L('실험 준비! 두 구슬을 잘 지켜봐요.','Get ready! Watch both lanes closely.'),true);tone(400,140);scrollToScene();return}
  if(!chalRun&&mode!=='league'&&!mrOpen(worldIdx)){mrLock(worldIdx);return}
  if(phase==='countdown'||phase==='running'){prepare()}
@@ -1894,6 +2135,8 @@ function updateCamera(dt,instant){
  const half=vw/2/tz;tx=half*2>=Sim.W+20?Sim.W/2:clamp(tx,half-14,Sim.W-half+14);
  const k=instant?1:1-Math.exp(-dt*2.8),kz=instant?1:1-Math.exp(-dt*2);
  cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*k;cam.z+=(tz-cam.z)*kz;
+ // settle exactly once close enough, so a camera that has arrived stands still (the static-track cache needs that)
+ if(Math.abs(tx-cam.x)<.03&&Math.abs(ty-cam.y)<.03&&Math.abs(tz-cam.z)<2e-4){cam.x=tx;cam.y=ty;cam.z=tz}
 }
 
 // ---------------------------------------------------------------- drawing
@@ -1931,9 +2174,14 @@ function drawBackground(){
 function pathOf(pts){ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1])}
 function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h)}
 function visible(box,v){return !(box[2]<v[0]||box[0]>v[2]||box[3]<v[1]||box[1]>v[3])}
-function drawWorld(){
- const v=[cam.x-vw/2/cam.z,cam.y-vh/2/cam.z,cam.x+vw/2/cam.z,cam.y+vh/2/cam.z];
+// layer 0 draws the whole scene, as always while the camera moves. The static-track cache (drawScene) draws it in parts:
+// 1 = the still parts under the moving pieces, 2 = the still rails and pegs, 3 = moving pieces that sit under the rails
+// (fans, springs, magnets, wells), 4 = everything else that moves (marbles, spinners, gates, glowing rails, effects, labels)
+const DYN_DECOR=new Set(['fan','spring','drum','well','blowfan','labmag','sidefan']),DYN_RAIL=new Set(['sgate','tramp']);
+function drawWorld(layer=0){
+ const all=!layer,v=[cam.x-vw/2/cam.z,cam.y-vh/2/cam.z,cam.x+vw/2/cam.z,cam.y+vh/2/cam.z];
  ctx.setTransform(cam.z*dpr,0,0,cam.z*dpr,(vw/2-cam.x*cam.z)*dpr,(vh/2-cam.y*cam.z)*dpr);
+ if(all||layer===1){
  // mounting boards
  for(const d of course.decor)if(d.t==='panel'&&visible([d.x0,d.y0,d.x1,d.y1],v)){ctx.fillStyle=theme.panel;ctx.strokeStyle=theme.panelEdge;ctx.lineWidth=2;rr(d.x0-6,d.y0,d.x1-d.x0+12,d.y1-d.y0,14);ctx.fill();ctx.stroke();ctx.fillStyle=theme.panelEdge;for(const [px,py] of [[d.x0+6,d.y0+10],[d.x1-6,d.y0+10],[d.x0+6,d.y1-10],[d.x1-6,d.y1-10]]){ctx.beginPath();ctx.arc(px,py,3,0,TAU);ctx.fill()}}
  // support poles (PVC frame)
@@ -1942,7 +2190,9 @@ function drawWorld(){
  // section labels, signs, bowls, finish decorations (behind the rails)
  ctx.textBaseline='middle';
  for(const s of course.sections){if(s.type==='start'||s.type==='lab'||s.y0<v[1]-60||s.y0>v[3]+20)continue;const [em,lab]=SECTION[s.type];ctx.font='800 15px system-ui';const t=`${em} ${lab}`,w=ctx.measureText(t).width+20;ctx.fillStyle='rgba(0,0,0,.28)';rr(46,s.y0+4,w,26,13);ctx.fill();ctx.fillStyle='#ffffff';ctx.fillText(t,56,s.y0+17)}
- for(const d of course.decor){
+ }
+ if(all||layer===1||layer===3){ctx.textBaseline='middle';
+ for(const d of course.decor){if(!all&&DYN_DECOR.has(d.t)!==(layer===3))continue;
   if(d.t==='bowl'){if(d.cy+d.Rb<v[1]-40||d.cy>v[3]+40)continue;ctx.save();ctx.beginPath();for(let a=-d.A;a<=d.A+1e-6;a+=.05)ctx.lineTo(d.cx+d.Rb*Math.sin(a),d.cy+d.Rb*Math.cos(a));ctx.closePath();const bg=ctx.createLinearGradient(0,d.cy+d.Rb*Math.cos(d.A),0,d.cy+d.Rb);bg.addColorStop(0,'rgba(255,255,255,.12)');bg.addColorStop(1,mix(theme.bowl,'#ffffff',.25)+'66');ctx.fillStyle=bg;ctx.fill();ctx.restore();
    const rx=d.cx+d.Rb*Math.sin(d.A)+26,ry=d.cy+d.Rb*Math.cos(d.A)-30;ctx.fillStyle=theme.bowl;rr(rx-15,ry-15,30,30,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.stroke();ctx.fillStyle='#fff';ctx.font='900 19px system-ui';ctx.textAlign='center';ctx.fillText(d.n,rx,ry+1);ctx.textAlign='left'}
   else if(d.t==='sign'&&d.y>v[1]-80&&d.y<v[3]+40){ctx.fillStyle='#ffffff';rr(d.x-80,d.y-26,160,46,10);ctx.fill();ctx.strokeStyle='#2c55d6';ctx.lineWidth=4;ctx.stroke();ctx.fillStyle='#2c55d6';ctx.font='1000 30px system-ui';ctx.textAlign='center';ctx.fillText(d.text==='START'?L('출발','START'):d.text==='JUMP'?L('점프!','JUMP!'):d.text,d.x,d.y-1);ctx.textAlign='left'}
@@ -1958,15 +2208,17 @@ function drawWorld(){
    ctx.fillStyle='#e6e9f0';ctx.fillRect(78,d.y-120,8,120);ctx.fillRect(154,d.y-120,8,120);for(let i=0;i<16;i++){ctx.fillStyle=(i+(i>7?1:0))%2?'#111':'#fff';ctx.fillRect(70+(i%8)*12.5,d.y-142+(i>7?11:0),12.5,11)}
    ctx.fillStyle='#e2394f';rr(64,d.y-176,112,32,8);ctx.fill();ctx.fillStyle='#fff';ctx.font='1000 18px system-ui';ctx.textAlign='center';ctx.fillText(L('결승선','FINISH'),120,d.y-159);
    ctx.font='1000 20px system-ui';ch.slots.slice(0,st.marbles.length).forEach(([sx,sy],k)=>{ctx.fillStyle=k<3?['#ffd23f','#d9e2f2','#e9a26b'][k]:'#ff5a7a';ctx.strokeStyle='#3a0d18';ctx.lineWidth=3;ctx.strokeText(k+1,sx,sy+40);ctx.fillText(k+1,sx,sy+40)});ctx.textAlign='left'}
- }
+ }}
  // rails
  const t=clock;
- for(const s of course.shapes){if(s.style==='frame'||s.style==='gate'||!s.on||!visible(s.box,v))continue;drawShape(s,t)}
- drawGate();if(course.lab)drawLab();
- // pegs, bumpers, spinners
- for(const p of course.pegs){if(p.kind==='drum'||p.x<v[0]-30||p.x>v[2]+30||p.y<v[1]-30||p.y>v[3]+30)continue;
-  if(p.kind==='bumper'){const f=Math.max(0,1-(st.t-p.flash)/.3);ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.arc(p.x+3,p.y+5,p.r,0,TAU);ctx.fill();ctx.fillStyle=f>0?mix(theme.bumper,'#ffffff',f*.6):theme.bumper;ctx.beginPath();ctx.arc(p.x,p.y,p.r+f*3,0,TAU);ctx.fill();ctx.fillStyle='#ffffffcc';ctx.beginPath();ctx.arc(p.x,p.y,p.r*.55,0,TAU);ctx.fill();ctx.fillStyle=theme.bumper;ctx.font='900 14px system-ui';ctx.textAlign='center';ctx.fillText('★',p.x,p.y+1);ctx.textAlign='left'}
-  else{ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.arc(p.x+2,p.y+4,p.r,0,TAU);ctx.fill();ctx.fillStyle=theme.peg;ctx.beginPath();ctx.arc(p.x,p.y,p.r+1,0,TAU);ctx.fill();ctx.fillStyle=theme.pegTop;ctx.beginPath();ctx.arc(p.x-1,p.y-1.5,p.r*.55,0,TAU);ctx.fill()}}
+ if(all||layer===2||layer===4)for(const s of course.shapes){if(s.style==='frame'||s.style==='gate'||!s.on||!visible(s.box,v))continue;
+  if(all)drawShape(s,t);else{const dyn=DYN_RAIL.has(s.style);if(layer===2){if(!dyn)drawShape(s,t,1)}else if(dyn||theme.glow||s.style==='ice'||s.style==='boost')drawShape(s,t,dyn?0:2)}}
+ if(all||layer===4){drawGate();if(course.lab)drawLab()}
+ // pegs, bumpers, spinners (over the cached rails, only a bumper that is flashing is drawn again)
+ if(all||layer===2||layer===4)for(const p of course.pegs){if(p.kind==='drum'||p.x<v[0]-30||p.x>v[2]+30||p.y<v[1]-30||p.y>v[3]+30)continue;
+  if(p.kind==='bumper'){const f=Math.max(0,1-(st.t-p.flash)/.3);if(layer===4&&!(f>0))continue;ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.arc(p.x+3,p.y+5,p.r,0,TAU);ctx.fill();ctx.fillStyle=f>0?mix(theme.bumper,'#ffffff',f*.6):theme.bumper;ctx.beginPath();ctx.arc(p.x,p.y,p.r+f*3,0,TAU);ctx.fill();ctx.fillStyle='#ffffffcc';ctx.beginPath();ctx.arc(p.x,p.y,p.r*.55,0,TAU);ctx.fill();ctx.fillStyle=theme.bumper;ctx.font='900 14px system-ui';ctx.textAlign='center';ctx.fillText('★',p.x,p.y+1);ctx.textAlign='left'}
+  else if(layer!==4){ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.arc(p.x+2,p.y+4,p.r,0,TAU);ctx.fill();ctx.fillStyle=theme.peg;ctx.beginPath();ctx.arc(p.x,p.y,p.r+1,0,TAU);ctx.fill();ctx.fillStyle=theme.pegTop;ctx.beginPath();ctx.arc(p.x-1,p.y-1.5,p.r*.55,0,TAU);ctx.fill()}}
+ if(all||layer===4){
  for(const sp of course.spinners){if(Math.abs(sp.y-cam.y)*cam.z>vh/2+120)continue;const arms=Sim.spinnerArms(sp,st.t);ctx.lineCap='round';
   for(const [ex,ey] of arms){ctx.strokeStyle='rgba(0,0,0,.25)';ctx.lineWidth=11;ctx.beginPath();ctx.moveTo(sp.x+3,sp.y+5);ctx.lineTo(ex+3,ey+5);ctx.stroke()}
   for(const [ex,ey] of arms){ctx.strokeStyle=mix(theme.accent,'#000000',.35);ctx.lineWidth=11;ctx.beginPath();ctx.moveTo(sp.x,sp.y);ctx.lineTo(ex,ey);ctx.stroke();ctx.strokeStyle=theme.accent;ctx.lineWidth=7;ctx.stroke()}
@@ -1979,11 +2231,14 @@ function drawWorld(){
  for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];ctx.globalAlpha=Math.max(0,Math.min(1,s.life*2));ctx.fillStyle=s.c;ctx.beginPath();ctx.arc(s.x,s.y,2.2,0,TAU);ctx.fill()}ctx.globalAlpha=1;
  for(const r of rings){const a=(clock-r.t)/.45;if(a>1)continue;ctx.strokeStyle=r.c;ctx.globalAlpha=1-a;ctx.lineWidth=3;ctx.beginPath();ctx.arc(r.x,r.y,18+a*30,0,TAU);ctx.stroke()}ctx.globalAlpha=1;
  if(!course.lab)drawMarkers();
+ }
  ctx.setTransform(dpr,0,0,dpr,0,0);
 }
 function railColors(s){return s.style==='ice'?{body:'#c9f1ff',dark:'#4fa8cc',lite:'#ffffff'}:s.style==='honey'?{body:'#ffbf3c',dark:'#a8650a',lite:'#ffe7a3'}:s.tint?{body:s.tint,dark:mix(s.tint,'#000000',.45),lite:mix(s.tint,'#ffffff',.6)}:{body:theme.rail,dark:theme.railDark,lite:theme.railLight}}
-function drawShape(s,t){
+function drawShape(s,t,mode=0){
+ const still=mode!==2,moving=mode!==1;
  ctx.lineCap='round';ctx.lineJoin='round';const c=railColors(s);
+ if(!still&&['glass','net','tray','sand','carpet','sgate','rim','tramp','bowl'].includes(s.style))return;
  if(s.style==='glass'){pathOf(s.pts);ctx.strokeStyle='rgba(190,225,255,.35)';ctx.lineWidth=10;ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=2;ctx.stroke();return}
  if(s.style==='net'){pathOf(s.pts);ctx.strokeStyle='rgba(255,255,255,.22)';ctx.lineWidth=12;ctx.stroke();ctx.setLineDash([3,6]);ctx.strokeStyle=theme.accent;ctx.lineWidth=3;ctx.stroke();ctx.setLineDash([]);return}
  if(s.style==='tray'||s.style==='sand'||s.style==='carpet'){const col={tray:['#8a96ab','#d6deea'],sand:['#b8873d','#f3d9a0'],carpet:['#7d2440','#e0607e']}[s.style];pathOf(s.pts);ctx.strokeStyle=col[0];ctx.lineWidth=12;ctx.stroke();ctx.strokeStyle=col[1];ctx.lineWidth=7;ctx.stroke();
@@ -1994,18 +2249,20 @@ function drawShape(s,t){
   ctx.strokeStyle='#9aa6ba';ctx.lineWidth=2;for(const f of [.2,.5,.8]){const px=ax+(bx-ax)*f,py=ay+(by-ay)*f;ctx.beginPath();for(let k=0;k<=6;k++)ctx.lineTo(px+(k%2?5:-5),py+5+k*3+sq*.5);ctx.stroke()}
   ctx.save();ctx.translate(0,sq);ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.strokeStyle=mix(theme.bumper,'#000000',.35);ctx.lineWidth=11;ctx.stroke();ctx.strokeStyle=theme.bumper;ctx.lineWidth=7;ctx.stroke();ctx.translate(0,-2);ctx.strokeStyle='#ffffffaa';ctx.lineWidth=2;ctx.stroke();ctx.restore();return}
  const w=s.style==='bowl'?14:11;
+ if(still){
  ctx.save();ctx.translate(3,5);pathOf(s.pts);ctx.strokeStyle='rgba(0,0,0,.24)';ctx.lineWidth=w+2;ctx.stroke();ctx.restore();
  if(theme.glow){pathOf(s.pts);ctx.strokeStyle=theme.glow+'33';ctx.lineWidth=w+12;ctx.stroke()}
  pathOf(s.pts);
  if(s.style==='bowl'){ctx.strokeStyle=mix(theme.bowl,'#000000',.35);ctx.lineWidth=w;ctx.stroke();ctx.strokeStyle=theme.bowl;ctx.lineWidth=w-4;ctx.stroke();ctx.strokeStyle=mix(theme.bowl,'#ffffff',.5);ctx.lineWidth=2;ctx.save();ctx.translate(0,-2.5);pathOf(s.pts);ctx.stroke();ctx.restore();return}
  ctx.strokeStyle=c.dark;ctx.lineWidth=w;ctx.stroke();ctx.strokeStyle=s.style==='sling'?theme.bumper:c.body;ctx.lineWidth=w-4;ctx.stroke();
  ctx.save();ctx.translate(0,-2.4);pathOf(s.pts);ctx.strokeStyle=c.lite;ctx.globalAlpha=.85;ctx.lineWidth=2;ctx.stroke();ctx.restore();
- if(theme.glow){pathOf(s.pts);ctx.setLineDash([10,14]);ctx.lineDashOffset=-t*60;ctx.strokeStyle=theme.glow;ctx.lineWidth=2.2;ctx.stroke();ctx.setLineDash([])}
+ }
+ if(moving&&theme.glow){pathOf(s.pts);ctx.setLineDash([10,14]);ctx.lineDashOffset=-t*60;ctx.strokeStyle=theme.glow;ctx.lineWidth=2.2;ctx.stroke();ctx.setLineDash([])}
  if(s.style==='ice'||s.style==='honey'){const [ax,ay]=s.pts[0],[bx,by]=s.pts[s.pts.length-1],len=Math.hypot(bx-ax,by-ay);for(let u=14;u<len;u+=34){const px=ax+(bx-ax)*u/len,py=ay+(by-ay)*u/len;
-  if(s.style==='ice'){ctx.globalAlpha=.5+.5*Math.sin(t*4+u);ctx.fillStyle='#fff';ctx.fillRect(px-1.2,py-4,2.4,2.4);ctx.globalAlpha=1}else{ctx.fillStyle='#e8921a';ctx.beginPath();ctx.ellipse(px,py+6+(u*7)%5,2.6,3.6+(u*3)%3,0,0,TAU);ctx.fill()}}}
- if(s.style==='boost'){const [ax,ay]=s.pts[0],[bx,by]=s.pts[s.pts.length-1],len=Math.hypot(bx-ax,by-ay),ux=(bx-ax)/len,uy=(by-ay)/len;ctx.strokeStyle=theme.accent;ctx.lineWidth=3;
+  if(s.style==='ice'){if(moving){ctx.globalAlpha=.5+.5*Math.sin(t*4+u);ctx.fillStyle='#fff';ctx.fillRect(px-1.2,py-4,2.4,2.4);ctx.globalAlpha=1}}else if(still){ctx.fillStyle='#e8921a';ctx.beginPath();ctx.ellipse(px,py+6+(u*7)%5,2.6,3.6+(u*3)%3,0,0,TAU);ctx.fill()}}}
+ if(moving&&s.style==='boost'){const [ax,ay]=s.pts[0],[bx,by]=s.pts[s.pts.length-1],len=Math.hypot(bx-ax,by-ay),ux=(bx-ax)/len,uy=(by-ay)/len;ctx.strokeStyle=theme.accent;ctx.lineWidth=3;
   for(let u=(t*140)%26;u<len;u+=26){const px=ax+ux*u,py=ay+uy*u-10;ctx.beginPath();ctx.moveTo(px-ux*6-uy*5,py-uy*6+ux*5);ctx.lineTo(px,py);ctx.lineTo(px-ux*6+uy*5,py-uy*6-ux*5);ctx.stroke()}}
- if(s.style==='shelf'){const [ex,ey]=s.pts[s.pts.length-1],[px,py]=s.pts[s.pts.length-2],l=Math.hypot(ex-px,ey-py),ux=(ex-px)/l,uy=(ey-py)/l;ctx.lineWidth=w-3;ctx.lineCap='butt';ctx.strokeStyle='#1b1b1b';ctx.beginPath();ctx.moveTo(ex-ux*26,ey-uy*26);ctx.lineTo(ex,ey);ctx.stroke();ctx.setLineDash([5,5]);ctx.strokeStyle='#ffd21f';ctx.stroke();ctx.setLineDash([]);ctx.lineCap='round'}
+ if(still&&s.style==='shelf'){const [ex,ey]=s.pts[s.pts.length-1],[px,py]=s.pts[s.pts.length-2],l=Math.hypot(ex-px,ey-py),ux=(ex-px)/l,uy=(ey-py)/l;ctx.lineWidth=w-3;ctx.lineCap='butt';ctx.strokeStyle='#1b1b1b';ctx.beginPath();ctx.moveTo(ex-ux*26,ey-uy*26);ctx.lineTo(ex,ey);ctx.stroke();ctx.setLineDash([5,5]);ctx.strokeStyle='#ffd21f';ctx.stroke();ctx.setLineDash([]);ctx.lineCap='round'}
 }
 function drawGate(){for(const g of course.gates&&course.gates.length?course.gates:course.gate?[course.gate]:[]){const [ax,ay]=g.pts[0],[bx,by]=g.pts[1],p=g.on?0:Math.min(1,(st.t-(st.gateT||st.t))/(ay===by?.3:.5));if(p>=1)continue;
  ctx.lineCap='butt';ctx.strokeStyle='#1b1b1b';ctx.lineWidth=11;ctx.beginPath();
@@ -2087,6 +2344,7 @@ function drawMinimap(){
 }
 
 // ---------------------------------------------------------------- HUD
+let hudSig='';
 function updateHud(force){
  if(!force&&clock-lastHud<.25)return;lastHud=clock;
  if(course.lab){$('sectionChip').classList.add('hidden');return}
@@ -2095,9 +2353,11 @@ function updateHud(force){
  rank.slice(0,show).forEach((m,i)=>rows+=row(m,i));
  const mi=rank.findIndex(m=>m.id===mine);if(mi>=show){rows+=`<div class="rk gap">⋯</div>`+row(rank[mi],mi)}
  const title=phase==='ready'||phase==='countdown'?L('🚦 출발 순서','🚦 Lineup'):L('🏆 실시간 순위','🏆 Live ranking');
- $('rankBoard').innerHTML=`<h3><span>${title}</span><span style="color:#56f7da">${leadChanges?L(`역전 ${leadChanges}회`,`${leadChanges} lead change${leadChanges===1?'':'s'}`):''}</span></h3>${rows}`;
- const s=course.sections[Math.max(0,secIdx)]||course.sections[0],[em,lab]=SECTION[s.type];
- const chip=$('sectionChip');chip.textContent=`${theme.name} · ${em} ${lab} · ${Math.max(1,secIdx+1)}/${course.sections.length}`;
+ const html=`<h3><span>${title}</span><span style="color:#56f7da">${leadChanges?L(`역전 ${leadChanges}회`,`${leadChanges} lead change${leadChanges===1?'':'s'}`):''}</span></h3>${rows}`;
+ const s=course.sections[Math.max(0,secIdx)]||course.sections[0],[em,lab]=SECTION[s.type],ct=`${theme.name} · ${em} ${lab} · ${Math.max(1,secIdx+1)}/${course.sections.length}`;
+ const sig=html+'|'+ct+'|'+vw+'x'+vh+'|'+innerWidth+'|'+$('raceDots').className;if(!force&&sig===hudSig)return;hudSig=sig;
+ $('rankBoard').innerHTML=html;
+ const chip=$('sectionChip');chip.textContent=ct;
  // centred over the track, unless that runs into the ranking board (tablets held sideways): then just right of the board, or hidden when there is no room
  chip.style.left='';chip.classList.toggle('hidden',vw<640);
  if(vw>=640){const rb=$('rankBoard'),w=chip.offsetWidth,lo=rb.offsetLeft+rb.offsetWidth+8+w/2,hi=MM.offsetLeft-8-w/2;
@@ -2154,10 +2414,10 @@ function renderNames(){
 // ---------------------------------------------------------------- results & league
 function startLeague(){const order=mgPlus.has()?shuffle([...Array(WORLDS.length).keys()]):mrLeagueWorlds();league={race:1,n:numBalls,worlds:order.slice(0,LEAGUE_RACES),total:Array(numBalls).fill(0),last:[],done:false};save()}
 let mrLabTold=false;// the lab invitation on the race result card was spoken this visit
-function showResults(){
+function showResults(){mrWelClose();
  phase='finished';$('slowmo').classList.add('hidden');slowTarget=1;$('resultOverlay').classList.remove('lab-ov');
  const rank=Sim.ranking(st),champ=rank[0],me=st.marbles[mine],myRank=rank.findIndex(m=>m.id===mine)+1,won=champ.id===mine;
- const myKo=ME?esc(ME.name)+'의 구슬':'내 구슬',myEn=ME?esc(ME.name)+"'s marble":'Your marble';
+ const myKo='내 구슬',myEn='Your marble';
  mineStats.races++;if(won)mineStats.wins++;
  const wId=theme.custom?null:WORLDS[raceWorld]?.id;if(wId&&!stats.worlds.includes(wId))stats.worlds.push(wId);if(wId)mrCert(wId);if(theme.custom)stats.customRaces++;
  for(const f of FORCE_IDS)if(!stats.forces.includes(f)&&course.sections.some(s=>s.type===f))stats.forces.push(f);
@@ -2177,15 +2437,16 @@ function showResults(){
   else{league.race++;setTimeout(()=>speak(fill(T.leagueNext,order[0],{k}),false),2600);
    actions=`<div class="result-actions one"><button class="primary" type="button" data-act="next">${L(`▶ 다음 경기 (${league.race}/${LEAGUE_RACES})`,`▶ Next race (${league.race}/${LEAGUE_RACES})`)}</button></div>`}
  }else{
+  const nxw=mrNextOpen(worldIdx);
   title=L('오늘의 우승자!',"Today's winner!");labTry=!theme.custom&&!labMode&&!Object.keys(stats.labs||{}).length&&mineStats.races>=2;
   // the winner line already said "that is your marble" when it won; otherwise say where it came (spoken, for children who cannot read yet)
   if(!won)setTimeout(()=>{if(phase==='finished'&&!chalRun)speak(L(`내 구슬은 ${myRank}등이에요. 다음 레이스도 같이 응원해요!`,`Your marble came ${ord(myRank)}. Let’s cheer again next race!`))},1300);
   table=`<table class="standings">${rank.slice(0,3).map((m,i)=>`<tr class="${m.id===mine?'mine':''}"><td>${['🥇','🥈','🥉'][i]}</td><td class="nm"><span class="dot" style="background:${PALETTE[m.id][1]}"></span>${esc(nameOf(m.id))}${isSteel(m.id)?' '+matDot('steel',1):''}${m.id===mine?' '+esc(MY):''}</td><td>${m.done?fmt(m.finishTime-st.raceT0):L('추격 중','racing')}</td></tr>`).join('')}</table>`;
-  actions=theme.custom?`<div class="result-actions"><button class="control" type="button" data-act="again">${L('🔁 다시 대결','🔁 Race again')}</button><button class="primary" type="button" data-act="edit">${L('🛠️ 코스 고치기','🛠️ Improve my course')}</button></div>`:`<div class="result-actions"><button class="control" type="button" data-act="again">${L('🔁 다시 대결','🔁 Race again')}</button><button class="primary" type="button" data-act="nextWorld">${L('🌍 다음 월드','🌍 Next world')}</button></div>`;
+  actions=theme.custom?`<div class="result-actions"><button class="control" type="button" data-act="again">${L('🔁 다시 대결','🔁 Race again')}</button><button class="primary" type="button" data-act="edit">${L('🛠️ 코스 고치기','🛠️ Improve my course')}</button></div>`:`<div class="result-actions"><button class="control" type="button" data-act="again">${L('🔁 다시 대결','🔁 Race again')}</button><button class="primary" type="button" data-act="nextWorld">${nxw===(worldIdx+1)%WORLDS.length?L('🌍 다음 월드','🌍 Next world'):esc(L(`🌍 다음: ${WORLDS[nxw].name}`,`🌍 Next: ${WORLDS[nxw].name}`))}</button></div>`;
  }
  $('resultCard').innerHTML=`<div class="trophy">${mrPic('mr-trophy','🏆')}</div><h2>${title}</h2>${photo?`<span class="photo">📸 ${L('사진 판정','Photo finish')}</span>`:''}<div class="champ" style="background:${PALETTE[hero][1]};--c:${PALETTE[hero][1]}">${hero+1}</div>
   <div class="win-text" style="color:${PALETTE[hero][1]}">${esc(heroText)}</div><p class="win-sub">${heroSub?esc(heroSub)+' · ':''}${esc(theme.name)} · ${fmt((champ.finishTime||st.t)-st.raceT0)} · ${L(`역전 ${leadChanges}회`,`${leadChanges} lead change${leadChanges===1?'':'s'}`)}</p>
-  <p class="mine-result">${mineLine}<span class="mine-stats">${ME?esc(MY)+' '+L(esc(ME.name)+' · ',''):''}${L(`응원한 구슬 우승 ${mineStats.wins}번 / ${mineStats.races}경기`,`${myEn} won ${mineStats.wins} of ${mineStats.races} race${mineStats.races===1?'':'s'}`)}</span></p>${coachHtml}${table}${rec.length>20?`<button class="small-btn replay-btn" type="button" data-act="replay">📺 ${L('결승 장면 다시 보기 (슬로모션)','Watch the finish again (slow motion)')}</button>`:''}${labTry?actions.replace('<div class="result-actions">',`<div class="result-actions"><button class="control lab-try" type="button" data-act="tryLab">🔬 ${L('무거운 구슬이 더 빠를까요? 실험실에서 알아봐요!','Is a heavy marble faster? Find out in the lab!')}</button>`):actions}`;
+  <p class="mine-result">${mineLine}<span class="mine-stats">${ME?esc(MY)+' ':''}${L(`응원한 구슬 우승 ${mineStats.wins}번 / ${mineStats.races}경기`,`${myEn} won ${mineStats.wins} of ${mineStats.races} race${mineStats.races===1?'':'s'}`)}</span></p>${coachHtml}${table}${rec.length>20?`<button class="small-btn replay-btn" type="button" data-act="replay">📺 ${L('결승 장면 다시 보기 (슬로모션)','Watch the finish again (slow motion)')}</button>`:''}${labTry?actions.replace('<div class="result-actions">',`<div class="result-actions"><button class="control lab-try" type="button" data-act="tryLab">🔬 ${L('무거운 구슬이 더 빠를까요? 실험실에서 알아봐요!','Is a heavy marble faster? Find out in the lab!')}</button>`):actions}`;
  // the races are mostly luck; the learning is in the lab. After the second race, a child who never opened the lab gets one
  // way in from the result card (heard once per visit, after the place line and any badge line)
  if(labTry&&!mrLabTold){mrLabTold=true;setTimeout(()=>{if(phase==='finished'&&!$('resultOverlay').classList.contains('hidden'))speak(L('무거운 구슬이 더 빠를까요? 실험실에서 알아봐요!','Is a heavy marble faster? Find out in the lab!'))},7600)}
@@ -2198,13 +2459,50 @@ function confetti(){const root=$('confettiLayer');root.innerHTML='';for(let i=0;
 
 // ---------------------------------------------------------------- loop
 let oneColumn=null;
-function resize(){const r=panelEl.getBoundingClientRect();vw=Math.max(1,r.width);vh=Math.max(1,r.height);dpr=Math.min(window.devicePixelRatio||1,2);C.width=Math.round(vw*dpr);C.height=Math.round(vh*dpr);C.style.width=vw+'px';C.style.height=vh+'px';if(course)buildMinimap();
+// Adaptive pixel density (tech memo #6): the race view draws at up to 2× its CSS size. When the slowest frames (the 90th
+// percentile of the last ~1.5 s) take over 20 ms, it steps down to 1.5× and then 1×. A step that did not make frames faster
+// (the time goes to the physics, or a fast GPU draws anyway) is undone and not tried again for a minute. After a while of
+// racing with frames that keep up (6 s at first, twice as long after each step up that had to be undone, at most 2 minutes)
+// it steps back up one step.
+const DPR_STEPS=[2,1.5,1];let dprLv=0,dprWin=[],dprGood=0,dprWait=6,dprUpAt=-99,dprNext=0,dprTry=null,dprBlock=0,dprPh='';
+function dprTune(iv){
+ if(!(iv>0&&iv<250)||document.hidden)return;const top=Math.min(window.devicePixelRatio||1,2);if(top<=1)return;
+ // frames are only compared with frames of the same kind of screen (a new phase starts a new window)
+ const ph=phase+(paused?'p':'');if(ph!==dprPh){dprPh=ph;dprWin=[];if(dprTry)dprTry.mean=0}
+ dprWin.push(iv);if(dprWin.length>90)dprWin.shift();if(dprWin.length<45||clock<dprNext)return;dprNext=clock+.5;
+ const s=dprWin.slice().sort((a,b)=>a-b),p90=s[Math.floor(s.length*.9)],mean=s.reduce((a,b)=>a+b,0)/s.length;
+ if(dprTry){const t=dprTry;dprTry=null;if(t.mean&&mean>t.mean*.9){dprLv=t.lv;dprBlock=clock+60;dprWin=[];resize();return}}
+ if(p90>20&&DPR_STEPS[dprLv]>1&&clock>=dprBlock){if(clock-dprUpAt<10)dprWait=Math.min(120,dprWait*2);dprTry={lv:dprLv,mean};dprLv++;dprGood=0;dprWin=[];dprNext=clock+1;resize();return}
+ // frames that keep up count only under the same load (a race or a replay), not on a still screen where the cache makes them cheap
+ if(p90<=17.5&&dprLv>0&&(phase==='running'||phase==='replay')){dprGood+=.5;if(dprGood>=dprWait){dprLv--;dprGood=0;dprWin=[];dprUpAt=clock;resize()}}else if(p90>17.5)dprGood=0}
+function resize(){const r=panelEl.getBoundingClientRect();vw=Math.max(1,r.width);vh=Math.max(1,r.height);dpr=Math.min(window.devicePixelRatio||1,DPR_STEPS[dprLv]);C.width=Math.round(vw*dpr);C.height=Math.round(vh*dpr);C.style.width=vw+'px';C.style.height=vh+'px';if(course)buildMinimap();
  // a tablet turned to portrait mid-race stacks the race view on top again: bring it back in view if the page was scrolled down the side panel
  const one=matchMedia('(max-width:860px)').matches;if(one&&oneColumn===false&&['countdown','running','replay'].includes(phase))try{panelEl.scrollIntoView({block:'start'})}catch(e){}oneColumn=one}
-let lastFrame=0;
+// Static-track cache: once the camera stands still (the ready screen, a lab, a result card, a paused race), the background and
+// every still part of the track are drawn once into one or two layers and copied each frame; only what moves is drawn on top.
+// While the camera moves (a race) the scene is drawn directly. A layer is rebuilt when the camera, the size, the density or the
+// course changes. A background that drifts (clouds, embers, the ferris wheel) gets its own layer, redrawn 10 times a second.
+let scKey='',scPrev='',scA=null,scB=null,scG=null,scAnim=false,scTick=-1,scId=0,scOn=false;
+const scCanvas=c=>{if(!c)c=document.createElement('canvas');if(c.width!==C.width||c.height!==C.height){c.width=C.width;c.height=C.height}return c};
+function scPaint(c,parts){const keep=ctx;ctx=c.getContext('2d');ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,c.width,c.height);ctx.setTransform(dpr,0,0,dpr,0,0);
+ try{for(const p of parts){if(p===0)drawBackground();else drawWorld(p)}}finally{ctx=keep}}
+function drawScene(){
+ const key=[cam.x,cam.y,cam.z,vw,vh,dpr,scId,st.marbles.length,C.width,C.height].join();const still=key===scPrev;scPrev=key;
+ if(!still||course.pegs.some(p=>p.kind==='bumper'&&st.t-p.flash<.3)){scOn=false;ctx.setTransform(dpr,0,0,dpr,0,0);drawBackground();drawWorld();return}
+ const anim=['sky','chaos','park','lava'].includes(theme.deco)&&!RM,tick=anim?Math.floor(clock*10):0;
+ if(key!==scKey||!scA){const v=[cam.x-vw/2/cam.z,cam.y-vh/2/cam.z,cam.x+vw/2/cam.z,cam.y+vh/2/cam.z];
+  const under=course.decor.some(d=>DYN_DECOR.has(d.t)&&(d.t==='sidefan'||d.t==='fan'||d.t==='blowfan'||d.t==='labmag'?d.y1+40>v[1]&&d.y0-40<v[3]:true));
+  if(anim){scG=scCanvas(scG);scPaint(scG,[0])}else scG=null;const bg=anim?[]:[0];
+  scA=scCanvas(scA);if(under){scB=scCanvas(scB);scPaint(scA,[...bg,1]);scPaint(scB,[2])}else{scB=null;scPaint(scA,[...bg,1,2])}scKey=key;scTick=tick;scAnim=anim}
+ else if(scAnim&&tick!==scTick){scPaint(scG,[0]);scTick=tick}
+ scOn=true;ctx.setTransform(1,0,0,1,0,0);if(scAnim)ctx.drawImage(scG,0,0);ctx.drawImage(scA,0,0);
+ if(scB){ctx.setTransform(dpr,0,0,dpr,0,0);drawWorld(3);ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(scB,0,0)}
+ ctx.setTransform(dpr,0,0,dpr,0,0);drawWorld(4)}
+let lastFrame=0,mrQuietOn=false,shotHold=false,scSkip=0;
 function frame(now){
- const dt=Math.min(.05,(now-(lastFrame||now))/1000);lastFrame=now;clock+=dt;
- if(st&&!paused){
+ const iv=now-(lastFrame||now);dprTune(iv);
+ const dt=Math.min(.05,iv/1000);lastFrame=now;clock+=dt;
+ if(st&&!paused&&!shotHold){
   if(phase==='countdown'){countdownT+=dt;const n=3-Math.floor(countdownT);if(countdownT>=3.2)beginRunning();else if(n!==shownCount){shownCount=n;$('startBanner').innerHTML=`<h2>${n}</h2><p>${esc(L('곧 문이 열려요!','The gate opens soon!'))}</p>`;tone(350+80*(3-n),120)}}
   if(phase==='replay')stepReplay(dt);
   else{timeScale+=(slowTarget-timeScale)*Math.min(1,dt*5);
@@ -2212,7 +2510,12 @@ function frame(now){
    if(phase==='running'){if(labMode)labLogic();else{raceLogic();recordFrame()}}}
   stepEffects(dt);stepTrail();
  }
- if(st){updateCamera(dt,false);ctx.setTransform(dpr,0,0,dpr,0,0);drawBackground();drawWorld();drawMinimap();updateHud(false)}
+ // a still screen (cached) is drawn on every 2nd frame, and under a result card on every 4th; a moving camera, a running
+ // race or experiment, and the replay are drawn every frame
+ if(st){updateCamera(dt,false);const every=!scOn||shotHold?1:phase==='finished'&&!$('resultOverlay').classList.contains('hidden')?4:phase==='ready'||paused?2:1;
+  scSkip=(scSkip+1)%every;if(!scSkip){drawScene();drawMinimap()}updateHud(false)}
+ // read-to-me and Coach Moon's hello wait while a race or an experiment runs (data-coach-quiet, panel plan: "silent during race play")
+ const q=phase==='countdown'||phase==='running'||phase==='replay';if(q!==mrQuietOn){mrQuietOn=q;panelEl.toggleAttribute('data-coach-quiet',q)}
  if(flashUntil&&clock>flashUntil){$('eventFlash').classList.remove('show');flashUntil=0}
  requestAnimationFrame(frame);
 }
@@ -2581,8 +2884,16 @@ function openNotebook(opener){
  openModal('noteModal',opener||$('noteBtn'));$('noteModal').querySelector('.modal-card').scrollTop=0}
 
 // ---------------------------------------------------------------- marble lab: predict → observe → explain
-// labFresh: the next result is the first test of a new guess (only that one counts in the parents' report; "Run again" keeps the guess)
-let labMode=false,labExp=null,labPred=null,labFresh=false,labRes=[{},{}],labStart=[],labEndAt=0;
+// labFresh: the next result is the first test of a new guess ("Run again" keeps the guess); labMiss: new guesses in a row that
+// missed this visit (two bring the topic's lesson before the next guess)
+let labMode=false,labExp=null,labPred=null,labFresh=false,labMiss=0,labRes=[{},{}],labStart=[],labEndAt=0;
+// Honest mastery (panel memo learning #3): every experiment has two setups, the second with the two lanes swapped (A and B trade
+// places, so a remembered button is no help). Only the child's first guess on a setup each day counts, and "Run again" never
+// does. An experiment is mastered once that counted first guess was right on both setups. labPickSetup shows the setup that
+// was not guessed right yet, otherwise the other one from last time.
+const swapAB=k=>k==='A'?'B':k==='B'?'A':k;
+function labSetup(ex,s){if(!s)return ex;return {...ex,setup:1,base:ex,lanes:[ex.lanes[1],ex.lanes[0]],opts:['A','B','same'].map(k=>[k,ex.opts.find(o=>o[0]===swapAB(k))[1]]),ans:swapAB(ex.ans)}}
+function labPickSetup(id){const r=stats.labs[id];if(!r)return 0;const f=(r.f||0)&3;return f===1?1:f===2?0:r.s===1?0:1}
 function setupLab(){
  const ex=labExp;course=Sim.build(null,null,ex.kind,ex.lanes);theme=LAB_THEME;
  const n=ex.kind==='crash'?4:2,mats=ex.kind==='crash'?[ex.lanes[0].mat,ex.lanes[1].mat,ex.lanes[0].target,ex.lanes[1].target]:ex.lanes.map(l=>l.mat);
@@ -2596,7 +2907,7 @@ function openLabPicker(opener){
   <p class="lab-ok">${L('예상이 틀려도 괜찮아요! 틀린 예상에서 더 많이 배워요.','It is fine to guess wrong! Wrong guesses teach us the most.')}</p>${safeNote('safe','진짜로 해 볼 때는 어른에게 먼저 물어봐요. 구슬 코스는 계단이나 높은 곳 말고 바닥이나 책상에서 만들어요.','To try it for real, ask a grown-up first. Build marble runs on the floor or a table, never on stairs or up high.','lab-safe')}
   <div class="lab-grid">${labListHTML()}</div><div class="lab-books"><button type="button" class="small-btn note-side" data-note="1">📒 ${L(`실험 노트 보기 (${done}/${EXPS.length})`,`Open the lab notebook (${done}/${EXPS.length})`)}</button><button type="button" class="small-btn note-side" data-book="1">📖 ${L(`개념 노트 (${mrSeenN()}/${MRL_IDS.length})`,`Concept notebook (${mrSeenN()}/${MRL_IDS.length})`)}</button></div>`;
  openModal('labModal',opener||$('labBtn'))}
-function enterLab0(id){const ex=EXPS.find(e=>e.id===id);if(!ex)return;chalRun=null;labMode=true;labExp=ex;labPred=null;closeModal('labModal');prepare();labPredictCard();scrollToScene()}
+function enterLab0(id){const ex=EXPS.find(e=>e.id===id);if(!ex)return;mrWelClose();chalRun=null;labMode=true;labExp=labSetup(ex,labPickSetup(id));labPred=null;closeModal('labModal');prepare();labPredictCard();scrollToScene()}
 function exitLab(){labMode=false;labExp=null;labPred=null;prepare();setCaption(L('🏁 레이스로 돌아왔어요! 출발 버튼을 눌러요.','🏁 Back to racing! Press Start.'))}
 function labPredictCard(){
  const ex=labExp;phase='ready';
@@ -2628,21 +2939,25 @@ function labOutcome(){const ex=labExp,v=labRes.map(r=>r.v??(ex.measure==='time'?
  else{const mx=Math.max(v[0],v[1],1);win=Math.abs(v[0]-v[1])<mx*.12?'same':v[0]>v[1]?'A':'B'}return {win,v}}
 const sq=v=>Math.round(v/UNIT),lapTxt=v=>(Math.round(v*10)/10).toFixed(1)+L('바퀴',' laps');
 function labExplain(){
- const ex=labExp,{win,v}=labOutcome(),right=labPred===win;phase='finished';slowTarget=1;$('slowmo').classList.add('hidden');
+ const ex=labExp,base=ex.base||ex,cn=ex.base?swapAB:k=>k,{win,v}=labOutcome(),right=labPred===win;phase='finished';slowTarget=1;$('slowmo').classList.add('hidden');
  const f=x=>x>=99?'—':x.toFixed(2);
  const head=labHead(ex,win);
  const detail=ex.measure==='time'?`A ${f(v[0])}${L('초','s')} · B ${f(v[1])}${L('초','s')}`:ex.measure==='laps'?`A ${lapTxt(v[0])} · B ${lapTxt(v[1])}`:`A ${sq(v[0])}${L('칸',' squares')} · B ${sq(v[1])}${L('칸',' squares')}`;
- // the notebook keeps the latest guess, outcome and measured values (seconds, or pixels shown as 칸)
- const r=stats.labs[ex.id]||{n:0,right:0};r.n++;if(right)r.right++;if(labPred)r.p=labPred;r.w=win;r.v=v.map(x=>Math.round(x*1000)/1000);stats.labs[ex.id]=r;save();
- // the report counts only the first test of each guess, and keeps the question, the right answer and (when it differed) the guess
- if(labFresh){labFresh=false;const it=IX[ex.id];try{LR.ans(right,'exp_'+ex.id,it?{id:'exp:'+ex.id,q:it.q,a:it.o[ex.ans],...(right?{}:{g:it.o[labPred]}),tip:it.tip}:undefined)}catch(e){}}
+ // the notebook keeps the latest guess, outcome and measured values (seconds, or pixels shown as 칸), in the first setup's lane order
+ const r=stats.labs[ex.id]||{n:0,right:0};r.n++;if(right)r.right++;if(labPred)r.p=cn(labPred);r.w=cn(win);r.v=(ex.base?[v[1],v[0]]:v).map(x=>Math.round(x*1000)/1000);
+ // honest mastery (labSetup): a new guess counts only as the first guess on this setup today
+ let counted=false;if(labFresh){const s=ex.setup||0,d=r.d||(r.d=['','']),today=new Date().toLocaleDateString('en-CA');r.s=s;if(d[s]!==today){d[s]=today;counted=true;if(right)r.f=(r.f||0)|(1<<s)}labMiss=right?0:labMiss+1}
+ stats.labs[ex.id]=r;save();
+ // the report counts only those first guesses, and keeps the question, the right answer and (when it differed) the guess
+ if(labFresh){labFresh=false;const it=IX[ex.id];if(counted)try{LR.ans(right,'exp_'+ex.id,it?{id:'exp:'+ex.id,q:it.q,a:it.o[base.ans],...(right?{}:{g:it.o[cn(labPred)]}),tip:it.tip}:undefined)}catch(e){}}
+ const help=!right&&labMiss>=2,goDone=!!mrGo&&!mrGo.done&&mrGo.id==='exp-'+ex.id;if(goDone){mrGo.done=true;try{LR.done(mrGo.id)}catch(e){}}
  const predTxt=ex.opts.find(o=>o[0]===labPred)?.[1]||'';
  $('resultCard').innerHTML=`<div class="lab-head">${expPic(ex)} ${esc(ex.t)}</div><div class="lab-result">${matDots(esc(head))}</div><p class="lab-detail">${esc(detail)}</p>
   <p class="lab-fb ${right?'ok':'new'}">${right?L('🎯 예상이 맞았어요! 과학자처럼 생각했어요.','🎯 Your guess was right! You thought like a scientist.'):L('🔍 예상과 달랐어요! 그래서 실험이 재밌어요. 과학자들도 이렇게 새로 알게 돼요.','🔍 Not what you guessed! That is what makes experiments fun. Scientists learn new things exactly like this.')}<small>${L('내 예상','My guess')}: ${esc(predTxt)}</small></p>
-  <div class="lab-why"><b>💡 ${L('왜 그럴까요?','Why?')}</b>${esc(ex.why)}</div><p class="lab-life">🏠 ${esc(ex.life)}</p>${ex.safe?safeNote('safe',ex.safe):''}<button type="button" class="mlx-chip mrl-again" data-act="lesson" data-ls="${LAB_LS[ex.id]}">📖 ${L('개념 다시 보기','See the idea again')}</button>
-  ${right?coachHere('clap','예상하고, 지켜보고, 확인까지! 진짜 과학자의 방법이에요 🌙','Predict, watch, check: that is exactly how real scientists work 🌙'):coachHere('idea','예상이 달라도 괜찮아요. 왜 그런지 알게 된 게 더 멋진 일이에요 🌙','A different result is okay. Finding out why is the best part 🌙')}
+  <div class="lab-why"><b>💡 ${L('왜 그럴까요?','Why?')}</b>${esc(ex.why)}</div><p class="lab-life">🏠 ${esc(ex.life)}</p>${ex.safe?safeNote('safe',ex.safe):''}<button type="button" class="mlx-chip mrl-again${help?' help':''}" data-act="lesson" data-ls="${LAB_LS[ex.id]}">📖 ${L('개념 다시 보기','See the idea again')}</button>
+  ${right?coachHere('clap','예상하고, 지켜보고, 확인까지! 진짜 과학자의 방법이에요 🌙','Predict, watch, check: that is exactly how real scientists work 🌙'):help?coachHere('idea','두 번 연속 예상과 달랐어요. 괜찮아요! 다음 실험 전에 개념을 같이 봐요 🌙','Two surprises in a row. That’s okay! Before the next experiment, let’s look at the idea together 🌙'):coachHere('idea','예상이 달라도 괜찮아요. 왜 그런지 알게 된 게 더 멋진 일이에요 🌙','A different result is okay. Finding out why is the best part 🌙')}
   <div class="lab-mini"><button class="small-btn" type="button" data-act="peek">👀 ${L('실험 장면 다시 보기','Look at the experiment')}</button><button class="small-btn" type="button" data-act="note">📒 ${L('노트에 적었어요','Saved in my notebook')}</button></div>
-  <div class="result-actions three"><button class="control" type="button" data-act="labAgain">🔁 ${L('다시 실험','Run again')}</button><button class="primary" type="button" data-act="labNext">🔬 ${L('다음 실험','Next experiment')}</button><button class="control" type="button" data-act="labExit">🏁 ${L('레이스로','Back to races')}</button></div>`;
+  ${goDone?`<p class="go-done"><a href="index.html">🏠 ${L('다 했어요! 메인 화면으로','All done! Back to the main page')}</a></p>`:''}<div class="result-actions three"><button class="control" type="button" data-act="labAgain">🔁 ${L('다시 실험','Run again')}</button><button class="primary" type="button" data-act="labNext">🔬 ${L('다음 실험','Next experiment')}</button><button class="control" type="button" data-act="labExit">🏁 ${L('레이스로','Back to races')}</button></div>`;
  $('resultOverlay').classList.add('lab-ov');$('resultOverlay').classList.remove('hidden');{const h=head.replace(/[🤝🏁↕️↔️]/gu,'').trim();speak(h+(/[.!?]$/.test(h)?' ':'. ')+ex.why,true)}$('labList').innerHTML=labListHTML();setControls();checkBadges()}
 function drawLab(){
  const ex=labExp,lab=course.lab,k=Math.max(1,1/cam.z*.9),F=(w,px)=>`${w} ${Math.round(px*k)}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';
@@ -2959,15 +3274,22 @@ function mrLesson(id){const d=MRL[id];if(!d)return null;const found=EXPS.filter(
  return {id:'mr:'+id,icon:d.icon,title:d.title,steps,key:d.key.concat(found.map(e=>IX[e.id].tip)).slice(0,3),warn:d.warn}}
 const mrSeenN=()=>MRL_IDS.filter(id=>MiniLesson.seen('mr:'+id)).length;
 const mrOffered=new Set();
-// play up to two lessons the child has not finished (each offered once per visit), then go on
-function mrLessonsThen(ids,go){const list=[...new Set(ids.filter(Boolean))].filter(id=>MRL[id]&&!MiniLesson.seen('mr:'+id)&&!mrOffered.has(id)).slice(0,2);
+// play up to max lessons the child has not finished (each offered once per visit), then go on
+function mrLessonsThen(ids,go,max=2){const list=[...new Set(ids.filter(Boolean))].filter(id=>MRL[id]&&!MiniLesson.seen('mr:'+id)&&!mrOffered.has(id)).slice(0,max);
  const step=()=>{const id=list.shift();if(!id){go();return}mrOffered.add(id);MiniLesson.before(mrLesson(id),step)};step()}
 function enterLab(id){if(!EXPS.some(e=>e.id===id)||phase==='countdown'||phase==='running'){enterLab0(id);return}
  const g=LAB_LS[id],any=Object.keys(stats.labs).length>0,first=!EXPS.some(e=>LAB_LS[e.id]===g&&stats.labs[e.id]);
- mrLessonsThen(['fair',first&&g,any&&'measure'],()=>enterLab0(id))}
+ // help after two missed guesses in a row: this topic's lesson again before the next guess (✕ goes straight on; never a penalty)
+ if(labMiss>=2&&MRL[g]){labMiss=0;mrOffered.add(g);MiniLesson.before(mrLesson(g),()=>enterLab0(id));return}
+ // first tries stay short (M-14): one lesson at most before the child acts. The topic's lesson comes first; the fair test once
+ // there is a first result, then measuring
+ mrLessonsThen([first&&g,any&&'fair',any&&'measure'],()=>enterLab0(id),1)}
 function startChallenge(id,opener){const ch=CHAL_BY[id];if(!ch||phase==='countdown'||phase==='running')return;const go=()=>startChallenge0(id,opener);
- if(chalGet(id).n>0){go();return}const tested=CHALS.some(c=>chalGet(c.id).n>0);
- mrLessonsThen(['engineer',...(CH_LS[id]||[]),tested&&!ch.team&&!ch.sort&&'gauge'],go)}
+ const tested=CHALS.some(c=>chalGet(c.id).n>0),gauge=!ch.team&&!ch.sort&&'gauge';
+ // one lesson at most each time (M-14): before the first test the challenge's own topic (or how engineers work when it has
+ // none); after a result, when the course is opened again, the next one not seen yet
+ if(chalGet(id).n>0){mrLessonsThen(['engineer',...(CH_LS[id]||[]),gauge],go,1);return}
+ mrLessonsThen([...(CH_LS[id]||[]).slice(0,1),'engineer',tested&&gauge],go,1)}
 const openMrLesson=id=>{if(phase==='countdown'||phase==='running')return;const ls=mrLesson(id);if(ls)MiniLesson.open(ls)};
 function openMrBook(at){if(phase==='countdown'||phase==='running')return;
  MiniLesson.book({title:['구슬 레이스 개념 노트','Marble Rally concept notebook'],open:at,groups:MRL_GROUPS.map(([name,ids])=>({name,items:ids.map(id=>{const ls=mrLesson(id);return {id:ls.id,icon:ls.icon,title:ls.title,key:ls.key,lesson:()=>mrLesson(id)}})}))})}
@@ -3008,6 +3330,9 @@ function mrCard(i){const w=WORLDS[i],n=MR_WN[w.id]||[w.name,w.name],f=mrFree(),d
   pic:'images/world-'+w.id+'.webp',emoji:w.em||'🔮',say:voiceOn,
   ctx:[`무료 월드 ${f}곳 중 ${done}곳을 완주했어요. ${n[0]}${jo(n[0],'을','를')} 열어 보려고 했어요.`,`Finished ${done} of ${f} free worlds. Tried to open ${n[1]}.`],onFree:mrToWorlds}}
 function mrLock(i){try{speechSynthesis.cancel()}catch(e){}return mgPlus.lock(mrCard(i))}
+// "Next world" on the result card: the next world that is open (back to world 1 after the last open one), so the main button never
+// leads to the lock card (UX-M3); locked worlds stay in the world list with their 🔒
+function mrNextOpen(i){for(let k=1;k<=WORLDS.length;k++){const j=(i+k)%WORLDS.length;if(mrOpen(j))return j}return 0}
 // a new league without Plus: 5 races from the open worlds (shuffled, repeating)
 function mrLeagueWorlds(){const open=WORLDS.map((w,i)=>i).filter(mrOpen),out=[];while(out.length<LEAGUE_RACES)out.push(...shuffle(open.slice()));return out.slice(0,LEAGUE_RACES)}
 // today's challenge, the same all day (from the local date): race kinds in an open world, or an easy design challenge
@@ -3029,11 +3354,11 @@ function mrDayGo(){if(phase==='countdown'||phase==='running')return;const t=mrTo
  if(numBalls<4)setCount(4);if(mode==='league')mode='single';worldIdx=t.w;if(labMode){labMode=false;labExp=null}chalRun=null;save();prepare();scrollToScene();
  const w=WORLDS[t.w];speak(t.kind==='podium'?L(`오늘의 도전! ${w.name}에서 내 구슬을 응원해서 3등 안에 들어오게 해요!`,`Today’s challenge! In ${w.name}, cheer your marble into the top 3!`):L(`오늘의 도전! ${w.name}에서 내 구슬이 한 번이라도 맨 앞에서 달리게 응원해요!`,`Today’s challenge! In ${w.name}, cheer your marble to the front, even once!`),true)}
 // won today's challenge: a stamp (and the gold look at MR_GOLD stamps); returns the banner for the result card
-function mrDayWin(){const t=mrToday();if(mrDay.last===t.day)return '';const y=new Date();y.setDate(y.getDate()-1);
- mrDay.streak=mrDay.last===y.toLocaleDateString('en-CA')?mrDay.streak+1:1;mrDay.last=t.day;mrDay.n++;save();renderDaily();const gold=mrDay.n===MR_GOLD;
+function mrDayWin(){const t=mrToday();if(mrDay.last===t.day)return '';
+ mrDay.last=t.day;mrDay.n++;save();renderDaily();const gold=mrDay.n===MR_GOLD;
  setTimeout(()=>speak(L('오늘의 도전 성공! 도전 도장을 받았어요!','Today’s challenge done! You got a challenge stamp!'),false),1500);
  if(gold)setTimeout(()=>coachTell('medal',`도전 도장 ${MR_GOLD}개! 🥇 황금 구슬 무늬가 열렸어요. 🎨 구슬 꾸미기에서 골라 봐요 🌙`,`${MR_GOLD} challenge stamps! 🥇 The gold marble look is open. Pick it in 🎨 Decorate 🌙`,{gap:4000,ms:6500}),2400);
- return `<div class="day-win" role="status"><b>📅 ${L('오늘의 도전 성공!','Today’s challenge done!')}</b><span>🏅 ${L('도전 도장','Challenge stamp')} +1 · ${L(`모두 ${mrDay.n}개`,`${mrDay.n} in all`)}${mrDay.streak>1?' · 🔥 '+L(`${mrDay.streak}일 연속`,`${mrDay.streak} days in a row`):''}</span>${gold?`<span>🥇 ${L('황금 구슬 무늬가 열렸어요!','The gold marble look is open!')}</span>`:''}</div>`}
+ return `<div class="day-win" role="status"><b>📅 ${L('오늘의 도전 성공!','Today’s challenge done!')}</b><span>🏅 ${L('도전 도장','Challenge stamp')} +1 · ${L(`모두 ${mrDay.n}개`,`${mrDay.n} in all`)}</span>${gold?`<span>🥇 ${L('황금 구슬 무늬가 열렸어요!','The gold marble look is open!')}</span>`:''}</div>`}
 function mrDesignWin(id){const t=mrToday();return t.kind==='design'&&t.ch===id&&mrDay.last!==t.day?mrDayWin():''}
 // after a race's result card: today's challenge and a finished ?go world
 function mrAfterRace(myRank,wId){const t=mrToday();let html='';
@@ -3042,10 +3367,41 @@ function mrAfterRace(myRank,wId){const t=mrToday();let html='';
  if(html){const a=$('resultCard').querySelector('.result-actions');if(a)a.insertAdjacentHTML('beforebegin',html);else $('resultCard').insertAdjacentHTML('beforeend',html)}
 }
 // ?go=<worldId>: pick that world (through the lock check), ready to start
-function mrGoStart(){let q='';try{q=new URLSearchParams(location.search).get('go')||''}catch(e){}const i=WORLDS.findIndex(w=>w.id===q);if(i<0)return;
- if(!mrOpen(i)){mrLock(i);return}
+function mrGoStart(){let q='';try{q=new URLSearchParams(location.search).get('go')||''}catch(e){}
+ // ?go=exp-<id> (the nx the main page reads): that lab experiment, with its lesson first when the topic is new
+ if(/^exp-/.test(q)){const id=q.slice(4);if(!EXP_IDS.includes(id))return false;mrGo={id:q,done:false};if(mode==='league')mode='single';enterLab(id);return true}
+ const i=WORLDS.findIndex(w=>w.id===q);if(i<0)return false;
+ if(!mrOpen(i)){mrLock(i);return true}
  mrGo={id:q,done:false};if(mode==='league')mode='single';worldIdx=i;labMode=false;labExp=null;chalRun=null;save();prepare();
- speak(L(`${WORLDS[i].name} 코스예요! 출발대에 구슬들이 줄을 섰어요.`,`Welcome to ${WORLDS[i].name}! The marbles are lined up at the gate.`),true)}
+ speak(L(`${WORLDS[i].name} 코스예요! 출발대에 구슬들이 줄을 섰어요.`,`Welcome to ${WORLDS[i].name}! The marbles are lined up at the gate.`),true);return true}
+// ---------------------------------------------------------------- the first screen (panel plan C)
+// A new player (no race, experiment, course or design test yet) sees one picture, one line and one big button. The line is spoken
+// at once (in the app; a browser speaks only after a tap) and again when the picture or the words are tapped. The button starts
+// the first race; a tap outside or Escape only closes it. Not with ?go= (the main page chose already) or ?shot=.
+const WL_SAY=['오늘은 구슬을 응원하고, 무엇이 구슬을 빠르게 하는지 알아봐요!','Today we cheer on marbles and find out what makes them fast!'];
+let mrWelOn=false,mrWelShown=false;
+const mrNewPlayer=()=>!mineStats.races&&!Object.keys(stats.labs).length&&!stats.builds&&!customs.length&&!CHALS.some(c=>chalGet(c.id).n);
+function mrWelcome(){mrWelOn=mrWelShown=true;$('mrWelcome').classList.remove('hidden');try{$('wlGo').focus({preventScroll:true})}catch(e){}speak(L(...WL_SAY),true)}
+function mrWelClose(){if(!mrWelOn)return;mrWelOn=false;$('mrWelcome').classList.add('hidden')}
+$('wlGo').addEventListener('click',()=>{mrWelClose();startRace()});
+$('mrWelcome').addEventListener('click',e=>{if(e.target.closest('[data-say]'))speak(L(...WL_SAY),true);else if(!e.target.closest('.wl-card'))mrWelClose()});
+// a tap anywhere else (a world, the lab, a menu) closes it first
+document.addEventListener('click',e=>{if(mrWelOn&&!(e.target.closest&&e.target.closest('#mrWelcome')))mrWelClose()},true);
+document.addEventListener('keydown',e=>{if(mrWelOn&&e.key==='Escape'){e.preventDefault();mrWelClose()}});
+// ?shot=race: a colourful race four seconds after the gate opens (Rainbow Sky, 8 marbles in a pack), held still for the picture;
+// ?shot=lab: the first experiment's prediction card. Built in memory only (save() and LR are off) with the fixed seed.
+function mrShot(){
+ if(SHOT==='lab'){enterLab0('weight');return}
+ if(SHOT!=='race')return;
+ mode='single';numBalls=8;mine=3;worldIdx=0;prepare();beginRunning();
+ for(let i=0;i<240;i++){clock+=1/60;Sim.step(st,1/60);handleEvents();raceLogic()}
+ shotHold=true;updateCamera(0,true);updateHud(true);setControls();scrollToScene();
+ setCaption(L('📣 응원 버튼을 누르면 내 구슬이 힘을 내요!','📣 Tap Cheer to give your marble a push!'))}
+// test hook (_src/dev/day1/marble.js): one experiment setup run by hand at a fixed frame rate; the outcome labExplain would read
+function labSim(id,s=0,fps=60){const b=EXPS.find(e=>e.id===id);if(!b||phase==='running'||phase==='countdown')return null;const keep=[labMode,labExp,labPred,paused];
+ labMode=true;labExp=labSetup(b,s);labPred='A';prepare();paused=true;Sim.openGate(st);phase='running';st.raceT0=st.t;labEndAt=0;const dt=1/fps;
+ for(let i=0;i<fps*20;i++){clock+=dt;timeScale+=(slowTarget-timeScale)*Math.min(1,dt*5);Sim.step(st,dt*.75*timeScale);if(labEndAt&&clock>labEndAt)break;labLogic()}
+ const o=labOutcome();[labMode,labExp,labPred,paused]=keep;prepare();if(labMode&&labExp)labPredictCard();return o.win}
 // ---------------------------------------------------------------- wiring
 $('dayCard').addEventListener('click',mrDayGo);
 function togglePause(){if(phase!=='running')return;paused=!paused;setControls();try{paused?speechSynthesis.pause():speechSynthesis.resume()}catch(e){}setCaption(paused?L('⏸ 일시정지! 이어하기를 눌러 주세요.','⏸ Paused. Press Resume to keep going.'):L('▶ 다시 출발!','▶ Back to the race!'))}
@@ -3084,14 +3440,14 @@ $('sfxToggle').addEventListener('click',()=>{sfxOn=!sfxOn;save();setControls();i
 $('stopVoice').addEventListener('click',()=>{try{speechSynthesis.cancel()}catch(e){}setCaption(L('🔇 음성을 멈췄어요.','🔇 Voice stopped.'))});
 $('voiceSelect').addEventListener('change',e=>{voicePick[LANG]=e.target.value;save();speak(L('안녕하세요! 오늘 구슬 레이스 중계를 맡았습니다.','Hello! I am your marble race announcer today.'),true)});
 $('resultCard').addEventListener('click',e=>{const a=e.target.closest('[data-act]')?.dataset.act;if(!a)return;
- if(a==='again'){prepare();startRace()}else if(a==='nextWorld'){const nx=(worldIdx+1)%WORLDS.length;if(!mrOpen(nx)){mrLock(nx);return}worldIdx=nx;save();prepare();startRace()}
+ if(a==='again'){prepare();startRace()}else if(a==='nextWorld'){worldIdx=mrNextOpen(worldIdx);save();prepare();startRace()}
  else if(a==='tryLab'){$('resultOverlay').classList.add('hidden');enterLab('weight')}
  else if(a==='replay')startReplay();else if(a==='peek'){$('resultOverlay').classList.add('hidden');$('peekBack').classList.remove('hidden');try{$('peekBack').focus({preventScroll:true})}catch(e){}}else if(a==='edit')openBuilder(worldIdx-WORLDS.length,e.target.closest('[data-act]'));
  else if(a==='pred'){labPred=e.target.closest('[data-k]').dataset.k;labFresh=true;tone(700,80,'triangle',.07);coachTell('idea','좋은 예상이에요! 이제 실험으로 확인해 봐요 🌙','Great guess! Now let’s test it 🌙',{gap:45000,ms:3500});startRace()}
- else if(a==='labAgain'){prepare();startRace()}else if(a==='labList')openLabPicker(e.target.closest('[data-act]'));else if(a==='labExit')exitLab();
+ else if(a==='labAgain'){mrLessonsThen(['fair'],()=>{prepare();startRace()},1)}else if(a==='labList')openLabPicker(e.target.closest('[data-act]'));else if(a==='labExit')exitLab();
  else if(a==='note')openNotebook(e.target.closest('[data-act]'));else if(a==='lesson')openMrLesson(e.target.closest('[data-act]').dataset.ls);
  else if(a==='chAgain'){if(chalRun){prepare();startRace()}}else if(a==='chFix'){if(chalRun)startChallenge(chalRun.id,e.target.closest('[data-act]'))}else if(a==='chBoard')openChalBoard(e.target.closest('[data-act]'));else if(a==='chExit')chalExit();
- else if(a==='labNext'){const k=EXPS.indexOf(labExp),nx=EXPS.find((x,i)=>i>k&&!stats.labs[x.id])||EXPS.find(x=>!stats.labs[x.id])||EXPS[(k+1)%EXPS.length];enterLab(nx.id)}
+ else if(a==='labNext'){const k=EXPS.findIndex(x=>x.id===labExp.id),todo=x=>!stats.labs[x.id],open=x=>((stats.labs[x.id]||{}).f&3)!==3,nx=EXPS.find((x,i)=>i>k&&todo(x))||EXPS.find(todo)||EXPS.find((x,i)=>i>k&&open(x))||EXPS.find(open)||EXPS[(k+1)%EXPS.length];enterLab(nx.id)}
  else if(a==='next'){prepare();startRace()}else if(a==='newLeague'){startLeague();prepare();startRace()}});
 // ---------------------------------------------------------------- top bar, settings and confirm windows
 const modalStack=[];let confirmYes=null,confirmNo=null;
@@ -3121,25 +3477,25 @@ function resetGame(){
  try{localStorage.removeItem('marbleRush.v2');localStorage.removeItem('marble3dsettings')}catch(e){}
  try{LR.forget()}catch(e){}  // the parents' report forgets this game too (no save can run until LR.resume below)
  worldIdx=0;numBalls=8;voiceOn=true;sfxOn=true;mine=0;mineStats={races:0,wins:0};voicePick={};names=Array(16).fill('');mode='single';league=null;
- customs=[];skin={pat:'plain',trail:'none'};stats=freshStats();badges=[];chal={};mrDay={n:0,streak:0,last:''};chalRun=null;draft=null;labMode=false;labExp=null;labPred=null;labFresh=false;mrOffered.clear();
+ customs=[];skin={pat:'plain',trail:'none'};stats=freshStats();badges=[];chal={};mrDay={n:0,streak:0,last:''};chalRun=null;draft=null;labMode=false;labExp=null;labPred=null;labFresh=false;labMiss=0;mrOffered.clear();
  try{LR.resume()}catch(e){}  // a fresh record from the fresh state above
  $('namesPanel').classList.add('hidden');fillVoiceSelect();prepare();closeModal('settingsModal');
  setCaption(L('🗑️ 구슬 레이스 기록을 지웠어요. 처음부터 다시 시작해요!','🗑️ Marble Rally records erased. A fresh start!'))}
 $('resetDataBtn').addEventListener('click',e=>askConfirm({title:L('🗑️ 정말 지울까요?','🗑️ Really erase?'),
  text:L(`${ME?ME.name+'의 ':''}구슬 레이스 기록(응원 기록, 구슬 이름, 리그 점수, 내 코스, 설계 도전, 배지, 실험 노트, 설정)만 지워져요. 다른 게임${ME?'과 다른 플레이어':''} 기록은 그대로예요. 되돌릴 수 없어요.`,`Only ${ME?ME.name+"'s ":''}Marble Rally records (cheering record, marble names, league points, courses, design challenges, badges, lab notebook, settings) are erased. Other games${ME?' and other players':''} keep theirs. This cannot be undone.`),
  no:L('아니요','No'),yes:L('지울래요','Erase'),opener:e.currentTarget,onYes:resetGame}));
-if(ME){$('meAv').textContent=ME.av;$('meName').textContent=ME.name;$('meChip').title=L(`플레이어: ${ME.name}`,`Player: ${ME.name}`);$('meChip').classList.remove('hidden');$('mineLabel').textContent=L(`${ME.av} ${ME.name}의 응원 구슬`,`${ME.av} ${ME.name}'s marble`)}
-window.addEventListener('keydown',e=>{if(modalStack.length||MiniLesson.on||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;if(e.code==='Space'){e.preventDefault();togglePause()}else if(e.code==='KeyC')cheer();else if(e.code==='KeyV'){cam.mode=(cam.mode+1)%3;setControls()}});
+if(ME){$('meAv').textContent=ME.av;$('meName').textContent=ME.name;$('meChip').title=L(`플레이어: ${ME.name}`,`Player: ${ME.name}`);$('meChip').classList.remove('hidden');$('mineLabel').textContent=L(`${ME.av} 응원할 내 구슬`,`${ME.av} Pick your marble`)}
+window.addEventListener('keydown',e=>{if(mrWelOn||modalStack.length||MiniLesson.on||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;if(e.code==='Space'){e.preventDefault();togglePause()}else if(e.code==='KeyC')cheer();else if(e.code==='KeyV'){cam.mode=(cam.mode+1)%3;setControls()}});
 window.addEventListener('resize',resize);
 // the race view can change size without a window resize (rotation settling, split screen, the address bar), so watch it too
 if(window.ResizeObserver)try{new ResizeObserver(()=>{const r=panelEl.getBoundingClientRect();if(Math.abs(r.width-vw)>.5||Math.abs(r.height-vh)>.5){resize();if(st)updateHud(true)}}).observe(panelEl)}catch(e){}
 if('speechSynthesis' in window){speechSynthesis.getVoices();speechSynthesis.addEventListener?.('voiceschanged',fillVoiceSelect)}
 fillVoiceSelect();setTimeout(fillVoiceSelect,600);
 if(!mgPlus.has()&&!mrOpen(worldIdx))worldIdx=0;stats.worlds.forEach(mrCert);try{mgPlus.on(()=>{renderMaps();setControls()})}catch(e){}
-checkBadges(true);resize();prepare();setCaption(L('환영합니다! 응원할 구슬을 고르고 출발 버튼을 눌러요!','Welcome! Pick your marble and press Start!'));mrGoStart();
+checkBadges(true);resize();prepare();setCaption(L('환영합니다! 응원할 구슬을 고르고 출발 버튼을 눌러요!','Welcome! Pick your marble and press Start!'));if(SHOT)mrShot();else if(!mrGoStart()&&mrNewPlayer())mrWelcome();
 // browsers speak only after a tap, so the welcome caption was never heard: the first tap anywhere but Start (often picking a
 // marble) reads it, for a child who can't read yet. Once per visit; nothing if a race or the lab has begun.
-addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#startBtn,#hudStart'))return;setTimeout(()=>{if(phase==='ready'&&!labMode&&!chalRun)speak(L('환영합니다! 응원할 구슬을 고르고 출발 버튼을 눌러요!','Welcome! Pick your marble and press Start!'))},250)},{capture:true,once:true});
+addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#startBtn,#hudStart'))return;setTimeout(()=>{if(phase==='ready'&&!labMode&&!chalRun&&!mrWelOn&&!SHOT)speak(L('환영합니다! 응원할 구슬을 고르고 출발 버튼을 눌러요!','Welcome! Pick your marble and press Start!'))},250)},{capture:true,once:true});
 // ---------------------------------------------------------------- parents' report (report.html, see _src/report/SPEC.md)
 // each experiment as a short question in both languages, for the report's list of predictions that missed: q, the guesses, one tip
 const IX={weight:{q:['무거운 쇠구슬과 가벼운 유리구슬이 같은 비탈을 내려가면 누가 먼저 도착할까?','A heavy steel ball and a light glass marble roll down one slide. Which arrives first?'],o:{A:['쇠구슬이 먼저','Steel first'],B:['유리구슬이 먼저','Glass first'],same:['거의 동시에','About the same time']},tip:['무게가 달라도 굴러 내려오는 빠르기는 거의 같아요.','Heavy or light, they roll down at almost the same speed.']},
@@ -3200,13 +3556,20 @@ const CHN={slow:['마찰과 긴 길을 이용해 느린 코스 설계하기','De
  window:['우승 시간이 목표 범위(20~24초)에 들도록 코스 조정하기','Tuning a course so the winning time lands in a target range (20–24 s)'],one:['한 가지만 바꿔 다시 시험하고 차이 재기 (공정한 시험)','Changing one thing, testing again and measuring the difference (a fair test)'],
  double:['시험 결과를 비교해 시간을 2배로 늘리기','Comparing test results to make the time twice as long'],same:['같은 코스를 두 번 시험해 결과가 비슷하게 나오는지 확인하기','Testing the same course twice to check the results agree'],
  team:['무게에 따라 다르게 작용하는 힘(바람)을 이용해 무거운 구슬이 먼저 오게 설계하기','Using a force that acts differently on heavy and light marbles (wind) to make the heavy ones arrive first'],sort:['용수철을 누르는 정도를 조절해 무게가 다른 구슬 나누기','Adjusting how far a spring is squashed to sort marbles by weight']};
+// nx (PLAN contract): the next unit this child can start now, for the main page. The lab is free, so first an experiment never
+// tried, then one not mastered whose next setup still counts today (?go=exp-<id>); then an open world not raced yet (?go=<world>)
+function mrNx(){const today=new Date().toLocaleDateString('en-CA'),T=e=>({go:'exp-'+e.id,t:[`구슬 실험실: ${RX[e.id].t[0]}`,`Marble lab: ${RX[e.id].t[1]}`]});
+ let e=EXPS.find(x=>!stats.labs[x.id]);if(e)return T(e);
+ e=EXPS.find(x=>{const r=stats.labs[x.id];return ((r.f||0)&3)!==3&&(r.d||[])[labPickSetup(x.id)]!==today});if(e)return T(e);
+ const i=WORLDS.findIndex((w,k)=>mrOpen(k)&&!stats.worlds.includes(w.id));return i<0?null:{go:WORLDS[i].id,t:MR_WN[WORLDS[i].id].slice()}}
 function learnSummary(){
  const pl=(n,w)=>n+' '+w+(n===1?'':'s'),done=id=>(stats.labs[id]?.n||0)>0;
  const bd=id=>{const b=BADGES.find(x=>x.id===id);return b?Math.min(1,b.val()/b.goal):0};
  const sk=(id,name,p)=>({id,name,st:p>=1?2:p>0?1:0,p:Math.round(p*100)/100});
  // only links we are sure of: magnets are taught in Korean grade 3–4 science, and Ontario Grade 3 covers contact and non-contact forces
  const SKS={magnet:['초등 3~4학년 과학: 자석','Ontario Grade 3: contact and non-contact forces (magnetism)']};
- const lab=EXPS.map(e=>{const r=stats.labs[e.id],ok=done(e.id)&&r.right>0,c=LR.stat('exp_'+e.id),k={id:'exp_'+e.id,name:RX[e.id].n,st:ok?2:done(e.id)?1:0,p:ok?1:done(e.id)?.5:0};if(c){k.r=c.r;k.w=c.w}if(SKS[e.id])k.school=SKS[e.id];return k});
+ // an experiment is mastered only when the child's first guess was right on both setups (labSetup); reruns after a result never count
+ const lab=EXPS.map(e=>{const r=stats.labs[e.id],f=done(e.id)?(r.f||0)&3:0,ok=f===3,c=LR.stat('exp_'+e.id),k={id:'exp_'+e.id,name:RX[e.id].n,st:ok?2:done(e.id)?1:0,p:ok?1:f?.75:done(e.id)?.5:0};if(c){k.r=c.r;k.w=c.w}if(SKS[e.id])k.school=SKS[e.id];return k});
  const kinds=EXPS.filter(e=>done(e.id)).length,runs=EXPS.reduce((t,e)=>t+(stats.labs[e.id]?.n||0),0),B=stats.builds,W=stats.worlds.length,nb=badges.length;
  // lab notebook: experiments with a written result; mastered once 3 are written and the child has opened the notebook
  const rec=EXPS.filter(e=>stats.labs[e.id]?.v).length,recSt=rec>=3&&stats.notes>0?2:rec?1:0;
@@ -3248,7 +3611,7 @@ function learnSummary(){
  if(done('magnet'))add(HOME.magnet);if(done('spring'))add(HOME.spring);if(done('fan'))add(HOME.fan);if(done('well'))add(HOME.well);
  if(done('friction'))add(HOME.surface);if(done('slope')||done('weight')||done('curve')||done('height'))add(HOME.ramp);if(done('bounce'))add(HOME.bounce);if(done('drop'))add(HOME.drop);if(tests)add(HOME.time);if(B)add(HOME.track);
  add(HOME.ramp);add(HOME.surface);add(HOME.bounce);
- const next=[],left=EXPS.filter(e=>!done(e.id)).slice(0,2).map(e=>RX[e.id].t),miss=lab.find(k=>k.st===1);
+ const next=[],left=EXPS.filter(e=>!done(e.id)).slice(0,2).map(e=>RX[e.id].t),miss=lab.find(k=>{const r=stats.labs[k.id.slice(4)];return r&&r.p&&r.w&&r.p!==r.w});
  if(left.length)next.push([`실험실에서 아직 안 해 본 실험: ${left.map(t=>'“'+t[0]+'”').join(', ')}`,`Lab experiments still to try: ${left.map(t=>'“'+t[1]+'”').join(', ')}`]);
  const unmet=CHALS.find(ch=>!(chalGet(ch.id).s&1));
  if(!tests)next.push(['설계 도전에서 목표 시간에 맞는 코스를 설계하고 시험해 보기','Try a design challenge: build a course that meets a time goal, then test it']);
@@ -3258,15 +3621,16 @@ function learnSummary(){
  else if(!stats.fixes)next.push(['만든 코스를 한 군데만 고쳐 다시 달려 보고 무엇이 달라졌는지 말해 보기','Change one part of their course, race it again and say what changed']);
  if(!stats.leagues)next.push(['5경기 리그를 끝까지 해 보기','Finish a 5-race league']);
  if(!next.length)next.push(['집에서 책 비탈로 직접 실험해 보기','Try a book-ramp experiment at home']);
- return {v:1,level:[`배지 ${nb}/${BADGES.length}`,`${nb}/${BADGES.length} badges`],
+ return {v:1,nx:mrNx(),level:[`배지 ${nb}/${BADGES.length}`,`${nb}/${BADGES.length} badges`],
   focus:['구슬 레이스를 즐기면서, 실험실에서는 결과를 먼저 예상하고 한 가지만 다른 두 길을 비교해 비탈·높이·마찰·무게·튀기와 자석·용수철·바람·중력 모형을 알아보고 실험 노트의 막대그래프로 결과를 비교해요. 설계 도전에서는 목표에 맞는 코스를 계획하고, 만들고, 시험하고, 고쳐요.','Mostly a marble race to watch and cheer. In the lab, children predict first, compare two lanes that differ in one thing (slope, height, surface, weight, bounce, and magnets, springs, wind and a gravity model) and compare the results on bar graphs in a lab notebook. In design challenges they plan, build, test and improve a course to meet a goal.'],
   unit:['실험 예상·설계 시험','predictions and design tests'],areas,facts:facts.slice(0,6),talk,home,next:next.slice(0,3)}}
-try{LR.set(learnSummary)}catch(e){}
-window.__marble={day:()=>({t:mrToday(),d:mrDay,led:mrLed,go:mrGo}),dayGo:mrDayGo,get:()=>({phase,st,course,cam,league,mode,timeScale,labMode,lab:labExp&&labExp.id,labPred,labRes,stats,badges,skin,customs,worldIdx,rec:rec.length,chal,chalRun,draft}),start:startRace,prepare,cheer,showResults,setMine:i=>{mine=i},setDraft:m=>{if(draft){draft.mods=m.slice();renderBuilder()}}};
+try{if(!SHOT)LR.set(learnSummary)}catch(e){}
+window.__marble={day:()=>({t:mrToday(),d:mrDay,led:mrLed,go:mrGo}),dayGo:mrDayGo,get:()=>({phase,st,course,cam,league,mode,timeScale,labMode,lab:labExp&&labExp.id,labPred,labRes,stats,badges,skin,customs,worldIdx,rec:rec.length,chal,chalRun,draft}),start:startRace,prepare,cheer,showResults,setMine:i=>{mine=i},setDraft:m=>{if(draft){draft.mods=m.slice();renderBuilder()}},
+ summary:learnSummary,welcome:()=>mrWelOn,setup:labPickSetup,miss:()=>labMiss,labSim,perf:()=>({dpr,lv:dprLv,cached:scOn,two:!!scB,block:dprBlock>clock})};
 requestAnimationFrame(frame);
 })();
 </script>
 <script>/* mini-lesson pictures (prompt file step 23): shown on top of these lesson pages once the file exists */try{MiniLesson.cfg({pics:{'mr:gravity':{0:'images/mr-ls-gravity.webp'},'mr:friction':{0:'images/mr-ls-surfaces.webp'},'mr:magnet':{0:'images/mr-ls-magnets.webp'},'mr:pushpull':{2:'images/mr-ls-well.webp'},'mr:engineer':{0:'images/mr-ls-engineer.webp'}}})}catch(e){}</script>
-<script>/* Coach Moon says hello once a day, shares a tip and suggests a break after a long session */try{coachStart(["오늘은 어떤 구슬을 응원할까요?", "Which marble will you cheer for today?"],[["구슬마다 이름을 지어 주면 응원이 더 신나요!", "Give the marbles names. Cheering is more fun!"], ["리그는 5경기 점수를 모두 더해요. 끝까지 응원해요!", "A league adds up all 5 races. Cheer to the end!"], ["🛠️ 코스 만들기로 나만의 코스를 설계해 봐요. 달려 보고 고치면 더 멋져져요!", "🛠️ Design your own course. Test it, then make it even better!"], ["🔬 구슬 실험실에서 먼저 예상하고 실험해 봐요. 틀린 예상도 멋진 공부예요!", "🔬 In the marble lab, guess first, then test. Wrong guesses teach a lot too!"]])}catch(e){}</script>
+<script>/* Coach Moon says hello once a day, shares a tip and suggests a break after a long session (not in a ?shot= picture) */try{if(!/[?&]shot=/.test(location.search))coachStart(["오늘은 어떤 구슬을 응원할까요?", "Which marble will you cheer for today?"],[["구슬마다 이름을 지어 주면 응원이 더 신나요!", "Give the marbles names. Cheering is more fun!"], ["리그는 5경기 점수를 모두 더해요. 끝까지 응원해요!", "A league adds up all 5 races. Cheer to the end!"], ["🛠️ 코스 만들기로 나만의 코스를 설계해 봐요. 달려 보고 고치면 더 멋져져요!", "🛠️ Design your own course. Test it, then make it even better!"], ["🔬 구슬 실험실에서 먼저 예상하고 실험해 봐요. 틀린 예상도 멋진 공부예요!", "🔬 In the marble lab, guess first, then test. Wrong guesses teach a lot too!"]])}catch(e){}</script>
 </body>
 </html>

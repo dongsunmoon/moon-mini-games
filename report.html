@@ -147,7 +147,9 @@ const CSS=':host{all:initial}*{box-sizing:border-box;font-family:system-ui,-appl
  'h2{margin:8px 34px 4px;font-size:21px;line-height:1.3;word-break:keep-all}h2:focus{outline:none}.t{margin:4px 0;font-size:15.5px;font-weight:700;line-height:1.5;color:#34407a;word-break:keep-all}'+
  '.free{margin:8px 0 12px;font-size:14px;color:#56607a;line-height:1.5;word-break:keep-all}'+
  '.go{display:block;width:100%;min-height:54px;border:0;border-radius:16px;background:#2f9e5b;color:#fff;font-size:18px;font-weight:900;box-shadow:0 4px 0 #1f7a43;cursor:pointer}'+
- '.wide{width:min(460px,100%);text-align:left}.wide h2{margin:2px 40px 8px 0}.ctx{background:#f3f6ff;border-radius:14px;padding:10px 12px;font-size:14.5px;font-weight:700;color:#34407a;margin:6px 0 10px}'+
+ '.wide{width:min(460px,100%);text-align:left}.wide h2{margin:2px 40px 8px 0}'+
+ // the parent screen's title: Coach Moon holding the Plus star (images/coach-moon-plus.webp; gone if it doesn't load)
+ '.pwh{display:flex;align-items:center;gap:12px;margin:0 40px 8px 0}.pw-hero{flex:none;width:64px;height:90px;object-fit:contain;filter:drop-shadow(0 3px 4px rgba(30,40,90,.2))}.wide .pwh h2{margin:0}.ctx{background:#f3f6ff;border-radius:14px;padding:10px 12px;font-size:14.5px;font-weight:700;color:#34407a;margin:6px 0 10px}'+
  '.list{margin:6px 0 12px;padding:0;list-style:none;display:grid;gap:6px}.list li{font-size:14.5px;line-height:1.45;padding-left:24px;position:relative}.list li::before{content:"✓";position:absolute;left:4px;color:#2f9e5b;font-weight:900}'+
  '.plans{display:grid;gap:8px;margin:8px 0}.plan{display:grid;gap:1px;width:100%;min-height:60px;border:2px solid #d7def0;border-radius:16px;background:#fff;padding:10px 14px;text-align:left;cursor:pointer;font:inherit;color:#1d2a4a}'+
  '.plan .amt{font-style:normal;font-size:22px;font-weight:900;line-height:1.2}.plan .amt small{font-size:13.5px;font-weight:800;color:#56607a;margin-left:6px}.plan b{font-size:15.5px;line-height:1.35}.plan span{font-size:13px;color:#56607a;display:block;line-height:1.45}'+
@@ -162,7 +164,7 @@ const CSS=':host{all:initial}*{box-sizing:border-box;font-family:system-ui,-appl
  '.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e8590c;margin-left:6px}'+
  'details{margin:6px 0;border:1px solid #e3e8f5;border-radius:14px;padding:0 12px}summary{min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:800;color:#34407a;cursor:pointer}details p,details li{font-size:13px;line-height:1.55;color:#4b5578;margin:0 0 8px}details ul{margin:0 0 8px;padding-left:1.1em}'+
  'button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #ffb703;outline-offset:2px}'+
- '@media (max-height:560px){.pic{width:96px;height:96px;font-size:48px}.card{padding:12px 14px}}'+
+ '@media (max-height:560px){.pic{width:96px;height:96px;font-size:48px}.card{padding:12px 14px}.pw-hero{width:44px;height:62px}}'+
  // a phone turned sideways: a wider parent screen with the list in two columns, so the prices are not far below
  '@media (max-height:560px) and (min-width:700px){.wide{width:min(760px,100%)}.wide .list{grid-template-columns:1fr 1fr;column-gap:16px}.wide .plans{grid-template-columns:1fr 1fr}}';
 let lid=0;
@@ -196,7 +198,7 @@ const noPlus=x=>x&&!/plus|플러스|구독|결제|subscri|buy|purchase|price/i.t
 function lock(c){c=c||{};if(lockOpen)return false;lockOpen=true;ses('moonGames.noReview','1');
  const title=noPlus(two(c.title));
  if(c.say)setTimeout(()=>{try{if(!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance((title?title+'. ':'')+NEUTRAL());u.lang=lang()==='en'?'en-US':'ko-KR';u.__mgNoRepeat=1;speechSynthesis.speak(u)}catch(e){}},250);
- const pic=c.pic?`<img src="${esc(c.pic)}" alt="" onerror="this.remove()">`:'';
+ const pic=c.pic?`<img src="${esc(c.pic)}" alt="" onload="var e=this.parentNode.firstChild;if(e&&e.nodeType===3)e.textContent=''" onerror="this.remove()">`:''; // the emoji stays only if the picture fails
  const F=noPlus(two(c.free))||T('이달의 단원, 매일 목표, 다른 게임은 지금도 할 수 있어요.','This month’s units, daily goals and other games are open now.');
  const w=layer(`<div class="card" data-coach-noread><button class="x" type="button" aria-label="${T('닫기','Close')}">✕</button>
   <div class="pic" aria-hidden="true">${esc(c.emoji||'🌙')}${pic}<span class="star">🔒</span></div>
@@ -265,7 +267,7 @@ function paywall(ctx){ses('moonGames.noReview','1');if(sheet){sheet.render();ret
  let codeOpen=false,note='',good=false;
  const buy=id=>{note='';if(mode==='test'){const o=get(),pass=id==='pass',now=Date.now();o.store={active:true,product:id,kind:pass?'pass':'monthly',until:now+(pass?365:31)*864e5,grace:null,since:now,at:now};put(o);good=true;note=T('고마워요! Plus가 열렸어요.','Thank you! Plus is on.');emit();sheet&&sheet.render();return}
   const n=N();if(mode==='app'&&n){pending=true;sheet.render();n.buy(id)}};
- const render=()=>{const b=w.$('.body'),s=store(),l=lic(),ps=(mode==='test'?FAKE():products||[]).slice().sort((a,c)=>ORDER(a)-ORDER(c));let h=`<h2>⭐ ${T('문코치 Plus','Coach Moon Plus')}</h2>`;
+ const render=()=>{const b=w.$('.body'),s=store(),l=lic(),ps=(mode==='test'?FAKE():products||[]).slice().sort((a,c)=>ORDER(a)-ORDER(c));let h=`<div class="pwh"><img class="pw-hero" src="images/coach-moon-plus.webp" alt="" onerror="this.remove()"><h2>⭐ ${T('문코치 Plus','Coach Moon Plus')}</h2></div>`;
   if(ctx)h+=`<p class="ctx">${esc(two(ctx))}</p>`;
   notices().forEach(n=>{h+=`<div class="note" role="note">${esc(n.text)}${n.ack?`<br><button type="button" data-a="ack">${T('확인했어요','Got it')}</button>`:''}</div>`});
   if(has()){let sub='';
@@ -514,7 +516,7 @@ footer{text-align:center;color:#8a93b8;font-size:12px;margin-top:6px}
 .plk ul{margin:4px 0;padding:0;list-style:none;display:grid;gap:4px;font-weight:700}.plk .btn{padding:0 22px;background:#ffd34d;color:#4a3300}
 .certs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:10px}
 .cert{display:flex;gap:10px;align-items:center;border:2px solid var(--line);border-radius:16px;padding:10px 12px;background:var(--card);min-width:0}
-.cert i{font-style:normal;font-size:30px}.cert b{display:block;font-size:15px;line-height:1.3}.cert small{display:block;font-size:12.5px;color:var(--muted);font-weight:700}
+.cert i{font-style:normal;font-size:30px}.cert i .pic{width:34px;height:34px;vertical-align:middle}.cert b{display:block;font-size:15px;line-height:1.3}.cert small{display:block;font-size:12.5px;color:var(--muted);font-weight:700}
 .cert.lk{opacity:.6}.cert button{margin-left:auto;min-height:44px;min-width:44px;border:0;border-radius:12px;background:var(--soft);font-size:18px;cursor:pointer}
 .gcard{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.gcard canvas{width:min(260px,100%);height:auto;border-radius:18px;box-shadow:var(--shadow)}
 .gcard .gtx{flex:1 1 220px;min-width:0}.gcard .gtx p{margin:4px 0 10px;color:var(--muted);font-weight:700;line-height:1.5}
@@ -1054,12 +1056,19 @@ function extraOverview(R,m,played,PL){let h='';
  if(played.length)h+=`<section class="card"><div class="h2"><h2>📮 ${L('이번 주 성장 카드','This week’s growth card')}</h2><span>${L('최근 7일','Last 7 days')}</span></div>
   <div class="gcard"><canvas id="gCan" width="1080" height="1080" role="img" aria-label="${esc(L('이번 주 성장 카드','This week’s growth card'))}"></canvas><div class="gtx"><p>${L('가족에게 보내거나 사진으로 저장해 보세요. 카드에는 별명만 들어가요.','Send it to family or save it as a picture. Only the nickname is on the card.')}</p><button type="button" class="btn" data-share="growth">📤 ${L('이미지로 보내기·저장','Share or save the picture')}</button></div></div></section>`;
  const cs=certList(R);
- h+=`<section class="card"><div class="h2"><h2>🏅 ${L('수료증','Certificates')}</h2><span>${cs.length?L(`${cs.length}장`,`${cs.length}`):''}</span></div>${cs.length?`<div class="certs">${cs.map((c,i)=>{const open=PL||i===0;return `<div class="cert${open?'':' lk'}"><i aria-hidden="true">${esc(c.i||'🏅')}</i><span><b>${esc(certName(c.t))}</b><small>${esc(T(c.g.subj))} · ${esc(c.d)}</small></span>${open?`<button type="button" data-cert="${esc(c.g.id+'|'+c.id)}" aria-label="${esc(L('수료증 이미지로 보내기','Share the certificate'))}">📤</button>`:`<button type="button" data-plus="1" aria-label="${esc(L('Plus에서 열려요','Opens with Plus'))}">⭐</button>`}</div>`}).join('')}</div>${PL?'':`<p class="note">${L('첫 수료증은 무료로 볼 수 있어요. 나머지는 Plus에서 열려요.','The first certificate is free. The rest open with Plus.')}</p>`}`:`<p class="empty">${L('한 학년, 보스 도전, 단원처럼 큰 걸음을 끝까지 마치면 여기에 수료증이 생겨요.','Certificates appear here when your child finishes a big step, like a grade, a boss challenge or a unit.')}</p>`}</section>`;
+ h+=`<section class="card"><div class="h2"><h2>🏅 ${L('수료증','Certificates')}</h2><span>${cs.length?L(`${cs.length}장`,`${cs.length}`):''}</span></div>${cs.length?`<div class="certs">${cs.map((c,i)=>{const open=PL||i===0;return `<div class="cert${open?'':' lk'}"><i aria-hidden="true">${icImg(`images/rp-subj-${c.g.id}.webp`,c.i||'🏅')}</i><span><b>${esc(certName(c.t))}</b><small>${esc(T(c.g.subj))} · ${esc(c.d)}</small></span>${open?`<button type="button" data-cert="${esc(c.g.id+'|'+c.id)}" aria-label="${esc(L('수료증 이미지로 보내기','Share the certificate'))}">📤</button>`:`<button type="button" data-plus="1" aria-label="${esc(L('Plus에서 열려요','Opens with Plus'))}">⭐</button>`}</div>`}).join('')}</div>${PL?'':`<p class="note">${L('첫 수료증은 무료로 볼 수 있어요. 나머지는 Plus에서 열려요.','The first certificate is free. The rest open with Plus.')}</p>`}`:`<p class="empty">${L('한 학년, 보스 도전, 단원처럼 큰 걸음을 끝까지 마치면 여기에 수료증이 생겨요.','Certificates appear here when your child finishes a big step, like a grade, a boss challenge or a unit.')}</p>`}</section>`;
  return h}
+// pictures on the share canvases: Coach Moon clapping on the growth card, the moon seal on a certificate. A canvas that
+// draws a picture it may not read back can't be shared (a page opened from a file), so each is tried on a 1×1 canvas
+// first; until a picture is ready and usable the card keeps its drawn moon or emoji.
+const canvasPic=src=>{const i=new Image();i.src=src;return i};
+const CLAP=canvasPic('images/coach-moon-clap.webp'),SEAL=canvasPic('images/rp-cert-seal.webp');
+const picOK=i=>{if(i.ok!=null)return i.ok;if(!i.complete||!i.naturalWidth)return false;try{const c=document.createElement('canvas');c.width=c.height=1;const x=c.getContext('2d');x.drawImage(i,0,0,1,1);x.getImageData(0,0,1,1);i.ok=true}catch(e){i.ok=false}return i.ok};
+CLAP.onload=()=>{const c=document.getElementById('gCan');if(c&&PLX)try{drawGrowth(c,PLX.R,PLX.m,PLX.played)}catch(e){}};
 const nick=m=>SHOT?'':DEMO?L('하늘','Sky'):(m&&m.name)||'';
 function drawGrowth(c,R,m,played){const x=c.getContext('2d');if(!x.roundRect)x.roundRect=function(a,b,w,h){this.rect(a,b,w,h)};const W=1080,H=1080,st=weekStats(R,played),F='system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif';
  const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,'#3b4bd8');g.addColorStop(1,'#7a5cff');x.fillStyle=g;x.fillRect(0,0,W,H);
- x.fillStyle='rgba(255,255,255,.12)';x.beginPath();x.arc(930,150,120,0,7);x.fill();x.fillStyle='#ffd34d';x.beginPath();x.arc(930,150,70,0,7);x.fill();x.fillStyle='#5a4bd8';x.beginPath();x.arc(955,130,62,0,7);x.fill();
+ x.fillStyle='rgba(255,255,255,.12)';x.beginPath();x.arc(930,150,120,0,7);x.fill();if(picOK(CLAP)){const h=250,w=Math.round(h*CLAP.naturalWidth/CLAP.naturalHeight);x.drawImage(CLAP,930-w/2,30,w,h)}else{x.fillStyle='#ffd34d';x.beginPath();x.arc(930,150,70,0,7);x.fill();x.fillStyle='#5a4bd8';x.beginPath();x.arc(955,130,62,0,7);x.fill()}
  x.fillStyle='#fff';x.font=`900 64px ${F}`;x.fillText(L('이번 주 성장 카드','This week’s growth'),80,170);x.font=`800 44px ${F}`;x.fillStyle='#e6e8ff';x.fillText(nick(m),80,240);
  const box=(i,big,lab)=>{const bx=80+i*320,by=320;x.fillStyle='rgba(255,255,255,.95)';x.beginPath();x.roundRect(bx,by,280,220,36);x.fill();x.fillStyle='#2a3470';x.font=`900 76px ${F}`;x.fillText(big,bx+34,by+120);x.font=`800 32px ${F}`;x.fillStyle='#56607a';x.fillText(lab,bx+34,by+178)};
  box(0,String(Math.round(st.s/60)),L('분 배웠어요','minutes'));box(1,String(st.on),L('일 배웠어요','days'));box(2,String(st.newk.length),L('개 새로 익힘','new skills'));
@@ -1069,7 +1078,7 @@ function drawGrowth(c,R,m,played){const x=c.getContext('2d');if(!x.roundRect)x.r
  x.fillStyle='rgba(255,255,255,.18)';x.fillRect(0,H-120,W,120);x.fillStyle='#fff';x.font=`900 38px ${F}`;x.fillText(L('🌙 문코치 · Coach Moon','🌙 Coach Moon'),80,H-48);x.font=`700 28px ${F}`;x.textAlign='right';x.fillText(new Date().toLocaleDateString(LANG==='en'?'en-CA':'ko-KR'),W-80,H-50);x.textAlign='left'}
 function drawCert(c,cert,m){c.width=1080;c.height=760;const x=c.getContext('2d'),F='system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif';
  x.fillStyle='#fffaf0';x.fillRect(0,0,1080,760);x.strokeStyle='#e9b949';x.lineWidth=18;x.strokeRect(30,30,1020,700);x.strokeStyle='#4656c8';x.lineWidth=4;x.strokeRect(62,62,956,636);
- x.textAlign='center';x.font=`120px ${F}`;x.fillText(cert.i||'🏅',540,210);x.fillStyle='#2a3470';x.font=`900 58px ${F}`;x.fillText(certName(cert.t),540,320);
+ x.textAlign='center';if(picOK(SEAL)){const h=190,w=Math.round(h*SEAL.naturalWidth/SEAL.naturalHeight);x.drawImage(SEAL,540-w/2,72,w,h)}else{x.font=`120px ${F}`;x.fillText(cert.i||'🏅',540,210)}x.fillStyle='#2a3470';x.font=`900 58px ${F}`;x.fillText(certName(cert.t),540,320);
  x.font=`800 44px ${F}`;x.fillStyle='#4656c8';x.fillText(nick(m),540,400);x.font=`700 32px ${F}`;x.fillStyle='#56607a';
  x.fillText(L('끝까지 해낸 것을 축하해요!','Congratulations on seeing it through!'),540,470);x.fillText(`${T(cert.g.subj)} · ${cert.d}`,540,525);
  x.font=`900 36px ${F}`;x.fillStyle='#2a3470';x.fillText(L('🌙 문코치','🌙 Coach Moon'),540,630);x.textAlign='left'}

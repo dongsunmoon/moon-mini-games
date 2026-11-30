@@ -161,7 +161,7 @@ function mgSayable(t,lang){t=String(t==null?'':t);const ko=lang!=='en',o=t;
  const UW={km:['킬로미터','kilometre'],cm:['센티미터','centimetre'],mm:['밀리미터','millimetre'],kg:['킬로그램','kilogram'],mL:['밀리리터','millilitre'],min:['분','minute'],m:['미터','metre'],g:['그램','gram'],L:['리터','litre'],h:['시간','hour'],s:['초','second'],t:['톤','tonne']};
  t=t.replace(/(\d[\d,.]*)(?:\s?(km|cm|mm|kg|mL|min)|\s(m|g|L|h|s|t))(?![A-Za-z가-힣²³])/g,(m,n,a,b)=>{const u=UW[a||b];return n+' '+(ko?u[0]:u[1]+(n==='1'?'':'s'))});
  t=t.replace(/(\d)\s*%/g,'$1'+(ko?' 퍼센트':' percent'));
- t=t.replace(/\s*÷\s*/g,ko?' 나누기 ':' divided by ').replace(/\s*×\s*/g,ko?' 곱하기 ':' times ');
+ t=t.replace(/\s*÷\s*/g,ko?' 나누기 ':' divided by ').replace(/([^\d\s□)])\s*×\s*(\d+)(?![\d.,]*\s*[=×÷+−-])/gu,'$1, $2').replace(/\s*×\s*/g,ko?' 곱하기 ':' times '); /* "Hint bulb ×3" is a count, not a product */
  t=t.replace(/([\d□)\]])\s*\+\s*(?=[\d□(\[])/g,'$1'+(ko?' 더하기 ':' plus '));
  t=t.replace(/([\d□)\]])\s*−\s*(?=[\d□(\[])/g,'$1'+(ko?' 빼기 ':' minus ')).replace(/(\d) - (?=\d)/g,'$1'+(ko?' 빼기 ':' minus '));
  t=t.replace(/(^|[\s,(])\+(\d)/g,'$1'+(ko?'플러스 ':'plus ')+'$2').replace(/(^|[\s,(])−(\d)/g,'$1'+(ko?'마이너스 ':'minus ')+'$2');
@@ -198,7 +198,7 @@ const coachPid=()=>{try{return MGP&&MGP.me?String(MGP.me.id):''}catch(e){return 
 const coachDay=()=>new Date().toLocaleDateString('en-CA');
 const coachGame=(location.pathname.split('/').pop()||'').replace(/\.html$/,'');
 // the voice never says a nickname: it is taken out of anything 🔊 or Read to me says
-const coachUnnick=t=>{t=String(t||'');const n=coachNm();if(!n)return t;return t.split(n).join('').replace(/^[\s,!.]+/,'').replace(/\s+([,.!?])/g,'$1').replace(/\s{2,}/g,' ').trim()};
+const coachUnnick=t=>{t=String(t||'');const n=coachNm();if(!n)return t;return t.split(n).join('').replace(/^[\s,!.]+/,'').replace(/\s+([,.!?])/g,'$1').replace(/,\s*([!?.])/g,'$1').replace(/\s{2,}/g,' ').trim()};
 const coachVis=e=>!!e&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden'&&e.getAttribute('aria-hidden')!=='true';
 // a play area marked data-coach-quiet (the chess board, a rhythm round, a race) is on screen: Read to me waits
 const coachHush=()=>[...document.querySelectorAll('[data-coach-quiet]')].some(coachVis);
@@ -216,11 +216,11 @@ function coachRtmSet(on){if(MG_SHOT)return;const lg=L('ko','en');let o=null;try{
 // a window's title and its first sentence, emoji and nickname taken out
 function coachReadable(d){const h=d.querySelector('h1,h2,h3,[role="heading"]');let t=h?(h.innerText||h.textContent||'').trim():'',b='';
  for(const p of d.querySelectorAll('p,li,[data-read]')){if(h&&(h.contains(p)||p.contains(h)))continue;const x=(p.innerText||'').trim();if(x){b=x;break}}
- const m=/^[\s\S]*?[.!?。](\s|$)/.exec(b);b=(m?m[0]:b).slice(0,160);
+ let m=/^[\s\S]*?[.!?。](\s|$)/.exec(b);if(m&&(m[0].split('“').length>m[0].split('”').length)){const q=b.indexOf('”',m[0].length);if(q>0)m=[b.slice(0,q+1)]}b=(m?m[0]:b).slice(0,160);t=t.replace(/(^|\s)\d+\s*\/\s*\d+(\s*XP)?(?=\s|$)/g,' ').replace(/[·•]\s*$/,'');b=b.replace(/^\d+\s*\/\s*\d+\s+|\s+\d+\s*\/\s*\d+(\s*XP)?(?=[.!?]?$)/g,' ');
  const clean=s=>s.replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{21FF}\u{2300}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu,' ').replace(/\s+/g,' ').trim();
- t=clean(t);b=clean(b);return coachUnnick(t&&b?(/[.!?]$/.test(t)?t+' ':t+'. ')+b:t||b)}
+ const nn=coachNm(),noNick=x=>!nn||!x.includes(nn)?x:x.split(/(?<=[.!?。])\s+/).filter(y=>!y.includes(nn)).join(' '); /* a sentence with the nickname is left out whole */ t=clean(noNick(t));b=clean(noNick(b));return coachUnnick(t&&b?(/[.!?]$/.test(t)?t+' ':t+'. ')+b:t||b)}
 // never a lock, Plus or price window, a window where the child types, or a window that asks not to be read
-const COACH_NOREAD=/plus|플러스|₩|\$\s?\d|구독|subscri|price|가격|결제|🔒|purchase/i;
+const COACH_NOREAD=/\bplus\b|플러스|₩|\$\s?\d|구독|subscri|price|가격|결제|🔒|purchase/i;
 const coachReadOK=d=>!d.closest('[data-coach-noread]')&&!d.querySelector('[data-coach-noread],input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]),textarea,[contenteditable="true"]')&&!COACH_NOREAD.test(d.textContent||'');
 const coachTopDialog=()=>{const ds=[...document.querySelectorAll('[role="dialog"],[role="alertdialog"],[aria-modal="true"]')].filter(coachVis);return ds[ds.length-1]||null};
 const coachVoicePick=()=>{try{const lg=L('ko','en'),vs=speechSynthesis.getVoices().filter(v=>String(v.lang||'').toLowerCase().startsWith(lg)&&!/albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|deranged|hysterical|grandma|grandpa|eddy|flo\b|reed|rocko|sandy|shelley/i.test(v.name));return vs.find(v=>/google|yuna|sora|samantha|ava|allison|natural|premium|enhanced|siri/i.test(v.name))||vs[0]||null}catch(e){return null}};
@@ -237,11 +237,11 @@ function coachRtmSay(text){if(!text||!('speechSynthesis' in window))return false
  coachRtmU=u;coachChip(true);speechSynthesis.speak(u);setTimeout(()=>{if(coachRtmU===u&&!speechSynthesis.speaking&&!speechSynthesis.pending)end()},Math.min(20000,1500+text.length*120));return true}catch(e){return false}}
 // a new window: if the game hasn't spoken by 0.9 s after it opened, read its title and first sentence. Before the child's
 // first tap a browser blocks speech, so the line waits for that tap (and is dropped if the window has closed by then).
-function coachRtmTry(d){const t0=performance.now();setTimeout(()=>{if(!coachVis(d)||!coachRtmOn()||!coachVoiceOn()||coachHush()||!coachReadOK(d))return;
- if(MG_SAID>=t0-400)return;try{if(speechSynthesis.speaking||speechSynthesis.pending)return}catch(e){return}
+function coachRtmTry(d){const t0=performance.now();let n=0;const go=()=>{if(!coachVis(d)||!coachRtmOn()||!coachVoiceOn()||coachHush()||!coachReadOK(d))return;
+ if(MG_SAID>=t0-400)return;let busy=false;try{busy=speechSynthesis.speaking||speechSynthesis.pending}catch(e){return}if(busy){if(++n<20)setTimeout(go,400);return} /* an earlier line is still playing: wait for it (≤8 s), then read */
  const text=coachReadable(d);if(!text)return;
  if(!window.__mgApp&&navigator.userActivation&&!navigator.userActivation.hasBeenActive){coachRtmPend={d,text};return}
- coachRtmSay(text)},900)}
+ if(MG_LAST&&MG_LAST.text===text)return;coachRtmSay(text)};setTimeout(go,900)}
 const COACH_SEEN=new Map();
 function coachWatch(){const ds=[...document.querySelectorAll('[role="dialog"],[role="alertdialog"],[aria-modal="true"]')].filter(coachVis),now=new Set(ds);
  for(const d of [...COACH_SEEN.keys()])if(!now.has(d))COACH_SEEN.delete(d);
@@ -252,7 +252,7 @@ let coachTick=0;
 // one tap anywhere stops what Read to me is saying (WCAG 1.4.2); a line waiting for the first tap is read after it
 document.addEventListener('pointerdown',e=>{const on=e.target&&e.target.closest&&e.target.closest('#mgRtmChip,#mgAgain');if(on)return;
  if(coachRtmU){coachRtmU=null;try{speechSynthesis.cancel()}catch(x){}coachChip(false)}
- const p=coachRtmPend;coachRtmPend=null;if(p){const t=performance.now();setTimeout(()=>{if(coachVis(p.d)&&MG_SAID<t&&coachRtmOn()&&!coachHush())coachRtmSay(p.text);else coachChip(false)},350)}},{capture:true,passive:true});
+ const p=coachRtmPend;coachRtmPend=null;if(p){const t=performance.now();setTimeout(()=>{if(coachVis(p.d)&&MG_SAID<t&&coachRtmOn()&&!coachHush()&&!(MG_LAST&&MG_LAST.text===p.text))coachRtmSay(p.text);else coachChip(false)},750)}},{capture:true,passive:true});
 // 🔊: the last line again (a typed tap, so it plays even with the game's voice off); with nothing said yet, the open window
 function mgAgain(){if(!('speechSynthesis' in window))return false;const l=MG_LAST;let text=l&&l.text;const d=coachTopDialog();
  if(!text&&d&&coachReadOK(d))text=coachReadable(d);text=coachUnnick(text);if(!text)return false;
@@ -487,7 +487,9 @@ const CSS=':host{all:initial}*{box-sizing:border-box;font-family:system-ui,-appl
  'h2{margin:8px 34px 4px;font-size:21px;line-height:1.3;word-break:keep-all}h2:focus{outline:none}.t{margin:4px 0;font-size:15.5px;font-weight:700;line-height:1.5;color:#34407a;word-break:keep-all}'+
  '.free{margin:8px 0 12px;font-size:14px;color:#56607a;line-height:1.5;word-break:keep-all}'+
  '.go{display:block;width:100%;min-height:54px;border:0;border-radius:16px;background:#2f9e5b;color:#fff;font-size:18px;font-weight:900;box-shadow:0 4px 0 #1f7a43;cursor:pointer}'+
- '.wide{width:min(460px,100%);text-align:left}.wide h2{margin:2px 40px 8px 0}.ctx{background:#f3f6ff;border-radius:14px;padding:10px 12px;font-size:14.5px;font-weight:700;color:#34407a;margin:6px 0 10px}'+
+ '.wide{width:min(460px,100%);text-align:left}.wide h2{margin:2px 40px 8px 0}'+
+ // the parent screen's title: Coach Moon holding the Plus star (images/coach-moon-plus.webp; gone if it doesn't load)
+ '.pwh{display:flex;align-items:center;gap:12px;margin:0 40px 8px 0}.pw-hero{flex:none;width:64px;height:90px;object-fit:contain;filter:drop-shadow(0 3px 4px rgba(30,40,90,.2))}.wide .pwh h2{margin:0}.ctx{background:#f3f6ff;border-radius:14px;padding:10px 12px;font-size:14.5px;font-weight:700;color:#34407a;margin:6px 0 10px}'+
  '.list{margin:6px 0 12px;padding:0;list-style:none;display:grid;gap:6px}.list li{font-size:14.5px;line-height:1.45;padding-left:24px;position:relative}.list li::before{content:"✓";position:absolute;left:4px;color:#2f9e5b;font-weight:900}'+
  '.plans{display:grid;gap:8px;margin:8px 0}.plan{display:grid;gap:1px;width:100%;min-height:60px;border:2px solid #d7def0;border-radius:16px;background:#fff;padding:10px 14px;text-align:left;cursor:pointer;font:inherit;color:#1d2a4a}'+
  '.plan .amt{font-style:normal;font-size:22px;font-weight:900;line-height:1.2}.plan .amt small{font-size:13.5px;font-weight:800;color:#56607a;margin-left:6px}.plan b{font-size:15.5px;line-height:1.35}.plan span{font-size:13px;color:#56607a;display:block;line-height:1.45}'+
@@ -502,7 +504,7 @@ const CSS=':host{all:initial}*{box-sizing:border-box;font-family:system-ui,-appl
  '.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e8590c;margin-left:6px}'+
  'details{margin:6px 0;border:1px solid #e3e8f5;border-radius:14px;padding:0 12px}summary{min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:800;color:#34407a;cursor:pointer}details p,details li{font-size:13px;line-height:1.55;color:#4b5578;margin:0 0 8px}details ul{margin:0 0 8px;padding-left:1.1em}'+
  'button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #ffb703;outline-offset:2px}'+
- '@media (max-height:560px){.pic{width:96px;height:96px;font-size:48px}.card{padding:12px 14px}}'+
+ '@media (max-height:560px){.pic{width:96px;height:96px;font-size:48px}.card{padding:12px 14px}.pw-hero{width:44px;height:62px}}'+
  // a phone turned sideways: a wider parent screen with the list in two columns, so the prices are not far below
  '@media (max-height:560px) and (min-width:700px){.wide{width:min(760px,100%)}.wide .list{grid-template-columns:1fr 1fr;column-gap:16px}.wide .plans{grid-template-columns:1fr 1fr}}';
 let lid=0;
@@ -536,7 +538,7 @@ const noPlus=x=>x&&!/plus|플러스|구독|결제|subscri|buy|purchase|price/i.t
 function lock(c){c=c||{};if(lockOpen)return false;lockOpen=true;ses('moonGames.noReview','1');
  const title=noPlus(two(c.title));
  if(c.say)setTimeout(()=>{try{if(!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance((title?title+'. ':'')+NEUTRAL());u.lang=lang()==='en'?'en-US':'ko-KR';u.__mgNoRepeat=1;speechSynthesis.speak(u)}catch(e){}},250);
- const pic=c.pic?`<img src="${esc(c.pic)}" alt="" onerror="this.remove()">`:'';
+ const pic=c.pic?`<img src="${esc(c.pic)}" alt="" onload="var e=this.parentNode.firstChild;if(e&&e.nodeType===3)e.textContent=''" onerror="this.remove()">`:''; // the emoji stays only if the picture fails
  const F=noPlus(two(c.free))||T('이달의 단원, 매일 목표, 다른 게임은 지금도 할 수 있어요.','This month’s units, daily goals and other games are open now.');
  const w=layer(`<div class="card" data-coach-noread><button class="x" type="button" aria-label="${T('닫기','Close')}">✕</button>
   <div class="pic" aria-hidden="true">${esc(c.emoji||'🌙')}${pic}<span class="star">🔒</span></div>
@@ -605,7 +607,7 @@ function paywall(ctx){ses('moonGames.noReview','1');if(sheet){sheet.render();ret
  let codeOpen=false,note='',good=false;
  const buy=id=>{note='';if(mode==='test'){const o=get(),pass=id==='pass',now=Date.now();o.store={active:true,product:id,kind:pass?'pass':'monthly',until:now+(pass?365:31)*864e5,grace:null,since:now,at:now};put(o);good=true;note=T('고마워요! Plus가 열렸어요.','Thank you! Plus is on.');emit();sheet&&sheet.render();return}
   const n=N();if(mode==='app'&&n){pending=true;sheet.render();n.buy(id)}};
- const render=()=>{const b=w.$('.body'),s=store(),l=lic(),ps=(mode==='test'?FAKE():products||[]).slice().sort((a,c)=>ORDER(a)-ORDER(c));let h=`<h2>⭐ ${T('문코치 Plus','Coach Moon Plus')}</h2>`;
+ const render=()=>{const b=w.$('.body'),s=store(),l=lic(),ps=(mode==='test'?FAKE():products||[]).slice().sort((a,c)=>ORDER(a)-ORDER(c));let h=`<div class="pwh"><img class="pw-hero" src="images/coach-moon-plus.webp" alt="" onerror="this.remove()"><h2>⭐ ${T('문코치 Plus','Coach Moon Plus')}</h2></div>`;
   if(ctx)h+=`<p class="ctx">${esc(two(ctx))}</p>`;
   notices().forEach(n=>{h+=`<div class="note" role="note">${esc(n.text)}${n.ack?`<br><button type="button" data-a="ack">${T('확인했어요','Got it')}</button>`:''}</div>`});
   if(has()){let sub='';
@@ -1244,6 +1246,10 @@ img.api{display:inline-block;width:auto;height:1.25em;vertical-align:-.28em;obje
 .big.hear::after{content:"🔊";position:absolute;right:-6px;bottom:4px;width:34px;height:34px;border-radius:50%;background:#eef4ff;display:flex;align-items:center;justify-content:center;font-size:17px;line-height:1;box-shadow:0 2px 0 #c9d6f5}
 /* Korean prose wraps between words, not inside them ("열리 / 고"); anywhere keeps a long token from overflowing */
 html:lang(ko) .modal p,html:lang(ko) .modal h2,html:lang(ko) .cta .bub,html:lang(ko) .mlx-talk p,html:lang(ko) .qexp,html:lang(ko) .result p,html:lang(ko) .fintro p{word-break:keep-all;overflow-wrap:anywhere}
+/* step-26 pictures (2026-11-29): the level-up Mooni stands where the 🎉 was; the stage icons sit in the replay row like the emoji */
+.big img.api.lvpic{height:120px;vertical-align:top}
+@media (max-height:520px){.big img.api.lvpic{height:76px}}
+.replay button img.api{height:1.35em}
 /*COACH:BEGIN*/
 /* Coach Moon: one line inside result windows (.mcoach) and a corner bubble at good moments (#coachPop, never takes taps) */
 .mcoach{display:flex;align-items:flex-end;gap:8px;margin:10px auto 6px;max-width:330px;text-align:left}
@@ -2010,7 +2016,7 @@ function aqFishFor(g,i){const pool=FISH.filter(f=>f.reg===g),rand=seeded('aq'+g+
 function shuffleSeed(a,rand){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 const AQ={};
 // a building that matches its name when the name says what it is
-const ROOF_BY_NAME=[[/Lighthouse/,'light'],[/Shell|Conch|Clam|Pearl/,'shell'],[/Hanok/,'hanok'],[/Tent|Festival|Camp/,'tent'],[/Pier|Boathouse|Dock|Harbour|Landing|Trap/,'boat'],[/Dome/,'dome'],[/Glass/,'glass'],[/Castle/,'castle'],[/Cabin|Lodge|Hut/,'cabin'],[/Barn/,'barn'],[/Igloo|Sea Ice/,'igloo'],[/Jellybean/,'jelly'],[/Crater|Cone/,'volcano'],[/Stone Wall|Stone Grandpa|Basalt/,'stonehouse'],[/Pavilion/,'pavilion'],[/Mudskipper|Mudflat|Wheel/,'stilt'],[/Wave|Ripple/,'wave']];
+const ROOF_BY_NAME=[[/Lighthouse/,'light'],[/[Ss]hell|Conch|Clam|Pearl/,'shell'],[/Hanok/,'hanok'],[/Tent|Festival|Camp/,'tent'],[/Pier|Boathouse|Dock|Harbour|Landing|Trap/,'boat'],[/Dome/,'dome'],[/Glass/,'glass'],[/Castle/,'castle'],[/Cabin|Lodge|Hut/,'cabin'],[/Barn/,'barn'],[/Igloo|Sea Ice/,'igloo'],[/Jellybean/,'jelly'],[/Crater|Cone/,'volcano'],[/Stone Wall|Stone Grandpa|Basalt/,'stonehouse'],[/Pavilion/,'pavilion'],[/Mudskipper|Mudflat|Wheel/,'stilt'],[/Wave|Ripple/,'wave']];
 // aquarium i of grade g on the map. Korean mode shows each grade's 20 buildings in order; English mode (Ontario order,
 // see core.js) can have fewer or more aquariums in a grade, so aqIdx() picks the building: the first and the grand last
 // always show, and a grade with more than 20 uses AQ_NAMES_X
@@ -2021,6 +2027,21 @@ function aqBuild(g,i){const key=g+'-'+i;if(AQ[key])return AQ[key];const R_=REGIO
  d.star=d.tanks[4];AQ[key]=d;return d}
 
 // ---------------------------------------------------------------- the building (front view, 360 × 190)
+// Painted buildings (images/aq-bld-<roof>.webp, step 26) take the place of the drawn one when listed in ART_HAVE (core.js), on a
+// painted backdrop per region (images/aq-bld-bg-<grade>.webp). Per roof: the picture's width ÷ height, and the middle (x, y as
+// parts of the picture) and width of its blank signboard, where the star fish of the aquarium goes.
+const BLD_PIC={light:[1.287,.41,.57,.29],cabin:[1.416,.505,.295,.36],stonehouse:[1.655,.48,.31,.29],hanok:[1.491,.495,.425,.28],igloo:[1.505,.5,.36,.375],
+ gable:[1.524,.5,.4,.33],dome:[1.315,.51,.51,.33],wave:[1.5,.49,.385,.35],shell:[1.433,.495,.49,.32],boat:[1.387,.53,.35,.215],tent:[1.27,.5,.41,.42],
+ lodge:[1.481,.5,.54,.26],aframe:[1.387,.5,.6,.24],barn:[1.352,.48,.49,.41],castle:[1.441,.5,.47,.32],glass:[1.538,.495,.535,.28],jelly:[1.455,.495,.53,.28],
+ volcano:[1.424,.49,.4,.35],pavilion:[1.437,.495,.42,.32],stilt:[1.368,.5,.36,.35]};
+const artHas=n=>{try{return ART_HAVE.has(n)}catch(e){return false}};
+// a picture that cannot load is dropped from ART_HAVE and the building is drawn again (the drawn one, or without the backdrop)
+document.addEventListener('error',e=>{const t=e.target,h=(t&&t.getAttribute&&t.getAttribute('href'))||'',m=/images\/(aq-bld-[a-z0-9-]+)\.webp/.exec(h);if(!m)return;
+ try{ART_HAVE.delete(m[1])}catch(_){}const svg=t.closest&&t.closest('svg.bld'),k=svg&&svg.getAttribute('data-k');if(!k)return;const [g,i]=k.split('-').map(Number);svg.outerHTML=buildingSVG(aqBuild(g,i))},true);
+// a CSS backdrop sends no error event: a test picture says whether it loads (once per region), and if it cannot, the buildings drawn with it are drawn again without it
+const BLD_BG={};
+function bldBgCheck(g){const n='aq-bld-bg-'+g;if(BLD_BG[n])return;const im=BLD_BG[n]=new Image();
+ im.onerror=()=>{try{ART_HAVE.delete(n)}catch(_){}document.querySelectorAll(`svg.bld[data-bg="${g}"]`).forEach(svg=>{const [a,b]=svg.getAttribute('data-k').split('-').map(Number);svg.outerHTML=buildingSVG(aqBuild(a,b))})};im.src=`images/${n}.webp`}
 function buildingSVG(d,o={}){const R_=REGIONS[d.g],W=360,H=190,gy=160,wall=d.wall,trim=d.trim,rand=seeded('house'+d.key);let s='',back='',front='';
  const sky=`<linearGradient id="sky${d.key}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${R_.sky[0]}"/><stop offset="1" stop-color="${R_.sky[1]}"/></linearGradient>`;
  back+=`<rect width="${W}" height="${H}" fill="url(#sky${d.key})"/>`;
@@ -2075,8 +2096,18 @@ function buildingSVG(d,o={}){const R_=REGIONS[d.g],W=360,H=190,gy=160,wall=d.wal
   case 'snow':return `<ellipse cx="${x}" cy="${gy-14}" rx="14" ry="14" fill="#fff"/><circle cx="${x}" cy="${gy-36}" r="10" fill="#fff"/><circle cx="${x-3}" cy="${gy-38}" r="1.6"/><circle cx="${x+3}" cy="${gy-38}" r="1.6"/><path d="M${x} ${gy-35}l6 2l-6 1z" fill="#ff8a2a"/>`;
   case 'aurora':return '';
   default:return ''}};
- front+=decoAt(d.deco,40)+decoAt(d.deco2,328);
+ const pic=artHas('aq-bld-'+d.roof)&&BLD_PIC[d.roof],bg=pic&&artHas('aq-bld-bg-'+d.g);
+ // with a painted building the picture is 540 wide (x −90…450): a phone sees the middle 360 as before, a tablet's wider box sees
+ // more of the sides instead of losing the roof; the painted backdrop has its own trees and rocks at the sides
+ if(!bg)front+=decoAt(d.deco,pic?26:40)+decoAt(d.deco2,pic?334:328);
  if(d.grand)front+=`<g fill="#ffd23f">${[60,120,240,300].map(x=>`<path d="M${x} ${24}l3 7l7 1l-5 5l1 7l-6 -3l-6 3l1 -7l-5 -5l7 -1z"/>`).join('')}</g>`;
+ if(pic){const [ar,fx,fy,fw]=pic,bh=150,bw=bh*ar,bx=180-bw/2,by=gy+8-bh,sw=Math.min(50,Math.max(30,fw*bw*.72)),sh=sw*2/3;
+  // the backdrop covers the whole box (CSS cover: a phone sees all of it, a wider tablet box its middle and lower part); the
+  // drawn sky, sea and ground stretch to the wider box when there is none
+  if(bg)bldBgCheck(d.g);back=bg?'':`<g transform="matrix(1.5 0 0 1 -90 0)">${back}</g>`;
+  s=`<image href="images/aq-bld-${d.roof}.webp" x="${f1(bx)}" y="${by}" width="${f1(bw)}" height="${bh}" preserveAspectRatio="xMidYMax meet"/>`;
+  const star=d.star?`<image href="${fishURL(d.star)}" x="${f1(bx+fx*bw-sw/2)}" y="${f1(by+fy*bh-sh/2)}" width="${f1(sw)}" height="${f1(sh)}"/>`:'';
+  return `<svg class="bld" data-k="${d.key}"${bg?` data-bg="${d.g}" style="background:${R_.sky[1]} url(images/aq-bld-bg-${d.g}.webp) 50% 80%/cover no-repeat"`:''} viewBox="-90 0 540 ${H}" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMax slice"><defs>${sky}</defs>${back}${s}${front}${star}</svg>`}
  const star=d.star?`<image href="${fishURL(d.star)}" x="152" y="${(d.roof==='dome'?by-34:d.roof==='igloo'?gy-104:by-18)-6}" width="56" height="37"/>`:'';
  return `<svg class="bld" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMax slice"><defs>${sky}</defs>${back}${s}${front}${d.roof==='tent'||d.roof==='aframe'||d.roof==='glass'||d.roof==='pavilion'||d.roof==='boat'?'':star}</svg>`}
 </script>
@@ -9066,6 +9097,7 @@ function makeQ(){let q=null;try{q=S.o.ask&&S.o.ask()}catch(e){console.error(e)}
 function begin(mode,host,o){
  stop();
  if(!host)throw new Error('Sea: no host element');
+ if(mode==='dive')diverPic();
  o=o||{};const g=clamp(Math.round(+o.g)||1,1,6);
  const reg=(typeof REGIONS!=='undefined'&&REGIONS[g])||{sky:['#8fd8ff','#e8f7ff'],water:['#2b8fe0','#0b3d7a'],ground:'#f3d99a'};
  const root=document.createElement('div');root.className=`sea-root sea-${mode} sea-g${g}`;
@@ -9687,7 +9719,12 @@ function drawJelly(c,x,y,sz,t,ph,col){const pul=1+Math.sin(t*2.6+ph)*.08,w=sz*.4
  c.fillStyle='rgba(255,255,255,.55)';c.beginPath();c.ellipse(x-w*.38,y-h*.72,w*.2,h*.14,-.5,0,TAU);c.fill();
  c.fillStyle='#3a2040';c.beginPath();c.arc(x-w*.22,y-h*.38,sz*.03,0,TAU);c.arc(x+w*.22,y-h*.38,sz*.03,0,TAU);c.fill();c.strokeStyle='#3a2040';c.lineWidth=Math.max(1,sz*.02);c.beginPath();c.arc(x,y-h*.3,sz*.045,.3,PI-.3);c.stroke();
  c.fillStyle='rgba(255,120,160,.5)';c.beginPath();c.ellipse(x-w*.42,y-h*.25,sz*.05,sz*.03,0,0,TAU);c.ellipse(x+w*.42,y-h*.25,sz*.05,sz*.03,0,0,TAU);c.fill()}
-function drawDiver(c,x,y,L,face,kick,tilt,t,inv){const u=L/100;c.save();c.translate(x,y);c.rotate(tilt);if(face<0)c.scale(-1,1);if(inv>0&&Math.floor(t*12)%2)c.globalAlpha=.55;
+// the painted diver (images/aq-diver.webp, facing right, listed in ART_HAVE in core.js); until it loads, or without it, the drawn one
+let DIVER_IM=null;
+function diverPic(){if(!DIVER_IM){let have=false;try{have=ART_HAVE.has('aq-diver')}catch(e){}DIVER_IM=new Image();if(have)DIVER_IM.src='images/aq-diver.webp'}return DIVER_IM.complete&&DIVER_IM.naturalWidth?DIVER_IM:null}
+function drawDiver(c,x,y,L,face,kick,tilt,t,inv){const u=L/100,pic=diverPic();c.save();c.translate(x,y);c.rotate(tilt);if(face<0)c.scale(-1,1);if(inv>0&&Math.floor(t*12)%2)c.globalAlpha=.55;
+ // the picture: 1.5 L wide, the mask where the drawn diver's head is (so catching and bubbles line up), a little bob with each kick
+ if(pic){const w=L*1.5,h=w*pic.naturalHeight/pic.naturalWidth;c.rotate(Math.sin(kick*.5)*.035);c.drawImage(pic,.27*L-.75*w,-.08*L-.39*h+Math.sin(kick)*2*u,w,h);c.restore();return}
  const suit='#3a5bd9',suitD='#2a46b0',skin='#ffd9b8';
  // legs + flippers
  for(const [sd,col] of [[1,suitD],[-1,suit]]){const a=Math.sin(kick+(sd>0?0:PI))*.42,hx=-24*u,hy=sd*3*u+2*u,kx=hx-16*u,ky=hy+Math.sin(a)*12*u,fx=kx-12*u,fy=ky+Math.sin(a*1.4)*10*u;
@@ -9977,7 +10014,7 @@ function panel(){const s=W.cur;if(!s)return;const {g,i}=W,a=W.a,r=REQ;let ic='',
   else{const hung=hungry(a,k)&&UNLOCK.feed();ic=`<img src="${fishURL(id)}" alt="">`;ti=(tun?`🌊 ${L('해저 터널','Undersea tunnel')} · `:`${k+1}. `)+esc(fishName(id));
    st=`🐟 ${a.fish[k].length}/${tankCap(a,k)} · ⭐ ${Math.round(tankPower(a,k))}`+(hung?` · ${artPic('🍤')} ${L('배고파요!','Hungry!')}`:` · ${L('물고기를 눌러 보세요','tap a fish')}`);
    if(UNLOCK.feed())B('feed',k,`${artPic('🍤')} ${L('먹이','Feed')}`,hung?'hot':'');if(W.tanks[k].fish.length)B('look',k,`🔍 ${L('물고기 이야기','Fish story')}`,hung?'':'main');B('tank',k,`⚙️ ${L('수조 관리','Tank')}`)}}
- else if(s.kind==='toilet'){ic='🚻';ti=L('화장실','Restrooms');if(!UNLOCK.toilet())st=T(UNLOCK_HINT.toilet);else{const c=Math.round(100-a.dirt);st=L(`깨끗함 ${c}%`,`${c}% clean`)+(a.dirt>60?` · ${L('청소해 주세요!','Needs cleaning!')}`:'');B('clean','',`🧽 ${L('청소하기','Clean')}`,a.dirt>60?'hot':'');B('fac','toilet',`⚙️ ${L('관리','Manage')}`)}}
+ else if(s.kind==='toilet'){ic=artTag(FAC_PIC.toilet,'🚻');ti=L('화장실','Restrooms');if(!UNLOCK.toilet())st=T(UNLOCK_HINT.toilet);else{const c=Math.round(100-a.dirt);st=L(`깨끗함 ${c}%`,`${c}% clean`)+(a.dirt>60?` · ${L('청소해 주세요!','Needs cleaning!')}`:'');B('clean','',`🧽 ${L('청소하기','Clean')}`,a.dirt>60?'hot':'');B('fac','toilet',`⚙️ ${L('관리','Manage')}`)}}
  else if(s.f){const F=FAC[s.f],lv=S.fac[s.f];ic=artTag(FAC_PIC[s.f],F.icon);ti=`${L(F.ko,F.en)}${lv?' Lv.'+lv:''}`;
   if(!UNLOCK[s.f]()){ic='🔒';st=T(UNLOCK_HINT[s.f])}
   else if(!lv){st=L('아직 빈 가게예요. 지으면 손님이 물건을 사요.','An empty shop. Build it and visitors will buy things.');B('fac',s.f,`🏗️ ${L('짓기','Build')} ${COIN}${short(facCost(s.f,0))}`,'main')}
@@ -10152,7 +10189,7 @@ function shop(c,s){const col=W.col,f=s.f,lv=S.fac[f],x=s.x0+22,w=s.w-44,cx=s.cx,
  c.fillStyle=shade(col.trim,.35);rr(c,x-6,344,w+12,16,6);c.fill();c.fillStyle=col.trim;c.fillRect(x,360,w,FY-360);c.fillStyle='rgba(255,255,255,.15)';c.fillRect(x,360,w,12);
  thing(c,artOf(FAC_PIC[f]),F.icon,38,cx-34,404);put(c,txt('Lv.'+lv,20,'#ffffff',{stroke:'rgba(0,0,0,.25)'}),cx+28,404)}
 function toilet(c,s){const a=W.a,x=s.x0+22,w=s.w-44,cx=s.cx,unl=UNLOCK.toilet(),dirt=unl?a.dirt:0;
- sign(c,cx,92,`🚻 ${L('화장실','Restrooms')}`,'#4a90d9',w-14);
+ const tim=picImg(artOf(FAC_PIC.toilet));sign(c,cx,92,tim?L('화장실','Restrooms'):`🚻 ${L('화장실','Restrooms')}`,'#4a90d9',w-14,tim);
  c.fillStyle='#eef6ff';c.fillRect(x,122,w,FY-122);c.strokeStyle='rgba(120,160,210,.35)';c.lineWidth=1.5;c.beginPath();for(let yy=150;yy<FY;yy+=28){c.moveTo(x,yy);c.lineTo(x+w,yy)}for(let xx=x+28;xx<x+w;xx+=28){c.moveTo(xx,122);c.lineTo(xx,FY)}c.stroke();
  for(const [sd,cl_,ic] of [[-1,'#4a90d9','🚹'],[1,'#ff7aa8','🚺']]){const X=cx+sd*58-38;c.fillStyle=cl_;rr(c,X,206,76,FY-206,8);c.fill();c.fillStyle='rgba(255,255,255,.2)';rr(c,X+6,212,64,40,6);c.fill();put(c,emo(ic,32),X+38,250);dot(c,X+(sd<0?64:12),330,5,'#e8eef8')}
  if(dirt>25){c.fillStyle=`rgba(120,90,40,${Math.min(.55,(dirt-25)/110)})`;for(let j=0;j<8;j++){c.beginPath();c.ellipse(x+20+(j*83+s.i*29)%(w-40),150+(j*47)%250,10+j%3*5,7+j%2*4,j,0,TAU);c.fill()}}
@@ -10444,13 +10481,18 @@ const COIN=curPic('images/coin.webp',COIN_T),PEARL=curPic('images/aq-pearl.webp'
 // GOOD_PIC for what the snack bar, gift shop and mart sell (shelves, what visitors carry, litter), FAC_PIC for the shops' own icon.
 // Pictures in ART_HAVE are in images/ already (some are shared with the science café, Coding Island and the detective game); the rest are ready
 // for art still to come: add the name to ART_HAVE once images/<name>.webp exists. Until then nothing is requested and the emoji shows.
-const ICON_PIC={'🎫':'aq-ticket','🍤':'aq-food','🧹':'aq-prop-broom','🚩':'aq-prop-flag','🤿':'aq-prop-mask','🪣':'pg-bucket','🎣':'pg-fish-rod','🧰':'sci-chest-gold','🎁':'dt-gift-red'};
+const ICON_PIC={'🎫':'aq-ticket','🍤':'aq-food','🧹':'aq-prop-broom','🚩':'aq-prop-flag','🤿':'aq-prop-mask','🪣':'pg-bucket','🎣':'pg-fish-rod','🧰':'sci-chest-gold','🎁':'dt-gift-red','🚻':'aq-fac-toilet'};
 const GOOD_PIC={'🍦':'aq-good-icecream','🌭':'aq-good-hotdog','🥤':'sci-food-drink','🍿':'aq-good-popcorn','🍪':'aq-good-cookie','🧁':'aq-good-cupcake','🍩':'aq-good-donut','🧃':'aq-good-juice',
  '🧸':'aq-good-teddy','🐠':'aq-good-fishplush','🔑':'aq-good-keyring','🧢':'aq-good-cap','📕':'pg-fish-book','🎈':'aq-good-balloon','🐬':'aq-good-dolphin','🖍️':'aq-good-crayons',
  '💧':'aq-good-water','🍙':'aq-good-riceball','🥛':'aq-good-milk','🍫':'aq-good-choco','🍌':'aq-good-banana','🍞':'aq-good-bread','🧻':'aq-good-tissue','🍎':'aq-good-apple','🛍️':'aq-good-bag'};
-const FAC_PIC={ticket:'aq-ticket',snack:'aq-good-icecream',gift:'aq-good-teddy',mart:'aq-good-bag'};
+const FAC_PIC={ticket:'aq-ticket',toilet:'aq-fac-toilet',snack:'aq-good-icecream',gift:'aq-good-teddy',mart:'aq-good-bag'};
 const ART_HAVE=new Set(['sci-food-drink','pg-fish-book','pg-bucket','pg-fish-rod','sci-chest-gold','dt-gift-red',
- 'aq-ticket','aq-food','aq-prop-broom','aq-prop-flag','aq-prop-mask','aq-good-icecream','aq-good-hotdog','aq-good-popcorn','aq-good-cookie','aq-good-cupcake','aq-good-donut','aq-good-juice','aq-good-teddy','aq-good-fishplush','aq-good-keyring','aq-good-cap','aq-good-balloon','aq-good-dolphin','aq-good-crayons','aq-good-water','aq-good-riceball','aq-good-milk','aq-good-choco','aq-good-banana','aq-good-bread','aq-good-tissue','aq-good-apple','aq-good-bag']);
+ 'aq-ticket','aq-food','aq-prop-broom','aq-prop-flag','aq-prop-mask','aq-good-icecream','aq-good-hotdog','aq-good-popcorn','aq-good-cookie','aq-good-cupcake','aq-good-donut','aq-good-juice','aq-good-teddy','aq-good-fishplush','aq-good-keyring','aq-good-cap','aq-good-balloon','aq-good-dolphin','aq-good-crayons','aq-good-water','aq-good-riceball','aq-good-milk','aq-good-choco','aq-good-banana','aq-good-bread','aq-good-tissue','aq-good-apple','aq-good-bag',
+ // step 26 (2026-11-29): the shop's items and the restrooms, the tank stages, the level-up and diving pictures, the 20 buildings and their 6 backdrops
+ 'aq-fac-toilet','aq-item-flyer','aq-item-magnet','aq-item-soap','aq-item-air','sci-item-hint','py-item-shield','sci-shop-radio','py-item-kart','pg-bait-worm',
+ 'aq-stage-learn','aq-stage-practice','aq-stage-challenge','aq-stage-show','aq-levelup','aq-diver',
+ ...['light','cabin','stonehouse','hanok','igloo','gable','dome','wave','shell','boat','tent','lodge','aframe','barn','castle','glass','jelly','volcano','pavilion','stilt'].map(r=>'aq-bld-'+r),
+ ...[1,2,3,4,5,6].map(g=>'aq-bld-bg-'+g)]);
 const artOf=n=>n&&ART_HAVE.has(n)?n:'';
 // the picture's name for an emoji ('' when there is none yet); goods=true looks in the shop goods too
 const artName=(e,goods)=>artOf(ICON_PIC[e]||(goods?GOOD_PIC[e]:''));
@@ -12070,7 +12112,7 @@ let LVUP=0;
 function addXP(n){S.xp+=n;let up=false;while(S.xp>=xpNeed(S.lvl)){S.xp-=xpNeed(S.lvl);S.lvl++;S.sp++;up=true}
  if(up){logEvent('🎉',`관장 레벨 ${S.lvl}`,`Director level ${S.lvl}`);if(document.body.classList.contains('staged'))LVUP=S.lvl;else levelUpWin()}
  updateHud()}
-function levelUpWin(){const t=titleOf(S.lvl);sfx('level');modal(`<div class="big">🎉</div><h2>${L(`관장 레벨 ${S.lvl}!`,`Director level ${S.lvl}!`)}</h2><p>${t.icon} ${esc(t.name)}</p><p>${L('스킬 포인트 1개를 받았어요. 본부에서 스킬을 올려 보세요!','You got 1 skill point. Level up a skill at headquarters!')}</p>${coachLine(S.lvl%5===0?'big':'up')}`,{acts:{}});say(L(`레벨 ${S.lvl}! 정말 잘 크고 있어요!`,`Level ${S.lvl}! You are growing so fast!`))}
+function levelUpWin(){const t=titleOf(S.lvl);sfx('level');modal(`<div class="big">${artTag('aq-levelup','🎉','lvpic')}</div><h2>${L(`관장 레벨 ${S.lvl}!`,`Director level ${S.lvl}!`)}</h2><p>${t.icon} ${esc(t.name)}</p><p>${L('스킬 포인트 1개를 받았어요. 본부에서 스킬을 올려 보세요!','You got 1 skill point. Level up a skill at headquarters!')}</p>${coachLine(S.lvl%5===0?'big':'up')}`,{acts:{}});say(L(`레벨 ${S.lvl}! 정말 잘 크고 있어요!`,`Level ${S.lvl}! You are growing so fast!`))}
 function flushLevelUp(){if(LVUP&&!document.body.classList.contains('staged')){LVUP=0;levelUpWin()}}
 function earn(c,o={}){c=Math.round(c);if(!c)return;S.coins+=c;S.stats.earned+=c;if(o.pop!==false)popAt(o.at,`+${short(c)} ${COIN}`);updateHud()}
 const spend=(c,kind='coins')=>{if((S[kind]||0)<c){toast(kind==='coins'?L(`${COIN} 코인이 조금 모자라요`,`Not quite enough ${COIN} coins`):L(`${PEARL} 진주가 모자라요`,`Not enough ${PEARL} pearls`));sfx('bad');return false}S[kind]-=c;updateHud();save(true);return true};
@@ -12107,6 +12149,9 @@ const ITEMS=[
  {id:'air',icon:'🧯',ko:'큰 산소통',en:'Big air tank',pearl:2,dk:'다음 다이빙 공기 +20초.',de:'+20 s of air on your next dive.'},
  {id:'seaticket',icon:'🎫',ko:'바다 티켓',en:'Sea ticket',cost:60,dk:'낚시나 다이빙을 한 번 더 할 수 있어요.',de:'One more fishing or diving trip.'}];
 const ITEM_BY={};ITEMS.forEach(x=>ITEM_BY[x.id]=x);
+// an item's picture, by its id (not by emoji: ✨ ⚡ 🎵 also stand in sentences); food and the sea ticket use their ICON_PIC picture
+const ITEM_PIC={hint:'sci-item-hint',shield:'py-item-shield',flyer:'aq-item-flyer',music:'sci-shop-radio',balloon:'aq-good-balloon',magnet:'aq-item-magnet',soap:'aq-item-soap',turbo:'py-item-kart',bait:'pg-bait-worm',air:'aq-item-air'};
+const itemPic=(x,cls='')=>artTag(artOf(ITEM_PIC[x.id])||artName(x.icon),x.icon,cls);
 const DECOR=[['weed','🌿','해초','Seaweed',40],['rock','🪨','바위','Rock',40],['shell','🐚','조개','Shell',60],['flower','🌺','바다꽃','Sea flower',90],['coral','🪸','산호','Coral',120],['bubbler','🫧','기포기','Bubbler',150],['anchor','⚓','닻','Anchor',180],['castle','🏰','모래성','Sandcastle',220],['statue','🗿','돌 석상','Stone statue',260],['ship','🚢','난파선','Shipwreck',320],['chest','💎','보물상자','Treasure chest',400],['star','🌟','반짝 별','Shiny star',500]];
 const DECOR_BY={};DECOR.forEach(x=>DECOR_BY[x[0]]={id:x[0],icon:x[1],ko:x[2],en:x[3],cost:x[4]});
 // decoration pictures live in images/aq-deco-<id>.webp; the emoji stands in if one cannot load
@@ -12301,14 +12346,14 @@ function speakable(t){t=String(t);const ko=LANG!=='en';
  for(const [u,w] of U){const re=new RegExp('(\\d)\\s?'+u.replace(/[.*+?^${}()|[\]\\/]/g,'\\$&')+(/^[a-zA-Z]+$/.test(u)?'(?![a-zA-Z])':''),'g');t=t.replace(re,'$1'+(ko?' ':'')+w)}
  // exactly 1 of a unit is singular: "1 cent" (a penny), "1 centimetre", "1 square metre", "1 degree Celsius"
  if(!ko)t=t.replace(/(^|[^\d.,])1 ((?:square |cubic )?(?:kilo|centi|milli)?(?:metre|litre|gram)|cent|tonne|degree|minute|hour)s\b/g,'$11 $2');
- if(!ko)t=t.replace(/\$(\d[\d,]*)\.(\d\d)/g,(m,d,c)=>`${d.replace(/,/g,'')} dollar${d==='1'?'':'s'} and ${+c} cents`).replace(/\$(\d[\d,]*)/g,(m,d)=>`${d.replace(/,/g,'')} dollar${d==='1'?'':'s'}`);
- t=t.replace(/(\d+)\/(\d+)/g,(m,n,d)=>frSay(+n,+d));
+ if(!ko)t=t.replace(/\$(\d{1,3}(?:,\d{3})+|\d+)\.(\d\d)/g,(m,d,c)=>`${d.replace(/,/g,'')} dollar${d==='1'?'':'s'} and ${+c} cent${+c===1?'':'s'}`).replace(/\$(\d{1,3}(?:,\d{3})+|\d+)/g,(m,d)=>`${d.replace(/,/g,'')} dollar${d==='1'?'':'s'}`); // "$1, $5" keeps its commas
+ t=t.replace(/[¼½¾⅓⅔⅕⅛]/g,c=>' '+{'¼':'1/4','½':'1/2','¾':'3/4','⅓':'1/3','⅔':'2/3','⅕':'1/5','⅛':'1/8'}[c]+' ').replace(/(\d+)\/(\d+)/g,(m,n,d)=>frSay(+n,+d));
  t=t.replace(/([\d)%¢]|원|센트|cents?|dollars?|괄호 닫고|close bracket)\s*−\s*(?=[\d(□$₩]|괄호 열고|open bracket)/g,'$1'+(ko?' 빼기 ':' minus ')).replace(/□\s*−\s*/g,ko?'네모 빼기 ':'what number minus ').replace(/−(?=\d)/g,ko?'마이너스 ':'negative ');
  t=t.replace(/\s*×\s*/g,ko?' 곱하기 ':' times ').replace(/\s*÷\s*/g,ko?' 나누기 ':' divided by ').replace(/\s*\+\s*/g,ko?' 더하기 ':' plus ');
  t=t.replace(/([\d□])\s+:\s+(?=[\d□])/g,ko?'$1 대 ':'$1 to ');
  if(ko){t=t.replace(/(\S+)\s*=\s*\?/g,(m,w)=>`${w}${josa(w,'은','는')} 얼마일까요?`).replace(/(\S+)\s*=\s*/g,(m,w)=>`${w}${josa(w,'은','는')} `).replace(/□/g,'네모')}
  else t=t.replace(/\s*=\s*\?/g,' equals what?').replace(/\s*=\s*/g,' equals ').replace(/□/g,'what number');
- return t.replace(/[()…·•]/g,' ').replace(/\s+/g,' ').trim()}
+ return t.replace(/[()…·•]/g,' ').replace(/\s+/g,' ').replace(/\s+([,.!?])/g,'$1').trim()}
 // text from question HTML: pieces marked data-say are read their own way
 function speechOf(html){const box=document.createElement('div');box.innerHTML=html;box.querySelectorAll('svg,.vis,.noread').forEach(e=>e.remove());box.querySelectorAll('[data-say]').forEach(e=>{if(e.isConnected)e.replaceWith(document.createTextNode(' '+e.getAttribute('data-say')+' '))});box.querySelectorAll('br,p,div,li').forEach(e=>e.append(' '));return speakable(box.textContent)}
 let pendingSay=null,saySeq=0;
@@ -12361,11 +12406,13 @@ const modalOpen=()=>!!CUR;
 // A wrong answer always shows how to solve it, then a fresh problem of the same kind comes; nothing is ever lost by trying.
 
 const STAGES=[
- {ko:'배우기',en:'Learn',icon:'📖',goal:4,lv:[1]},
- {ko:'연습 1',en:'Practice 1',icon:'✏️',goal:6,lv:[1,1,2]},
- {ko:'연습 2',en:'Practice 2',icon:'✏️',goal:6,lv:[1,2,2],review:1},
- {ko:'도전',en:'Challenge',icon:'🚀',goal:6,lv:[2,3,3],review:1},
- {ko:'마스터 쇼',en:'Mastery show',icon:'🏆',fixed:[1,2,1,2,3,2,3,3],pass:6}];
+ {ko:'배우기',en:'Learn',icon:'📖',pic:'aq-stage-learn',goal:4,lv:[1]},
+ {ko:'연습 1',en:'Practice 1',icon:'✏️',pic:'aq-stage-practice',goal:6,lv:[1,1,2]},
+ {ko:'연습 2',en:'Practice 2',icon:'✏️',pic:'aq-stage-practice',goal:6,lv:[1,2,2],review:1},
+ {ko:'도전',en:'Challenge',icon:'🚀',pic:'aq-stage-challenge',goal:6,lv:[2,3,3],review:1},
+ {ko:'마스터 쇼',en:'Mastery show',icon:'🏆',pic:'aq-stage-show',fixed:[1,2,1,2,3,2,3,3],pass:6}];
+// a stage's picture (images/aq-stage-*.webp) where it stands alone on a button or a tank label; sentences and the canvas keep the emoji
+const stagePic=(s,cls='')=>artTag(STAGES[s].pic,STAGES[s].icon,cls);
 // after two missed mastery shows of an aquarium (a.mf), the next one starts with this short warm-up (the show's levels, with
 // help after two misses), then the same 8-question show with the same 6-to-pass standard
 const WARM={ko:'몸풀기',en:'Warm-up',icon:'✏️',goal:4,lv:[1,2,2,3]};
@@ -12621,7 +12668,7 @@ const BOTTOM=new Set(['star','urchin','anemone','shell','mussel','slug','cuke','
 function swimmersHTML(list){return list.slice(0,7).map((id,j)=>{const w=fishW(id),sh=FISH_BY[id].look.split('|')[0],bottom=BOTTOM.has(sh),dur=(bottom?26:9)+((j*7+id.length*3)%9),top=bottom?72-(j%2)*6:12+((j*29+id.charCodeAt(0)*7)%52);
  return `<span class="sw ${bottom?'bottom':''}" style="--w:${w}px;--dur:${dur}s;--delay:-${(j*3.3)%dur}s;top:${top}%"><i><img class="fishpic" src="${fishURL(id)}" alt="" draggable="false"></i></span>`}).join('')}
 function tankHTML(g,i,k){const a=aqState(g,i),d=aqDef(g,i),R_=REGIONS[g],id=d.tanks[k];
- if(a.open<=k){const nextS=k===a.open;return `<div class="tank locked ${k===4?'wide':''}" data-a="tank" data-k="${k}"><div class="water" style="--w1:${R_.water[0]};--w2:${R_.water[1]}"><span class="ghost">${fishImgTag(id,'shadow')}</span></div><div class="tlabel">🔒 ${L(`${k+1}번 수조`,`Tank ${k+1}`)} · ${nextS?`<b>${STAGES[k].icon} ${stageName(k)}</b>`:L('잠겨 있어요','locked')}</div></div>`}
+ if(a.open<=k){const nextS=k===a.open;return `<div class="tank locked ${k===4?'wide':''}" data-a="tank" data-k="${k}"><div class="water" style="--w1:${R_.water[0]};--w2:${R_.water[1]}"><span class="ghost">${fishImgTag(id,'shadow')}</span></div><div class="tlabel">🔒 ${L(`${k+1}번 수조`,`Tank ${k+1}`)} · ${nextS?`<b>${stagePic(k)} ${stageName(k)}</b>`:L('잠겨 있어요','locked')}</div></div>`}
  const hungryNow=hungry(a,k)&&UNLOCK.feed();
  return `<div class="tank ${k===4?'wide':''} ${hungryNow?'hungry':''}" data-a="tank" data-k="${k}"><div class="water" style="--w1:${R_.water[0]};--w2:${R_.water[1]}">${swimmersHTML(a.fish[k])}<div class="decor">${a.decor[k].map(x=>`<span>${decoPic(x)}</span>`).join('')}</div><span class="bub1"></span><span class="bub2"></span>${hungryNow?`<span class="hungrytag">${artPic('🍤')}</span>`:''}</div>
   <div class="tlabel">${k+1}. ${esc(fishName(id))} <small>×${a.fish[k].length}</small>${a.st[k]?` <span class="tst">${'⭐'.repeat(a.st[k])}</span>`:''}</div></div>`}
@@ -12629,7 +12676,7 @@ function nextStageOf(a){if(a.done)return -1;return Math.min(a.open,4)}
 function ctaHTML(){const {g,i,d,a}=here(),sk=skillOf(g,i),s=nextStageOf(a);
  if(!sk)return `<div class="cta"><p>${L('이 학년의 수업을 준비하고 있어요.','Lessons for this grade are on their way.')}</p></div>`;
  if(s>=0){return `<div class="cta"><div class="mooni">${MAV}<div class="bub">${s===0&&!a.open?L(`새 아쿠아리움이에요! 오늘 배울 것은 <b>${esc(sk.name)}</b>. 같이 첫 수조를 열어 봐요!`,`A new aquarium! Today we learn <b>${esc(sk.name)}</b>. Let’s open the first tank together!`)+(OPT[sk.id]?`<br><small class="optnote">${esc(optNote(sk.id))}</small>`:''):s===4?(needsWarm(a,4,'stage')?L('이번에는 몸풀기 4문제를 먼저 하고 마스터 쇼를 해요. 할 수 있어요!','This time a 4-question warm-up comes first, then the Mastery Show. You can do it!'):L('마지막 마스터 쇼예요! 8문제 중 6문제를 맞히면 그랜드 오픈!','The final Mastery Show! Get 6 of 8 right for the grand opening!')):L(`${s+1}번 수조를 열 차례예요. 오늘도 같이 해 봐요!`,`Time to open tank ${s+1}. Let’s do it!`)}</div></div>
-  <button type="button" class="bigbtn" data-a="lesson" data-s="${s}"><span class="bb-ic">${STAGES[s].icon}</span><span class="bb-t"><b>${L(`${s+1}번 수조 열기`,`Open tank ${s+1}`)} · ${stageName(s)}</b><small>${sk.icon} ${esc(sk.name)}</small></span><span class="bb-go">▶</span></button>
+  <button type="button" class="bigbtn" data-a="lesson" data-s="${s}"><span class="bb-ic">${stagePic(s)}</span><span class="bb-t"><b>${L(`${s+1}번 수조 열기`,`Open tank ${s+1}`)} · ${stageName(s)}</b><small>${sk.icon} ${esc(sk.name)}</small></span><span class="bb-go">▶</span></button>
   ${s<4&&a.open<4?`<button type="button" class="linkbtn" data-a="test">🚀 ${L('이미 잘 알아요! 바로 마스터 도전','I know this! Skip-ahead challenge')}</button>`:''}${reviewLink()}</div>`}
  // a next aquarium that is not open yet (no open one left in the grade) is not offered: the big moment celebrates and the
  // map shows the 🔒 (legal review §7); with Plus or on the open web plusTag is always ''
@@ -12641,11 +12688,11 @@ function ctaHTML(){const {g,i,d,a}=here(),sk=skillOf(g,i),s=nextStageOf(a);
 // review as in today's missions, which sit far down the screen); gone once done today
 const reviewDue=()=>!S.daily.review&&Object.keys(S.sk).some(isDue);
 const reviewLink=()=>reviewDue()?`<button type="button" class="linkbtn rvlink" data-a="review">🧠 ${L('오늘의 복습','Daily review')} · ${L('예전에 배운 것 5문제','5 problems from before')}</button>`:'';
-function replayHTML(a){return `<div class="replay">${STAGES.map((st,k)=>`<button type="button" data-a="lesson" data-s="${k}">${st.icon}<small>${'⭐'.repeat(a.st[k]||0)||'·'}</small></button>`).join('')}</div>`}
+function replayHTML(a){return `<div class="replay">${STAGES.map((st,k)=>`<button type="button" data-a="lesson" data-s="${k}">${stagePic(k)}<small>${'⭐'.repeat(a.st[k]||0)||'·'}</small></button>`).join('')}</div>`}
 // car pictures (images/aq-car-<id>.webp) face right; the emoji stands in if one cannot load. The colour the child picks tints the backdrop, not the car
 const carPic=(id,cls='')=>{const c=CARS.find(x=>x[0]===(id||S.car.model))||CARS[0];return `<img class="carpic ${cls}" src="images/aq-car-${c[0]}.webp" alt="" draggable="false" onerror="this.replaceWith('${c[1]}')">`};
 function facCardHTML(k){const f=FAC[k],lv=S.fac[k],{a}=here();if(!totalTanks()&&k!=='ticket')return '';
- if(k==='toilet'){if(!UNLOCK.toilet())return '';const c=Math.round(100-a.dirt);return `<button type="button" class="fac ${a.dirt>60?'dirty':''}" data-a="fac" data-f="toilet"><span class="fic">${a.dirt>85?'🤢':f.icon}</span><b>${L(f.ko,f.en)}</b><span class="meter"><i style="width:${c}%;background:${c<40?'#ff5a6a':c<70?'#ffb020':'#3ccf7a'}"></i></span><small>${a.dirt>60?L('청소해 주세요!','Needs cleaning!'):L(`깨끗함 ${c}%`,`${c}% clean`)}</small></button>`}
+ if(k==='toilet'){if(!UNLOCK.toilet())return '';const c=Math.round(100-a.dirt);return `<button type="button" class="fac ${a.dirt>60?'dirty':''}" data-a="fac" data-f="toilet"><span class="fic">${a.dirt>85?'🤢':artPic(f.icon)}</span><b>${L(f.ko,f.en)}</b><span class="meter"><i style="width:${c}%;background:${c<40?'#ff5a6a':c<70?'#ffb020':'#3ccf7a'}"></i></span><small>${a.dirt>60?L('청소해 주세요!','Needs cleaning!'):L(`깨끗함 ${c}%`,`${c}% clean`)}</small></button>`}
  const open=k==='ticket'||UNLOCK[k]();if(!open)return `<div class="fac lockf"><span class="fic">🔒</span><b>${L(f.ko,f.en)}</b><small>${T(UNLOCK_HINT[k])}</small></div>`;
  if(!lv)return `<button type="button" class="fac build" data-a="fac" data-f="${k}"><span class="fic">${artPic(f.icon)}</span><b>${L(f.ko,f.en)}</b><small>${L('짓기','Build')} ${COIN}${short(facCost(k,0))}</small></button>`;
  return `<button type="button" class="fac" data-a="fac" data-f="${k}" id="fac-${k}"><span class="fic">${artPic(f.icon)}</span><b>${L(f.ko,f.en)}</b><small>Lv.${lv}</small></button>`}
@@ -12665,7 +12712,7 @@ function sizeScene(root=document){root.querySelectorAll('.water').forEach(w=>w.s
 let sizeT=0;window.addEventListener('resize',()=>{cancelAnimationFrame(sizeT);sizeT=requestAnimationFrame(()=>sizeScene())});
 function updateChips(){const el=$('homeChips');if(!el)return;const {g,i,a}=here();if(!a.open){el.innerHTML=`<span>🐟 ${L('첫 수조를 열면 손님이 와요!','Visitors come once the first tank is open!')}</span>`;return}
  const vpm=visitorsPerMin(g,i),ipm=incomePerMin(g,i)+chainPerMin(),h=Math.round(100*happiness(a)*(Array.from({length:a.open}).some((_,k)=>hungry(a,k))?.9:1));
- el.innerHTML=`<span title="${L('손님/분','visitors/min')}">👥 ${vpm.toFixed(1)}${L('명/분','/min')}</span><span>😊 ${h}%</span><span>${COIN} +${short(ipm)}${L('/분','/min')}</span>${Object.keys(S.boosts).filter(boostOn).map(k=>`<span class="boost">${artPic((ITEMS.find(x=>x.boost===k)||{}).icon||'✨')} ${Math.ceil((S.boosts[k]-now())/60000)}${L('분','m')}</span>`).join('')}`}
+ el.innerHTML=`<span title="${L('손님/분','visitors/min')}">👥 ${vpm.toFixed(1)}${L('명/분','/min')}</span><span>😊 ${h}%</span><span>${COIN} +${short(ipm)}${L('/분','/min')}</span>${Object.keys(S.boosts).filter(boostOn).map(k=>`<span class="boost">${(it=>it?itemPic(it):'✨')(ITEMS.find(x=>x.boost===k))} ${Math.ceil((S.boosts[k]-now())/60000)}${L('분','m')}</span>`).join('')}`}
 function flashTank(k){const t=document.querySelector(`.tank[data-k="${k}"]`);if(!t)return;t.scrollIntoView({behavior:'smooth',block:'center'});t.classList.add('flash');setTimeout(()=>t.classList.remove('flash'),2200)}
 
 // visitors walking through the lobby (only drawn when the aquarium is on screen)
@@ -12736,7 +12783,7 @@ function fishInfo(id,back){const f=FISH_BY[id];modal(`<div class="fishcard">${fi
 
 // ---------------------------------------------------------------- facilities: build, upgrade, clean
 function facModal(k,o={}){const f=FAC[k],lv=S.fac[k],{g,i,a}=here();sfx('tap');if(!o.noReq&&REQ&&REQ.f===k){openRequest();return}
- if(k==='toilet'){modal(`<h2>🚻 ${L('화장실','Restrooms')}</h2><p>${L(`깨끗함 ${Math.round(100-a.dirt)}%`,`${Math.round(100-a.dirt)}% clean`)} · ${L('손님이 많이 쓸수록 더러워져요. 더러우면 손님이 덜 행복해요.','The more visitors, the dirtier. Dirty restrooms make visitors unhappy.')}</p>
+ if(k==='toilet'){modal(`<h2>${artPic('🚻')} ${L('화장실','Restrooms')}</h2><p>${L(`깨끗함 ${Math.round(100-a.dirt)}%`,`${Math.round(100-a.dirt)}% clean`)} · ${L('손님이 많이 쓸수록 더러워져요. 더러우면 손님이 덜 행복해요.','The more visitors, the dirtier. Dirty restrooms make visitors unhappy.')}</p>
    <div class="row wrap"><button class="btn" data-act="clean">🧽 ${L('청소하기','Clean')}</button>${S.items.soap?`<button class="btn ghost" data-act="soap">✨ ${L('반짝 세제','Sparkle soap')} ×${S.items.soap}</button>`:''}${lv<FAC_MAX?`<button class="btn ghost" data-act="up">⬆️ Lv.${lv+1} ${COIN}${short(facCost(k,lv))}</button>`:''}</div><p class="muted">${L('레벨이 오르면 화장실이 더 천천히 더러워져요.','Higher levels get dirty more slowly.')}</p>`,
   {acts:{clean:()=>()=>cleanGame(),soap:()=>{S.items.soap--;a.dirt=0;S.stats.cleans++;mission('clean');sfx('finish');celebrate('stars',14);save();renderHome()},up:()=>{if(!spend(facCost(k,lv)))return false;S.fac[k]++;sfx('open');save();renderHome()}}});return}
  const what={ticket:L(`입장료 ${COIN}${ticketPrice(g,i)}`,`Ticket ${COIN}${ticketPrice(g,i)}`),snack:L(`손님 ${Math.round(shopChance('snack')*100)}%가 사 먹어요 · ${COIN}${shopPrice('snack',g,i)}`,`${Math.round(shopChance('snack')*100)}% of visitors buy · ${COIN}${shopPrice('snack',g,i)}`),gift:L(`손님 ${Math.round(shopChance('gift')*100)}%가 기념품을 사요 · ${COIN}${shopPrice('gift',g,i)}`,`${Math.round(shopChance('gift')*100)}% of visitors buy · ${COIN}${shopPrice('gift',g,i)}`),mart:L(`손님 ${Math.round(shopChance('mart')*100)}%가 장을 봐요 · ${COIN}${shopPrice('mart',g,i)}`,`${Math.round(shopChance('mart')*100)}% of visitors buy · ${COIN}${shopPrice('mart',g,i)}`)}[k];
@@ -12933,7 +12980,7 @@ function finishSea(mode,res){const caught=res.caught||[];const news=[];caught.fo
 // ---------------------------------------------------------------- shop: items, decorations, fish and cars
 function renderShop(){const el=$('v-shop'),t=TAB.shop;
  let body='';
- if(t==='items')body=`<div class="shopgrid big">${ITEMS.map(x=>{const own=S.items[x.id]||0,on=x.boost&&boostOn(x.boost);return `<button type="button" class="sitem" data-a="buyitem" data-id="${x.id}"><span class="sic">${artPic(x.icon)}</span><b>${L(x.ko,x.en)}</b><small class="d">${L(x.dk,x.de)}</small><small class="price">${x.pearl?`${PEARL} ${x.pearl}`:`${COIN} ${short(itemCost(x))}`}</small>${own?`<span class="own">×${own}</span>`:''}${on?`<span class="own on">⏱ ${Math.ceil((S.boosts[x.boost]-now())/60000)}${L('분','m')}</span>`:''}</button>`}).join('')}</div>`;
+ if(t==='items')body=`<div class="shopgrid big">${ITEMS.map(x=>{const own=S.items[x.id]||0,on=x.boost&&boostOn(x.boost);return `<button type="button" class="sitem" data-a="buyitem" data-id="${x.id}"><span class="sic">${itemPic(x)}</span><b>${L(x.ko,x.en)}</b><small class="d">${L(x.dk,x.de)}</small><small class="price">${x.pearl?`${PEARL} ${x.pearl}`:`${COIN} ${short(itemCost(x))}`}</small>${own?`<span class="own">×${own}</span>`:''}${on?`<span class="own on">⏱ ${Math.ceil((S.boosts[x.boost]-now())/60000)}${L('분','m')}</span>`:''}</button>`}).join('')}</div>`;
  else if(t==='decor'){const {a}=here();body=a.open?`<p class="muted">${L('꾸밀 수조를 고르세요.','Pick a tank to decorate.')}</p><div class="row wrap">${Array.from({length:a.open},(_,k)=>`<button class="btn ghost" data-a="decor" data-k="${k}">🪸 ${L(`${k+1}번 수조`,`Tank ${k+1}`)} (${a.decor[k].length}/3)</button>`).join('')}</div>`:lockCard('toilet')}
  else if(t==='fish'){const {d,a}=here();body=a.open?`<p class="muted">${L('물고기를 넣을 수조를 고르세요.','Pick a tank for new fish.')}</p><div class="row wrap">${Array.from({length:a.open},(_,k)=>`<button class="btn ghost" data-a="fishbuy" data-k="${k}">${fishImgTag(d.tanks[k],'tiny')} ${L(`${k+1}번`,`Tank ${k+1}`)} (${a.fish[k].length}/${tankCap(a,k)})</button>`).join('')}</div>`:`<p class="muted">${L('첫 수조를 열면 물고기를 살 수 있어요.','Open your first tank to buy fish.')}</p>`}
  else if(t==='car'){body=`<div class="carshow" style="--c:${S.car.color}">${carPic()}</div><h3>${L('자동차','Cars')}</h3><div class="shopgrid">${CARS.map(([id,ic,ko,en,c])=>{const own=S.car.owned.includes(id);return `<button type="button" class="sitem ${S.car.model===id?'sel':''}" data-a="car" data-id="${id}">${carPic(id)}<b>${L(ko,en)}</b><small>${own?(S.car.model===id?L('타는 중','Driving'):L('고르기','Choose')):`${COIN} ${short(c)}`}</small></button>`}).join('')}</div>
@@ -12943,8 +12990,8 @@ function renderShop(){const el=$('v-shop'),t=TAB.shop;
 const itemCost=x=>Math.round(x.cost*Math.pow(tier(S.at.g,S.at.i),.45));
 const carUpCost=k=>Math.round(150*Math.pow(2.2,S.car[k]));
 function buyItem(id){const x=ITEM_BY[id];if(x.pearl){if(!spend(x.pearl,'pearls'))return}else if(!spend(itemCost(x)))return;sfx('coin');
- if(x.boost){startBoost(x.boost,x.min);if(x.id==='food'){const {a}=here();for(let k=0;k<a.open;k++)a.fed[k]=now()}toast(`${artPic(x.icon)} ${L(x.ko,x.en)} ${L('시작!','on!')}`)}
- else if(x.id==='seaticket'){S.tickets++;toast(`${TICKET} +1`)}else if(x.id==='soap'||x.id==='hint'||x.id==='shield'||x.id==='turbo'||x.id==='bait'||x.id==='air'){S.items[x.id]=(S.items[x.id]||0)+1;toast(`${x.icon} ${L(x.ko,x.en)} +1`)}
+ if(x.boost){startBoost(x.boost,x.min);if(x.id==='food'){const {a}=here();for(let k=0;k<a.open;k++)a.fed[k]=now()}toast(`${itemPic(x)} ${L(x.ko,x.en)} ${L('시작!','on!')}`)}
+ else if(x.id==='seaticket'){S.tickets++;toast(`${TICKET} +1`)}else if(x.id==='soap'||x.id==='hint'||x.id==='shield'||x.id==='turbo'||x.id==='bait'||x.id==='air'){S.items[x.id]=(S.items[x.id]||0)+1;toast(`${itemPic(x)} ${L(x.ko,x.en)} +1`)}
  save();updateHud();renderShop()}
 
 // ---------------------------------------------------------------- headquarters: facilities, staff, skills, the chain
@@ -13208,20 +13255,20 @@ const moons=n=>`<span class="moons" role="img" aria-label="${L(`이번 주 ${n}�
 const dayNo=()=>Math.max(0,daysBetween('2026-01-04',dayKey()));
 const GIFT_ITEMS=['hint','shield','soap','flyer'],CHEST_ITEMS=['hint','shield','flyer','food','turbo'];
 function giftToday(){const n=dayNo(),k=['coins','tickets','pearls','item'][n%4];return {k,v:k==='coins'?Math.round(80*tier(S.at.g,S.at.i)):k==='tickets'?1:k==='pearls'?2:GIFT_ITEMS[Math.floor(n/4)%4]}}
-const giftLabel=r=>r.k==='coins'?`${COIN} +${short(r.v)}`:r.k==='tickets'?`${TICKET} +${r.v}`:r.k==='pearls'?`${PEARL} +${r.v}`:`${artPic(ITEM_BY[r.v].icon)} +1`;
+const giftLabel=r=>r.k==='coins'?`${COIN} +${short(r.v)}`:r.k==='tickets'?`${TICKET} +${r.v}`:r.k==='pearls'?`${PEARL} +${r.v}`:`${itemPic(ITEM_BY[r.v])} +1`;
 const chestItem=()=>CHEST_ITEMS[dayNo()%CHEST_ITEMS.length];
 const chestCoins=()=>Math.round(150*tier(S.at.g,S.at.i));
 function renderDailyMini(){const el=$('dailyMini');if(!el)return;const d=S.daily,allDone=d.tasks.length&&d.tasks.every(x=>x.done),week=weekDays();
  el.innerHTML=`<div class="daily ${allDone?'alldone':''}"><div class="dtop"><b>📅 ${L('오늘의 미션','Today’s missions')}</b><span class="dweek" title="${L('이번 주','this week')}">${moons(week)}</span></div>
  ${d.tasks.map(t=>{const m=MISSIONS.find(x=>x.id===t.id);return `<div class="dt ${t.done?'done':''}"><span>${t.done?'✅':artPic(m.icon)}</span><span class="dtt">${fill(L(m.ko,m.en),{n:t.goal})}</span><small>${Math.min(t.n,t.goal)}/${t.goal}</small></div>`}).join('')}
- ${!d.chest?`<div class="dprize">${artPic('🧰')} ${L('미션을 다 하면','All missions:')} <span>${COIN} +${short(chestCoins())}</span><span>${PEARL} +3</span><span>${artPic(ITEM_BY[chestItem()].icon)} +1</span><span>${TICKET} +2</span></div>`:''}
+ ${!d.chest?`<div class="dprize">${artPic('🧰')} ${L('미션을 다 하면','All missions:')} <span>${COIN} +${short(chestCoins())}</span><span>${PEARL} +3</span><span>${itemPic(ITEM_BY[chestItem()])} +1</span><span>${TICKET} +2</span></div>`:''}
  <div class="drow">${!d.gift?`<button type="button" class="btn small gold" data-a="gift">${artPic('🎁')} ${L('오늘의 선물','Daily gift')} · ${giftLabel(giftToday())}</button>`:''}${allDone&&!d.chest?`<button type="button" class="btn small gold" data-a="chest">${artPic('🧰')} ${L('미션 보물상자','Mission chest')}</button>`:''}${reviewReady()&&!d.review?`<button type="button" class="btn small" data-a="review">🧠 ${L('오늘의 복습','Daily review')}</button>`:''}</div></div>`}
 function dailyGift(){if(S.daily.gift)return;S.daily.gift=true;const r=giftToday();
  if(r.k==='coins')earn(r.v,{pop:false});else if(r.k==='item')S.items[r.v]=(S.items[r.v]||0)+1;else S[r.k]+=r.v;S.tickets+=2;save();sfx('catch');celebrate('confetti',20);
- const label=r.k==='coins'?`${COIN} ${short(r.v)}`:r.k==='tickets'?`${TICKET} ${r.v}`:r.k==='pearls'?`${PEARL} ${r.v}`:`${ITEM_BY[r.v].icon} ${L(ITEM_BY[r.v].ko,ITEM_BY[r.v].en)}`;
+ const label=r.k==='coins'?`${COIN} ${short(r.v)}`:r.k==='tickets'?`${TICKET} ${r.v}`:r.k==='pearls'?`${PEARL} ${r.v}`:`${itemPic(ITEM_BY[r.v])} ${L(ITEM_BY[r.v].ko,ITEM_BY[r.v].en)}`;
  modal(`<div class="big">${artPic('🎁')}</div><h2>${L('오늘의 선물!','Today’s gift!')}</h2><div class="rew"><span>${label}</span><span>${TICKET} +2</span></div><p>${L('오늘도 와 줘서 고마워요. 수학 한 판 해 볼까요?','Thanks for coming today. Ready for some math?')}</p><button class="btn wide" data-act="close">${L('고마워요!','Thanks!')}</button>`);renderDailyMini();updateHud()}
 function missionChest(){if(S.daily.chest)return;S.daily.chest=true;const c=chestCoins();earn(c,{pop:false});S.pearls+=3;const it=chestItem();S.items[it]=(S.items[it]||0)+1;S.tickets+=2;save();sfx('fanfare');celebrate('confetti',40);
- modal(`<div class="big">${artPic('🧰')}</div><h2>${L('오늘의 미션 완료!','All missions done!')}</h2><div class="rew"><span>${COIN} +${short(c)}</span><span>${PEARL} +3</span><span>${artPic(ITEM_BY[it].icon)} +1</span><span>${TICKET} +2</span></div><p>${L('오늘의 미션을 다 해낸 관장님, 정말 멋져요!','You did every mission today. Amazing!')}</p><button class="btn wide" data-act="close">${L('최고!','Awesome!')}</button>`);say(L('오늘의 미션을 모두 해냈어요! 정말 대단해요!','You finished all of today’s missions! Amazing!'),{raw:true});renderDailyMini();updateHud()}
+ modal(`<div class="big">${artPic('🧰')}</div><h2>${L('오늘의 미션 완료!','All missions done!')}</h2><div class="rew"><span>${COIN} +${short(c)}</span><span>${PEARL} +3</span><span>${itemPic(ITEM_BY[it])} +1</span><span>${TICKET} +2</span></div><p>${L('오늘의 미션을 다 해낸 관장님, 정말 멋져요!','You did every mission today. Amazing!')}</p><button class="btn wide" data-act="close">${L('최고!','Awesome!')}</button>`);say(L('오늘의 미션을 모두 해냈어요! 정말 대단해요!','You finished all of today’s missions! Amazing!'),{raw:true});renderDailyMini();updateHud()}
 // five problems from skills already mastered: the ones due for review first (spaced review, core.js), then the oldest
 function dailyReview(){const ids=Object.keys(S.sk).filter(id=>S.sk[id].m&&SKILL_BY[id]).sort((x,y)=>{const a=dueOf(S.sk[x]),b=dueOf(S.sk[y]);return a!==b?(a<b?-1:1):(S.sk[x].last||'')<(S.sk[y].last||'')?-1:1});if(!ids.length)return;
  const list=Array.from({length:5},(_,k)=>SKILL_BY[ids[k%ids.length]]);let n=0,right=0;

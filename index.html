@@ -164,7 +164,9 @@ const CSS=':host{all:initial}*{box-sizing:border-box;font-family:system-ui,-appl
  'h2{margin:8px 34px 4px;font-size:21px;line-height:1.3;word-break:keep-all}h2:focus{outline:none}.t{margin:4px 0;font-size:15.5px;font-weight:700;line-height:1.5;color:#34407a;word-break:keep-all}'+
  '.free{margin:8px 0 12px;font-size:14px;color:#56607a;line-height:1.5;word-break:keep-all}'+
  '.go{display:block;width:100%;min-height:54px;border:0;border-radius:16px;background:#2f9e5b;color:#fff;font-size:18px;font-weight:900;box-shadow:0 4px 0 #1f7a43;cursor:pointer}'+
- '.wide{width:min(460px,100%);text-align:left}.wide h2{margin:2px 40px 8px 0}.ctx{background:#f3f6ff;border-radius:14px;padding:10px 12px;font-size:14.5px;font-weight:700;color:#34407a;margin:6px 0 10px}'+
+ '.wide{width:min(460px,100%);text-align:left}.wide h2{margin:2px 40px 8px 0}'+
+ // the parent screen's title: Coach Moon holding the Plus star (images/coach-moon-plus.webp; gone if it doesn't load)
+ '.pwh{display:flex;align-items:center;gap:12px;margin:0 40px 8px 0}.pw-hero{flex:none;width:64px;height:90px;object-fit:contain;filter:drop-shadow(0 3px 4px rgba(30,40,90,.2))}.wide .pwh h2{margin:0}.ctx{background:#f3f6ff;border-radius:14px;padding:10px 12px;font-size:14.5px;font-weight:700;color:#34407a;margin:6px 0 10px}'+
  '.list{margin:6px 0 12px;padding:0;list-style:none;display:grid;gap:6px}.list li{font-size:14.5px;line-height:1.45;padding-left:24px;position:relative}.list li::before{content:"✓";position:absolute;left:4px;color:#2f9e5b;font-weight:900}'+
  '.plans{display:grid;gap:8px;margin:8px 0}.plan{display:grid;gap:1px;width:100%;min-height:60px;border:2px solid #d7def0;border-radius:16px;background:#fff;padding:10px 14px;text-align:left;cursor:pointer;font:inherit;color:#1d2a4a}'+
  '.plan .amt{font-style:normal;font-size:22px;font-weight:900;line-height:1.2}.plan .amt small{font-size:13.5px;font-weight:800;color:#56607a;margin-left:6px}.plan b{font-size:15.5px;line-height:1.35}.plan span{font-size:13px;color:#56607a;display:block;line-height:1.45}'+
@@ -179,7 +181,7 @@ const CSS=':host{all:initial}*{box-sizing:border-box;font-family:system-ui,-appl
  '.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e8590c;margin-left:6px}'+
  'details{margin:6px 0;border:1px solid #e3e8f5;border-radius:14px;padding:0 12px}summary{min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:800;color:#34407a;cursor:pointer}details p,details li{font-size:13px;line-height:1.55;color:#4b5578;margin:0 0 8px}details ul{margin:0 0 8px;padding-left:1.1em}'+
  'button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #ffb703;outline-offset:2px}'+
- '@media (max-height:560px){.pic{width:96px;height:96px;font-size:48px}.card{padding:12px 14px}}'+
+ '@media (max-height:560px){.pic{width:96px;height:96px;font-size:48px}.card{padding:12px 14px}.pw-hero{width:44px;height:62px}}'+
  // a phone turned sideways: a wider parent screen with the list in two columns, so the prices are not far below
  '@media (max-height:560px) and (min-width:700px){.wide{width:min(760px,100%)}.wide .list{grid-template-columns:1fr 1fr;column-gap:16px}.wide .plans{grid-template-columns:1fr 1fr}}';
 let lid=0;
@@ -213,7 +215,7 @@ const noPlus=x=>x&&!/plus|플러스|구독|결제|subscri|buy|purchase|price/i.t
 function lock(c){c=c||{};if(lockOpen)return false;lockOpen=true;ses('moonGames.noReview','1');
  const title=noPlus(two(c.title));
  if(c.say)setTimeout(()=>{try{if(!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance((title?title+'. ':'')+NEUTRAL());u.lang=lang()==='en'?'en-US':'ko-KR';u.__mgNoRepeat=1;speechSynthesis.speak(u)}catch(e){}},250);
- const pic=c.pic?`<img src="${esc(c.pic)}" alt="" onerror="this.remove()">`:'';
+ const pic=c.pic?`<img src="${esc(c.pic)}" alt="" onload="var e=this.parentNode.firstChild;if(e&&e.nodeType===3)e.textContent=''" onerror="this.remove()">`:''; // the emoji stays only if the picture fails
  const F=noPlus(two(c.free))||T('이달의 단원, 매일 목표, 다른 게임은 지금도 할 수 있어요.','This month’s units, daily goals and other games are open now.');
  const w=layer(`<div class="card" data-coach-noread><button class="x" type="button" aria-label="${T('닫기','Close')}">✕</button>
   <div class="pic" aria-hidden="true">${esc(c.emoji||'🌙')}${pic}<span class="star">🔒</span></div>
@@ -282,7 +284,7 @@ function paywall(ctx){ses('moonGames.noReview','1');if(sheet){sheet.render();ret
  let codeOpen=false,note='',good=false;
  const buy=id=>{note='';if(mode==='test'){const o=get(),pass=id==='pass',now=Date.now();o.store={active:true,product:id,kind:pass?'pass':'monthly',until:now+(pass?365:31)*864e5,grace:null,since:now,at:now};put(o);good=true;note=T('고마워요! Plus가 열렸어요.','Thank you! Plus is on.');emit();sheet&&sheet.render();return}
   const n=N();if(mode==='app'&&n){pending=true;sheet.render();n.buy(id)}};
- const render=()=>{const b=w.$('.body'),s=store(),l=lic(),ps=(mode==='test'?FAKE():products||[]).slice().sort((a,c)=>ORDER(a)-ORDER(c));let h=`<h2>⭐ ${T('문코치 Plus','Coach Moon Plus')}</h2>`;
+ const render=()=>{const b=w.$('.body'),s=store(),l=lic(),ps=(mode==='test'?FAKE():products||[]).slice().sort((a,c)=>ORDER(a)-ORDER(c));let h=`<div class="pwh"><img class="pw-hero" src="images/coach-moon-plus.webp" alt="" onerror="this.remove()"><h2>⭐ ${T('문코치 Plus','Coach Moon Plus')}</h2></div>`;
   if(ctx)h+=`<p class="ctx">${esc(two(ctx))}</p>`;
   notices().forEach(n=>{h+=`<div class="note" role="note">${esc(n.text)}${n.ack?`<br><button type="button" data-a="ack">${T('확인했어요','Got it')}</button>`:''}</div>`});
   if(has()){let sub='';
@@ -468,7 +470,7 @@ a{color:inherit}
 .parent{margin-top:22px;display:flex;align-items:center;gap:18px;text-decoration:none;color:#fff;border-radius:26px;padding:18px 20px;background:radial-gradient(circle at 92% 0%,#3d5bd6 0,transparent 46%),linear-gradient(135deg,#17224d,#24346f 60%,#2b3f86);box-shadow:0 16px 36px rgba(23,34,77,.28);position:relative;overflow:hidden}
 .parent:hover{transform:translateY(-2px)}
 .parent:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-.pa-art{flex:0 0 92px;width:92px;height:92px}
+.pa-art{flex:0 0 92px;width:92px;height:92px}img.pa-art{object-fit:contain;filter:drop-shadow(0 4px 8px rgba(0,0,0,.25))}
 .pa-text{flex:1;min-width:0}
 .pa-kick{display:block;font-size:12px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#a9bbff}
 .pa-text b{display:block;font-size:clamp(19px,4.4vw,23px);margin:2px 0 4px;letter-spacing:-.3px}
@@ -504,11 +506,13 @@ footer{margin-top:22px;text-align:center;color:#8a93b8;font-size:12px}
 .psetup{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .psetup b{font-size:15.5px;line-height:1.4}
 .pbtn{font:inherit;font-weight:900;font-size:16px;border:0;border-radius:16px;min-height:48px;padding:0 18px;background:var(--brand);color:#fff;cursor:pointer;box-shadow:0 5px 0 #3f4fd8}
-.pbtn.ghost{background:#eef0ff;color:#3f4fd8;box-shadow:0 4px 0 #cfd5ff}
+.pbtn.ghost{background:#eef0ff;color:#3f4fd8;box-shadow:0 4px 0 #cfd5ff}.pbtn:disabled{opacity:.55;cursor:default}
+/* 🔊 Korean voices row in the grown-up settings (apps with voice packs) */
+.vprow{margin:6px 0 4px}.vprow .pbtn{width:100%;font-size:15px}.vprow .phint{margin:6px 0 0!important}
 .pbtn.red{background:#ff5a6a;box-shadow:0 5px 0 #d8344a}
 .pmask{position:fixed;inset:0;z-index:50;background:rgba(30,40,90,.5);display:grid;place-items:center;padding:16px}
 .pmodal{width:min(460px,100%);max-height:90dvh;overflow:auto;background:#fff;border-radius:26px;padding:22px 18px 18px;box-shadow:0 24px 60px rgba(0,0,0,.3);text-align:center}
-.pmodal{position:relative}.pmodal:focus{outline:none}.psay{position:absolute;top:10px;right:10px;min-width:44px;min-height:44px;border:0;border-radius:12px;background:#f0f3ff;font-size:18px;cursor:pointer}.psay:focus-visible{outline:3px solid var(--accent);outline-offset:2px}.pmodal.hassay h2{padding:0 44px}.pmodal h2{margin:0 0 6px;font-size:23px}
+.pmodal{position:relative}.pmodal:focus{outline:none}.psay{position:absolute;z-index:2;top:10px;right:10px;min-width:44px;min-height:44px;border:0;border-radius:12px;background:#f0f3ff;font-size:18px;cursor:pointer}.psay:focus-visible{outline:3px solid var(--accent);outline-offset:2px}.pmodal.hassay h2{padding:0 44px}.pmodal h2{margin:0 0 6px;font-size:23px}
 .pmodal p{color:var(--muted);font-weight:700;margin:6px 0 12px;line-height:1.45}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:12px 0}
 .pbig{font:inherit;border:2px solid var(--line);background:#f6f7ff;border-radius:22px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;color:var(--ink)}
@@ -544,7 +548,8 @@ footer{margin-top:22px;text-align:center;color:#8a93b8;font-size:12px}
 @media (max-width:620px){.tdays{grid-template-columns:1fr}}
 .tstep{display:flex;gap:10px;align-items:center;min-height:64px;border-radius:18px;padding:10px 12px;background:#f3f5ff;text-decoration:none;color:inherit;border:2px solid #e3e8ff;text-align:left;font:inherit;cursor:pointer;width:100%}
 .tstep.done{background:#e9f8ef;border-color:#c5ecd3}.tstep.lock{opacity:.62;cursor:default}
-.tstep .ti{font-size:28px;flex:0 0 auto;width:36px;text-align:center}.tstep b{display:block;font-size:15.5px;line-height:1.3}.tstep small{display:block;font-size:13px;color:var(--muted);font-weight:700;line-height:1.35}
+.tstep .ti{font-size:28px;flex:0 0 auto;width:36px;text-align:center}
+.tstep .ti .tipic{display:block;width:36px;height:36px;object-fit:contain}.tstep .ti .tipic.stamp{transform:rotate(-12deg);filter:drop-shadow(0 1px 1px rgba(0,0,0,.18))}.tstep .ti .tipic.off{filter:grayscale(1);opacity:.4}.tstep b{display:block;font-size:15.5px;line-height:1.3}.tstep small{display:block;font-size:13px;color:var(--muted);font-weight:700;line-height:1.35}
 .tstep:focus-visible,.tset:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .tset{min-height:44px;border:0;background:none;color:#4656c8;font:inherit;font-weight:800;font-size:13.5px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:0 4px}
 .movelink{text-align:center;margin:8px 0 0}
@@ -558,6 +563,8 @@ footer{margin-top:22px;text-align:center;color:#8a93b8;font-size:12px}
 /* one big main button (first visit, "exploration complete"), a picture on the first-exploration offer */
 .pbtn.big{min-height:56px;font-size:18px;padding:0 24px}
 .pfirst{display:block;width:100%;height:clamp(96px,22vh,150px);object-fit:cover;border-radius:18px;margin:4px 0 10px}
+/* the first exploration: Coach Moon (compass up, pointing ahead) stands on the aquarium banner's lower left */
+.pfw{position:relative;margin:4px 0 10px}.pfw .pfirst{margin:0}.pfc{position:absolute;left:-6px;bottom:-10px;height:80%;width:auto;aspect-ratio:346/384;pointer-events:none;filter:drop-shadow(0 4px 6px rgba(30,40,90,.28))}
 /* 🌙🌙🌙 this week's goal (3 learning days) as pictures, and the days played so far (never goes down) */
 .tweek{display:flex;align-items:center;gap:10px;margin:10px 2px 2px;flex-wrap:wrap}
 .moons{display:inline-flex;gap:4px}.moons i{font-style:normal;font-size:26px;line-height:1;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#eef0ff;filter:grayscale(1);opacity:.45}
@@ -574,7 +581,7 @@ footer{margin-top:22px;text-align:center;color:#8a93b8;font-size:12px}
 .krs-in{text-align:center;max-width:340px}.krs-in h2{margin:12px 0 10px;font-size:24px}.krs dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0;text-align:left;font-size:15px}.krs dt{font-weight:900;color:var(--muted)}.krs dd{margin:0;font-weight:800}
 .krs .mark{width:72px;height:72px;object-fit:contain;margin-top:14px}
 /* short landscape screens (a phone turned sideways, a split tablet, the keyboard up): tighter dialogs so the buttons stay in view */
-@media (max-height:500px) and (orientation:landscape){.pfirst{height:70px;margin:2px 0 6px}.pmask{padding:8px}.pmodal{max-height:calc(100dvh - 16px);padding:14px 18px 12px}.pmodal h2{font-size:21px;margin-bottom:2px}.pmodal p{margin:2px 0 8px}.pgrid{margin:8px 0}.pbig{padding:10px 8px}.pin{padding:8px 14px;margin:2px 0 6px}.phint{margin:0 0 8px!important}.avgrid{margin-bottom:8px}.prow2{margin:4px 0;padding:5px 10px}}
+@media (max-height:500px) and (orientation:landscape){.pfirst{height:70px;margin:2px 0 6px}.pfw{margin:2px 0 6px}.pfw .pfirst{margin:0}.pfc{height:112%;bottom:-6px}.pmask{padding:8px}.pmodal{max-height:calc(100dvh - 16px);padding:14px 18px 12px}.pmodal h2{font-size:21px;margin-bottom:2px}.pmodal p{margin:2px 0 8px}.pgrid{margin:8px 0}.pbig{padding:10px 8px}.pin{padding:8px 14px;margin:2px 0 6px}.phint{margin:0 0 8px!important}.avgrid{margin-bottom:8px}.prow2{margin:4px 0;padding:5px 10px}}
 </style>
 </head>
 <body>
@@ -607,7 +614,7 @@ footer{margin-top:22px;text-align:center;color:#8a93b8;font-size:12px}
   <main class="games" id="games" aria-label="게임 목록" data-en-aria-label="Games"></main>
 
   <a class="parent" id="parentCard" href="report.html">
-    <svg class="pa-art" viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="38" fill="none" stroke="#ffffff22" stroke-width="10"/><circle cx="46" cy="46" r="38" fill="none" stroke="#ffd66b" stroke-width="10" stroke-linecap="round" stroke-dasharray="172 239" transform="rotate(-90 46 46)"/><rect x="30" y="44" width="7" height="18" rx="3" fill="#7fe0b4"/><rect x="42.5" y="34" width="7" height="28" rx="3" fill="#8fb0ff"/><rect x="55" y="26" width="7" height="36" rx="3" fill="#ff9fc4"/></svg>
+    <img class="pa-art" src="images/coach-moon-report.webp" alt="" onerror="this.nextElementSibling.style.display='';this.remove()"><svg class="pa-art" style="display:none" viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="38" fill="none" stroke="#ffffff22" stroke-width="10"/><circle cx="46" cy="46" r="38" fill="none" stroke="#ffd66b" stroke-width="10" stroke-linecap="round" stroke-dasharray="172 239" transform="rotate(-90 46 46)"/><rect x="30" y="44" width="7" height="18" rx="3" fill="#7fe0b4"/><rect x="42.5" y="34" width="7" height="28" rx="3" fill="#8fb0ff"/><rect x="55" y="26" width="7" height="36" rx="3" fill="#ff9fc4"/></svg>
     <div class="pa-text"><span class="pa-kick" data-en="For parents">학부모님께</span><b data-en="Learning report">학습 리포트</b><p data-en="See what your child learned in each subject, linked to what schools teach.">우리 아이가 과목마다 무엇을 배웠는지, 학교 교과와 연결해서 한눈에 보여 드려요.</p></div>
     <span class="pa-go" data-en="View report →">리포트 보기 →</span>
   </a>
@@ -865,7 +872,7 @@ function coachSay(pose,text,act){if(me()&&!me().name)text=text.replace(/^, /,'')
 function coachRec(st){const d=String(st.day||today()).replace(/-/g,'')|0,open=st.open||{},list=CREC.filter(f=>nxOf(f)!==null);if(!list.length)return 'marble_rush_3d.html';
  return list.map((f,i)=>[f,open[f]||'',(i+d)%list.length]).sort((a,b)=>a[1]<b[1]?-1:a[1]>b[1]?1:a[2]-b[2])[0][0]}
 function renderCoach(){const m=me();rtmBtn();
- if(!m||coachWait){CN=null;coachSay('hi',PROF.list.length?L('안녕하세요! 저는 문 코치예요. 누가 놀지 골라 주세요.','Hi! I’m Coach Moon. Pick who’s playing.'):L('안녕하세요! 저는 문 코치예요. ➕를 눌러 시작해요.','Hi! I’m Coach Moon. Tap ➕ to start.'));return}
+ if(!m||coachWait){CN=null;coachSay('hi',PROF.list.length?L('안녕하세요! 저는 문 코치예요. 누가 놀지 골라 주세요.','Hi! I’m Coach Moon. Pick who’s playing.'):L('안녕하세요! 저는 문 코치예요. ➕ 버튼을 눌러 시작해요.','Hi! I’m Coach Moon. Tap the ➕ button to start.'));return}
  const done=CDONE[m.id+'|'+m.name];if(done){CN=getJ(CKEY+'@'+m.id,{});coachSay(...done);coachStamps(CN,0);return}
  const say=(...a)=>{CDONE[m.id+'|'+m.name]=a;coachSay(...a)};
  const k=CKEY+'@'+m.id,st=getJ(k,{}),first=!st.snap,now={};st.open=st.open||{};
@@ -944,7 +951,7 @@ const secsToday=f=>{const r=readSave(LEARNK[f]);const d=r&&r.days&&r.days[today(
 const STUDY=['math_aquarium','science_guardians','coding_island','music_academy','chess_knights','detective_game'];
 function firstOffer(np){if(!np||getJ(FKEY()))return;
  const line=L('수족관에 첫 수조를 만들어요! 10분이면 돼요. 몇 살이에요?','Let’s build your first tank in the aquarium! It takes about 10 minutes. How old are you?');
- openP(`${sayBtn()}<img class="pfirst" src="images/cover-aquarium.webp" alt="" onerror="this.remove()"><h2>🧭 ${L('첫 수조 만들기','Build your first tank')}</h2><p>${L('수족관에 첫 수조를 만들어요! 10분이면 돼요.','Let’s build your first tank in the aquarium! It takes about 10 minutes.')}</p>
+ openP(`${sayBtn()}<div class="pfw"><img class="pfirst" src="images/cover-aquarium.webp" alt="" onerror="this.remove()"><img class="pfc" src="images/coach-moon-explore.webp" alt="" onerror="this.remove()"></div><h2>🧭 ${L('첫 수조 만들기','Build your first tank')}</h2><p>${L('수족관에 첫 수조를 만들어요! 10분이면 돼요.','Let’s build your first tank in the aquarium! It takes about 10 minutes.')}</p>
   <p><b>${L('몇 살이에요?','How old are you?')}</b></p><div class="ages">${[6,7,8,9,10,11,12].map(a=>`<button type="button" data-age="${a}">${a}</button>`).join('')}</div>
   <div class="prow3"><button type="button" class="tset" data-pa="later">${L('나중에 할게요','Maybe later')}</button></div>`,
   box=>{bindSay(box,line,true);box.addEventListener('click',e=>{const b=e.target.closest('[data-age],[data-pa]');if(!b)return;try{speechSynthesis.cancel()}catch(x){}if(b.dataset.pa){closeP();renderToday();return}
@@ -993,6 +1000,11 @@ const monday=()=>{const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);ret
 function learnDaysThisWeek(){const from=monday(),by={};STUDY.forEach(f=>{const r=readSave(LEARNK[f]);for(const k in (r&&r.days)||{})if(k>=from&&k<=today())by[k]=(by[k]||0)+(r.days[k].s|0)});return Object.values(by).filter(s=>s>=300).length}
 function weekHTML(){const n=learnDaysThisWeek(),dp=daysPlayed(),on=Math.min(3,n);
  return `<div class="tweek"><span class="moons" role="img" aria-label="${esc(L(`이번 주 배운 날 ${n}일, 목표 3일`,`${n} learning day${n===1?'':'s'} this week, goal 3`))}">${[0,1,2].map(i=>`<i class="${i<on?'on':''}">🌙</i>`).join('')}</span><span class="tw-t"><b>${n>=3?L('이번 주 목표 달성! 🎉','This week’s goal done! 🎉'):L('이번 주 목표: 배우는 날 3일','This week: 3 learning days')}</b>${dp?`<small>📅 ${L(`지금까지 논 날 ${dp}일`,`${dp} day${dp===1?'':'s'} played so far`)}</small>`:''}</span></div>`}
+// today's course icons: the subject picture of the game a step opens, and Coach Moon's stamp (grey until it is earned);
+// a picture that can't load becomes its emoji
+const TI_SUBJ={math_aquarium:'math',science_guardians:'science',music_academy:'music',chess_knights:'chess',coding_island:'coding',detective_game:'detective',marble_rush_3d:'marble'};
+const tiPic=(src,e,cls='')=>`<img class="tipic ${cls}" src="${src}" alt="" data-e="${esc(e)}" onerror="this.replaceWith(document.createTextNode(this.dataset.e))">`;
+const tiSubj=(file,e)=>{const k=TI_SUBJ[String(file||'').replace(/\.html$/,'')];return k?tiPic(`images/rp-subj-${k}.webp`,e):e};
 function renderToday(){const el=$('today');if(!me()){el.hidden=true;return}el.hidden=false;
  const {d,play,learn,lsec,psec,lDone,pDone}=courseNow(),ls=learnStep(),lHref=ls.href,lName=ls.name;
  const lockPlay=d.first&&!lDone;
@@ -1001,23 +1013,37 @@ function renderToday(){const el=$('today');if(!me()){el.hidden=true;return}el.hi
  const nCs=Object.keys(cs).length;
  el.innerHTML=`<div class="thead"><h2>📅 ${L(`오늘의 ${d.min}분`,`Today’s ${d.min} minutes`)}<small>${L('배우고, 놀고, 도장 받기','Learn, play, get a stamp')}</small></h2><button type="button" class="tset" id="tSet">⚙️ ${L('보호자 설정','Grown-up settings')}${heldDot()}</button></div>
   <div class="tdays">
-   ${lHref?`<a class="tstep${lDone?' done':''}" href="${esc(lHref)}">`:`<button type="button" class="tstep" id="tFirst">`}<span class="ti">${lDone?'✅':'📚'}</span><span><b>1. ${L(`배우기 ${learn}분`,`Learn ${learn} min`)}</b><small>${esc(lName)} · ${Math.min(learn,Math.floor(lsec/60))}/${learn}${L('분',' min')}</small></span>${lHref?'</a>':'</button>'}
-   ${lockPlay?`<div class="tstep lock" aria-disabled="true"><span class="ti">🔒</span><span><b>2. ${L(`놀이 ${play}분`,`Play ${play} min`)}</b><small>${L('배우기를 먼저 해요','Learn first')}</small></span></div>`:`<a class="tstep${pDone?' done':''}" href="marble_rush_3d.html?lang=${LANG}"><span class="ti">${pDone?'✅':'🔮'}</span><span><b>2. ${L(`놀이 ${play}분`,`Play ${play} min`)}</b><small>${esc(gname('marble_rush_3d.html'))} · ${Math.min(play,Math.floor(psec/60))}/${play}${L('분',' min')}</small></span></a>`}
-   <div class="tstep${lDone&&pDone?' done':''}"><span class="ti">${lDone&&pDone?'🌙':'⭐'}</span><span><b>3. ${L('문코치 도장','Coach Moon’s stamp')}</b><small>${lDone&&pDone?L(`오늘 코스 완료! 코스 도장 ${nCs}개`,`All done today! ${nCs} course stamp${nCs>1?'s':''}`):L(`1, 2를 마치면 🌙 코스 도장${nCs?` (지금 ${nCs}개)`:''}`,`Finish 1 and 2 for a 🌙 course stamp${nCs?` (${nCs} so far)`:''}`)}</small></span></div>
+   ${lHref?`<a class="tstep${lDone?' done':''}" href="${esc(lHref)}">`:`<button type="button" class="tstep" id="tFirst">`}<span class="ti">${lDone?'✅':tiSubj(ls.file,'📚')}</span><span><b>1. ${L(`배우기 ${learn}분`,`Learn ${learn} min`)}</b><small>${esc(lName)} · ${Math.min(learn,Math.floor(lsec/60))}/${learn}${L('분',' min')}</small></span>${lHref?'</a>':'</button>'}
+   ${lockPlay?`<div class="tstep lock" aria-disabled="true"><span class="ti">🔒</span><span><b>2. ${L(`놀이 ${play}분`,`Play ${play} min`)}</b><small>${L('배우기를 먼저 해요','Learn first')}</small></span></div>`:`<a class="tstep${pDone?' done':''}" href="marble_rush_3d.html?lang=${LANG}"><span class="ti">${pDone?'✅':tiSubj('marble_rush_3d.html','🔵')}</span><span><b>2. ${L(`놀이 ${play}분`,`Play ${play} min`)}</b><small>${esc(gname('marble_rush_3d.html'))} · ${Math.min(play,Math.floor(psec/60))}/${play}${L('분',' min')}</small></span></a>`}
+   <div class="tstep${lDone&&pDone?' done':''}"><span class="ti">${lDone&&pDone?tiPic('images/coach-stamp.webp','🌙','stamp'):tiPic('images/coach-stamp.webp','⭐','stamp off')}</span><span><b>3. ${L('문코치 도장','Coach Moon’s stamp')}</b><small>${lDone&&pDone?L(`오늘 코스 완료! 코스 도장 ${nCs}개`,`All done today! ${nCs} course stamp${nCs>1?'s':''}`):L(`1, 2를 마치면 🌙 코스 도장${nCs?` (지금 ${nCs}개)`:''}`,`Finish 1 and 2 for a 🌙 course stamp${nCs?` (${nCs} so far)`:''}`)}</small></span></div>
   </div>${weekHTML()}`;
  const f=$('tFirst');if(f)f.addEventListener('click',()=>firstOffer(me()));
  $('tSet').addEventListener('click',()=>mgPlus.gate(ok=>{if(ok)todaySettings()},'settings'))}
+// 🔊 Korean voices (apps with voice packs: mgVoicePack, contract at the top of _src/android/web/app-bridge.js). The Korean
+// main pack downloads by itself only on a Korean phone or a Korean first run, so a family that started in English can get
+// it here later: the app's own grown-up check shows the size, then it downloads on Wi-Fi. The row shows the size and the
+// progress; it is left out on the web, in an app build without packs and once the pack is installed.
+const vpKo=()=>{try{const s=window.mgVoicePack&&typeof mgVoicePack.state==='function'?mgVoicePack.state():null;return s&&s.ko||null}catch(e){return null}};
+const vpHTML=()=>{const p=vpKo();return !p||p.status==='installed'||p.status==='none'?'':`<div class="vprow" id="vpRow"><button type="button" class="pbtn ghost" data-pa="vko"></button><p class="phint" id="vpSt" role="status" aria-live="polite"></p></div>`};
+function vpPaint(wait){const row=$('vpRow');if(!row)return;const p=vpKo()||{},b=row.querySelector('[data-pa="vko"]'),st=$('vpSt');
+ if(p.status==='installed'){if(b)b.remove();st.textContent='✅ '+L('한국어 목소리가 준비됐어요.','The Korean voices are ready.');return}
+ const busy=wait||/^(downloading|queued|waiting_wifi)$/.test(p.status||'');
+ if(b){b.disabled=busy;b.textContent=`🔊 ${L('한국어 음성 받기','Get Korean voices')}${p.mb?L(` (약 ${p.mb}MB)`,` (about ${p.mb} MB)`):''}`}
+ st.textContent=p.status==='downloading'?L(`받는 중이에요${p.pct!=null?` · ${p.pct}%`:''}`,`Downloading${p.pct!=null?` · ${p.pct}%`:''}`):p.status==='queued'||wait?L('곧 받기 시작해요.','Starting soon.'):p.status==='waiting_wifi'?L('Wi-Fi에 연결되면 받아요.','It downloads when Wi-Fi is on.'):p.status==='failed'?L('다 받지 못했어요. 다시 눌러 주세요.','The download didn’t finish. Tap to try again.'):L('받아 두면 게임이 한국어 목소리로도 읽어 줘요. Wi-Fi에서만 받아요.','Then the games can read aloud in Korean too. Wi-Fi only.')}
+window.addEventListener('mgpack',()=>vpPaint());
 function todaySettings(){const d=getJ(DKEY(),{min:15,first:true});
  openP(`<h2>⚙️ ${L('오늘의 코스 설정 (보호자)','Daily course (grown-ups)')}</h2><p>${L('하루에 쓸 시간을 고르세요. 이 기기의 이 프로필에만 적용돼요.','Choose the time for each day. It applies to this profile on this device.')}</p>
   <div class="ages" role="group">${[10,15,20,30].map(m=>`<button type="button" data-min="${m}" aria-pressed="${d.min===m}" style="${d.min===m?'background:#4656c8;color:#fff':''}">${m}${L('분',' min')}</button>`).join('')}</div>
   <label style="display:flex;gap:10px;align-items:center;justify-content:center;min-height:44px;font-weight:800"><input type="checkbox" id="tFirstChk" ${d.first?'checked':''} style="width:22px;height:22px"> ${L('공부 먼저, 놀이 나중','Learning first, then play')}</label>
   <p class="phint">${L('오늘의 코스 안내에만 쓰여요. 게임을 잠그거나 시간을 막지는 않아요.','This only shapes the daily course. It doesn’t lock games or limit screen time.')}</p>
+  ${vpHTML()}
   ${mgPlus.mode!=='open'?`<p><button type="button" class="pbtn ghost" data-pa="plusg">⭐ ${L('문코치 Plus (구독 · 이용권 · 기관 코드)','Coach Moon Plus (subscription · pass · organization code)')}${heldDot()}</button></p>`:''}
   <div class="prow3"><button type="button" class="pbtn ghost" data-pa="cancel">${L('취소','Cancel')}</button><button type="button" class="pbtn" data-pa="ok">${L('저장','Save')}</button></div>`,
   box=>box.addEventListener('click',e=>{const m=e.target.closest('[data-min]');if(m){d.min=+m.dataset.min;box.querySelectorAll('[data-min]').forEach(x=>{const on=x===m;x.setAttribute('aria-pressed',on);x.style.cssText=on?'background:#4656c8;color:#fff':''});return}
    if(e.target.closest('[data-pa="cancel"]')){closeP();return}
    if(e.target.closest('[data-pa="plusg"]')){closeP();mgPlus.paywall();return}   // already behind the grown-up check
-   if(e.target.closest('[data-pa="ok"]')){d.first=$('tFirstChk').checked;setJ(DKEY(),d);closeP();renderToday()}}))}
+   if(e.target.closest('[data-pa="vko"]')){mgVoicePack.get('ko',ok=>{if(ok)vpPaint(true)});return}
+   if(e.target.closest('[data-pa="ok"]')){d.first=$('tFirstChk').checked;setJ(DKEY(),d);closeP();renderToday()}}));vpPaint()}
 // ---------------------------------------------------------------- 💾 move records (web only)
 // Saves live in this browser's own storage, so Safari and Chrome (or two devices) don't share them. A grown-up can save
 // every profile and game record to a file (or copy it as text) and open it in the other browser. The app has its own

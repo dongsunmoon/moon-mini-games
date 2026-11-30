@@ -159,7 +159,7 @@ function mgSayable(t,lang){t=String(t==null?'':t);const ko=lang!=='en',o=t;
  const UW={km:['킬로미터','kilometre'],cm:['센티미터','centimetre'],mm:['밀리미터','millimetre'],kg:['킬로그램','kilogram'],mL:['밀리리터','millilitre'],min:['분','minute'],m:['미터','metre'],g:['그램','gram'],L:['리터','litre'],h:['시간','hour'],s:['초','second'],t:['톤','tonne']};
  t=t.replace(/(\d[\d,.]*)(?:\s?(km|cm|mm|kg|mL|min)|\s(m|g|L|h|s|t))(?![A-Za-z가-힣²³])/g,(m,n,a,b)=>{const u=UW[a||b];return n+' '+(ko?u[0]:u[1]+(n==='1'?'':'s'))});
  t=t.replace(/(\d)\s*%/g,'$1'+(ko?' 퍼센트':' percent'));
- t=t.replace(/\s*÷\s*/g,ko?' 나누기 ':' divided by ').replace(/\s*×\s*/g,ko?' 곱하기 ':' times ');
+ t=t.replace(/\s*÷\s*/g,ko?' 나누기 ':' divided by ').replace(/([^\d\s□)])\s*×\s*(\d+)(?![\d.,]*\s*[=×÷+−-])/gu,'$1, $2').replace(/\s*×\s*/g,ko?' 곱하기 ':' times '); /* "Hint bulb ×3" is a count, not a product */
  t=t.replace(/([\d□)\]])\s*\+\s*(?=[\d□(\[])/g,'$1'+(ko?' 더하기 ':' plus '));
  t=t.replace(/([\d□)\]])\s*−\s*(?=[\d□(\[])/g,'$1'+(ko?' 빼기 ':' minus ')).replace(/(\d) - (?=\d)/g,'$1'+(ko?' 빼기 ':' minus '));
  t=t.replace(/(^|[\s,(])\+(\d)/g,'$1'+(ko?'플러스 ':'plus ')+'$2').replace(/(^|[\s,(])−(\d)/g,'$1'+(ko?'마이너스 ':'minus ')+'$2');
@@ -196,7 +196,7 @@ const coachPid=()=>{try{return MGP&&MGP.me?String(MGP.me.id):''}catch(e){return 
 const coachDay=()=>new Date().toLocaleDateString('en-CA');
 const coachGame=(location.pathname.split('/').pop()||'').replace(/\.html$/,'');
 // the voice never says a nickname: it is taken out of anything 🔊 or Read to me says
-const coachUnnick=t=>{t=String(t||'');const n=coachNm();if(!n)return t;return t.split(n).join('').replace(/^[\s,!.]+/,'').replace(/\s+([,.!?])/g,'$1').replace(/\s{2,}/g,' ').trim()};
+const coachUnnick=t=>{t=String(t||'');const n=coachNm();if(!n)return t;return t.split(n).join('').replace(/^[\s,!.]+/,'').replace(/\s+([,.!?])/g,'$1').replace(/,\s*([!?.])/g,'$1').replace(/\s{2,}/g,' ').trim()};
 const coachVis=e=>!!e&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden'&&e.getAttribute('aria-hidden')!=='true';
 // a play area marked data-coach-quiet (the chess board, a rhythm round, a race) is on screen: Read to me waits
 const coachHush=()=>[...document.querySelectorAll('[data-coach-quiet]')].some(coachVis);
@@ -214,11 +214,11 @@ function coachRtmSet(on){if(MG_SHOT)return;const lg=L('ko','en');let o=null;try{
 // a window's title and its first sentence, emoji and nickname taken out
 function coachReadable(d){const h=d.querySelector('h1,h2,h3,[role="heading"]');let t=h?(h.innerText||h.textContent||'').trim():'',b='';
  for(const p of d.querySelectorAll('p,li,[data-read]')){if(h&&(h.contains(p)||p.contains(h)))continue;const x=(p.innerText||'').trim();if(x){b=x;break}}
- const m=/^[\s\S]*?[.!?。](\s|$)/.exec(b);b=(m?m[0]:b).slice(0,160);
+ let m=/^[\s\S]*?[.!?。](\s|$)/.exec(b);if(m&&(m[0].split('“').length>m[0].split('”').length)){const q=b.indexOf('”',m[0].length);if(q>0)m=[b.slice(0,q+1)]}b=(m?m[0]:b).slice(0,160);t=t.replace(/(^|\s)\d+\s*\/\s*\d+(\s*XP)?(?=\s|$)/g,' ').replace(/[·•]\s*$/,'');b=b.replace(/^\d+\s*\/\s*\d+\s+|\s+\d+\s*\/\s*\d+(\s*XP)?(?=[.!?]?$)/g,' ');
  const clean=s=>s.replace(/[\u{1F000}-\u{1FAFF}\u{2190}-\u{21FF}\u{2300}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu,' ').replace(/\s+/g,' ').trim();
- t=clean(t);b=clean(b);return coachUnnick(t&&b?(/[.!?]$/.test(t)?t+' ':t+'. ')+b:t||b)}
+ const nn=coachNm(),noNick=x=>!nn||!x.includes(nn)?x:x.split(/(?<=[.!?。])\s+/).filter(y=>!y.includes(nn)).join(' '); /* a sentence with the nickname is left out whole */ t=clean(noNick(t));b=clean(noNick(b));return coachUnnick(t&&b?(/[.!?]$/.test(t)?t+' ':t+'. ')+b:t||b)}
 // never a lock, Plus or price window, a window where the child types, or a window that asks not to be read
-const COACH_NOREAD=/plus|플러스|₩|\$\s?\d|구독|subscri|price|가격|결제|🔒|purchase/i;
+const COACH_NOREAD=/\bplus\b|플러스|₩|\$\s?\d|구독|subscri|price|가격|결제|🔒|purchase/i;
 const coachReadOK=d=>!d.closest('[data-coach-noread]')&&!d.querySelector('[data-coach-noread],input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]),textarea,[contenteditable="true"]')&&!COACH_NOREAD.test(d.textContent||'');
 const coachTopDialog=()=>{const ds=[...document.querySelectorAll('[role="dialog"],[role="alertdialog"],[aria-modal="true"]')].filter(coachVis);return ds[ds.length-1]||null};
 const coachVoicePick=()=>{try{const lg=L('ko','en'),vs=speechSynthesis.getVoices().filter(v=>String(v.lang||'').toLowerCase().startsWith(lg)&&!/albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|deranged|hysterical|grandma|grandpa|eddy|flo\b|reed|rocko|sandy|shelley/i.test(v.name));return vs.find(v=>/google|yuna|sora|samantha|ava|allison|natural|premium|enhanced|siri/i.test(v.name))||vs[0]||null}catch(e){return null}};
@@ -235,11 +235,11 @@ function coachRtmSay(text){if(!text||!('speechSynthesis' in window))return false
  coachRtmU=u;coachChip(true);speechSynthesis.speak(u);setTimeout(()=>{if(coachRtmU===u&&!speechSynthesis.speaking&&!speechSynthesis.pending)end()},Math.min(20000,1500+text.length*120));return true}catch(e){return false}}
 // a new window: if the game hasn't spoken by 0.9 s after it opened, read its title and first sentence. Before the child's
 // first tap a browser blocks speech, so the line waits for that tap (and is dropped if the window has closed by then).
-function coachRtmTry(d){const t0=performance.now();setTimeout(()=>{if(!coachVis(d)||!coachRtmOn()||!coachVoiceOn()||coachHush()||!coachReadOK(d))return;
- if(MG_SAID>=t0-400)return;try{if(speechSynthesis.speaking||speechSynthesis.pending)return}catch(e){return}
+function coachRtmTry(d){const t0=performance.now();let n=0;const go=()=>{if(!coachVis(d)||!coachRtmOn()||!coachVoiceOn()||coachHush()||!coachReadOK(d))return;
+ if(MG_SAID>=t0-400)return;let busy=false;try{busy=speechSynthesis.speaking||speechSynthesis.pending}catch(e){return}if(busy){if(++n<20)setTimeout(go,400);return} /* an earlier line is still playing: wait for it (≤8 s), then read */
  const text=coachReadable(d);if(!text)return;
  if(!window.__mgApp&&navigator.userActivation&&!navigator.userActivation.hasBeenActive){coachRtmPend={d,text};return}
- coachRtmSay(text)},900)}
+ if(MG_LAST&&MG_LAST.text===text)return;coachRtmSay(text)};setTimeout(go,900)}
 const COACH_SEEN=new Map();
 function coachWatch(){const ds=[...document.querySelectorAll('[role="dialog"],[role="alertdialog"],[aria-modal="true"]')].filter(coachVis),now=new Set(ds);
  for(const d of [...COACH_SEEN.keys()])if(!now.has(d))COACH_SEEN.delete(d);
@@ -250,7 +250,7 @@ let coachTick=0;
 // one tap anywhere stops what Read to me is saying (WCAG 1.4.2); a line waiting for the first tap is read after it
 document.addEventListener('pointerdown',e=>{const on=e.target&&e.target.closest&&e.target.closest('#mgRtmChip,#mgAgain');if(on)return;
  if(coachRtmU){coachRtmU=null;try{speechSynthesis.cancel()}catch(x){}coachChip(false)}
- const p=coachRtmPend;coachRtmPend=null;if(p){const t=performance.now();setTimeout(()=>{if(coachVis(p.d)&&MG_SAID<t&&coachRtmOn()&&!coachHush())coachRtmSay(p.text);else coachChip(false)},350)}},{capture:true,passive:true});
+ const p=coachRtmPend;coachRtmPend=null;if(p){const t=performance.now();setTimeout(()=>{if(coachVis(p.d)&&MG_SAID<t&&coachRtmOn()&&!coachHush()&&!(MG_LAST&&MG_LAST.text===p.text))coachRtmSay(p.text);else coachChip(false)},750)}},{capture:true,passive:true});
 // 🔊: the last line again (a typed tap, so it plays even with the game's voice off); with nothing said yet, the open window
 function mgAgain(){if(!('speechSynthesis' in window))return false;const l=MG_LAST;let text=l&&l.text;const d=coachTopDialog();
  if(!text&&d&&coachReadOK(d))text=coachReadable(d);text=coachUnnick(text);if(!text)return false;
@@ -485,7 +485,9 @@ const CSS=':host{all:initial}*{box-sizing:border-box;font-family:system-ui,-appl
  'h2{margin:8px 34px 4px;font-size:21px;line-height:1.3;word-break:keep-all}h2:focus{outline:none}.t{margin:4px 0;font-size:15.5px;font-weight:700;line-height:1.5;color:#34407a;word-break:keep-all}'+
  '.free{margin:8px 0 12px;font-size:14px;color:#56607a;line-height:1.5;word-break:keep-all}'+
  '.go{display:block;width:100%;min-height:54px;border:0;border-radius:16px;background:#2f9e5b;color:#fff;font-size:18px;font-weight:900;box-shadow:0 4px 0 #1f7a43;cursor:pointer}'+
- '.wide{width:min(460px,100%);text-align:left}.wide h2{margin:2px 40px 8px 0}.ctx{background:#f3f6ff;border-radius:14px;padding:10px 12px;font-size:14.5px;font-weight:700;color:#34407a;margin:6px 0 10px}'+
+ '.wide{width:min(460px,100%);text-align:left}.wide h2{margin:2px 40px 8px 0}'+
+ // the parent screen's title: Coach Moon holding the Plus star (images/coach-moon-plus.webp; gone if it doesn't load)
+ '.pwh{display:flex;align-items:center;gap:12px;margin:0 40px 8px 0}.pw-hero{flex:none;width:64px;height:90px;object-fit:contain;filter:drop-shadow(0 3px 4px rgba(30,40,90,.2))}.wide .pwh h2{margin:0}.ctx{background:#f3f6ff;border-radius:14px;padding:10px 12px;font-size:14.5px;font-weight:700;color:#34407a;margin:6px 0 10px}'+
  '.list{margin:6px 0 12px;padding:0;list-style:none;display:grid;gap:6px}.list li{font-size:14.5px;line-height:1.45;padding-left:24px;position:relative}.list li::before{content:"✓";position:absolute;left:4px;color:#2f9e5b;font-weight:900}'+
  '.plans{display:grid;gap:8px;margin:8px 0}.plan{display:grid;gap:1px;width:100%;min-height:60px;border:2px solid #d7def0;border-radius:16px;background:#fff;padding:10px 14px;text-align:left;cursor:pointer;font:inherit;color:#1d2a4a}'+
  '.plan .amt{font-style:normal;font-size:22px;font-weight:900;line-height:1.2}.plan .amt small{font-size:13.5px;font-weight:800;color:#56607a;margin-left:6px}.plan b{font-size:15.5px;line-height:1.35}.plan span{font-size:13px;color:#56607a;display:block;line-height:1.45}'+
@@ -500,7 +502,7 @@ const CSS=':host{all:initial}*{box-sizing:border-box;font-family:system-ui,-appl
  '.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e8590c;margin-left:6px}'+
  'details{margin:6px 0;border:1px solid #e3e8f5;border-radius:14px;padding:0 12px}summary{min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:800;color:#34407a;cursor:pointer}details p,details li{font-size:13px;line-height:1.55;color:#4b5578;margin:0 0 8px}details ul{margin:0 0 8px;padding-left:1.1em}'+
  'button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #ffb703;outline-offset:2px}'+
- '@media (max-height:560px){.pic{width:96px;height:96px;font-size:48px}.card{padding:12px 14px}}'+
+ '@media (max-height:560px){.pic{width:96px;height:96px;font-size:48px}.card{padding:12px 14px}.pw-hero{width:44px;height:62px}}'+
  // a phone turned sideways: a wider parent screen with the list in two columns, so the prices are not far below
  '@media (max-height:560px) and (min-width:700px){.wide{width:min(760px,100%)}.wide .list{grid-template-columns:1fr 1fr;column-gap:16px}.wide .plans{grid-template-columns:1fr 1fr}}';
 let lid=0;
@@ -534,7 +536,7 @@ const noPlus=x=>x&&!/plus|플러스|구독|결제|subscri|buy|purchase|price/i.t
 function lock(c){c=c||{};if(lockOpen)return false;lockOpen=true;ses('moonGames.noReview','1');
  const title=noPlus(two(c.title));
  if(c.say)setTimeout(()=>{try{if(!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance((title?title+'. ':'')+NEUTRAL());u.lang=lang()==='en'?'en-US':'ko-KR';u.__mgNoRepeat=1;speechSynthesis.speak(u)}catch(e){}},250);
- const pic=c.pic?`<img src="${esc(c.pic)}" alt="" onerror="this.remove()">`:'';
+ const pic=c.pic?`<img src="${esc(c.pic)}" alt="" onload="var e=this.parentNode.firstChild;if(e&&e.nodeType===3)e.textContent=''" onerror="this.remove()">`:''; // the emoji stays only if the picture fails
  const F=noPlus(two(c.free))||T('이달의 단원, 매일 목표, 다른 게임은 지금도 할 수 있어요.','This month’s units, daily goals and other games are open now.');
  const w=layer(`<div class="card" data-coach-noread><button class="x" type="button" aria-label="${T('닫기','Close')}">✕</button>
   <div class="pic" aria-hidden="true">${esc(c.emoji||'🌙')}${pic}<span class="star">🔒</span></div>
@@ -603,7 +605,7 @@ function paywall(ctx){ses('moonGames.noReview','1');if(sheet){sheet.render();ret
  let codeOpen=false,note='',good=false;
  const buy=id=>{note='';if(mode==='test'){const o=get(),pass=id==='pass',now=Date.now();o.store={active:true,product:id,kind:pass?'pass':'monthly',until:now+(pass?365:31)*864e5,grace:null,since:now,at:now};put(o);good=true;note=T('고마워요! Plus가 열렸어요.','Thank you! Plus is on.');emit();sheet&&sheet.render();return}
   const n=N();if(mode==='app'&&n){pending=true;sheet.render();n.buy(id)}};
- const render=()=>{const b=w.$('.body'),s=store(),l=lic(),ps=(mode==='test'?FAKE():products||[]).slice().sort((a,c)=>ORDER(a)-ORDER(c));let h=`<h2>⭐ ${T('문코치 Plus','Coach Moon Plus')}</h2>`;
+ const render=()=>{const b=w.$('.body'),s=store(),l=lic(),ps=(mode==='test'?FAKE():products||[]).slice().sort((a,c)=>ORDER(a)-ORDER(c));let h=`<div class="pwh"><img class="pw-hero" src="images/coach-moon-plus.webp" alt="" onerror="this.remove()"><h2>⭐ ${T('문코치 Plus','Coach Moon Plus')}</h2></div>`;
   if(ctx)h+=`<p class="ctx">${esc(two(ctx))}</p>`;
   notices().forEach(n=>{h+=`<div class="note" role="note">${esc(n.text)}${n.ack?`<br><button type="button" data-a="ack">${T('확인했어요','Got it')}</button>`:''}</div>`});
   if(has()){let sub='';
@@ -5835,16 +5837,16 @@ function renderHome(){
  <div class="tiles">
   ${tile('map','t-adv',modePic('map','🗺️'),L('모험 지도','Adventure'),`⭐ ${totalStars()}/180`)}
   ${tile('rated','t-rated',modePic('rated','🧩'),L('실력 퍼즐','Rated puzzles'),`${L('점수','Score')} ${num(S.rating)}`)}
-  ${tile('ladder','t-ladder','🪜',L('기술 사다리','Skill ladders'),`✅ ${num(PZOK.size)}`)}
+  ${tile('ladder','t-ladder',modePic('ladder','🪜'),L('기술 사다리','Skill ladders'),`✅ ${num(PZOK.size)}`)}
   ${tile('rush','t-rush',modePic('rush','⚡'),L('번개 퍼즐','Lightning'),`${L('최고','Best')} ${S.rushBest}`)}
   ${tile('battle','t-battle',modePic('battle','♟️'),L('AI 대결','AI match'),`${bots}/${BOTS.length} ${L('상대','rivals')}`)}
-  ${tile('course','t-course','🧭',L('보스 정복 코스','Boss quest'),(()=>{const c=courseNow()||COURSES[0];return `${BOTS[c.bi].icon} ${courseNumD(c)}/${c.steps.length}${plusBadge(plusOK('course'))}`})())}
-  ${tile('drills','t-drills','🏁',L('엔드게임 연습','Endgame drills'),`⭐ ${CH_DRILLS.filter(d=>drOk(d.id)).length}/${CH_DRILLS.length}${plusBadge(plusOK('drill'))}`)}
+  ${tile('course','t-course',modePic('course','🧭'),L('보스 정복 코스','Boss quest'),(()=>{const c=courseNow()||COURSES[0];return `${BOTS[c.bi].icon} ${courseNumD(c)}/${c.steps.length}${plusBadge(plusOK('course'))}`})())}
+  ${tile('drills','t-drills',modePic('drills','🏁'),L('엔드게임 연습','Endgame drills'),`⭐ ${CH_DRILLS.filter(d=>drOk(d.id)).length}/${CH_DRILLS.length}${plusBadge(plusOK('drill'))}`)}
   ${tile('daily','t-daily',modePic('daily','📅'),L('오늘의 퍼즐','Daily puzzle'),dailyDone?L('✅ 완료','✅ Done'):L('새 문제!','New!'),dailyDone?0:true)}
   ${tile('shop','t-shop',COIN,L('상점','Shop'),`${num(S.coins)} ${L('코인','coins')}`)}
   ${tile('trophy','t-trophy',modePic('trophy','🏆'),L('업적','Trophies'),`${S.ach.length}/${ACH.length}`,claim)}
   ${tile('learn','t-bag',modePic('learn','📒'),L('개념 노트','Concept notebook'),`${L('규칙과 기술','Rules & tricks')} ✅ ${Object.keys(CH_LS).filter(chSeen).length}/${Object.keys(CH_LS).length}`)}
-  ${tile('grow','t-grow','📈',L('나의 성장','My growth'),`💪 ${num(powShow(S.grow.r))}`)}
+  ${tile('grow','t-grow',modePic('grow','📈'),L('나의 성장','My growth'),`💪 ${num(powShow(S.grow.r))}`)}
  </div>
  <div class="card missions"><div class="panelhead"><h2 class="h2" style="margin:0">📋 ${L('오늘의 임무','Today’s missions')}</h2><span class="sub">${L('매일 새로 바뀌어요','New every day')}</span></div>
   ${ms.map(({m,def})=>`<div class="row"><span class="ic">${def.icon}</span><div class="txt">${esc(def.text)}<div class="mbar"><i style="width:${m.n/def.goal*100}%"></i></div></div>
@@ -7749,7 +7751,7 @@ function revCard(){return {title:['대국 돌아보기','Game review'],
 function revLockLine(){return `<p class="plusline"><button class="mlx-chip" type="button" data-act="revlock">🔍 ${L('문 코치와 대국 돌아보기','Review the game with Coach Moon')}${plusBadge(false)}</button></p>`}
 function courseLock(id){const c=COURSES.find(x=>x.id===id)||courseFocus(),b=BOTS[c.bi];
  plusLock({title:[`${b.nm[0]} 정복 코스`,`Road to ${b.nm[1]}`],pic:b.img,emoji:'🧭',onFree:plusFree})}
-function drillLock(d){plusLock({title:d.title,emoji:'🏁',onFree:plusFree})}
+function drillLock(d){plusLock({title:d.title,pic:'images/chess-mode-drills.webp',emoji:'🏁',onFree:plusFree})}
 function lsGate(id){if(lsOK(id))return true;const d=CH_LS[id]||{},o=lsOrder(),n=o.filter(chSeen).length;let f=15;try{f=mgPlus.free.chess.lesson||f}catch(e){}
  plusLock({title:d.title||['미니 수업','Mini lesson'],free:[`처음 수업 ${f}개는 지금도 볼 수 있어요.`,`The first ${f} lessons are open now.`],
   emoji:typeof d.icon==='string'&&!/</.test(d.icon)?d.icon:'📖',ctx:[`수업 ${o.length}개 중 ${n}개를 끝까지 들었어요.`,`Finished ${n} of ${o.length} lessons.`]});return false}

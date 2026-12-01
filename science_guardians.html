@@ -1460,7 +1460,7 @@ main{width:min(980px,100%);margin:0 auto;padding:14px max(12px,env(safe-area-ins
 .cyc .hot{cursor:pointer}
 .cyc .sun{transition:r .4s,fill .4s}.cyc .sun.sunon{r:28px;fill:#ffb400}
 .cyc .sunp{transform-box:fill-box;transform-origin:center;transition:transform .4s}.cyc .sunp.sunon{transform:scale(1.25)}
-.cyc.pic rect.hot,.cyc.pic .sea{fill-opacity:0}.cyc.pic .mtn{display:none}.cyc.pic .riv{opacity:0;transition:opacity .4s}.cyc.pic .riv.flow{opacity:.6}
+.cyc.pic rect.hot,.cyc.pic .sea{fill-opacity:0}.cyc.pic .mtn{display:none}.cyc.pic .riv{opacity:0;transition:opacity .4s}.cyc.pic .riv.flow{opacity:.85;stroke:#eaf8ff}
 .cyc .rcpic{opacity:0;transition:opacity .5s}.cyc .cloud.dark .rcpic{opacity:1}.cyc .cloud.dark .cpic{opacity:0}.cyc.picr .rain{display:none}
 .cyc .vap.up .vp{animation:steam 1.4s ease-in infinite}.cyc .vap .v1{animation-delay:.45s}.cyc .vap .v2{animation-delay:.9s}
 .cyc .cloud{transition:opacity .6s}.cyc .cloud.dark ellipse{fill:#b9c4d4}
@@ -3076,7 +3076,7 @@ CH.riddle=(q,ctx)=>{
   },
   hint(){if(!B)return false;B.querySelectorAll('.clues li').forEach(l=>l.classList.remove('hid'));shown=q.clues.length;B.querySelector('.more').disabled=true;return hint()||true}};
 };
-CH.sim=(q,ctx)=>SIMS[q.sim](q,ctx);
+CH.sim=(q,ctx)=>SIMS[q.sim](q,ctx);const SIM_PICS={shadow:['bg-park','kid','bulb-on','bg-theater','star-puppet','flashlight','sun'],silhouette:['flashlight'],bus:['bus-side','bus-top','kid'],seesaw:['seesaw-plank','seesaw-stand'],magnet:['magnet'],earth:['earth-pole'],thunder:['storm-bg'],pitch:['drum'],scrub:['hands','hands-soap'],compass:['compass-case','compass-needle'],circuit:['bulb-off','bulb-on','battery','chopstick','clip'],water:['pot-ice','pot-water','pot-boil'],cycle:['cycle-bg','sun','cloud','raincloud'],buoy:['beaker','egg','stone']},simPrep=pool=>new Set((pool||[]).filter(q=>q.t==='sim').map(q=>q.sim)).forEach(k=>(SIM_PICS[k]||[]).forEach(n=>picTry(n)));// a session's lab pictures start loading as it opens (labs that place things by the picture use it once loaded)
 
 // ================================================================ labs
 const SIMS={};
@@ -3094,12 +3094,12 @@ const theaterBg=(W,H,fb)=>{const h=H,w=Math.max(W,h*picAsp('bg-theater'));return
 // where things sit inside the painted pictures (fractions of the picture), so they can be tuned once the art arrives:
 // the park's lawn line, the star on its stick, Toronto's angle on the Earth picture (math degrees, counterclockwise from
 // the right), the bus floor, the N arrow on the paper map, the drumhead (x, y, radius), and the contour pictures' 100 m,
-// 200 m and 300 m label spots (hill, slices, map: [x, y] each, lowest first)
-const LAB_CFG={parkLawn:.8,starPuppet:{cy:.24,r:.44},earthCa:0,busFloor:.78,mapNorth:[.88,.14],drumHead:[.5,.3,.36],
- contour:{hill:[[.86,.74],[.77,.57],[.66,.4]],slices:[[.12,.45],[.12,.33],[.12,.21]],map:[[.88,.8],[.75,.64],[.6,.48]]}};
+// 200 m and 300 m label spots (hill, slices, map: [x, y] each, lowest first, beside each ring's gentle end) and the map's summit x (top: page 5's A/B split)
+const LAB_CFG={parkLawn:.74,starPuppet:{cy:.276,r:.52},earthCa:180,earthKr:10,earthPin:[.74,.8],earthFit:1.023,busFloor:.68,mapNorth:[.862,.27],drumHead:[.5,.17,.44],compass:[.6,.386],bulb:[.32,.82],cardHole:.431,plank:[.5,.495,.052,.101],stand:[.5,.102,.99],beaker:[.13,.88,.85],cycle:{river:['M53 78L69 93L86 103L105 111L90 115L80 118L100 120L128 124L149 128L135 132L122 137L134 141L157 143L176 146L200 152L210 157','M50 95L68 114L89 126L113 135L95 140L81 144L107 147L141 151L167 156L150 162L134 168L148 173L176 175L199 178L229 186L242 192'],sea:'M184 220L190 212L219 196L258 184L297 169L336 156L360 152V220Z',sun:[264,0],cloud:[-78,-14],vap:32},// (step-30 art, 2026-11-30) Earth: Toronto and Korea angles and pin radii (×ER), globe radius ÷ picture half; compass: the N on the rim and the needle box (× the case's half); bulb: its terminals (± x × width, y × height); card hole y; plank: pivot x, y, top, seat step (× width); stand: bolt x, y, base; beaker: inside x0, x1, bottom; cycle: the painted river (stage, lab), sea, and where the Sun, cloud and vapour move
+ contour:{hill:[[.915,.645],[.735,.478],[.62,.305]],slices:[[1.06,.485],[.8,.331],[.66,.182]],map:[[.93,.56],[.62,.47],[.41,.4]],top:.27}};
 const CONTOUR_C=['#2f6fd8','#7b61ff','#e2333f'];
-// the 100 m / 200 m / 300 m labels on a contour picture drawn in box b (kind: hill, slices or map)
-const contourLabels=(kind,b)=>LAB_CFG.contour[kind].map(([fx,fy],k)=>`<text x="${(b.x+fx*b.w).toFixed(1)}" y="${(b.y+fy*b.h).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="${Math.max(10,Math.min(13,b.w/14)).toFixed(1)}" font-weight="900" fill="${CONTOUR_C[k]}" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">${(k+1)*100} m</text>`).join('');
+// the 100 m / 200 m / 300 m labels on a contour picture drawn in box b (kind: hill, slices or map), fs: a font size other than the box's
+const contourLabels=(kind,b,fs)=>LAB_CFG.contour[kind].map(([fx,fy],k)=>`<text x="${(b.x+fx*b.w).toFixed(1)}" y="${(b.y+fy*b.h).toFixed(1)}" text-anchor="middle" dominant-baseline="central" font-size="${(fs||Math.max(10,Math.min(13,b.w/14))).toFixed(1)}" font-weight="900" fill="${CONTOUR_C[k]}" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">${(k+1)*100} m</text>`).join('');
 function shadowSide(q,ctx){
  const G=212,X0=180,H=70,TOP=G-H;
  const kinds=q.c==='shopp'?['dirL','dirR']:q.c==='shlow'?(q.l>=2?['long','flag']:['short','long']):['flag','dirL','dirR'];
@@ -3233,7 +3233,7 @@ SIMS.bus=(q,ctx)=>{
       ${[58,118,178,238].map(x=>`<rect x="${x}" y="72" width="50" height="40" rx="6" fill="#d8f2ff"/>`).join('')}<line x1="52" y1="158" x2="310" y2="158" stroke="#e0a92a" stroke-width="3"/>
       ${[110,170,230].map(x=>`<line x1="${x}" y1="64" x2="${x}" y2="80" stroke="#666" stroke-width="2"/><circle cx="${x}" cy="84" r="4" fill="none" stroke="#666" stroke-width="2"/>`).join('')}
       <circle cx="96" cy="172" r="17" fill="#333"/><circle cx="96" cy="172" r="6" fill="#bbb"/><circle cx="266" cy="172" r="17" fill="#333"/><circle cx="266" cy="172" r="6" fill="#bbb"/>
-      <text x="318" y="150" font-size="16">💡</text>`,picImg('bus-side',30,(157-LAB_CFG.busFloor*190+2).toFixed(1),300,190,'','xMidYMid meet'))}
+      <text x="318" y="150" font-size="16">💡</text>`,picImg('bus-side',30,(159-LAB_CFG.busFloor*300/picAsp('bus-side',1.818)).toFixed(1),300,(300/picAsp('bus-side',1.818)).toFixed(1),'','xMidYMid meet'))}
       ${thing==='ball'?`<g class="ball" transform="translate(180,150)"><circle r="8" fill="#ff4d5e" stroke="#b02a3a" stroke-width="2"/><path d="M-8 0h16" stroke="#fff" stroke-width="2"/></g>`:`<g class="pax" transform="translate(180,157)">${kidPart(kidSVG0.replace(/-57/g,'-55'))}</g>`}
      </g><text class="puff" x="12" y="150" font-size="22" opacity="${moving?1:0}">💨</text><text x="250" y="40" font-size="13" font-weight="900" fill="#24305e">${T('버스가 가는 쪽 ➡|Bus goes this way ➡')}</text></svg></div>`;
     if(moving){const d=box.querySelector('.dash');let x=0,run=true;box.__stopRoad=()=>{run=false};const f=()=>{if(!run||!d.isConnected)return;x=(x-4)%40;d.setAttribute('transform',`translate(${x},0)`);requestAnimationFrame(f)};requestAnimationFrame(f)}}
@@ -3260,13 +3260,13 @@ SIMS.seesaw=(q,ctx)=>{
  const nm=T(ANI[wR][1]),text=T(`시소가 수평이 되도록 ${ANI[wR][0]} ${nm}${josaE(nm,'을','를')} 오른쪽 자리에 앉혀요!|Seat the ${ANI[wR][0]} ${nm} on the right so the seesaw balances!`);
  return {tag:['⚖️',T('시소 실험|Seesaw lab')],say:text+' '+T('무게가 무거운 동물은 가운데 가까이 앉혀요.|Heavier animals sit closer to the middle.'),answer:'',
   mount(box,done){box.__done=done;
-   const sx=k=>180+k*36;
+   const sx=k=>180+k*36,pp=picReady(['seesaw-plank','seesaw-stand'])===true,[,ppy,ppt,pst]=LAB_CFG.plank,[,sby,sbb]=LAB_CFG.stand,pw=36/pst,ph=pw/picAsp('seesaw-plank',8.83),sh=42/(sbb-sby),pT=166+(ppt-ppy)*ph,G=pp?{num:166+(1-ppy)*ph+13,slot:pT-18,ani:pT-3,lab:pT-44}:{num:184,slot:146,ani:150,lab:118};// painted: the plank's dots are the seats, one step apart from the pivot
    box.innerHTML=qText(text)+`<div class="simwrap"><svg class="simsvg" viewBox="0 0 360 240"><rect width="360" height="240" fill="#e6f6ff"/><rect y="208" width="360" height="32" fill="#8fd16a"/>
-    ${picPart('seesaw-stand','<polygon points="160,208 200,208 180,166" fill="#7a5230"/>',picImg('seesaw-stand',150,160,60,50,'','xMidYMin meet'))}
-    <g class="plank">${picPart('seesaw-plank','<rect x="24" y="158" width="312" height="10" rx="5" fill="#d38b45" stroke="#9c5d22" stroke-width="2"/>',picImg('seesaw-plank',20,148,320,30))}
-     ${[1,2,3,4].map(k=>`<g><circle cx="${sx(-k)}" cy="163" r="3" fill="#9c5d22"/><text x="${sx(-k)}" y="184" font-size="11" font-weight="900" text-anchor="middle" fill="#7a5230">${k}</text></g><g class="slot" data-k="${k}"><circle cx="${sx(k)}" cy="146" r="16" fill="#fff" stroke="#5aa0ff" stroke-width="2.5" stroke-dasharray="4 3"/><text x="${sx(k)}" y="184" font-size="11" font-weight="900" text-anchor="middle" fill="#7a5230">${k}</text></g>`).join('')}
-     <g>${aniPic(wL,sx(-dL),150)}<text x="${sx(-dL)}" y="118" font-size="12" font-weight="900" text-anchor="middle" fill="#24305e">⚖️${wL}</text></g>
-     <g class="rgt" opacity="0">${aniPic(wR,0,150,'ra')}<text class="rw" y="118" font-size="12" font-weight="900" text-anchor="middle" fill="#24305e">⚖️${wR}</text></g>
+    ${pp?picImg('seesaw-stand',180-sh*picAsp('seesaw-stand',1.02)/2,166-sby*sh,sh*picAsp('seesaw-stand',1.02),sh):'<polygon points="160,208 200,208 180,166" fill="#7a5230"/>'}
+    <g class="plank">${pp?picImg('seesaw-plank',180-pw/2,166-ppy*ph,pw,ph):'<rect x="24" y="158" width="312" height="10" rx="5" fill="#d38b45" stroke="#9c5d22" stroke-width="2"/>'}
+     ${[1,2,3,4].map(k=>`<g>${pp?'':`<circle cx="${sx(-k)}" cy="163" r="3" fill="#9c5d22"/>`}<text x="${sx(-k)}" y="${G.num}" font-size="11" font-weight="900" text-anchor="middle" fill="#7a5230">${k}</text></g><g class="slot" data-k="${k}"><circle cx="${sx(k)}" cy="${G.slot}" r="16" fill="#fff" stroke="#5aa0ff" stroke-width="2.5" stroke-dasharray="4 3"/><text x="${sx(k)}" y="${G.num}" font-size="11" font-weight="900" text-anchor="middle" fill="#7a5230">${k}</text></g>`).join('')}
+     <g>${aniPic(wL,sx(-dL),G.ani)}<text x="${sx(-dL)}" y="${G.lab}" font-size="12" font-weight="900" text-anchor="middle" fill="#24305e">⚖️${wL}</text></g>
+     <g class="rgt" opacity="0">${aniPic(wR,0,G.ani,'ra')}<text class="rw" y="${G.lab}" font-size="12" font-weight="900" text-anchor="middle" fill="#24305e">⚖️${wR}</text></g>
     </g></svg></div><div class="gauge">${ANI[wL][0]} ${T('무게|weight')} ${wL} · ${ANI[wR][0]} ${T('무게|weight')} ${wR} · ${T('자리 번호 = 가운데에서 떨어진 거리|seat number = distance from the middle')}</div>`+checkRow();
    const svg=box.querySelector('svg'),pl=svg.querySelector('.plank'),rg=svg.querySelector('.rgt');let ang=-11;
    const seat=x=>{rg.querySelectorAll('.ra').forEach(e=>e.setAttribute(e.tagName==='image'?'transform':'x',e.tagName==='image'?`translate(${x},0)`:x));rg.querySelector('.rw').setAttribute('x',x)};
@@ -3366,7 +3366,7 @@ SIMS.thermo=(q,ctx)=>{
 };
 // ---------------------------------------------------------------- spin the Earth: day and night
 SIMS.earth=(q,ctx)=>{
- const CX=222,CY=120,ER=86,pe=picReady(['earth-pole'])===true,base={ca:pe?LAB_CFG.earthCa:0,kr:(pe?LAB_CFG.earthCa:0)+206};// Toronto → Seoul is about 206° eastward
+ const CX=222,CY=120,ER=86,pe=picReady(['earth-pole'])===true,base={ca:pe?LAB_CFG.earthCa:0,kr:pe?LAB_CFG.earthKr:206},pinR=pe?LAB_CFG.earthPin:[.62,.62],EF=ER*LAB_CFG.earthFit;// Toronto → Seoul is about 206° eastward (on the painted globe: where it drew them)
  const tasks=q.l>=2||ctx.diff>1?['caNoon','krNight','caRise','krNoon','caNightKrDay']:['caNoon','caNight','krNoon','krNight'];
  const task=pick(tasks);
  const ang=(id,rot)=>((base[id]+rot)%360+360)%360;// math angle, counterclockwise; the Sun is at 180°
@@ -3383,14 +3383,14 @@ SIMS.earth=(q,ctx)=>{
     <g><circle cx="-6" cy="${CY}" r="64" fill="#ffd84d"/><circle cx="-6" cy="${CY}" r="80" fill="#ffd84d" opacity=".25"/><text x="22" y="${CY+5}" font-size="13" font-weight="900" fill="#7a4b00">${T('해|Sun')}</text></g>
     <g class="earth">${picPart('earth-pole',`<circle cx="${CX}" cy="${CY}" r="${ER}" fill="#2f7fe0"/>
      <path d="M${CX-40} ${CY-50} q30 -20 55 0 q10 20 -10 30 q-25 10 -45 -10z M${CX+20} ${CY+10} q30 -10 40 15 q-10 25 -35 20 q-20 -15 -5 -35z M${CX-60} ${CY+20} q20 -5 25 15 q-10 20 -25 10z" fill="#46b35a"/>
-     <circle cx="${CX}" cy="${CY}" r="7" fill="#fff"/>`,picImg('earth-pole',CX-ER/.9,CY-ER/.9,ER/.45,ER/.45),'',true)}</g>
+     <circle cx="${CX}" cy="${CY}" r="7" fill="#fff"/>`,picImg('earth-pole',CX-EF,CY-EF,2*EF,2*EF),'',true)}</g>
     <path d="M${CX} ${CY-ER} A${ER} ${ER} 0 0 1 ${CX} ${CY+ER} Z" fill="#000" opacity=".52"/>
     <g class="pins">${pin('ca','#ff4d5e','🍁 '+CA)}${pin('kr','#4c7dff',KR)}</g>
     <text x="${CX}" y="${CY+ER+22}" font-size="11.5" font-weight="900" fill="#cfe0ff" text-anchor="middle">${T('↺ 지구가 도는 방향 (북극 위에서 본 모습)|↺ Spin direction (from above the North Pole)')}</text>
     <text x="${CX+ER-6}" y="22" font-size="12" font-weight="900" fill="#9fb4e6" text-anchor="middle">🌙 ${T('밤|Night')}</text><text x="${CX-ER+10}" y="22" font-size="12" font-weight="900" fill="#ffe27a" text-anchor="middle">☀️ ${T('낮|Day')}</text>
    </svg></div><div class="simrow"><button class="btn small ghost spinb" type="button" data-d="1">↺ ${T('돌리기|Spin')}</button><button class="btn small ghost spinb" type="button" data-d="-1">↻ ${T('거꾸로|Back')}</button></div>`+checkRow();
    const svg=box.querySelector('svg'),earth=svg.querySelector('.earth'),pins=[...svg.querySelectorAll('.pin')];
-   const draw=()=>{earth.setAttribute('transform',`rotate(${-rot} ${CX} ${CY})`);pins.forEach(p=>{const a=ang(p.dataset.id,rot)*Math.PI/180,x=CX+Math.cos(a)*ER*.62,y=CY-Math.sin(a)*ER*.62;p.setAttribute('transform',`translate(${x},${y})`);p.querySelector('.pl').setAttribute('y',-13)})};
+   const draw=()=>{earth.setAttribute('transform',`rotate(${-rot} ${CX} ${CY})`);pins.forEach(p=>{const a=ang(p.dataset.id,rot)*Math.PI/180,pr=ER*pinR[p.dataset.id==='ca'?0:1],x=CX+Math.cos(a)*pr,y=CY-Math.sin(a)*pr;p.setAttribute('transform',`translate(${x},${y})`);p.querySelector('.pl').setAttribute('y',-13)})};
    draw();let last=null;
    onDrag(svg,svg,(p,ph)=>{if(box.dataset.done)return;const a=Math.atan2(CY-p.y,p.x-CX)*180/Math.PI;if(ph==='down'){last=a;return}if(last==null)return;let d=a-last;if(d>180)d-=360;if(d<-180)d+=360;rot=(rot+d+360)%360;last=a;draw()});
    box.querySelectorAll('.spinb').forEach(b=>b.addEventListener('click',()=>{if(box.dataset.done)return;SFX.click();const from=rot,to=rot+30*(+b.dataset.d);tween(350,e=>{rot=((from+(to-from)*e)%360+360)%360;draw()})}));
@@ -3441,7 +3441,7 @@ SIMS.pitch=(q,ctx)=>{
  let sel=-1;
  const draw=(r,i)=>{if(kind==='xylo'){const h=60+(n-1-r)*0+30+r*22;return `<svg viewBox="0 0 50 160"><rect x="8" y="${(160-h)/2}" width="34" height="${h}" rx="8" fill="${['#ff6b6b','#ffb547','#ffe066','#5ed98e','#5aa0ff'][i%5]}" stroke="#0002" stroke-width="2"/><circle cx="25" cy="${(160-h)/2+10}" r="3" fill="#0004"/><circle cx="25" cy="${(160+h)/2-10}" r="3" fill="#0004"/></svg>`}
   if(kind==='bands')return `<svg viewBox="0 0 50 160"><rect x="4" y="10" width="42" height="12" rx="4" fill="#9c6b3a"/><rect x="4" y="138" width="42" height="12" rx="4" fill="#9c6b3a"/><line class="vib" x1="25" y1="22" x2="25" y2="138" stroke="#d9534f" stroke-width="${2+r*3.2}" stroke-linecap="round"/></svg>`;
-  if(kind==='drum'){const w=22+r*9;return `<svg viewBox="0 0 70 160">${picPart('drum',`<ellipse cx="35" cy="${110-w*.6}" rx="${w}" ry="${w*.3}" fill="#ffe7c2" stroke="#b5651d" stroke-width="2"/><rect x="${35-w}" y="${110-w*.6}" width="${w*2}" height="${w*.9}" fill="#e2553f"/><ellipse cx="35" cy="${110-w*.6+w*.9}" rx="${w}" ry="${w*.3}" fill="#c43f2c"/>`,picImg('drum',35-w*1.1,110-w*1.6,w*2.2,w*2.2,'','xMidYMax meet'))}</svg>`}
+  if(kind==='drum'){const w=22+r*9;return `<svg viewBox="0 0 70 160">${picPart('drum',`<ellipse cx="35" cy="${110-w*.6}" rx="${w}" ry="${w*.3}" fill="#ffe7c2" stroke="#b5651d" stroke-width="2"/><rect x="${35-w}" y="${110-w*.6}" width="${w*2}" height="${w*.9}" fill="#e2553f"/><ellipse cx="35" cy="${110-w*.6+w*.9}" rx="${w}" ry="${w*.3}" fill="#c43f2c"/>`,picImg('drum',35-(14+r*6),130-(28+r*12),28+r*12,28+r*12,'','xMidYMax meet'))}</svg>`}// painted: 28–64 wide, inside the button
   const lvl=22+r*28;return `<svg viewBox="0 0 60 160"><rect x="12" y="${148-lvl}" width="36" height="${lvl}" rx="3" fill="#5ab8ff" opacity=".8"/><path d="M10 30h40v116q0 6 -6 6h-28q-6 0 -6 -6z" fill="#e8f6ff55" stroke="#8fbcd8" stroke-width="2.5"/></svg>`};
  const play=r=>{const f=NOTES[pitchRank(r)];if(kind==='drum')SFX.drum(f*.5);else if(kind==='glass')SFX.note(f*2,'sine',.9);else if(kind==='bands')SFX.note(f,'sawtooth',.35,.03);else SFX.note(f*2,'triangle',.6)};
  return {tag:['🎵',T('소리 실험|Sound lab')],say:tx,answer:'',
@@ -3495,7 +3495,7 @@ SIMS.compass=(q,ctx)=>{
    const nl=`<text x="${C}" y="${C-98}" font-size="22" font-weight="900" fill="#ff3b4e" stroke="#fff" stroke-width="3" paint-order="stroke" text-anchor="middle">N</text>`;
    box.innerHTML=qText(text)+`<div class="simwrap sq"><svg class="simsvg" viewBox="0 0 300 300">${picPart(['compass-case','compass-needle'],`<circle cx="${C}" cy="${C}" r="${Rr+18}" fill="#e7b84a" stroke="#a87b16" stroke-width="5"/><circle cx="${C}" cy="${C}" r="${Rr}" fill="#fffaf0"/>
     <g class="dial" transform="rotate(${rot} ${C} ${C})">${ticks}<path d="M${C} ${C-92} L${C+13} ${C} L${C-13} ${C} Z" fill="#ff3b4e"/><path d="M${C} ${C+92} L${C+13} ${C} L${C-13} ${C} Z" fill="#dfe3ee" stroke="#b5bccf"/>${nl}</g>
-    <circle cx="${C}" cy="${C}" r="9" fill="#a87b16"/>`,`<g transform="rotate(${rot} ${C} ${C})">${picImg('compass-case',C-Rr-18,C-Rr-18,2*Rr+36,2*Rr+36)}${picImg('compass-needle',C-Rr+14,C-Rr+14,2*Rr-28,2*Rr-28)}${nl}</g>`)}<g class="marks"></g></svg></div><p class="sub center">👆 ${T('나침반 테두리 근처를 눌러요|Tap near the edge of the compass')}</p>`;
+    <circle cx="${C}" cy="${C}" r="9" fill="#a87b16"/>`,`<g transform="rotate(${rot} ${C} ${C})">${picImg('compass-case',C-148,C-148,296,296)}${picImg('compass-needle',C-148*LAB_CFG.compass[1],C-148*LAB_CFG.compass[1],296*LAB_CFG.compass[1],296*LAB_CFG.compass[1])}${nl.replace(`y="${C-98}"`,`y="${(C-148*LAB_CFG.compass[0]+8).toFixed(1)}"`)}</g>`)}<g class="marks"></g></svg></div><p class="sub center">👆 ${T('나침반 테두리 근처를 눌러요|Tap near the edge of the compass')}</p>`;
    const svg=box.querySelector('svg'),marks=svg.querySelector('.marks');
    const at=a=>{const r=(a-90)*Math.PI/180;return [C+Math.cos(r)*(Rr-28),C+Math.sin(r)*(Rr-28)]};// a = clockwise screen angle from up
    svg.addEventListener('pointerdown',e=>{if(box.dataset.done)return;const p=svgPt(svg,e),dx=p.x-C,dy=p.y-C;if(Math.hypot(dx,dy)<40)return;box.dataset.done=1;
@@ -3676,8 +3676,8 @@ SIMS.season=(q,ctx)=>{
 const COND=[['📎','쇠 클립|Steel clip',2],['🪙','동전|Coin',2],['🥄','쇠 숟가락|Steel spoon',2],['🥡','알루미늄 포일|Aluminum foil',2],['✏️','연필심(흑연)|Pencil lead (graphite)',3]];
 const INSUL=[['🧽','고무 지우개|Rubber eraser'],['📏','플라스틱 자|Plastic ruler'],['🥢','나무젓가락|Wooden chopstick'],['📄','종이|Paper'],['🔮','유리구슬|Glass marble'],['🧶','털실|Yarn']];
 // a bulb whose light (.bglow<id>) fades in by its opacity; painted: the lit bulb (sci-lab-bulb-on) lies over the dark one
-const bulbSVG=(id,x,y,s=1)=>`<g transform="translate(${x},${y}) scale(${s})">${picPart(['bulb-off','bulb-on'],`<circle class="bglow${id}" cx="0" cy="0" r="30" fill="#ffe066" opacity="0"/><circle cx="0" cy="0" r="16" fill="#fffbe6" stroke="#8a8fa8" stroke-width="3"/><path d="M-6 4q6-12 12 0" stroke="#8a8fa8" stroke-width="2" fill="none"/><rect x="-9" y="15" width="18" height="12" rx="3" fill="#9aa0b4"/>`,
- `<circle class="bglow${id}" cx="0" cy="0" r="34" fill="#ffe066" opacity="0"/>${picImg('bulb-off',-28,-27,56,56)}${picImg('bulb-on',-28,-27,56,56,`class="bglow${id}" opacity="0"`)}`)}</g>`;
+const bulbSVG=(id,x,y,s=1,now=false)=>`<g transform="translate(${x},${y}) scale(${s})">${picPart(['bulb-off','bulb-on'],`<circle class="bglow${id}" cx="0" cy="0" r="30" fill="#ffe066" opacity="0"/><circle cx="0" cy="0" r="16" fill="#fffbe6" stroke="#8a8fa8" stroke-width="3"/><path d="M-6 4q6-12 12 0" stroke="#8a8fa8" stroke-width="2" fill="none"/><rect x="-9" y="15" width="18" height="12" rx="3" fill="#9aa0b4"/>`,
+ `<circle class="bglow${id}" cx="0" cy="-10" r="34" fill="#ffe066" opacity="0"/>${picImg('bulb-off',-28,-27,56,56)}${picImg('bulb-on',-28,-27,56,56,`class="bglow${id}" opacity="0"`)}`,'',now)}</g>`,bulbFoot=s=>{const [fx,fy]=LAB_CFG.bulb;return [fx*56*picAsp('bulb-off',.61)*s,(fy*56-27)*s]};// painted: its two terminals at (±x, y) from the bulb's point
 const ckGlow=(box,id,v)=>box.querySelectorAll('.bglow'+id).forEach(g=>g.setAttribute('opacity',String(v)));
 // a battery picture for the series buttons; a backward one is mirrored (its emoji fallback keeps the 🔃)
 const batHtml=k=>k===0?picHtml('battery','🔋'):k===1?picHtml('battery','🔋')+picHtml('battery','🔋'):picHtml('battery','🔋')+picHtml('battery','🔃🔋','flipx');
@@ -3689,8 +3689,8 @@ SIMS.circuit=(q,ctx)=>{
   const order=shuffle([0,1,2]);
   const text='전구가 가장 밝게 켜질 회로를 예상해서 눌러요!|Predict which circuit lights the bulb the brightest, and tap it!';
   return {tag:['💡',T('전기 회로|Circuit lab')],say:T(text),answer:T(C[1][1]),
-   mount(box,done){
-    box.innerHTML=qText(T(text))+`<div class="ckts">${order.map(i=>`<button class="ckt" type="button" data-i="${i}"><svg viewBox="0 0 110 96" width="100%">${bulbSVG(i,55,30,.8)}<path d="M20 30H38M72 30H90V80H20V30" stroke="#c0574b" stroke-width="4" fill="none"/><rect x="34" y="70" width="42" height="20" rx="4" fill="#fff" stroke="#c0574b" stroke-width="2"/></svg><span class="bt">${batHtml(i)}</span><b>${esc(T(C[i][1]))}</b></button>`).join('')}</div><p class="sub center">👆 ${T('결과를 예상해서 하나를 눌러요!|Make a prediction: tap one!')}</p>`;
+   mount(box,done){const bp=picReady(['bulb-off','bulb-on'])===true,bf=bulbFoot(.8);// painted bulb: the wires end at its terminals
+    box.innerHTML=qText(T(text))+`<div class="ckts">${order.map(i=>`<button class="ckt" type="button" data-i="${i}"><svg viewBox="0 0 110 96" width="100%">${bulbSVG(i,55,30,.8,true)}<path d="${bp?`M20 ${30+bf[1]}H${55-bf[0]}M${55+bf[0]} ${30+bf[1]}H90V80H20V${30+bf[1]}`:'M20 30H38M72 30H90V80H20V30'}" stroke="#c0574b" stroke-width="4" fill="none"/><rect x="34" y="70" width="42" height="20" rx="4" fill="#fff" stroke="#c0574b" stroke-width="2"/></svg><span class="bt">${batHtml(i)}</span><b>${esc(T(C[i][1]))}</b></button>`).join('')}</div><p class="sub center">👆 ${T('결과를 예상해서 하나를 눌러요!|Make a prediction: tap one!')}</p>`;
     box.querySelector('.ckts').addEventListener('click',e=>{const b=e.target.closest('.ckt');if(!b||box.dataset.done)return;box.dataset.done=1;b.classList.add('mine');SFX.click();
      later(400,()=>{C.forEach((c,i)=>ckGlow(box,i,c[2]*.95));SFX.zap();const ok=+b.dataset.i===1;box.querySelector(`.ckt[data-i="1"]`).classList.add('winner');(ok?SFX.good:SFX.bad)();
       later(900,()=>done(ok,{why:T('전지를 한 줄로 이어(직렬연결) 같은 방향으로 놓으면 전구가 더 밝아져요. 하나를 거꾸로 놓으면 두 전지의 힘이 서로 없어져서 불이 켜지지 않아요.|Batteries in a row (in series) facing the same way make the bulb brighter. Turn one around and they cancel out, so the bulb stays dark.')}))})});
@@ -3700,9 +3700,9 @@ SIMS.circuit=(q,ctx)=>{
  const cond=pick(COND.filter(c=>c[2]<=lv&&(lv<3||c[2]===3||Math.random()<.5))),items=shuffle([cond,...shuffle(INSUL.slice()).slice(0,n-1)]);
  const text='전선 사이 틈에 무엇을 끼우면 전구에 불이 켜질까요? 예상해서 하나를 골라요!|What can you put in the gap so the bulb lights up? Make a prediction: pick one!';
  return {tag:['💡',T('전기 회로|Circuit lab')],say:T(text),answer:`${cond[0]} ${T(cond[1])}`,
-  mount(box,done){
+  mount(box,done){const bp=picReady(['bulb-off','bulb-on'])===true,bf=bulbFoot(1);// painted bulb: the wires end at its terminals
    box.innerHTML=qText(T(text))+`<div class="cktbox"><svg class="simsvg" viewBox="0 0 360 170"><rect width="360" height="170" rx="16" fill="#f3f7ff"/>
-    ${bulbSVG('',180,44)}<path d="M164 44H70V66M70 118V140H150M210 140H290V44H196" stroke="#c0574b" stroke-width="5" fill="none" stroke-linejoin="round"/>
+    ${bulbSVG('',180,44,1,true)}<path d="${bp?`M${180-bf[0]} ${44+bf[1]}H70V66M70 118V140H150M210 140H290V${44+bf[1]}H${180+bf[0]}`:'M164 44H70V66M70 118V140H150M210 140H290V44H196'}" stroke="#c0574b" stroke-width="5" fill="none" stroke-linejoin="round"/>
     <g transform="translate(54,66)">${picPart('battery','<rect x="10" y="-6" width="12" height="8" rx="2" fill="#b8b8c0"/><rect width="32" height="52" rx="6" fill="#2c2c34"/><rect width="32" height="18" rx="6" fill="#e2a400"/>',picImg('battery',-16,9,64,34,'transform="rotate(-90 16 26)"'))}<text x="16" y="14" font-size="14" fill="#fff" stroke="#2c2c34" stroke-width="3" paint-order="stroke" font-weight="900" text-anchor="middle">+</text><text x="16" y="44" font-size="16" fill="#fff" stroke="#2c2c34" stroke-width="3" paint-order="stroke" font-weight="900" text-anchor="middle">−</text></g>
     <circle cx="150" cy="140" r="5" fill="#555"/><circle cx="210" cy="140" r="5" fill="#555"/><text class="gapi" x="180" y="150" font-size="30" text-anchor="middle">❔</text></svg></div>
     <div class="flsamps">${items.map((it,i)=>`<button class="flsamp" type="button" data-i="${i}">${ckItem(it[0])} ${esc(T(it[1]))}</button>`).join('')}</div>`;
@@ -3738,7 +3738,7 @@ SIMS.water=(q,ctx)=>{
      <g class="frost" opacity="0"><text x="6" y="134" font-size="16" text-anchor="middle">❄️</text><text x="194" y="134" font-size="16" text-anchor="middle">❄️</text><text x="100" y="40" font-size="16" text-anchor="middle">❄️</text></g></g>
     ${parts?'<rect x="250" y="20" width="96" height="120" rx="12" fill="#fff" stroke="#b9c6dc" stroke-width="2"/><g class="pts"></g><text x="298" y="156" font-size="12" text-anchor="middle" fill="#5d6b85" font-weight="900">'+esc(T('알갱이 모습|Particles'))+'</text>':''}
     <g transform="translate(${parts?250:292},${parts?160:20})"><rect width="${parts?96:56}" height="26" rx="13" fill="#fff" stroke="#b9c6dc" stroke-width="2"/><text class="tc" x="${parts?48:28}" y="18" font-size="15" font-weight="900" text-anchor="middle" fill="#24305e"></text></g>
-    <text class="stt" x="${parts?140:180}" y="62" font-size="15" font-weight="900" text-anchor="middle" fill="#24305e"></text></svg>
+    <text class="stt" x="${parts?140:180}" y="62" font-size="15" font-weight="900" text-anchor="middle" fill="#24305e" stroke="#fff" stroke-width="4" stroke-linejoin="round" paint-order="stroke"></text></svg>
     <div class="simrow"><button class="btn small heat" type="button" style="background:linear-gradient(180deg,#ff9a6b,#f0603c);box-shadow:0 4px 0 #b8432a">♨️ ${T('데우기|Heat')} +${step}°C</button><button class="btn small cool" type="button" style="background:linear-gradient(180deg,#7cc8ff,#3a8ee0);box-shadow:0 4px 0 #2a64a8">❄️ ${T('식히기|Cool')} −${step}°C</button></div></div>`+checkRow();
    const $q=s=>box.querySelector(s);
    const names={ice:T('얼음(고체)|Ice (solid)'),mix:T('얼음이 녹는 중|Melting ice'),water:T('물(액체)|Water (liquid)'),steam:T('끓어서 수증기가 돼요(기체)|Boiling into steam (gas)')};
@@ -3774,21 +3774,21 @@ SIMS.cycle=(q,ctx)=>{
  const text='물방울의 여행! 무슨 일이 일어나는지 차례대로 그림을 눌러요.|A water drop’s journey! Tap the picture in the order things happen.';
  let k=0,miss=0,B=null;
  return {tag:['🌧️',T('물의 여행|Water cycle')],say:T(text),answer:S.map(s=>T(s[2])).join(' → '),
-  mount(box,done){B=box;
-   box.innerHTML=qText(T(text))+`<div class="cyc"><svg class="simsvg" viewBox="0 0 360 220"><defs><linearGradient id="cyS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd3ff"/><stop offset="1" stop-color="#d9f2ff"/></linearGradient></defs>
-    <rect width="360" height="220" rx="16" fill="#cfe8b0"/>${picPart('cycle-bg','',picImg('cycle-bg',0,0,360,220,'','xMidYMid slice'))}<rect class="hot" data-h="sky" x="0" y="0" width="360" height="150" rx="16" fill="url(#cyS)"/>
-    <g class="hot sunG" data-h="sun"><circle cx="48" cy="40" r="34" fill="#ffffff01"/>${picPart('sun','<circle class="sun" cx="48" cy="40" r="22" fill="#ffd21f"/>',picImg('sun',20,12,56,56,'class="sun sunp"'))}</g>
+  mount(box,done){B=box;const cp=picReady(['cycle-bg'])===true,CC=LAB_CFG.cycle;// painted: the tap areas follow its river and sea
+   box.innerHTML=qText(T(text))+`<div class="cyc${cp?' pic':''}"><svg class="simsvg" viewBox="0 0 360 220"><defs><linearGradient id="cyS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd3ff"/><stop offset="1" stop-color="#d9f2ff"/></linearGradient></defs>
+    <rect width="360" height="220" rx="16" fill="#cfe8b0"/>${cp?picImg('cycle-bg',0,0,360,220,'','xMidYMid slice'):''}<rect class="hot" data-h="sky" x="0" y="0" width="360" height="150" rx="16" fill="url(#cyS)"/>
+    <g class="hot sunG" data-h="sun"${cp?` transform="translate(${CC.sun})"`:''}><circle cx="48" cy="40" r="34" fill="#ffffff01"/>${picPart('sun','<circle class="sun" cx="48" cy="40" r="22" fill="#ffd21f"/>',picImg('sun',20,12,56,56,'class="sun sunp"'))}</g>
     <polygon class="mtn" points="0,220 0,150 70,78 150,190 160,220" fill="#7fae63"/><polygon class="mtn" points="58,90 70,78 82,90 76,96 64,94" fill="#fff"/>
-    <path class="hot" data-h="river" d="M70 150Q110 170 130 185T250 200" stroke="#ffffff01" stroke-width="30" fill="none"/>
-    <path class="riv" d="M70 150Q110 170 130 185T250 200" stroke="#4aa8ff" stroke-width="9" fill="none" stroke-linecap="round" pointer-events="none"/>
-    <path class="hot sea" data-h="sea" d="M210 165Q250 155 290 165T360 162V220H180z" fill="#2f7fd6"/>
-    <g class="vap" opacity="0" pointer-events="none">${[0,1,2].map(i=>`<path class="vp v${i}" d="M${262+i*28} 150q-7-10 0-20q7-10 0-20" stroke="#ffffff" stroke-width="4" fill="none" stroke-linecap="round"/>`).join('')}</g>
-    <g class="hot cloud" data-h="cloud" opacity="0" pointer-events="none">${picPart(['cloud','raincloud'],'<ellipse cx="150" cy="48" rx="58" ry="22" fill="#ffffff"/><ellipse cx="122" cy="58" rx="32" ry="16" fill="#f2f6fb"/><ellipse cx="180" cy="60" rx="36" ry="16" fill="#f2f6fb"/>',picImg('cloud',84,16,132,88,'class="cpic"')+picImg('raincloud',84,16,132,88,'class="rcpic"'))}</g>
-    <g class="rain" opacity="0" pointer-events="none">${[0,1,2,3,4].map(i=>`<line class="rd r${i}" x1="${110+i*18}" y1="80" x2="${104+i*18}" y2="94" stroke="#3a8ee0" stroke-width="3" stroke-linecap="round"/>`).join('')}</g></svg>
+    <path class="hot" data-h="river" d="${cp?CC.river[1]:'M70 150Q110 170 130 185T250 200'}" stroke="#ffffff01" stroke-width="30" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+    <path class="riv" d="${cp?CC.river[1]:'M70 150Q110 170 130 185T250 200'}" stroke="#4aa8ff" stroke-width="${cp?6:9}" fill="none" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>
+    <path class="hot sea" data-h="sea" d="${cp?CC.sea:'M210 165Q250 155 290 165T360 162V220H180z'}" fill="#2f7fd6"/>
+    <g class="vap" opacity="0" pointer-events="none"${cp?` transform="translate(0,${CC.vap})"`:''}>${[0,1,2].map(i=>`<path class="vp v${i}" d="M${262+i*28} 150q-7-10 0-20q7-10 0-20" stroke="#ffffff" stroke-width="4" fill="none" stroke-linecap="round"/>`).join('')}</g>
+    <g class="hot cloud" data-h="cloud" opacity="0" pointer-events="none"${cp?` transform="translate(${CC.cloud})"`:''}>${picPart(['cloud','raincloud'],'<ellipse cx="150" cy="48" rx="58" ry="22" fill="#ffffff"/><ellipse cx="122" cy="58" rx="32" ry="16" fill="#f2f6fb"/><ellipse cx="180" cy="60" rx="36" ry="16" fill="#f2f6fb"/>',picImg('cloud',84,16,132,88,'class="cpic"')+picImg('raincloud',84,16,132,88,'class="rcpic"'))}</g>
+    <g class="rain" opacity="0" pointer-events="none"${cp?` transform="translate(${CC.cloud})"`:''}>${[0,1,2,3,4].map(i=>`<line class="rd r${i}" x1="${110+i*18}" y1="80" x2="${104+i*18}" y2="94" stroke="#3a8ee0" stroke-width="3" stroke-linecap="round"/>`).join('')}</g></svg>
     <ol class="cycsteps">${S.map((s,i)=>`<li data-i="${i}"><span>${i+1}</span><b>❓</b></li>`).join('')}</ol><p class="sub center cycnext"></p></div>`;
    const svg=box.querySelector('svg'),$q=s=>box.querySelector(s),cyc=box.querySelector('.cyc');
    // the painted landscape hides the drawn sky, mountain, river and sea (their tap areas stay); the painted rain cloud brings its own rain
-   for(const [ns,c] of [[['cycle-bg'],'pic'],[['cloud','raincloud'],'picr']])Promise.resolve(picReady(ns)||picAll(ns)).then(ok=>{if(ok)cyc.classList.add(c)});
+   for(const [ns,c] of [[['cloud','raincloud'],'picr']])Promise.resolve(picReady(ns)||picAll(ns)).then(ok=>{if(ok)cyc.classList.add(c)});
    const guide=()=>{const nx=$q('.cycnext');nx.textContent=k>=S.length?'':lv===1?`👆 ${T(S[k][2])}`:T('다음엔 어떤 일이 생길까요? 알맞은 곳을 눌러요.|What happens next? Tap the right spot.')};
    const act=i=>{if(i===0){box.querySelectorAll('.sun').forEach(e=>e.classList.add('sunon'))}else if(i===1){$q('.vap').setAttribute('opacity','1');$q('.vap').classList.add('up')}else if(i===2){$q('.vap').setAttribute('opacity','0');const c=$q('.cloud');c.setAttribute('opacity','1');c.setAttribute('pointer-events','auto')}
     else if(i===3){$q('.cloud').classList.add('dark');$q('.rain').setAttribute('opacity','1');$q('.rain').classList.add('fall')}else if(i===4){$q('.riv').classList.add('flow')}else{$q('.sea').classList.add('wave')}};
@@ -3920,12 +3920,12 @@ function buoyEgg(q,ctx){
  return {tag:['🥚',T('부력 실험|Buoyancy lab')],say:T(text),answer:T(a),
   mount(box,done){
    box.innerHTML=qText(T(text))+`<div class="cktbox"><svg class="simsvg" viewBox="0 0 360 200"><rect width="360" height="200" rx="16" fill="#f3f7ff"/>
-    ${picPart('beaker','',picImg('beaker',104,24,152,172))}<rect class="wat" x="124" y="58" width="112" height="128" fill="#9fd4ff"/><g class="egg" style="transition:transform 1.1s cubic-bezier(.3,1.4,.5,1)">${picPart('egg','<ellipse cx="180" cy="164" rx="17" ry="21" fill="#fff4dc" stroke="#d9b98a" stroke-width="2"/>',picImg('egg',158,142,44,44))}</g>
+    ${picPart('beaker','',picImg('beaker',104,24,152,172))}<rect class="wat" x="124" y="58" width="112" height="128" fill="#9fd4ff"/><g class="egg" style="transition:transform 1.1s cubic-bezier(.3,1.4,.5,1)">${picPart(['egg','beaker'],'<ellipse cx="180" cy="164" rx="17" ry="21" fill="#fff4dc" stroke="#d9b98a" stroke-width="2"/>',picImg('egg',158,128,44,44))}</g>
     ${picPart('beaker','<path d="M120 40v140q0 12 12 12h96q12 0 12-12V40" fill="#ffffff55" stroke="#8a93a8" stroke-width="4"/>','')}
     <g class="spoon" opacity="0" style="transition:opacity .3s"><text x="250" y="70" font-size="30">🥄</text></g><text class="sc" x="180" y="28" font-size="14" font-weight="900" text-anchor="middle" fill="#24305e"></text></svg></div>
     <div class="simrow"><button class="btn gold salt" type="button">🧂 ${T('소금 한 숟가락 넣고 젓기|Stir in a spoon of salt')}</button></div><p class="sub center emsg"></p>`;
    const $q=s0=>box.querySelector(s0),btn=$q('.salt');
-   Promise.resolve(picReady(['beaker'])||picAll(['beaker'])).then(ok=>{if(ok&&$q('.wat'))$q('.wat').setAttribute('opacity','.55')});
+   Promise.resolve(picReady(['beaker'])||picAll(['beaker'])).then(ok=>{const w=$q('.wat');if(ok&&w){const [x0,x1,ib]=LAB_CFG.beaker,bw=172*picAsp('beaker',.83),bx=180-bw/2;w.setAttribute('opacity','.55');w.setAttribute('x',(bx+bw*x0).toFixed(1));w.setAttribute('width',(bw*(x1-x0)).toFixed(1));w.setAttribute('height',(24+172*ib-58).toFixed(1))}});// the water inside the painted glass
    const draw=()=>{$q('.sc').textContent=T(`소금 ${s}숟가락|${s} ${s===1?'spoon':'spoons'} of salt`);$q('.wat').setAttribute('fill',['#9fd4ff','#acdaff','#b8e0ff','#c4e6ff','#cfeaff','#d8eeff','#e0f2ff'][Math.min(s,6)]);
     const y=s<need?0:s===need?-62:-86;$q('.egg').style.transform=`translateY(${y}px)`};
    btn.addEventListener('click',()=>{if(box.dataset.done||btn.disabled)return;s++;SFX.splash();$q('.spoon').setAttribute('opacity','1');later(500,()=>$q('.spoon')&&$q('.spoon').setAttribute('opacity','0'));draw();
@@ -3960,7 +3960,7 @@ function buoyScale(q,ctx){
    const $q=s0=>box.querySelector(s0);
    const set=v=>{const top=26,bot=end(v),n=10,pts=[`160,${top}`];for(let i=1;i<n;i++)pts.push(`${160+(i%2?8:-8)},${(top+(bot-top)*i/n).toFixed(1)}`);pts.push(`160,${bot}`);$q('.spr').setAttribute('points',pts.join(' '));
     $q('.stone').style.transform=`translateY(${bot}px)`};
-   set(W);$q('.rd').textContent=T(`공기 중: ${W}g|In air: ${W} g`);
+   set(W);$q('.rd').textContent=T(`공기 중: ${W}g|In air: ${W} g`);Promise.resolve(picReady(['beaker'])||picAll(['beaker'])).then(ok=>{const w=$q('.tank rect');if(ok&&w){const [x0,x1,ib]=LAB_CFG.beaker,bw=112*picAsp('beaker',.83),bx=160-bw/2;w.setAttribute('x',(bx+bw*x0).toFixed(1));w.setAttribute('width',(bw*(x1-x0)).toFixed(1));w.setAttribute('height',(158+112*ib-180).toFixed(1))}});
    // raise the water so its surface sits just above the stone at its new height
    const dip=()=>{$q('.dip').disabled=true;SFX.splash();$q('.tank').style.transform=`translateY(${end(R)+4-6-180}px)`;set(R);later(950,()=>{if($q('.rd2'))$q('.rd2').textContent=T(`물속: ${R}g|In water: ${R} g`)})};
    if(lv>=3){$q('.dip').addEventListener('click',()=>{if($q('.dip').disabled)return;dip();later(1500,()=>{if(!box.isConnected)return;box.insertAdjacentHTML('beforeend',qText(T(ask),'small'));speak(T(ask));
@@ -6638,33 +6638,33 @@ const SHOP_OF={'1':'pancake',g:'burger','2':'pizza',f:'icecream','3':'noodle'};
 // (artIm in engine.js); until then, or while it isn't there, the emoji or a drawn box stays.
 // mach: the three machine slots in order. e: the food emoji, food: its name, price: coins a diner pays for one,
 // pic: the machine picture, fpic: the food picture, top/side: the colors of the box drawn until the machine picture exists.
-// look: back wall, wall trim, the café floor's two tiles and its grout.
+// look: back wall, wall trim, the café floor's two tiles and its grout. sfit: where things are on the sign picture, in fractions of it: the blank face for the name [x0,y0,x1,y1], the frame's two bulb rows [top y, bottom y, half width], the ground line under the posts (foot), each post's distance from the middle (post), the board's top edge (top).
 const SHOP_THEMES={
- pancake:{ic:'🥞',name:'과학 팬케이크|Science Pancakes',kind:'팬케이크 가게|Pancake House',cover:'shop-pancake-cover',sign:'shop-pancake-sign',signTop:'☀️',
+ pancake:{ic:'🥞',name:'과학 팬케이크|Science Pancakes',kind:'팬케이크 가게|Pancake House',cover:'shop-pancake-cover',sign:'shop-pancake-sign',signTop:'☀️',sfit:{face:[.079,.136,.917,.604],bulb:[.07,.675,.44],foot:.987,post:.29,top:.007},
   mach:[{e:'🥞',food:'팬케이크|Pancakes',name:'팬케이크 철판|Pancake griddle',act:'팬케이크 철판 빠르게|Faster pancake griddle',what:'팬케이크를 더 빨리 굽고, 더 많이 쌓아 둬요.|Cooks pancakes faster and keeps more ready.',pic:'shop-pancake-main-machine',fpic:'shop-pancake-main',top:'#ffb347',side:['#f08a1c','#d97706']},
    {e:'🧇',food:'와플|Waffles',name:'와플 기계|Waffle maker',act:'와플 기계 빠르게|Faster waffle maker',act1:'와플 기계 놓기|Add a waffle maker',what:'와플을 더 빨리 굽고, 더 많이 쌓아 둬요.|Bakes waffles faster and keeps more ready.',first:'와플(🪙3)도 팔아요. 손님이 와플도 주문해요!|Sell waffles (🪙3) too. Diners will order them!',pic:'shop-pancake-side-machine',fpic:'shop-pancake-side',top:'#ffd23f',side:['#f0b400','#d89f00']},
    {e:'🥛',food:'우유|Milk',name:'우유 냉장고|Milk fridge',act:'우유 냉장고 빠르게|Faster milk fridge',act1:'우유 냉장고 놓기|Add a milk fridge',what:'우유를 더 빨리 따르고, 더 많이 쌓아 둬요.|Pours milk faster and keeps more ready.',first:'우유(🪙2)도 팔아요. 손님이 우유도 주문해요!|Sell milk (🪙2) too. Diners will order it!',pic:'shop-pancake-drink-machine',fpic:'shop-pancake-drink',top:'#bfe3ff',side:['#8cc8f5','#6fb2e6']}],
   sign3:'☀️ 해님 간판|☀️ Sunshine sign',music:'🎶 아침 노래|🎶 Morning songs',
   look:{wall:'#fff0cf',trim:'#f5b94e',floor:['#ffe3a3','#ffecbf'],grout:'rgba(190,140,50,.25)'}},
- burger:{ic:'🍔',name:'과학 버거|Science Burger',kind:'버거 가게|Burger Shop',cover:'shop-burger-cover',sign:'shop-sign',signTop:'⭐',
+ burger:{ic:'🍔',name:'과학 버거|Science Burger',kind:'버거 가게|Burger Shop',cover:'shop-burger-cover',sign:'shop-sign',signTop:'⭐',sfit:{face:[.1125,.174,.8875,.609],bulb:[.087,.72,.42],foot:.975,post:.267,top:.075},
   mach:[{e:'🍔',food:'버거|Burgers',name:'버거 기계|Burger machine',act:'버거 기계 빠르게|Faster burger machine',what:'버거를 더 빨리 굽고, 더 많이 쌓아 둬요.|Grills burgers faster and keeps more ready.',pic:'shop-grill',fpic:'food-burger',top:'#ff6b4a',side:['#e0452a','#c93a22']},
    {e:'🍟',food:'감자튀김|Fries',name:'감자튀김 기계|Fries machine',act:'감자튀김 기계 빠르게|Faster fries machine',act1:'감자튀김 기계 놓기|Add a fries machine',what:'감자튀김을 더 빨리 튀기고, 더 많이 쌓아 둬요.|Fries faster and keeps more ready.',first:'감자튀김(🪙3)도 팔아요. 손님이 감자튀김도 주문해요!|Sell fries (🪙3) too. Diners will order them!',pic:'shop-fries',fpic:'food-fries',top:'#ffd23f',side:['#f0b400','#d89f00']},
    {e:'🥤',food:'음료|Drinks',name:'음료 기계|Drink machine',act:'음료 기계 빠르게|Faster drink machine',act1:'음료 기계 놓기|Add a drink machine',what:'음료를 더 빨리 따르고, 더 많이 쌓아 둬요.|Pours drinks faster and keeps more ready.',first:'음료(🪙2)도 팔아요. 손님이 음료도 주문해요!|Sell drinks (🪙2) too. Diners will order them!',pic:'shop-drink',fpic:'food-drink',top:'#5ab8ff',side:['#2f95e6','#2380cc']}],
   sign3:'⭐ 별 간판|⭐ Star sign',music:'🎶 신나는 음악|🎶 Happy music',
   look:{wall:'#ffd9b8',trim:'#f0a76a',floor:['#f6c58c','#f9cf9b'],grout:'rgba(180,110,50,.25)'}},
- pizza:{ic:'🍕',name:'과학 피자|Science Pizza',kind:'피자 가게|Pizza Shop',cover:'shop-pizza-cover',sign:'shop-pizza-sign',signTop:'🍅',
+ pizza:{ic:'🍕',name:'과학 피자|Science Pizza',kind:'피자 가게|Pizza Shop',cover:'shop-pizza-cover',sign:'shop-pizza-sign',signTop:'🍅',sfit:{face:[.071,.124,.925,.627],bulb:[.065,.685,.44],foot:.987,post:.287,top:.007},
   mach:[{e:'🍕',food:'피자|Pizza',name:'피자 화덕|Pizza oven',act:'피자 화덕 빠르게|Faster pizza oven',what:'피자를 더 빨리 굽고, 더 많이 쌓아 둬요.|Bakes pizza faster and keeps more ready.',pic:'shop-pizza-main-machine',fpic:'shop-pizza-main',top:'#e8734a',side:['#c4532b','#a94522']},
    {e:'🥖',food:'마늘빵|Garlic bread',name:'마늘빵 오븐|Garlic bread oven',act:'마늘빵 오븐 빠르게|Faster garlic bread oven',act1:'마늘빵 오븐 놓기|Add a garlic bread oven',what:'마늘빵을 더 빨리 굽고, 더 많이 쌓아 둬요.|Bakes garlic bread faster and keeps more ready.',first:'마늘빵(🪙3)도 팔아요. 손님이 마늘빵도 주문해요!|Sell garlic bread (🪙3) too. Diners will order it!',pic:'shop-pizza-side-machine',fpic:'shop-pizza-side',top:'#f3c06b',side:['#dca043','#c58a2f']},
    {e:'🧃',food:'주스|Juice',name:'주스 기계|Juice machine',act:'주스 기계 빠르게|Faster juice machine',act1:'주스 기계 놓기|Add a juice machine',what:'주스를 더 빨리 따르고, 더 많이 쌓아 둬요.|Pours juice faster and keeps more ready.',first:'주스(🪙2)도 팔아요. 손님이 주스도 주문해요!|Sell juice (🪙2) too. Diners will order it!',pic:'shop-pizza-drink-machine',fpic:'shop-pizza-drink',top:'#7fd36b',side:['#52b33e','#409b2e']}],
   sign3:'🍅 토마토 간판|🍅 Tomato sign',music:'🎶 경쾌한 음악|🎶 Bouncy music',
   look:{wall:'#ffe6d6',trim:'#e07b5a',floor:['#f6d2c4','#fff3ec'],grout:'rgba(190,90,70,.22)'}},
- icecream:{ic:'🍦',name:'과학 아이스크림|Science Ice Cream',kind:'아이스크림 가게|Ice Cream Shop',cover:'shop-icecream-cover',sign:'shop-icecream-sign',signTop:'🍒',
+ icecream:{ic:'🍦',name:'과학 아이스크림|Science Ice Cream',kind:'아이스크림 가게|Ice Cream Shop',cover:'shop-icecream-cover',sign:'shop-icecream-sign',signTop:'🍒',sfit:{face:[.075,.137,.912,.627],bulb:[.07,.685,.44],foot:.987,post:.288,top:.007},
   mach:[{e:'🍦',food:'아이스크림|Ice cream',name:'아이스크림 기계|Ice cream machine',act:'아이스크림 기계 빠르게|Faster ice cream machine',what:'아이스크림을 더 빨리 만들고, 더 많이 쌓아 둬요.|Makes ice cream faster and keeps more ready.',pic:'shop-icecream-main-machine',fpic:'shop-icecream-main',top:'#ff9ec7',side:['#f06fa8','#d9568f']},
    {e:'🧁',food:'컵케이크|Cupcakes',name:'컵케이크 오븐|Cupcake oven',act:'컵케이크 오븐 빠르게|Faster cupcake oven',act1:'컵케이크 오븐 놓기|Add a cupcake oven',what:'컵케이크를 더 빨리 굽고, 더 많이 쌓아 둬요.|Bakes cupcakes faster and keeps more ready.',first:'컵케이크(🪙3)도 팔아요. 손님이 컵케이크도 주문해요!|Sell cupcakes (🪙3) too. Diners will order them!',pic:'shop-icecream-side-machine',fpic:'shop-icecream-side',top:'#c9a7ff',side:['#a47ff0','#8c66d9']},
    {e:'🥤',food:'밀크셰이크|Milkshakes',name:'밀크셰이크 기계|Milkshake machine',act:'밀크셰이크 기계 빠르게|Faster milkshake machine',act1:'밀크셰이크 기계 놓기|Add a milkshake machine',what:'밀크셰이크를 더 빨리 만들고, 더 많이 쌓아 둬요.|Blends milkshakes faster and keeps more ready.',first:'밀크셰이크(🪙2)도 팔아요. 손님이 밀크셰이크도 주문해요!|Sell milkshakes (🪙2) too. Diners will order them!',pic:'shop-icecream-drink-machine',fpic:'shop-icecream-drink',top:'#8fe0d0',side:['#5cc4b0','#45ab98']}],
   sign3:'🍒 체리 간판|🍒 Cherry-on-top sign',music:'🎶 달콤한 음악|🎶 Sweet music',
   look:{wall:'#d9f6ee',trim:'#7fcfbb',floor:['#ffd6e8','#ffe9f2'],grout:'rgba(220,120,160,.2)'}},
- noodle:{ic:'🍜',name:'과학 국수|Science Noodles',kind:'국수 가게|Noodle House',cover:'shop-noodle-cover',sign:'shop-noodle-sign',signTop:'🏮',
+ noodle:{ic:'🍜',name:'과학 국수|Science Noodles',kind:'국수 가게|Noodle House',cover:'shop-noodle-cover',sign:'shop-noodle-sign',signTop:'🏮',sfit:{face:[.079,.138,.908,.605],bulb:[.07,.675,.44],foot:.987,post:.281,top:.007},
   mach:[{e:'🍜',food:'국수|Noodles',name:'국수 솥|Noodle pot',act:'국수 솥 빠르게|Faster noodle pot',what:'국수를 더 빨리 삶고, 더 많이 쌓아 둬요.|Cooks noodles faster and keeps more ready.',pic:'shop-noodle-main-machine',fpic:'shop-noodle-main',top:'#f2a65a',side:['#d9823a','#c06f2c']},
    {e:'🥟',food:'만두|Dumplings',name:'만두 찜기|Dumpling steamer',act:'만두 찜기 빠르게|Faster dumpling steamer',act1:'만두 찜기 놓기|Add a dumpling steamer',what:'만두를 더 빨리 찌고, 더 많이 쌓아 둬요.|Steams dumplings faster and keeps more ready.',first:'만두(🪙3)도 팔아요. 손님이 만두도 주문해요!|Sell dumplings (🪙3) too. Diners will order them!',pic:'shop-noodle-side-machine',fpic:'shop-noodle-side',top:'#e9cf9a',side:['#cfae6c','#b8965a']},
    {e:'🧋',food:'과일 버블 스무디|Fruit bubble smoothies',name:'과일 버블 스무디 기계|Fruit bubble smoothie machine',act:'과일 버블 스무디 기계 빠르게|Faster fruit bubble smoothie machine',act1:'과일 버블 스무디 기계 놓기|Add a fruit bubble smoothie machine',what:'과일 버블 스무디를 더 빨리 만들고, 더 많이 쌓아 둬요.|Blends fruit bubble smoothies faster and keeps more ready.',first:'과일 버블 스무디(🪙2)도 팔아요. 손님이 과일 버블 스무디도 주문해요!|Sell fruit bubble smoothies (🪙2) too. Diners will order them!',pic:'shop-noodle-drink-machine',fpic:'shop-noodle-drink',top:'#ffb3c1',side:['#f08aa0','#d9708a']}],
@@ -6746,8 +6746,8 @@ const LAB_ART={
  buoy:{stage:'buoy',emoji:[3]},
  freeze:{show:['freeze-a','freeze-a','freeze-b']},
  boil:{states:[['pot-water',{temp:'20°C'}],['pot-water',{temp:'60°C',wisps:1}],['pot-boil',{temp:'100°C'}]]},
- evap:{show:['laundry-wet',['laundry-wet',{sun:1}],['laundry-wet',{wind:1}],'laundry-dry']},
- heatflow:{show:[['ice-cube',{heat:'in',sun:1}],['ice-towel',{heat:'block'}],'ice-towel']},
+ evap:{show:['laundry-wet',['laundry-wet',{sun:[.92,.44]}],['laundry-wet',{wind:1}],'laundry-dry']},
+ heatflow:{show:[['ice-cube',{heat:'in',sun:[1.22,.16]}],['ice-towel',{heat:'block'}],'ice-towel']},
  plantneeds:{states:[['plant-happy',{window:1}],'plant-dark','plant-soggy',['plant-happy',{drops:1}]]},
  lifecycle:{show:['bfly-eggs',null,null,null]},
  photosyn:{show:['leaf-foil',null,'leaf-iodine']},
@@ -6787,12 +6787,12 @@ function labOv(o,b,f){if(!o)return '';let s='';const X=k=>b.x+k*b.w,Y=k=>b.y+k*b
  if(o.focus){const left=o.focus==='left';s+=`<rect x="${left?X(.5):b.x}" y="${b.y}" width="${b.w/2}" height="${b.h}" fill="#fff" opacity=".62"/>${LB.e(left?X(.22):X(.78),Y(.82),o.e,30)}`}
  if(o.temp)s+=`<rect x="${b.x+6}" y="${b.y+6}" width="84" height="26" rx="13" fill="#fff" opacity=".92"/><text x="${b.x+14}" y="${b.y+24}" font-size="14" font-weight="900" fill="#c0392b">🌡️ ${o.temp}</text>`;
  if(o.wisps)s+=[0,1,2].map(i=>`<path class="lwisp" d="M${X(.4+i*.1)} ${Y(.3)}q-7-9 0-18q7-9 0-18" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".85" style="animation-delay:${i*.35}s"/>`).join('');
- if(o.sun){const sb={x:X(.8)-22,y:Y(.06),w:44,h:44};s+=picHas('sun')?LB.im('sun',sb):LB.e(sb.x+22,sb.y+22,'☀️',34)}
+ if(o.sun){const [fx,fy]=Array.isArray(o.sun)?o.sun:[.8,.18],sb={x:Math.min(296,X(fx))-22,y:Y(fy)-22,w:44,h:44};s+=picHas('sun')?LB.im('sun',sb):LB.e(sb.x+22,sb.y+22,'☀️',34)}// sun:[x,y] (fractions of the picture box, may reach past it) keeps the Sun clear of the picture; sun:1 = top right
  if(o.sunH!=null){const sb={x:X(.74)-24,y:Y(o.sunH)-24,w:48,h:48};s+=picHas('sun')?LB.im('sun',sb):LB.e(sb.x+24,sb.y+24,'☀️',38)}
  if(o.wind)s+=[0,1,2].map(i=>`<path class="lwind" d="M${b.x+8} ${Y(.3+i*.17)}h${b.w*.22}q14 0 14-10" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" opacity=".9" style="animation-delay:${i*.25}s"/>`).join('');
  if(o.heat){const cx=X(.5),cy=Y(.52),blk=o.heat==='block';s+=`<defs><marker id="lsArr" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto"><path d="M0 0L6 3L0 6z" fill="#e2333f"/></marker></defs>`+
   [[-1,0],[1,0],[0,-1],[-.75,-.75],[.75,-.75]].map(([dx,dy])=>{const r0=Math.min(b.w,b.h)*.52,r1=Math.min(b.w,b.h)*(blk?.4:.24);return `<line class="lheat" x1="${cx+dx*r0}" y1="${cy+dy*r0}" x2="${cx+dx*r1}" y2="${cy+dy*r1}" stroke="#e2333f" stroke-width="4" stroke-linecap="round" marker-end="url(#lsArr)"/>`}).join('')+(blk?LB.e(X(.86),Y(.18),'✋',24):'')}
- if(o.window)s+=`<rect x="${X(.78)}" y="${Y(.08)}" width="${b.w*.2}" height="${b.h*.38}" rx="4" fill="#cfeaff" stroke="#fff" stroke-width="4"/><line x1="${X(.88)}" y1="${Y(.08)}" x2="${X(.88)}" y2="${Y(.46)}" stroke="#fff" stroke-width="3"/>${picHas('sun')?LB.im('sun',{x:X(.82),y:Y(.12),w:b.w*.12,h:b.w*.12}):LB.e(X(.88),Y(.22),'☀️',22)}`;
+ if(o.window){const wx=Math.min(X(1)+12,262),wy=Y(.06),ww=50,wh=74;s+=`<rect x="${wx}" y="${wy}" width="${ww}" height="${wh}" rx="5" fill="#cfeaff" stroke="#fff" stroke-width="4"/><line x1="${wx+ww/2}" y1="${wy}" x2="${wx+ww/2}" y2="${wy+wh}" stroke="#fff" stroke-width="3"/><line x1="${wx}" y1="${wy+wh/2}" x2="${wx+ww}" y2="${wy+wh/2}" stroke="#fff" stroke-width="3"/>${picHas('sun')?LB.im('sun',{x:wx+ww/2-14,y:wy+8,w:28,h:28}):LB.e(wx+ww/2,wy+22,'☀️',22)}`}// the sunny window just right of the plant (the plant leans toward it)
  if(o.drops)s+=[[.36,.62],[.5,.56],[.62,.64]].map(([fx,fy],i)=>`<text class="ldrop" x="${X(fx)}" y="${Y(fy)}" text-anchor="middle" font-size="16" style="animation-delay:${i*.3}s">💧</text>`).join('');
  if(o.tag){const tx=T(o.tag);s+=`<rect x="${b.x+6}" y="${b.y+6}" width="${Math.min(b.w-12,tx.length*(LANG==='en'?6.6:11)+18)}" height="24" rx="12" fill="#fff" opacity=".92"/><text x="${b.x+15}" y="${b.y+22.5}" font-size="12.5" font-weight="900" fill="#24305e">${esc(tx)}</text>`}
  return s}
@@ -6802,8 +6802,8 @@ function labOv(o,b,f){if(!o)return '';let s='';const X=k=>b.x+k*b.w,Y=k=>b.y+k*b
 const LAB_STAGE={};
 // the compass: the case turns, the needle wobbles back to north
 LAB_STAGE.compass={need:['compass-case','compass-needle'],draw(el,c){
- const C=[160,96],B={x:92,y:28,w:136,h:136},rot=(g,a)=>g.setAttribute('transform',`rotate(${a.toFixed(1)} ${C[0]} ${C[1]})`);
- el.innerHTML=LB.svg(`<rect width="320" height="180" fill="#eaf4ff"/><g class="cc">${LB.im('compass-case',B)}</g><g class="cn">${LB.im('compass-needle',{x:B.x+14,y:B.y+14,w:B.w-28,h:B.h-28})}</g>${LB.t(56,24,'⬆ N '+L('북쪽','north'),'fill="#e2333f" stroke="#fff"')}`);
+ const C=[160,98],S=80,n=S*LAB_CFG.compass[1],B={x:C[0]-S,y:C[1]-S,w:2*S,h:2*S},rot=(g,a)=>g.setAttribute('transform',`rotate(${a.toFixed(1)} ${C[0]} ${C[1]})`);// both pictures are squares around the pivot; the case's square holds its lanyard loop, so it turns inside the stage
+ el.innerHTML=LB.svg(`<rect width="320" height="180" fill="#eaf4ff"/><g class="cc">${LB.im('compass-case',B)}</g><g class="cn">${LB.im('compass-needle',{x:C[0]-n,y:C[1]-n,w:2*n,h:2*n})}</g>${LB.t(56,24,'⬆ N '+L('북쪽','north'),'fill="#e2333f" stroke="#fff"')}`);
  const cc=LB.q(el,'.cc'),cn=LB.q(el,'.cn');
  if(c.i===0){rot(cc,0);rot(cn,0)}
  else if(c.i===1)LB.tw(c.alive,1200,e=>{rot(cc,140*e);rot(cn,35*e)});
@@ -6885,11 +6885,11 @@ LAB_STAGE.shshape={need:['bg-theater','flashlight','can','ball-red','ball-green'
  el.innerHTML=theaterSc(lbBeam(60,96,214,58)+`<g filter="url(#lsShd)">${LB.im(n,{x:232,y:58,w:68,h:76})}</g>${LB.im(n,{x:112,y:76,w:40,h:46})}`+lbTorch(52,98))}};
 // light goes straight: through three holes in a row, until the middle card slides away
 LAB_STAGE.straight={need:['bg-theater','flashlight','card-hole'],draw(el,c){if(c.i>2)return false;
- const cards=[110,155,200].map((x,k)=>`<g class="cd${k}">${LB.im('card-hole',{x:x-20,y:72,w:40,h:46})}</g>`).join('');
+ const cards=[110,155,200].map((x,k)=>`<g class="cd${k}">${LB.im('card-hole',{x:x-20,y:95-LAB_CFG.cardHole*46,w:40,h:46})}</g>`).join('');// the ray runs through the holes
  el.innerHTML=theaterSc(`<line class="ray" x1="66" y1="95" x2="286" y2="95" stroke="#fff48a" stroke-width="5" stroke-linecap="round" opacity=".9"/>${cards}${LB.e(292,95,'👀',26)}${lbTorch(52,95)}<g class="no" opacity="0">${LB.e(292,64,'✖',26,'fill="#e2333f"')}</g>`);
  const cd=LB.q(el,'.cd1'),ray=LB.q(el,'.ray'),no=LB.q(el,'.no');
- const set=d=>{cd.setAttribute('transform',`translate(0,${d.toFixed(1)})`);ray.setAttribute('x2',d>8?'155':'286')};
- if(c.i===0)set(0);else if(c.i===1)LB.tw(c.alive,1000,e=>set(42*e));else{set(42);no.setAttribute('opacity','1')}}};
+ const set=d=>{cd.setAttribute('transform',`translate(0,${d.toFixed(1)})`);ray.setAttribute('x2',d>4?'139':'286')};// moved 12 down, the middle card's hole drops below the ray and its card blocks it
+ if(c.i===0)set(0);else if(c.i===1)LB.tw(c.alive,1000,e=>set(12*e));else{set(12);no.setAttribute('opacity','1')}}};
 // ---------------------------------------------------------------- forces
 // two ramps of the same length, steep on 3 blocks and gentle on 1; the balls roll with s = ½·a·sinθ·t²
 LAB_STAGE.slope={need:['ramp','block','ball-red'],draw(el,c){
@@ -6903,13 +6903,13 @@ LAB_STAGE.slope={need:['ramp','block','ball-red'],draw(el,c){
  const up=L0/ra*.8+9,pos=(r,k,t)=>{const sd=Math.min(L0-8,1200*Math.sin(r.th)*t*t);const x=r.top[0]+sd*Math.cos(r.th),y=r.top[1]+sd*Math.sin(r.th);LB.at(LB.q(el,'.bl'+k),x+up*Math.sin(r.th),y-up*Math.cos(r.th))};
  const T0=[0,0,.9,2.05][c.i],T1=[0,.9,2.05,2.05][c.i];if(c.i===3)LB.q(el,'.fin').setAttribute('opacity','1');
  ramps.forEach((r,k)=>pos(r,k,T0/2.05*1.05));if(T1>T0)LB.tw(c.alive,(T1-T0)*900,(e,k)=>ramps.forEach((r,j)=>pos(r,j,(T0+(T1-T0)*k)/2.05*1.05)))}};
-// the seesaw: two bunnies at the end against one; the pair scoots halfway in and it balances
+// the seesaw: two bunnies at the end against one; the pair scoots halfway in and it balances. The plank's hole sits on the stand's bolt (the pivot); its seat dots are one step apart, the first a step from the pivot.
 LAB_STAGE.seesaw={need:['seesaw-plank','seesaw-stand'],draw(el,c){if(c.i>2)return false;
- const bun=(x,y)=>LB.part('sci-cust-bunny',{x:x-17,y:y-36,w:34,h:36},LB.e(x,y-15,'🐰',28),'preserveAspectRatio="xMidYMax meet"');
- el.innerHTML=LB.svg(`<rect width="320" height="180" fill="#e6f6ff"/><rect y="160" width="320" height="20" fill="#8fd16a"/>${LB.im('seesaw-stand',{x:136,y:112,w:48,h:50},'preserveAspectRatio="xMidYMin meet"')}
-  <g class="pl">${LB.im('seesaw-plank',{x:20,y:100,w:280,h:22})}<g class="pair">${bun(-8,104)}${bun(8,104)}</g>${bun(280,104)}</g>${c.i===2?LB.e(160,30,'⚖️🎉',30):''}`);
- const pl=LB.q(el,'.pl'),pr=LB.q(el,'.pair'),set=(ang,x)=>{pl.setAttribute('transform',`rotate(${ang.toFixed(1)} 160 112)`);LB.at(pr,x,0)};
- if(c.i===0){set(0,40);LB.tw(c.alive,900,e=>set(-11*e,40))}else if(c.i===1)LB.tw(c.alive,1400,e=>set(-11*(1-e),40+60*e));else set(0,100)}};
+ const P=[160,112],pw=272,ph=pw/picAsp('seesaw-plank',8.83),[px,py,pt,sp]=LAB_CFG.plank,[bx,by,bb]=LAB_CFG.stand,sh=(160-P[1])/(bb-by),step=pw*sp,top=P[1]+(pt-py)*ph;const bun=(x,y)=>LB.part('sci-cust-bunny',{x:x-17,y:y-36,w:34,h:36},LB.e(x,y-15,'🐰',28),'preserveAspectRatio="xMidYMax meet"');
+ el.innerHTML=LB.svg(`<rect width="320" height="180" fill="#e6f6ff"/><rect y="160" width="320" height="20" fill="#8fd16a"/>${LB.im('seesaw-stand',{x:P[0]-bx*sh*picAsp('seesaw-stand',1.02),y:P[1]-by*sh,w:sh*picAsp('seesaw-stand',1.02),h:sh})}
+  <g class="pl">${LB.im('seesaw-plank',{x:P[0]-px*pw,y:P[1]-py*ph,w:pw,h:ph})}<g class="pair">${bun(-8,top+1)}${bun(8,top+1)}</g>${bun(P[0]+4*step,top+1)}</g>${c.i===2?LB.e(160,30,'⚖️🎉',30):''}`);
+ const pl=LB.q(el,'.pl'),pr=LB.q(el,'.pair'),set=(ang,x)=>{pl.setAttribute('transform',`rotate(${ang.toFixed(1)} ${P[0]} ${P[1]})`);LB.at(pr,x,0)},x4=P[0]-4*step,x2=P[0]-2*step;// the pair starts on seat 4 and slides to seat 2: 2 × 2 = 1 × 4
+ if(c.i===0){set(0,x4);LB.tw(c.alive,900,e=>set(-11*e,x4))}else if(c.i===1)LB.tw(c.alive,1400,e=>set(-11*(1-e),x4+(x2-x4)*e));else set(0,x2)}};
 // air resistance: an iron ball and a wooden ball of the same size fall together
 LAB_STAGE.airres={need:['ball-iron','ball-wood'],draw(el,c){if(c.i>2)return false;
  el.innerHTML=LB.svg(`<rect width="320" height="180" fill="#eef4ff"/><rect y="156" width="320" height="24" fill="#c9b18a"/><g class="b0">${LB.im('ball-iron',{x:-18,y:-18,w:36,h:36})}</g><g class="b1">${LB.im('ball-wood',{x:-18,y:-18,w:36,h:36})}</g>
@@ -6937,22 +6937,22 @@ LAB_STAGE.magthrough={need:['tank','clip','magnet'],draw(el,c){if(c.i>2)return f
  const cl=LB.q(el,'.cl'),mg=LB.q(el,'.mg'),X=280;
  if(c.i===0){LB.at(cl,160,bot);LB.at(mg,X+10,bot-10)}
  else if(c.i===1){LB.at(mg,X+10,bot-10);LB.tw(c.alive,900,e=>LB.at(cl,160+(252-160)*e,bot))}
- else LB.tw(c.alive,1500,(e,k)=>{LB.at(mg,X+10,bot-10-96*e);const e2=LB.ease(Math.max(0,k-.12)/.88);LB.at(cl,252,bot-96*e2)})}};
+ else LB.tw(c.alive,1500,(e,k)=>{LB.at(mg,X+10,bot-10-82*e);const e2=LB.ease(Math.max(0,k-.12)/.88);LB.at(cl,252,bot-82*e2)})}};// the clip stays under the water
 // a magnet rolled in paper clips: they cling to both ends, hardly any in the middle
 LAB_STAGE.magend={need:['magnet','clip'],draw(el,c){const w=150,h=w/picAsp('magnet',3),cx=160,cy=84;
  const clips=[[-1,-.9,-40],[-1,-.2,10],[-1,.6,60],[-1.06,1.1,-20],[1,-.9,30],[1,-.1,-15],[1,.7,70],[1.06,1.2,15]].map(([sx,dy,r])=>`<g transform="translate(${cx+sx*(w/2-6)},${cy+dy*h*.8}) rotate(${r})">${LB.im('clip',{x:-11,y:-11,w:22,h:22})}</g>`).join('');
  el.innerHTML=LB.svg(`<rect width="320" height="180" fill="#f4f0ff"/>${magBar(cx,cy,w,false)}${clips}${LB.t(cx,150,L('양 끝에 클립이 가득!','Clips crowd both ends!'),'fill="#24305e" stroke="#fff"')}`)}};
 // ---------------------------------------------------------------- floating, sinking, buoyancy
-const beakerW=(x,y,w,h,lvl,inner='')=>`${LB.im('beaker',{x,y,w,h})}<rect x="${x+w*.12}" y="${y+h*(1-lvl)}" width="${w*.76}" height="${h*lvl*.9}" rx="6" fill="#5ab8ff" opacity=".5"/>${inner}`;
+const beakerWater=(B,top,op='.5',col='#5ab8ff')=>{const [x0,x1,ib]=LAB_CFG.beaker,bot=B.y+B.h*ib;return `<path d="M${(B.x+B.w*x0).toFixed(1)} ${top.toFixed(1)}H${(B.x+B.w*x1).toFixed(1)}V${(bot-8).toFixed(1)}q0 8-8 8H${(B.x+B.w*x0+8).toFixed(1)}q-8 0-8-8Z" fill="${col}" opacity="${op}"/>`};// water inside the painted beaker's glass (B = the picture's box), from y top down to the inside of its bottom
 LAB_STAGE.density={need:['beaker','log','/coin'],draw(el,c){if(c.i<1||c.i>2)return false;
- const B={x:80,y:20,w:160,h:150},wl=B.y+B.h*.42;
- el.innerHTML=LB.svg(`<rect width="320" height="180" fill="#eef6ff"/>${LB.im('beaker',B)}<g class="lg">${LB.im('log',{x:-40,y:-20,w:80,h:40})}</g><g class="cn" opacity="${c.i===2?1:0}">${LB.im('/coin',{x:-12,y:-12,w:24,h:24})}</g><rect x="${B.x+B.w*.12}" y="${wl}" width="${B.w*.76}" height="${B.y+B.h*.94-wl}" rx="6" fill="#5ab8ff" opacity=".45"/>`);
+ const B=LB.box('beaker',80,14,160,160),[ix0,ix1,ib]=LAB_CFG.beaker,bot=B.y+B.h*ib,wl=B.y+B.h*.42;
+ el.innerHTML=LB.svg(`<rect width="320" height="180" fill="#eef6ff"/>${LB.im('beaker',B)}<g class="lg">${LB.im('log',{x:-40,y:-20,w:80,h:40})}</g><g class="cn" opacity="${c.i===2?1:0}">${LB.im('/coin',{x:-12,y:-12,w:24,h:24})}</g>${beakerWater(B,wl,'.45')}`);
  const lg=LB.q(el,'.lg'),cn=LB.q(el,'.cn');
- if(c.i===1)LB.tw(c.alive,1000,e=>LB.at(lg,150,wl-60+60*e+4));else{LB.at(lg,150,wl+4);LB.tw(c.alive,1100,(e,k)=>LB.at(cn,196,wl-30+(B.y+B.h*.88-wl+30)*k*k))}}};
+ if(c.i===1)LB.tw(c.alive,1000,e=>LB.at(lg,160,wl-60+60*e+4));else{LB.at(lg,160,wl+4);LB.tw(c.alive,1100,(e,k)=>LB.at(cn,B.x+B.w*(ix0+ix1)/2+22,wl-30+(bot-12-wl+30)*k*k))}}};
 // a stone on a spring scale, lowered into water: the reading drops (the water pushes up)
 LAB_STAGE.buoy={need:['spring-scale','stone','beaker'],draw(el,c){if(c.i>2)return false;
  const W=300,R=200,inw=c.i>=1,p0=el._ls||0;el._ls=c.i;
- el.innerHTML=LB.svg(`<rect width="320" height="180" fill="#f3f7ff"/>${LB.im('beaker',{x:100,y:92,w:96,h:86})}<rect x="112" y="112" width="72" height="62" rx="6" fill="#5ab8ff" opacity=".45"/>
+ el.innerHTML=LB.svg(`<rect width="320" height="180" fill="#f3f7ff"/>${LB.im('beaker',LB.box('beaker',100,92,96,86))}${beakerWater(LB.box('beaker',100,92,96,86),112,'.45')}
   <g class="sc">${LB.im('spring-scale',{x:126,y:0,w:44,h:74})}<g class="st">${LB.im('stone',{x:130,y:70,w:36,h:32},'preserveAspectRatio="xMidYMin meet"')}</g></g>
   <g transform="translate(230,30)"><rect width="78" height="64" rx="12" fill="#fff" stroke="#b9c6dc" stroke-width="2"/><text class="rd" x="39" y="40" text-anchor="middle" font-size="20" font-weight="900" fill="#c0392b"></text>${LB.t(39,58,L('눈금','Reading'),'font-size="10.5" fill="#24305e" stroke="#fff"')}</g>
   <polygon class="ptr" points="178,0 190,-6 190,6" fill="#e2333f"/>`);
@@ -6960,12 +6960,12 @@ LAB_STAGE.buoy={need:['spring-scale','stone','beaker'],draw(el,c){if(c.i>2)retur
  const set=(dy,v)=>{sc.setAttribute('transform',`translate(0,${dy.toFixed(1)})`);rd.textContent=Math.round(v)+' g';ptr.setAttribute('transform',`translate(0,${(dy+20+v*.12).toFixed(1)})`)};
  if(c.i===0)set(0,W);else if(c.i===1)LB.tw(c.alive,1000,e=>set(46*e,W));else LB.tw(c.alive,1000,e=>set(46,W-(W-R)*e))}};
 // settling: gravel, then sand, then mud in a beaker of water (code grains; the jar picture is the last frame)
-LAB_STAGE.settle={need:['beaker'],draw(el,c){const k=c.e&&c.e.k!=null?c.e.k:c.i,B={x:100,y:14,w:120,h:156},x0=B.x+B.w*.16,x1=B.x+B.w*.84,yb=B.y+B.h*.9;
+LAB_STAGE.settle={need:['beaker'],draw(el,c){const k=c.e&&c.e.k!=null?c.e.k:c.i,B=LB.box('beaker',100,14,120,156),[ix0,ix1,ib]=LAB_CFG.beaker,x0=B.x+B.w*(ix0+.04),x1=B.x+B.w*(ix1-.04),yb=B.y+B.h*ib-2;
  const grain=(n,r,col,y0,y1,seed)=>Array.from({length:n},(_,j)=>`<circle cx="${(x0+((j*37+seed)%97)/97*(x1-x0)).toFixed(1)}" cy="${(y0+((j*53+seed*7)%89)/89*(y1-y0)).toFixed(1)}" r="${r}" fill="${col}"/>`).join('');
  const mixed=grain(14,4.2,'#8d929c',60,140,3)+grain(26,2.2,'#d9b77a',60,140,11)+grain(40,1.2,'#7a5638',60,140,5);
  const gravel=grain(16,4.4,'#8d929c',yb-16,yb-4,3),sand=grain(30,2.2,'#d9b77a',yb-28,yb-18,11),mud=grain(44,1.3,'#7a5638',yb-36,yb-29,5);
  const layers=k===0?mixed:k===1?gravel+grain(26,2.2,'#d9b77a',70,130,11)+grain(40,1.2,'#7a5638',60,130,5):gravel+sand+grain(40,1.2,'#7a5638',80,128,5);
- el.innerHTML=LB.svg(`<rect width="320" height="180" fill="#f3f7ff"/>${LB.im('beaker',B)}<rect x="${x0-4}" y="${B.y+B.h*.28}" width="${x1-x0+8}" height="${yb-B.y-B.h*.28+4}" rx="6" fill="#9fd4ff" opacity=".45"/><g class="gr">${layers}</g>
+ el.innerHTML=LB.svg(`<rect width="320" height="180" fill="#f3f7ff"/>${LB.im('beaker',B)}${beakerWater(B,B.y+B.h*.24,'.45','#9fd4ff')}<g class="gr">${layers}</g>
   ${k>=1?LB.t(250,yb-6,'⬅ '+L('자갈','Gravel'),'text-anchor="start"'):''}${k>=2?LB.t(250,yb-26,'⬅ '+L('모래','Sand'),'text-anchor="start"'):''}`);
  if(k>0){const g=LB.q(el,'.gr');LB.tw(c.alive,900,e=>g.setAttribute('transform',`translate(0,${(-14*(1-e)).toFixed(1)})`))}}};
 // ---------------------------------------------------------------- circuits: a closed loop of wire, drawn by code
@@ -6973,7 +6973,7 @@ LAB_STAGE.settle={need:['beaker'],draw(el,c){const k=c.e&&c.e.k!=null?c.e.k:c.i,
 const batPart=(x,y,w=68)=>`<g transform="translate(${x},${y})">${picPart('battery',`<rect x="${-w/2}" y="-13" width="${w}" height="26" rx="6" fill="#2c2c34"/><rect x="${w/2-18}" y="-13" width="12" height="26" fill="#e2a400"/><rect x="${w/2}" y="-6" width="5" height="12" rx="2" fill="#b8b8c0"/>`,picImg('battery',-w/2-4,-20,w+10,40))}${LB.t(w/2-8,-18,'+','font-size="15"')}${LB.t(-w/2+8,-18,'−','font-size="15"')}</g>`;
 LAB_STAGE.circuit={need:[],draw(el,c){const i=c.i,on=i===1||i===3,two=i===3,gap=i<3;
  const bulb=`<g transform="translate(160,46)">${picPart(['bulb-off','bulb-on'],`<circle class="glw" r="${two?40:30}" fill="#ffe066" opacity="${on?(two?.95:.7):0}"/><circle r="17" fill="${on?'#fff7b0':'#fffbe6'}" stroke="#8a8fa8" stroke-width="3"/><path d="M-6 4q6-12 12 0" stroke="${on?'#ff9d00':'#8a8fa8'}" stroke-width="2" fill="none"/><rect x="-10" y="16" width="20" height="12" rx="3" fill="#9aa0b4"/>`,
-  `<circle r="${two?46:34}" fill="#ffe066" opacity="${on?(two?.8:.5):0}"/>${picImg(on?'bulb-on':'bulb-off',-30,-30,60,60)}`)}</g>`;
+  `<g transform="translate(0,${(28-LAB_CFG.bulb[1]*60+30).toFixed(1)})"><circle cy="-12" r="${two?46:34}" fill="#ffe066" opacity="${on?(two?.8:.5):0}"/>${picImg(on?'bulb-on':'bulb-off',-30,-30,60,60)}</g>`)}</g>`;// painted: its terminals sit on the wire (y 74)
  const thing=i===1?LB.part('nail',{x:198,y:128,w:54,h:24},'<rect x="200" y="137" width="48" height="6" rx="2" fill="#9aa3b5"/><rect x="198" y="132" width="5" height="16" rx="2" fill="#7d8597"/>')
   :i===2?LB.part('chopstick',{x:196,y:128,w:58,h:24},'<path d="M198 136h52l-2 6h-50z" fill="#d9a066"/>'):'';
  const wire=`M${two?160:139} 140H${gap?205:282}${gap?'M245 140H282':''}V74H174M146 74H38V140H${two?55:66}`,flow=`M${two?160:139} 140H282V74H174M146 74H38V140H${two?55:66}`;
@@ -6985,33 +6985,33 @@ LAB_STAGE.circuit={need:[],draw(el,c){const i=c.i,on=i===1||i===3,two=i===3,gap=
  const fl=LB.q(el,'.flw');if(fl)LB.loop(c.alive,t=>fl.setAttribute('stroke-dashoffset',(-t*40).toFixed(1)))}};
 // ---------------------------------------------------------------- Earth and sky
 // Earth seen from above the North Pole, spinning counterclockwise, the Sun on the left: Korea at noon, then Toronto
-LAB_STAGE.daynight={need:['earth-pole','sun'],draw(el,c){const CX=200,CY=92,ER=74,ca=LAB_CFG.earthCa,kr=ca+206;
+LAB_STAGE.daynight={need:['earth-pole','sun'],draw(el,c){const CX=200,CY=92,ER=74,ca=LAB_CFG.earthCa,kr=LAB_CFG.earthKr,[rc,rk]=LAB_CFG.earthPin,EF=ER*LAB_CFG.earthFit;
  const R=[180-kr,null,180-kr,90-ca][c.i],r0=el._ls!=null?el._ls:180-kr;
- el.innerHTML=LB.svg(`<rect width="320" height="180" fill="#0c1430"/>${LB.im('sun',{x:-30,y:CY-50,w:100,h:100})}<g class="ea">${LB.im('earth-pole',{x:CX-ER/.9,y:CY-ER/.9,w:ER/.45,h:ER/.45})}</g>
+ el.innerHTML=LB.svg(`<rect width="320" height="180" fill="#0c1430"/>${LB.im('sun',{x:-30,y:CY-50,w:100,h:100})}<g class="ea">${LB.im('earth-pole',{x:CX-EF,y:CY-EF,w:2*EF,h:2*EF})}</g>
   <path d="M${CX} ${CY-ER}A${ER} ${ER} 0 0 1 ${CX} ${CY+ER}Z" fill="#000" opacity=".5"/>${LB.t(CX+ER-8,16,'🌙 '+L('밤','Night'))}${LB.t(CX-ER+6,16,'☀️ '+L('낮','Day'))}
   <g class="pk"><circle r="6" fill="#4c7dff" stroke="#fff" stroke-width="2"/>${LB.t(0,-10,L('한국','Korea'),'font-size="11"')}</g><g class="pc"><circle r="6" fill="#ff4d5e" stroke="#fff" stroke-width="2"/>${LB.t(0,-10,L('토론토','Toronto'),'font-size="11"')}</g>${LB.t(CX,176,'↺ '+L('북극 위에서 본 지구','Earth from above the North Pole'),'font-size="10.5"')}`);
  const ea=LB.q(el,'.ea'),pk=LB.q(el,'.pk'),pc=LB.q(el,'.pc');
- const set=r=>{ea.setAttribute('transform',`rotate(${(-r).toFixed(1)} ${CX} ${CY})`);for(const [g,b] of [[pk,kr],[pc,ca]]){const a=(b+r)*Math.PI/180;LB.at(g,CX+Math.cos(a)*ER*.62,CY-Math.sin(a)*ER*.62)}};
+ const set=r=>{ea.setAttribute('transform',`rotate(${(-r).toFixed(1)} ${CX} ${CY})`);for(const [g,b,pr] of [[pk,kr,rk],[pc,ca,rc]]){const a=(b+r)*Math.PI/180;LB.at(g,CX+Math.cos(a)*ER*pr,CY-Math.sin(a)*ER*pr)}};
  if(c.i===1){set(r0);LB.tw(c.alive,1800,e=>set(r0+360*e));el._ls=r0;return}
  el._ls=R;set(r0);if(r0!==R)LB.tw(c.alive,1200,e=>set(r0+(R-r0)*e))}};
 // the water cycle on the painted landscape: vapour rises from the sea, a cloud forms and rains on the mountain, the river runs back
 LAB_STAGE.watercycle={need:['cycle-bg','sun','cloud','raincloud'],draw(el,c){const i=c.i;
  el.innerHTML=LB.svg(`${LB.im('cycle-bg',{x:0,y:0,w:320,h:180},'preserveAspectRatio="xMidYMid slice"')}${LB.im('sun',{x:240,y:6,w:56,h:56})}
   ${i===1?[0,1,2].map(k=>`<path class="lwisp" d="M${228+k*26} 150q-7-10 0-20q7-10 0-20" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".9" style="animation-delay:${k*.35}s"/>`).join(''):''}
-  ${i===2?`<g class="cl">${LB.im('cloud',{x:30,y:4,w:120,h:80})}</g><g class="rc" opacity="0">${LB.im('raincloud',{x:30,y:4,w:120,h:80})}</g>`:''}
-  ${i===3?`<path class="rv" d="M62 124Q98 140 116 152T222 166" stroke="#bfe6ff" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="10 12" opacity=".85"/>`:''}`);
+  ${i===2?`<g class="cl">${LB.im('cloud',{x:16,y:0,w:120,h:80})}</g><g class="rc" opacity="0">${LB.im('raincloud',{x:16,y:0,w:120,h:80})}</g>`:''}
+  ${i===3?`<path class="rv" d="${LAB_CFG.cycle.river[0]}" stroke="#e9f7ff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 12" opacity=".9"/>`:''}`);
  if(i===2){const cl=LB.q(el,'.cl'),rc=LB.q(el,'.rc');LB.tw(c.alive,1600,(e,k)=>{if(k>.55){rc.setAttribute('opacity','1');cl.setAttribute('opacity','0')}})}
  if(i===3){const rv=LB.q(el,'.rv');LB.loop(c.alive,t=>rv.setAttribute('stroke-dashoffset',(-t*30).toFixed(1)))}}};
 // lightning and thunder: the nearer the flash, the bigger it is and the sooner the rumble (3 seconds ≈ 1 km)
 LAB_STAGE.thunder={need:['storm-bg'],draw(el,c){if(c.i>2)return false;const k=[1,.65,.35][c.i],sec=[3,6,9][c.i],bx=[140,200,252][c.i];
  const bolt=[[0,0],[-12*k,40*k],[4*k,40*k],[-14*k,92*k]].map(([x,y])=>`${(bx+x).toFixed(1)},${(18+y).toFixed(1)}`).join(' ');
  el.innerHTML=LB.svg(`${LB.im('storm-bg',{x:0,y:0,w:320,h:180},'preserveAspectRatio="xMidYMid slice"')}<rect class="fl" width="320" height="180" fill="#fff" opacity="0"/><polyline class="bo" points="${bolt}" fill="none" stroke="#fff6a0" stroke-width="${2+4*k}" stroke-linejoin="round" opacity="0"/>
-  <g transform="translate(274,30)"><rect x="-38" y="-18" width="76" height="34" rx="12" fill="#fff" opacity=".92"/><text class="ct" y="7" text-anchor="middle" font-size="17" font-weight="900" fill="#24305e">0</text></g><g class="rm" opacity="0">${LB.e(60,60,'🔊',18+30*k)}</g>`);
+  <g transform="translate(262,30)"><rect x="-52" y="-18" width="104" height="34" rx="12" fill="#fff" opacity=".92"/><text class="ct" y="7" text-anchor="middle" font-size="17" font-weight="900" fill="#24305e">0</text></g><g class="rm" opacity="0">${LB.e(60,60,'🔊',18+30*k)}</g>`);
  const fl=LB.q(el,'.fl'),bo=LB.q(el,'.bo'),ct=LB.q(el,'.ct'),rm=LB.q(el,'.rm'),u=L('초',' s');
  LB.tw(c.alive,260,e=>{fl.setAttribute('opacity',(.5*(1-e)).toFixed(2));bo.setAttribute('opacity',e<.95?'1':'0')});
  LB.tw(c.alive,sec*160,(e,t)=>{ct.textContent=Math.floor(t*sec)+u},()=>{ct.textContent=sec+u+' ≈ '+sec/3+' km';rm.setAttribute('opacity','1');rm.classList.add('lshake')})}};
 // sound is vibration: rice on a drum hops when it is hit, and stops when a hand presses the drum
-LAB_STAGE.sound={need:['drum'],draw(el,c){const [hx,hy,hr]=LAB_CFG.drumHead,B={x:90,y:16,w:140,h:150},X=B.x+hx*B.w,Y=B.y+hy*B.h,R=hr*B.w;
+LAB_STAGE.sound={need:['drum'],draw(el,c){const [hx,hy,hr]=LAB_CFG.drumHead,B=LB.box('drum',90,16,140,150),X=B.x+hx*B.w,Y=B.y+hy*B.h,R=hr*B.w;
  const rice=Array.from({length:9},(_,j)=>`<ellipse class="ri" data-j="${j}" cx="${(X+((j*29)%17-8)/8*R*.75).toFixed(1)}" cy="${(Y+((j*13)%7-3)/3*R*.18).toFixed(1)}" rx="3" ry="1.6" fill="#fff" stroke="#c9b58a" stroke-width=".6"/>`).join('');
  el.innerHTML=LB.svg(`<rect width="320" height="180" fill="#fff8ec"/><g class="dr">${LB.im('drum',B)}</g><g class="rcs">${rice}</g>${c.i===1?LB.e(270,40,'💥',30):''}${c.i===3?LB.e(X+R*.2,Y-10,'✋',40):''}`);
  if(c.i===1){const d=LB.q(el,'.dr');LB.tw(c.alive,900,(e,k)=>d.setAttribute('transform',`translate(${(Math.sin(k*60)*3*(1-k)).toFixed(1)},0)`))}
@@ -7099,7 +7099,7 @@ let UPG=[],UPG_FOR='';
 function upg(){const gk=shopGk(),th=shopTh(gk),key=gk+':'+th.id;if(key===UPG_FOR)return UPG;UPG_FOR=key;
  UPG=UPG_DEF.map(d=>{const u={...d,price:shopPrice(gk,d.base)};
   if(d.slot!=null){const m=th.mach[d.slot];Object.assign(u,{ic:m.e,pic:m.pic,name:m.name,act:m.act,act1:m.act1,what:m.what,first:m.first})}
-  if(d.id==='sign')u.names=['','🌟 반짝 간판|🌟 Shiny sign','💡 전구 간판|💡 Light-up sign',th.sign3];
+  if(d.id==='sign'){u.names=['','🌟 반짝 간판|🌟 Shiny sign','💡 전구 간판|💡 Light-up sign',th.sign3];u.pic=th.sign}
   if(d.id==='decor')u.names=['','🪴 화분|🪴 Plants','💡 반짝 전구|💡 Twinkle lights','🎈 풍선과 그림|🎈 Balloons and a picture',th.music];
   return u});return UPG}
 // the restaurant's size (by the science customers it served) and its name at that size: "인기 과학 피자"
@@ -7121,8 +7121,8 @@ const arriveSec=(t=lvOf('tables'),g=lvOf('sign'))=>arriveAt(t,g);
 // picture shows up as soon as its file is added, with nothing to switch on.
 const ART={};
 function artIm(k){if(!k)return null;let m=ART[k];if(!m){m=ART[k]=new Image();m.src=`images/${k}.webp`}return m.complete&&m.naturalWidth?m:null}
-// a slim line on the home screen and the map: this grade's restaurant (its cover once painted), its upgrades and piggy bank
-const coverSrc=th=>artIm(th.cover)?`images/${th.cover}.webp`:null;
+// a slim line on the home screen and the map: this grade's restaurant (its cover picture from the first draw; a missing file turns back into the emoji), its upgrades and piggy bank
+const artNo=k=>{const m=ART[k];return !!m&&m.complete&&!m.naturalWidth},coverSrc=th=>{if(!th.cover||artNo(th.cover))return null;artIm(th.cover);return `images/${th.cover}.webp`};
 function shopLine(gk=shopGk(),where='home'){const th=shopTh(gk),r=shopPeek(gk),src=coverSrc(th),all=UPG_DEF.reduce((a,u)=>a+u.base.length-1-(u.start||0),0);
  const n=r?UPG_DEF.reduce((a,u)=>a+(r.lv[u.id]||0)-(u.start||0),0):0;
  return `<div class="shopln ${where}"><span class="si">${src?`<img src="${src}" alt="" onerror="this.replaceWith('${th.ic}')">`:th.ic}</span><b>${esc(shopLabel(gk).replace(th.ic+' ',''))}</b><small>${!r?L('새 가게','New shop'):shopDone(r)?`✅ ${L('다 키웠어요','All grown')}`:`🛠️ ${n}/${all} <span class="pig" aria-label="${esc(L('가게 저금통','Shop piggy bank'))}">🐷 ${COIN} ${(r.bank||0).toLocaleString()}</span>`}</small></div>`}
@@ -7251,7 +7251,7 @@ const mlv=m=>MLV[Math.max(1,lvOf(m.id))],mstep=m=>Math.min(12,90/mlv(m)[1]);
 function blocked(x,y){const k=x+','+y;if(Y.block.has(k))return true;return MACH.some(m=>machOn(m)&&m.x===x&&m.y===y)||TABLES.some(t=>tableOn(t)&&t.x===x&&t.y===y)}
 
 function open(ses){stop();const gk=shopGk(),r=shopR(gk),x=S.shopX,g=gSay(GLAB[gk]||GLAB.g);upg();
- THEME=shopTh(gk);MACH=machs(THEME);FOOD=Object.fromEntries(MACH.map(m=>[m.id,m.e]));EMO_PIC={'📻':'shop-radio',...Object.fromEntries(THEME.mach.map(m=>[m.e,m.fpic]))};
+ THEME=shopTh(gk);MACH=machs(THEME);FOOD=Object.fromEntries(MACH.map(m=>[m.id,m.e]));EMO_PIC={'📻':'shop-radio',...Object.fromEntries(THEME.mach.map(m=>[m.e,m.fpic]))};[...THEME.mach.flatMap(m=>[m.pic,m.fpic]),THEME.sign].forEach(shopPic);[1,2,3].forEach(k=>artIm('sci-coin-pile-'+k));
  const b=BUDDIES[S.equip.buddy]||BUDDIES.puppy;
  Y={ses,t:0,last:0,raf:0,k:1,cam:[40,170],on:[],cust:[],pile:0,pileShow:0,pops:[],hold:[],fly:[],confetti:[],
   me:{x:5.5,y:6.4,dir:1,ph:0,moving:false,path:null},bd:{x:4.8,y:6.9,ph:0},
@@ -7900,8 +7900,8 @@ function drawCust(c,p){const [x,y]=iso(p.x,p.y),O0=Y.O,sortN=O0&&O0.t==='sort'&&
  let m=p.mood;if(!m&&p.state==='wait'&&O&&!O.done&&front&&O.t!=='sort')m=O.t==='find'?`${O.got}/${O.need}`:O.t==='order'?`${O.next}/${O.need}`:O.t==='pair'?'❓':'🔬';
  if(m){bubble(c,x,ty,m);if(p.state==='wait'&&!p.mood){c.strokeStyle=`rgba(90,176,230,${.5+.5*Math.sin(Y.t*5)})`;c.lineWidth=3;c.beginPath();c.ellipse(x,y,20,10,0,0,TAU);c.stroke();c.lineWidth=1}}}
 // the shop sign stands on the sidewalk by the café entrance, facing the street along the right edge of the floor
-function drawSign(c){const y0=-1.8,y1=.9,x=MW+1.05,H=54,P=30,[ax,ay]=iso(x,y1),[bx,by]=iso(x,y0),im=shopPic(Y.th.sign)||shopPic('shop-sign');
- if(im)return signPic(c,im,x,y0,y1);
+function drawSign(c){const y0=-1.8,y1=.9,x=MW+1.05,H=54,P=30,[ax,ay]=iso(x,y1),[bx,by]=iso(x,y0),own=shopPic(Y.th.sign),im=own||shopPic('shop-sign');
+ if(im)return signPic(c,im,x,y0,y1,(own?Y.th:SHOP_THEMES.burger).sfit);
  [[ax,ay],[bx,by]].forEach(([px,py])=>{c.fillStyle='rgba(0,0,0,.18)';c.beginPath();c.ellipse(px,py,9,4.5,0,0,TAU);c.fill();c.fillStyle='#b8323f';c.fillRect(px-3,py-P,6,P)});
  const pts=[[ax,ay-P],[bx,by-P],[bx,by-P-H],[ax,ay-P-H]],dep=[[ax+6,ay-P+3],[bx+6,by-P+3],[bx+6,by-P-H+3],[ax+6,ay-P-H+3]];
  const sv=lvOf('sign');poly(c,dep,'#b8323f');poly(c,pts,sv?'#ffcf3a':'#ff5a6a');c.strokeStyle='#ffffff';c.lineWidth=3;poly(c,pts,null,'#ffffff');c.lineWidth=1;
@@ -7911,18 +7911,18 @@ function drawSign(c){const y0=-1.8,y1=.9,x=MW+1.05,H=54,P=30,[ax,ay]=iso(x,y1),[
  if(sv>=3){const b=Math.sin(Y.t*3)*4;c.globalAlpha=.35+.2*Math.sin(Y.t*5);c.fillStyle='#fff3a0';c.beginPath();c.arc(mx+2,my-P-H-58+b,26,0,TAU);c.fill();c.globalAlpha=1;emo(c,Y.th.signTop,mx+2,my-P-H-58+b,36)}
  if(sv&&Math.floor(Y.t*3)%2)emo(c,'✨',mx+40,my-P-H-30,16)}
 // the painted sign (a blank board on two legs) turned to face the street the same way, with the name written on it.
-// Its levels: a golden board, then blinking bulbs along the frame, then a star on top.
-function signPic(c,im,x,y0,y1){const [mx,my]=iso(x,(y0+y1)/2),sv=lvOf('sign'),w=106,h=w*im.naturalHeight/im.naturalWidth,top=-h*157/161;
+// Its levels: a golden board, then blinking bulbs along the frame, then a star on top. f: the theme's sfit (shops.js).
+function signPic(c,im,x,y0,y1,f){const [mx,my]=iso(x,(y0+y1)/2),sv=lvOf('sign'),w=106,h=w*im.naturalHeight/im.naturalWidth,top=-h*f.foot;
  const at=(lx,ly)=>[mx+lx,my+ly-.5*lx];// board point → screen: lx across the board, ly from the ground line (up is negative)
- [-.267,.267].forEach(f=>{const [px,py]=at(f*w,0);c.fillStyle='rgba(0,0,0,.18)';c.beginPath();c.ellipse(px,py,11,5,0,0,TAU);c.fill()});
+ [-f.post,f.post].forEach(k=>{const [px,py]=at(k*w,0);c.fillStyle='rgba(0,0,0,.18)';c.beginPath();c.ellipse(px,py,11,5,0,0,TAU);c.fill()});
  c.save();c.translate(mx,my);c.transform(1,-.5,0,1,0,0);c.drawImage(im,-w/2,top,w,h);
- const iw=w*186/240,ih=h*70/161,iy=top+h*28/161;
- if(sv){c.globalAlpha=.6;c.fillStyle='#ffd23f';c.beginPath();c.roundRect(-iw/2,iy,iw,ih,8);c.fill();c.globalAlpha=1}
+ const [fx0,fy0,fx1,fy1]=f.face,ix=w*(fx0-.5),iw=w*(fx1-fx0),iy=top+h*fy0,ih=h*(fy1-fy0),cx=ix+iw/2;
+ if(sv){c.globalAlpha=.6;c.fillStyle='#ffd23f';c.beginPath();c.roundRect(ix,iy,iw,ih,8);c.fill();c.globalAlpha=1}
  const nm=T(Y.th.name),cy=iy+ih/2;c.textAlign='center';c.textBaseline='middle';c.fillStyle='#e0533d';c.font=`900 18px ${TF}`;
- if(c.measureText(nm).width>(iw-8)*1.25&&nm.includes(' ')){const [a,b]=nm.split(' ');c.font=`900 15px ${TF}`;c.fillText(a,0,cy-8,iw-8);c.fillText(b,0,cy+8,iw-8)}
- else c.fillText(nm,0,cy+1,iw-8);c.restore();
- if(sv>=2)for(let k=0;k<=8;k++){const lx=-w*.42+w*.84*k/8,on=(Math.floor(Y.t*4)+k)%2;[top+h*14/161,top+h*116/161].forEach(ly=>{const [px,py]=at(lx,ly);c.fillStyle=on?'#fff7b0':'#ff9f1a';c.beginPath();c.arc(px,py,3.2,0,TAU);c.fill()})}
- const tp=my+top+h*12/161;emo(c,Y.th.ic,mx-16,tp-12,30);emo(c,Y.th.ic,mx+18,tp-26,30);
+ if(c.measureText(nm).width>(iw-8)*1.25&&nm.includes(' ')){const [a,b]=nm.split(' ');c.font=`900 15px ${TF}`;c.fillText(a,cx,cy-8,iw-8);c.fillText(b,cx,cy+8,iw-8)}
+ else c.fillText(nm,cx,cy+1,iw-8);c.restore();
+ const [by0,by1,bw]=f.bulb;if(sv>=2)for(let k=0;k<=8;k++){const lx=w*bw*(2*k/8-1),on=(Math.floor(Y.t*4)+k)%2;[top+h*by0,top+h*by1].forEach(ly=>{const [px,py]=at(lx,ly);c.fillStyle=on?'#fff7b0':'#ff9f1a';c.beginPath();c.arc(px,py,3.2,0,TAU);c.fill()})}
+ const tp=my+top+h*f.top;emo(c,Y.th.ic,mx-16,tp-12,30);emo(c,Y.th.ic,mx+18,tp-26,30);
  if(sv>=3){const b=Math.sin(Y.t*3)*4;c.globalAlpha=.35+.2*Math.sin(Y.t*5);c.fillStyle='#fff3a0';c.beginPath();c.arc(mx+2,tp-58+b,26,0,TAU);c.fill();c.globalAlpha=1;emo(c,Y.th.signTop,mx+2,tp-58+b,36)}
  if(sv&&Math.floor(Y.t*3)%2)emo(c,'✨',mx+40,tp-30,16)}
 function drawFoe(c){const f=Y.foe,[x,y]=iso(f.x,f.y);shadow(c,x,y,26);const im=Y.im.foe;
@@ -8037,14 +8037,14 @@ const sgMark=(box,k)=>box.querySelectorAll(`[data-tap="${k}"]`).forEach(el=>el.c
 function sgSteps(svg,btn,n,line,show){return {art:(box,api)=>{let k=0;box.innerHTML=`<div class="sgt">${svg}<button type="button" class="sgt-b">${btn}</button></div>`;const b=box.querySelector('.sgt-b');
   const step=()=>{if(k>=n)return;k++;box.querySelectorAll(`[data-k="${k}"]`).forEach(el=>el.classList.add('sgt-in'));const [ko,en]=line(k);api.say(ko,en);if(k>=n){b.disabled=true;api.done()}};
   b.addEventListener('click',()=>{try{SFX.click()}catch(e){}step()});box._all=()=>{while(k<n)step()}},try:true,show:(box)=>{if(box._all)box._all()}}}
-// step 31: the painted contour pictures for the map lesson (page 4: hill → slices → map; page 5: the map, then the climb)
-const CONTOUR_P4=['sci-contour-hill','sci-contour-slices','sci-contour-map'];
-// page 5 painted: A on the steep left, B on the gentle right (the side of the map or that half of it), the climb shown after
-function contourAB(){const mb=LB.box('sci-contour-map',84,8,152,144),cb=LB.box('sci-contour-climb',30,164,260,118),r=(x,w)=>`<rect x="${x.toFixed(1)}" y="8" width="${w.toFixed(1)}" height="144" fill="transparent"/>`;
+// step 31: the painted contour pictures for the map lesson (page 4: hill → slices → map, or hill → slices while the map is missing; page 5: the map, then the climb)
+const CONTOUR_P4=['sci-contour-hill','sci-contour-slices','sci-contour-map'],contourP4=()=>picReady(CONTOUR_P4.slice(0,2))!==true?null:picReady([CONTOUR_P4[2]])===true?CONTOUR_P4:CONTOUR_P4.slice(0,2);
+// page 5 painted: A on the steep left, B on the gentle right (each side of the map's summit, LAB_CFG.contour.top), the climb shown after
+function contourAB(){const mb=LB.box('sci-contour-map',84,8,152,144),sx=mb.x+mb.w*LAB_CFG.contour.top,r=(x,w)=>`<rect x="${x.toFixed(1)}" y="8" width="${w.toFixed(1)}" height="144" fill="transparent"/>`;
  return sgSvg(`<rect x="6" y="6" width="308" height="150" rx="14" fill="#f3faec" stroke="#cfe3bf"/>${picImg('sci-contour-map',mb.x.toFixed(1),mb.y.toFixed(1),mb.w.toFixed(1),mb.h.toFixed(1))}${contourLabels('map',mb)}
-  <g data-tap="A">${r(8,mb.x+mb.w/2-8)}<circle cx="40" cy="80" r="22" fill="#fff" stroke="#33405f" stroke-width="2"/>${sgT(40,86,'A','font-size="18"')}</g>
-  <g data-tap="B">${r(mb.x+mb.w/2,312-mb.x-mb.w/2)}<circle cx="280" cy="80" r="22" fill="#fff" stroke="#33405f" stroke-width="2"/>${sgT(280,86,'B','font-size="18"')}</g>
-  <g class="sgt-hide" data-k="side">${picImg('sci-contour-climb',cb.x.toFixed(1),cb.y.toFixed(1),cb.w.toFixed(1),cb.h.toFixed(1))}${sgT(cb.x+12,cb.y+18,'A','font-size="16"')}${sgT(cb.x+cb.w-12,cb.y+18,'B','font-size="16"')}${sgT(160,296,L('옆에서 보면','Seen from the side'),'font-size="12"')}</g>`,300,L('한쪽이 촘촘한 등고선','Contour rings bunched on one side'))}
+  <g data-tap="A">${r(8,sx-8)}<circle cx="40" cy="80" r="22" fill="#fff" stroke="#33405f" stroke-width="2"/>${sgT(40,86,'A','font-size="18"')}</g>
+  <g data-tap="B">${r(sx,312-sx)}<circle cx="280" cy="80" r="22" fill="#fff" stroke="#33405f" stroke-width="2"/>${sgT(280,86,'B','font-size="18"')}</g>
+  <g class="sgt-hide" data-k="side">${contourSide('')}</g>`,300,L('한쪽이 촘촘한 등고선','Contour rings bunched on one side'))}const contourSide=fb=>{if(!picHas('sci-contour-climb'))return fb;const cb=LB.box('sci-contour-climb',30,164,260,118);return `${picImg('sci-contour-climb',cb.x.toFixed(1),cb.y.toFixed(1),cb.w.toFixed(1),cb.h.toFixed(1))}${sgT(cb.x+12,cb.y+18,'A','font-size="16"')}${sgT(cb.x+cb.w-12,cb.y+18,'B','font-size="16"')}${sgT(160,296,L('옆에서 보면','Seen from the side'),'font-size="12"')}`};
 const SCI_TEACH={
  // 🗺️ Reading a map (grades 1–2): from above → symbols (tap the pond) → the N arrow (tap the north end)
  mapread:()=>[
@@ -8091,27 +8091,27 @@ const SCI_TEACH={
     <rect x="28" y="148" width="216" height="36" rx="6" fill="#ffe9a8" stroke="#d8b64a"/>${Array.from({length:31},(_,k)=>`<line x1="${40+6*k}" y1="148" x2="${40+6*k}" y2="${k%10?154:161}" stroke="#6b5210" stroke-width="${k%10?1:2}"/>`).join('')}${[0,1,2,3].map(k=>sgT(40+60*k,177,k+(k?'':' cm'),'font-size="12" fill="#6b5210"')).join('')}
     ${sgT(282,120,L('1cm =','1 cm ='),'font-size="12"')}${sgT(282,136,'100 m','font-size="12"')}`,206,L('집에서 학교까지 길이 재기','Measuring from home to school')),
     `➕ ${L('축척 막대 놓기','Lay a scale block')}`,3,k=>k<3?[`${k*100}m`,`${k*100} m`]:['300m! 지도에서 3cm니까, 집에서 학교까지 실제로 300m예요.','300 m! It’s 3 cm on the map, so home to school is really 300 m.'])},
-  // the painted hill (step 31): ✂️ slice it at each height, then 🦅 look from above; until the pictures exist, the drawn one
+  // the painted hill (step 31): ✂️ slice it at each height (the slices picture shows the rings on a map below), then 🦅 look from above once the map picture is there; until the hill and slices exist, the drawn one
   {say:L('등고선은 높이가 같은 곳을 이은 선이에요. 산을 같은 높이로 빙 둘러 자르면, 위에서는 고리 모양으로 보여요.','A contour line joins places at the same height. Slice a hill all the way round at one height, and from above each slice looks like a ring.'),
-   get try(){return picReady(CONTOUR_P4)===true},
-   art:(box,api)=>{if(picReady(CONTOUR_P4)!==true){box.innerHTML=`<div class="sgt">${sgSvg(`${sgT(160,16,L('옆에서 본 산','The hill from the side'),'font-size="12"')}<polygon points="40,110 160,30 280,110" fill="#c9e7b0" stroke="#6f9d4f" stroke-width="2"/>
+   get try(){return !!contourP4()},
+   art:(box,api)=>{const P4=contourP4();picTry('sci-contour-climb');if(!P4){box.innerHTML=`<div class="sgt">${sgSvg(`${sgT(160,16,L('옆에서 본 산','The hill from the side'),'font-size="12"')}<polygon points="40,110 160,30 280,110" fill="#c9e7b0" stroke="#6f9d4f" stroke-width="2"/>
     ${[[90,'#4a90e2','100 m'],[70,'#7b61ff','200 m'],[50,'#e2574c','300 m']].map(([y,c,t])=>{const d=1.5*(110-y);return `<line x1="${40+d}" y1="${y}" x2="${280-d}" y2="${y}" stroke="${c}" stroke-width="3" stroke-dasharray="7 4"/>${sgT(280-d+24,y+4,t,`font-size="12" fill="${c}"`)}<line x1="${40+d}" y1="${y}" x2="${40+d}" y2="${170}" stroke="${c}" stroke-width="1" stroke-dasharray="2 4" opacity=".6"/>`}).join('')}
     ${[[90,'#4a90e2'],[60,'#7b61ff'],[30,'#e2574c']].map(([rx,c])=>`<ellipse cx="160" cy="170" rx="${rx}" ry="${Math.round(rx/2.6)}" fill="none" stroke="${c}" stroke-width="3"/>`).join('')}${sgE(160,170,'⛰️',14)}
     ${sgT(160,214,L('위에서 본 산 = 등고선','From above: contour lines'),'font-size="12"')}`,220,L('옆에서 본 산과 위에서 본 등고선','A hill from the side and its contour lines from above'))}</div>`;return}
-    const P=[['sci-contour-hill','hill'],['sci-contour-slices','slices'],['sci-contour-map','map']],btn=[L('✂️ 같은 높이로 자르기','✂️ Slice at each height'),L('🦅 위에서 보기','🦅 Look from above')];let k=0;
-    const view=()=>{const [n,kind]=P[k],b=LB.box(n,6,4,308,212);return sgSvg(`${picImg(n,b.x.toFixed(1),b.y.toFixed(1),b.w.toFixed(1),b.h.toFixed(1))}${contourLabels(kind,b)}`,220,[L('옆에서 본 산','The hill from the side'),L('같은 높이로 자른 산','The hill sliced at each height'),L('위에서 본 산 = 등고선','From above: contour lines')][k])};
+    const P=P4.map(n=>[n,n.slice(12)]),N=P.length-1,btn=[L('✂️ 같은 높이로 자르기','✂️ Slice at each height'),L('🦅 위에서 보기','🦅 Look from above')];let k=0;
+    const view=()=>{const [n,kind]=P[k],H=kind==='slices'?300:220,b=LB.box(n,6,4,308,H-8);return sgSvg(`${picImg(n,b.x.toFixed(1),b.y.toFixed(1),b.w.toFixed(1),b.h.toFixed(1))}${contourLabels(kind,b,kind==='slices'?15:0)}`,H,[L('옆에서 본 산','The hill from the side'),L('같은 높이로 자른 산','The hill sliced at each height'),L('위에서 본 산 = 등고선','From above: contour lines')][k])};
     box.innerHTML=`<div class="sgt"><div class="sgt-pv">${view()}</div><button type="button" class="sgt-b">${btn[0]}</button></div>`;
     const b=box.querySelector('.sgt-b'),pv=box.querySelector('.sgt-pv');
-    const step=()=>{if(k>=2)return;k++;pv.innerHTML=view();if(k<2){b.textContent=btn[1];api.say('파랑은 100m, 보라는 200m, 빨강은 300m 높이에서 빙 둘러 자른 선이에요.','The blue cut goes round at 100 m, the purple at 200 m and the red at 300 m.')}
+    const step=()=>{if(k>=N)return;k++;pv.innerHTML=view();if(k<N){b.textContent=btn[1];api.say('파랑은 100m, 보라는 200m, 빨강은 300m 높이에서 빙 둘러 자른 선이에요.','The blue cut goes round at 100 m, the purple at 200 m and the red at 300 m.')}
      else{b.disabled=true;api.say('위에서 보면 자른 선마다 고리가 돼요. 이 고리가 등고선이에요!','From above, every cut is a ring. Those rings are contour lines!');api.done()}};
-    b.addEventListener('click',()=>{try{SFX.click()}catch(e){}step()});box._all=()=>{while(k<2)step()}},
+    b.addEventListener('click',()=>{try{SFX.click()}catch(e){}step()});box._all=()=>{while(k<N)step()}},
    show:box=>{if(box._all)box._all()}},
   {say:L('고리 사이가 촘촘하면 조금만 가도 높이가 많이 변해요. 그래서 가팔라요. A와 B 중에서 더 가파른 쪽을 눌러 봐요.','Where the rings are close together, the height changes a lot in a short way, so it’s steep. Which side is steeper, A or B? Tap it.'),try:true,
    art:(box,api)=>sgTap(picReady(['sci-contour-map','sci-contour-climb'])===true?contourAB():sgSvg(`<rect x="6" y="6" width="308" height="146" rx="14" fill="#f3faec" stroke="#cfe3bf"/>
     ${[[100,16,11,'#e2574c'],[116,40,28,'#7b61ff'],[142,74,52,'#4a90e2']].map(([cx,rx,ry,c])=>`<ellipse cx="${cx}" cy="80" rx="${rx}" ry="${ry}" fill="none" stroke="${c}" stroke-width="3"/>`).join('')}${sgE(100,80,'⛰️',14)}
-    <g data-tap="A"><rect x="8" y="30" width="58" height="100" fill="transparent"/><circle cx="36" cy="80" r="22" fill="#fff" stroke="#33405f" stroke-width="2"/>${sgT(36,86,'A','font-size="18"')}</g>
-    <g data-tap="B"><rect x="232" y="30" width="78" height="100" fill="transparent"/><circle cx="268" cy="80" r="22" fill="#fff" stroke="#33405f" stroke-width="2"/>${sgT(268,86,'B','font-size="18"')}</g>
-    <g class="sgt-hide" data-k="side"><polygon points="66,214 100,170 222,214" fill="#c9e7b0" stroke="#6f9d4f" stroke-width="2"/>${sgE(72,186,'🧗',18)}${sgE(186,192,'🚶',18)}${sgT(40,206,'A','font-size="14"')}${sgT(262,206,'B','font-size="14"')}${sgT(160,232,L('옆에서 보면','Seen from the side'),'font-size="12"')}</g>`,238,L('한쪽이 촘촘한 등고선','Contour rings bunched on one side')),
+    <g data-tap="A"><rect x="8" y="30" width="82" height="100" fill="transparent"/><circle cx="36" cy="80" r="22" fill="#fff" stroke="#33405f" stroke-width="2"/>${sgT(36,86,'A','font-size="18"')}</g>
+    <g data-tap="B"><rect x="218" y="30" width="92" height="100" fill="transparent"/><circle cx="268" cy="80" r="22" fill="#fff" stroke="#33405f" stroke-width="2"/>${sgT(268,86,'B','font-size="18"')}</g>
+    <g class="sgt-hide" data-k="side">${contourSide(`<polygon points="66,214 100,170 222,214" fill="#c9e7b0" stroke="#6f9d4f" stroke-width="2"/>${sgE(72,186,'🧗',18)}${sgE(186,192,'🚶',18)}${sgT(40,206,'A','font-size="14"')}${sgT(262,206,'B','font-size="14"')}${sgT(160,232,L('옆에서 보면','Seen from the side'),'font-size="12"')}`)}</g>`,picHas('sci-contour-climb')?300:238,L('한쪽이 촘촘한 등고선','Contour rings bunched on one side')),
     (k,el,box,api)=>{if(k==='A'){sgMark(box,'A');box.querySelector('[data-k=side]').classList.add('sgt-in');api.say('맞아요! A쪽은 고리가 촘촘해서 가팔라요. B쪽은 고리 사이가 넓어서 완만해요.','Yes! On side A the rings are packed close, so it’s steep. On side B they’re far apart, so it’s gentle.');api.done()}
      else api.say('B쪽은 고리 사이가 넓어요. 넓으면 완만해요. 고리가 촘촘한 쪽을 찾아봐요.','On side B the rings are far apart, and far apart means gentle. Find the side where they’re packed close.')})(box,api),
    show:box=>{sgMark(box,'A');const s=box.querySelector('[data-k=side]');if(s)s.classList.add('sgt-in')}}],
@@ -8291,7 +8291,7 @@ function startSession(cfg){
  const d=D(),buddy=S.equip.buddy;
  PS={...cfg,byCard:{},cueSeen:new Set(),retryCards:new Set(),hearts:cfg.foe?d.hearts:0,max:cfg.foe?d.hearts:0,hp:cfg.foe?cfg.foe.hp:0,maxHp:cfg.foe?cfg.foe.hp:0,combo:0,maxCombo:0,power:0,
   freeHint:buddy==='cat'?1:0,guard:buddy==='fox'?1:0,used:new Set(),lastT:null,lastC:null,turn:0,right:0,wrong:0,blocked:0,mistakes:[],over:false,cur:null,score:0,cardsHit:new Set()};
- if(cfg.foe)S.battles++;save();
+ if(cfg.foe)S.battles++;save();simPrep(PS.pool);
  go('play');renderPlay();
  if(cfg.foe&&cfg.foe.hi)setFoeSay(cfg.foe.hi,false);
  nextTurn();

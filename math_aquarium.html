@@ -754,6 +754,7 @@ main{width:min(780px,100%);margin:0 auto;padding:10px max(12px,env(safe-area-ins
 .nav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 0;border-radius:14px;min-height:54px;color:var(--muted)}
 .nav button span{font-size:23px;line-height:1.1;transition:transform .2s}.nav button small{font-size:12px;font-weight:800;white-space:nowrap;letter-spacing:-.3px}
 .nav button.on{background:#e3f3ff;color:#0b4a8a}.nav button.on span{transform:translateY(-2px) scale(1.12)}
+.nav button span img.api.navi{display:block;width:30px;height:28px;object-fit:contain}
 
 /* ---------------------------------------------------------------- common pieces */
 .card{background:var(--card);border-radius:20px;padding:14px 16px;margin:12px 0;box-shadow:var(--shadow);border:1px solid var(--line)}
@@ -1144,7 +1145,7 @@ img.api{display:inline-block;width:auto;height:1.25em;vertical-align:-.28em;obje
 .cl-land .cl-mv[data-c="l"]{position:absolute;left:max(14px,env(safe-area-inset-left));bottom:calc(16px + env(safe-area-inset-bottom))}
 .cl-land .cl-mv[data-c="r"]{position:absolute;left:calc(max(14px,env(safe-area-inset-left)) + 70px);bottom:calc(16px + env(safe-area-inset-bottom))}
 .cl-land .cl-drop{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom))}
-.lnote{background:#fff3;font-size:20px}
+.lnote{background:#fff3;font-size:20px}.lnote img.api.nbi{height:28px;vertical-align:middle}
 /* ---------------------------------------------------------------- tablets, sideways phones and split screens (phones held upright match none of these)
    Sideways (landscape, up to 900px tall): the question and its picture on the left, the answer boxes with a 4-column keypad
    (or the choices) on the right, so Check is on screen without scrolling. The keypad's children are 7 8 9 4 5 6 1 2 3, then
@@ -1167,7 +1168,7 @@ img.api{display:inline-block;width:auto;height:1.25em;vertical-align:-.28em;obje
  :root{--nav:50px}
  .nav{padding-top:3px;padding-bottom:calc(3px + env(safe-area-inset-bottom))}
  .nav button{flex-direction:row;justify-content:center;gap:5px;min-height:44px;padding:0 4px}
- .nav button span{font-size:21px}.nav button.on span{transform:scale(1.1)}
+ .nav button span{font-size:21px}.nav button.on span{transform:scale(1.1)}.nav button span img.api.navi{width:28px;height:26px}
  .lprog{min-height:0;padding:3px 10px}
  .lbody{padding-top:2px}
  .qcard{padding:10px 12px}
@@ -9842,20 +9843,22 @@ let W=null,PICV=0;
 // Regions inside a picture are fractions of the picture as webp.sh leaves it (trimmed to its outline; 0–1 from the left/top):
 //  shelves: the line goods stand on, from x for w · glass: where plushies (claw) or water and fish (window) go · clerk: where the
 //  shop's clerk shows above the counter · open: the gate's opening (the outdoors shows through) · holes: the photo board's face
-//  holes (centre, and radius as a fraction of the width) · tag: where the ticket price sits.
-// When a picture arrives and something sits a little off, change its numbers here; nothing else needs to change.
+//  holes (centre, and radius as a fraction of the width) · tag: where the ticket price sits · sz: the most a shop's goods may
+//  measure (design units), so they fit between the painted shelves · doors: the restroom doors' centres (not used yet).
+// The clerk region's bottom is the counter's top edge; the bust is clipped there and its tap spot follows it (clerkIn).
+// Tuned to the delivered pictures on 2026-11-30 (done-art2-math.md); if one is redrawn, only these numbers change.
 // Until a picture exists (or if it cannot load) the code drawing is used. Conversion sizes are in done-interior.md.
 const INT={
- gate:{box:{x:130,by:FY+8,w:236,h:322},open:{x:.22,y:.3,w:.56,h:.6}},
- ticket:{box:{x:360,by:FY+8,w:196,h:290},clerk:{x:.3,y:.3,w:.4,h:.27},tag:{x:.5,y:.84}},
- toilet:{box:{x:170,by:FY+8,w:276,h:330},doors:[.3,.64]},
- snack:{box:{x:'c',by:FY+8,w:284,h:332},shelves:[{x:.22,y:.39,w:.56},{x:.22,y:.53,w:.56}],clerk:{x:.24,y:.4,w:.52,h:.2}},
- gift:{box:{x:'c',by:FY+8,w:284,h:332},shelves:[{x:.2,y:.34,w:.6},{x:.2,y:.48,w:.6},{x:.2,y:.62,w:.6}],clerk:{x:.26,y:.5,w:.48,h:.16}},
- mart:{box:{x:'c',by:FY+8,w:284,h:332},shelves:[{x:.52,y:.4,w:.34},{x:.52,y:.56,w:.34}],clerk:{x:.3,y:.46,w:.4,h:.18}},
- claw:{box:{x:'c',by:FY+8,w:230,h:336},glass:{x:.14,y:.12,w:.72,h:.42}},
- window:{box:{x:'c',by:398,w:330,h:318},glass:{x:.14,y:.13,w:.72,h:.72}},
+ gate:{box:{x:130,by:FY+8,w:236,h:322},open:{x:.19,y:.42,w:.62,h:.55}},
+ ticket:{box:{x:360,by:FY+8,w:196,h:290},clerk:{x:.3,y:.6,w:.4,h:.11},tag:{x:.5,y:.87}},
+ toilet:{box:{x:170,by:FY+8,w:276,h:330},doors:[.22,.5,.78]},
+ snack:{box:{x:'c',by:FY+8,w:284,h:332},shelves:[{x:.25,y:.48,w:.38},{x:.25,y:.562,w:.38}],sz:22,clerk:{x:.33,y:.6,w:.24,h:.05}},
+ gift:{box:{x:'c',by:FY+8,w:284,h:332},shelves:[{x:.16,y:.489,w:.68},{x:.16,y:.574,w:.68},{x:.36,y:.66,w:.34}],sz:26,clerk:{x:.15,y:.68,w:.2,h:.06}},
+ mart:{box:{x:'c',by:FY+8,w:284,h:332},shelves:[{x:.44,y:.522,w:.4},{x:.44,y:.608,w:.4}],sz:22,clerk:{x:.12,y:.66,w:.24,h:.065}},
+ claw:{box:{x:'c',by:FY+8,w:230,h:336},glass:{x:.15,y:.24,w:.7,h:.31}},
+ window:{box:{x:'c',by:398,w:330,h:318},glass:{x:.145,y:.25,w:.7,h:.65}},
  tunnel:{box:{x:250,by:FY+8,w:300,h:400}},
- photo:{box:{x:'c',by:FY+8,w:300,h:350},holes:[{x:.32,y:.33,r:.105},{x:.68,y:.35,r:.105}]},
+ photo:{box:{x:'c',by:FY+8,w:300,h:350},holes:[{x:.356,y:.449,r:.112},{x:.722,y:.52,r:.103}]},
  wall:{y0:56,y1:FY}};
 // a picture's state: loaded (drawn), missing (the code drawing stays) or still loading. A picture that arrives redraws the hall.
 const INTIM={};
@@ -10267,7 +10270,7 @@ function panel(){const s=W.cur;if(!s)return;const {g,i}=W,a=W.a,r=REQ;let ic='',
   if(!UNLOCK[s.f]()){ic='🔒';st=T(UNLOCK_HINT[s.f])}
   else if(!lv){st=L('아직 빈 가게예요. 지으면 손님이 물건을 사요.','An empty shop. Build it and visitors will buy things.');B('fac',s.f,`🏗️ ${L('짓기','Build')} ${COIN}${short(facCost(s.f,0))}`,'main')}
   else{st=L(`손님 ${Math.round(shopChance(s.f)*100)}%가 사요 · ${COIN}${shopPrice(s.f,g,i)}`,`${Math.round(shopChance(s.f)*100)}% of visitors buy · ${COIN}${shopPrice(s.f,g,i)}`);B('fac',s.f,lv<FAC_MAX?`⬆️ ${L('업그레이드','Upgrade')}`:`👑 ${L('최고 레벨','Max level')}`)}}
- else if(s.kind==='claw'){ic='🕹️';ti=L('숫자 인형 집기','Number claw machine');if(!UNLOCK.claw())st=T(UNLOCK_HINT.claw);else{st=clawLeftTxt()+` · 🧸 ${plushKinds()}${L('종','')}`;B('claw','',`🕹️ ${L('하기','Play')}`,'main');B('shelf','',`🧸 ${L('진열장','Shelf')}`)}}
+ else if(s.kind==='claw'){ic=artTag('aq-fac-claw','🕹️');ti=L('숫자 인형 집기','Number claw machine');if(!UNLOCK.claw())st=T(UNLOCK_HINT.claw);else{st=clawLeftTxt()+` · 🧸 ${plushKinds()}${L('종','')}`;B('claw','',`🕹️ ${L('하기','Play')}`,'main');B('shelf','',`🧸 ${L('진열장','Shelf')}`)}}
  else if(s.kind==='photo'){ic='📸';ti=L('포토존','Photo spot');st=(S.walk.photo||{})[W.d.key]===dayKey()?L('오늘 사진을 찍었어요. 또 찍어도 돼요!','You took one today. Take more!'):L('사진을 찍으면 선물을 받아요!','Take a photo for a little gift!');B('photo','',`📸 ${L('사진 찍기','Take a photo')}`,'main')}
  else if(s.kind==='play'){ic='🧸';ti=L('꼬마 놀이터','Kids’ corner');const n=W.deco.length;
   if(!UNLOCK.hall())st=L('수조를 하나 열면 꾸밀 수 있어요.','Open a tank to start decorating.');else{st=n?L(`실내 장식 ${n}개 · 눌러서 같이 놀아요!`,`${n} decorations · tap one to play!`):L('🎨 꾸미기로 놀이 기구를 놓아요.','Use 🎨 Decorate to add play things.');B('deco','',`🎨 ${L('꾸미기','Decorate')}`,'main')}}}
@@ -10453,8 +10456,9 @@ function plant(c,x,j){const d=W.d,key=j%4===1?d.deco:d.deco2,e=DECO_E[key]||'�
  if(POTTED.has(key)){put(c,emo(e,64),x,FY-26);c.fillStyle='#d9774a';c.beginPath();c.moveTo(x-20,FY-4);c.lineTo(x+20,FY-4);c.lineTo(x+15,FY+22);c.lineTo(x-15,FY+22);c.closePath();c.fill();c.fillStyle='#f0905e';c.fillRect(x-22,FY-8,44,8)}
  else put(c,emo(e,54),x,FY-2)}
 function badge(c,x,y,t){dot(c,x,y,17,'#ffffff');dot(c,x,y,14,W.col.trim);put(c,txt(t,17,'#ffffff'),x,y)}
-// a shop clerk (bust) shown above a painted counter: clipped to the region so the counter stays in front
-function clerkIn(c,p,r){const im=p.pic?staffImg(p.pic):null;c.save();c.beginPath();c.rect(r[0]-10,r[1]-40,r[2]+20,r[3]+40);c.clip();
+// a shop clerk (bust) shown above a painted counter: clipped to the region so the counter stays in front. The bust's tap spot
+// (p.x, p.y) moves to where it is drawn.
+function clerkIn(c,p,r){const im=p.pic?staffImg(p.pic):null;p.x=r[0]+r[2]/2;p.y=r[1]+r[3]+6;c.save();c.beginPath();c.rect(r[0]-10,r[1]-40,r[2]+20,r[3]+40);c.clip();
  if(im){const h=Math.min(96,r[3]+40),w=h*im.naturalWidth/im.naturalHeight;c.drawImage(im,r[0]+r[2]/2-w/2,r[1]+r[3]+6-h,w,h)}else{const q=Object.assign({},p,{x:r[0]+r[2]/2,y:r[1]+r[3]+8});person(c,q)}c.restore()}
 
 // ---------------------------------------------------------------- the entrance: the gate (with the outdoors through it) and the ticket booth
@@ -10558,7 +10562,7 @@ function shopS(c,s){const col=W.col,f=s.f,lv=S.fac[f],x=s.x0+22,w=s.w-44,cx=s.cx
   c.fillStyle='#fffdf6';rr(c,cx-112,232,224,62,10);c.fill();put(c,emo(unl?'🏗️':'🔒',30),cx,250);put(c,fit(unl?L('여기에 지을 수 있어요!','Build here!'):L('아직 잠겨 있어요','Still locked'),16,'#4a3a20',200),cx,278);return}
  const fim=picImg(artOf(FAC_PIC[f])),n=Math.min(GOODS[f].length,2+Math.ceil(lv/2)*2),cs=W.staff.find(p=>p.bust&&p.role===f);sign(c,cx,92,fim?L(F.ko,F.en):`${F.icon} ${L(F.ko,F.en)}`,col.trim,w-14,fim);
  if(pim){const P=INT[f],r=fitBox(pim,P.box,boxX(s,P.box));c.drawImage(pim,r[0],r[1],r[2],r[3]);const sh=P.shelves.map(q=>sub(r,q)),per=Math.ceil(n/sh.length);
-  goodsOn(c,f,n,sh.map(q=>[q[0],q[1],q[2],per]),Math.min(40,sh[0][2]/per*.9));if(cs)clerkIn(c,cs,sub(r,P.clerk));
+  goodsOn(c,f,n,sh.map(q=>[q[0],q[1],q[2],per]),Math.min(P.sz||40,sh[0][2]/per*.9));if(cs)clerkIn(c,cs,sub(r,P.clerk));
   put(c,txt('Lv.'+lv,18,'#ffffff',{stroke:'rgba(0,0,0,.4)'}),r[0]+r[2]-24,r[1]+r[3]-24);return}
  awning(c,x-6,118,w+12,40,col.trim);c.fillStyle=shade(col.wall,-.38);c.fillRect(x,158,w,FY-158);
  // two shelves of goods (their painted pictures), with a little shadow under each
@@ -10976,7 +10980,9 @@ const ART_HAVE=new Set(['sci-food-drink','pg-fish-book','pg-bucket','pg-fish-rod
  ...['light','cabin','stonehouse','hanok','igloo','gable','dome','wave','shell','boat','tent','lodge','aframe','barn','castle','glass','jelly','volcano','pavilion','stilt'].map(r=>'aq-bld-'+r),
  ...[1,2,3,4,5,6].map(g=>'aq-bld-bg-'+g),
  // step 28 (2026-11-30): pictures already in the game that now also stand for the shop, headquarters and growth tabs and the skills
- 'aq-deco-coral','aq-fish-clownfish','aq-car-sport','aq-staff-otter','coin']);
+ 'aq-deco-coral','aq-fish-clownfish','aq-car-sport','aq-staff-otter','coin',
+ // step 28 (2026-11-30): the bottom menu, the claw machine button, the headquarters' Facilities and Skills tabs, the concept notebook
+ ...['home','map','sea','shop','hq','grow'].map(v=>'aq-nav-'+v),'aq-fac-claw','aq-tab-fac','aq-tab-skills','hub-notebook']);
 const artOf=n=>n&&ART_HAVE.has(n)?n:'';
 // the picture's name for an emoji ('' when there is none yet); goods=true looks in the shop goods too
 const artName=(e,goods)=>artOf(ICON_PIC[e]||(goods?GOOD_PIC[e]:''));
@@ -13042,7 +13048,7 @@ function startLesson(g,i,stage,mode='stage',o={}){audio();const sk=skillOf(g,i);
  const a=aqState(g,i),warm=!o.warmed&&needsWarm(a,stage,mode),spec=warm?WARM:mode==='test'?STAGES[4]:STAGES[stage];
  LES={g,i,sk,stage,mode,spec,warm,right:0,asked:0,first:0,wrong:0,combo:0,max:0,miss:0,hintsLeft:stage===0?99:1+skl('hint'),shield:false,coins:0,qn:0,reviewDone:0,t0:now(),wasRetry:false};
  const st=openStage(aqDef(g,i).name);st.className='stage lesson';
- st.innerHTML=`<div class="lbar"><button type="button" class="lx" data-l="quit" aria-label="${L('그만하기','Quit')}">✕</button><div class="ltitle"><b>${esc(aqDef(g,i).name)}</b><small>${mode==='test'?'🚀 '+L('바로 마스터 도전','Skip-ahead challenge'):warm?WARM.icon+' '+L(`${stage+1}번 수조 · ${WARM.ko}`,`Tank ${stage+1} · ${WARM.en}`):STAGES[stage].icon+' '+L(`${stage+1}번 수조 · ${STAGES[stage].ko}`,`Tank ${stage+1} · ${STAGES[stage].en}`)} · ${esc(sk.name)}</small></div><div class="lcombo" id="lCombo"></div>${mode==='test'?'':`<button type="button" class="lx lnote" data-l="note" aria-label="${L('개념 다시 보기','See the idea again')}">📒</button>`}</div>
+ st.innerHTML=`<div class="lbar"><button type="button" class="lx" data-l="quit" aria-label="${L('그만하기','Quit')}">✕</button><div class="ltitle"><b>${esc(aqDef(g,i).name)}</b><small>${mode==='test'?'🚀 '+L('바로 마스터 도전','Skip-ahead challenge'):warm?WARM.icon+' '+L(`${stage+1}번 수조 · ${WARM.ko}`,`Tank ${stage+1} · ${WARM.en}`):STAGES[stage].icon+' '+L(`${stage+1}번 수조 · ${STAGES[stage].ko}`,`Tank ${stage+1} · ${STAGES[stage].en}`)} · ${esc(sk.name)}</small></div><div class="lcombo" id="lCombo"></div>${mode==='test'?'':`<button type="button" class="lx lnote" data-l="note" aria-label="${L('개념 다시 보기','See the idea again')}">${artTag('hub-notebook','📒','nbi')}</button>`}</div>
   <div class="lprog" id="lProg"></div><div class="lbody" id="lBody"></div>`;
  st.querySelector('[data-l=quit]').addEventListener('click',()=>{sfx('tap');modal(`<h2>${L('수업을 그만할까요?','Stop this lesson?')}</h2><p>${L('지금까지 푼 문제는 기록돼요. 수조는 수업을 끝까지 하면 열려요.','Your answers so far are saved. The tank opens when you finish the lesson.')}</p><div class="row"><button class="btn ghost" data-act="close">${L('계속하기','Keep going')}</button><button class="btn" data-act="quit">${L('그만하기','Stop')}</button></div>`,{acts:{quit:()=>()=>{closeStage();go('home')}}})});
  {const nb=st.querySelector('[data-l=note]');if(nb)nb.addEventListener('click',()=>{sfx('tap');hush();MiniLesson.open(mathLesson(sk,0))})}
@@ -13368,7 +13374,7 @@ const clawDay=()=>{if(!S.claw||S.claw.day!==dayKey())S.claw={day:dayKey(),used:0
 const clawFreeLeft=()=>{const d=clawDay();return Math.max(0,CLAW_FREE+d.extra-d.used)};
 const clawLeftTxt=()=>{const f=clawFreeLeft();return f?L(`오늘 ${f}판`,`${f} left today`):`🧠 ${L('복습 1문제 = 1판','1 review = 1 game')}`};
 function clawCardHTML(){if(!UNLOCK.claw())return !totalTanks()?'':`<div class="fac lockf"><span class="fic">🔒</span><b>${L('인형 집기','Claw machine')}</b><small>${T(UNLOCK_HINT.claw)}</small></div>`;
- return `<button type="button" class="fac claw" data-a="claw"><span class="fic">🕹️</span><b>${L('인형 집기','Claw machine')}</b><small>${clawLeftTxt()} · 🧸${plushKinds()}</small></button>`}
+ return `<button type="button" class="fac claw" data-a="claw"><span class="fic">${artTag('aq-fac-claw','🕹️')}</span><b>${L('인형 집기','Claw machine')}</b><small>${clawLeftTxt()} · 🧸${plushKinds()}</small></button>`}
 // questions whose answers fit on a plush tag; whole-number answers get extra near misses so the glass is full
 function clawAsk(){for(let k=0;k<8;k++){const p=askQuick(),all=[p.a,...p.w];if(!all.every(x=>String(x).length<=6))continue;const w=p.w.slice(0,4);
   if(w.length<4&&/^\d+$/.test(p.a))for(const v of near(+p.a,{n:6}))if(w.length<4&&!w.includes(String(v))&&String(v)!==p.a)w.push(String(v));return {q:p.q,a:p.a,w,id:p.id,src:p.src}}
@@ -13537,7 +13543,7 @@ function renderHQ(){const el=$('v-hq'),t=TAB.hq;let body='';
  else if(t==='chain'){const {g,i}=here();const rows=[];for(let gg=1;gg<=6;gg++)GL[gg].forEach((id,ii)=>{const a=peekAq(id);if(a&&a.done)rows.push([gg,ii,a])});
   body=`<div class="bigstats"><div><b>${short(incomePerMin(g,i))}</b><small>${COIN} ${L('이곳 수입/분','here per min')}</small></div><div><b>${short(chainPerMin())}</b><small>${COIN} ${L('다른 곳 수입/분','others per min')}</small></div><div><b>${ticketPrice(g,i)}</b><small>${TICKET} ${L('입장료','ticket')}</small></div><div><b>${visitorsPerMin(g,i).toFixed(1)}</b><small>👥 ${L('손님/분','visitors/min')}</small></div></div>
   <p class="muted">${L(`쉬는 동안에도 최대 ${2+skl('idle')}시간까지 돈을 벌어요.`,`You keep earning for up to ${2+skl('idle')} hours while away.`)}</p><h3>🏛️ ${L('완성한 아쿠아리움','Finished aquariums')} ${rows.length}</h3><div class="minis">${rows.map(([gg,ii,a])=>`<span title="${esc(aqDef(gg,ii).name)}">${fishImgTag(aqDef(gg,ii).star,'tiny')}<small>${gg}-${ii+1}</small></span>`).join('')||'—'}</div>`}
- el.innerHTML=`<h2 class="vtitle">🏢 ${L('본부','Headquarters')}</h2>${tabsHTML('hq',[['fac','🏪','시설','Facilities'],['staff',artTag('aq-staff-otter','👥','tic'),'직원','Staff',!UNLOCK.staff()],['skills','⚡','스킬','Skills',!UNLOCK.skills()],['chain',artTag('coin','💼','tic'),'수입','Income']])}${body}`}
+ el.innerHTML=`<h2 class="vtitle">🏢 ${L('본부','Headquarters')}</h2>${tabsHTML('hq',[['fac',artTag('aq-tab-fac','🏪','tic'),'시설','Facilities'],['staff',artTag('aq-staff-otter','👥','tic'),'직원','Staff',!UNLOCK.staff()],['skills',artTag('aq-tab-skills','⚡','tic'),'스킬','Skills',!UNLOCK.skills()],['chain',artTag('coin','💼','tic'),'수입','Income']])}${body}`}
 function hire(id){const c=S.board.c.find(x=>x.id===id);if(!c)return;if(S.staff.length>=staffSlots()){toast(L('직원 자리가 꽉 찼어요. 스킬 ‘인사 담당’으로 늘릴 수 있어요.','All staff slots are full. The “Team leader” skill adds more.'));return}if(!spend(hireCost(c)))return;
  S.staff.push({...c,hired:dayKey()});S.board.c=S.board.c.filter(x=>x!==c);S.stats.hired++;sfx('fanfare');celebrate('confetti',18);const r=ROLES[c.role];modal(`<div class="big">${staffPic(c,'hero')}</div><h2>${L(`${staffName(c)} 입사!`,`${staffName(c)} joined!`)}</h2><p>${artPic(r.icon)} ${L(r.ko,r.en)} · ${L(r.dk,r.de)}</p><p class="fact">${c.av} ${L('“관장님, 열심히 할게요!”','“I’ll do my best, director!”')}</p><button class="btn wide" data-act="close">${L('환영해요!','Welcome!')}</button>`);checkAch();save();renderHQ()}
 // ================================================================ Coach Moon Plus in the aquarium (rules: _src/plus/GAMES.md)
@@ -13770,13 +13776,13 @@ function growCurriculum(){const g=TAB.curg||S.grade||1;TAB.curg=g;gradeData(g);c
   return `<button type="button" class="currow ${stt}" data-a="skillinfo" data-g="${g}" data-i="${i}"><span class="cst">${stt==='done'?'✅':stt==='now'?'🔵':'⚪'}</span><span class="cic">${sk.icon}</span><span class="ct"><b>${i+1}. ${esc(sk.name)}</b><small>${plusBadge(g,i,'cb',true)}${OPT[sk.id]?`${esc(optTag(sk.id,1))} · `:''}${tags(sk)}</small></span><span class="cstar">${a.done?'⭐'.repeat(a.best):stt==='now'?`${a.open}/5`:''}</span></button>`};
  const rows=Array.from({length:c},(_,i)=>row(i)).join(''),opt=Array.from({length:gradeLen(g)-c},(_,k)=>row(c+k)).join('');
  return `<div class="gtabs">${[1,2,3,4,5,6].map(x=>`<button type="button" class="${x===g?'on':''}" data-a="curg" data-g="${x}"><b>${x}${L('학년','')}</b><small>${doneCount(x)}/${coreLen(x)}</small></button>`).join('')}</div>
- <div class="card"><div class="curtop"><span>✅ ${L('배운 것','Learned')} <b>${learned}</b></span><span>🔵 ${L('배우는 중','Learning')} <b>${now_}</b></span><span>⚪ ${L('배울 것','Coming up')} <b>${next}</b></span></div><div class="gprog"><i style="width:${Math.round(learned*1000/c)/10}%"></i></div><div class="row"><button type="button" class="btn ghost small" data-a="notebook" data-g="${g}">📒 ${L('개념 노트 · 언제든 다시 배우기','Concept notebook · learn any idea again')}</button></div>
+ <div class="card"><div class="curtop"><span>✅ ${L('배운 것','Learned')} <b>${learned}</b></span><span>🔵 ${L('배우는 중','Learning')} <b>${now_}</b></span><span>⚪ ${L('배울 것','Coming up')} <b>${next}</b></span></div><div class="gprog"><i style="width:${Math.round(learned*1000/c)/10}%"></i></div><div class="row"><button type="button" class="btn ghost small" data-a="notebook" data-g="${g}">${artTag('hub-notebook','📒','bic')} ${L('개념 노트 · 언제든 다시 배우기','Concept notebook · learn any idea again')}</button></div>
  <p class="muted">${L('한국 2022 개정 수학과 교육과정과 캐나다 온타리오 수학 교육과정(2020)의 학년별 내용을 합쳐서 만들었어요. 아쿠아리움 20곳을 모두 완성하면 이 학년의 주요 수학 내용을 한 번씩 배운 거예요.',`In English, the grades follow Ontario’s 2020 math curriculum: each aquarium sits in the grade where Ontario first teaches its topic (🇨🇦), and 🇰🇷 shows where Korea teaches it. Finish all ${c} aquariums to practise many of this grade’s main topics (not every Ontario expectation).${opt?' ⭐ Challenge aquariums after them are Grade 7–8 topics and are optional.':''}`)}</p></div>
  <div class="curlist">${rows}</div>${opt?`<h3 class="optsep">${L('',`⭐ Challenges · Ontario Grade 7–8 topics (optional)`)}</h3><div class="curlist">${opt}</div>`:''}`}
 function skillInfo(g,i){const sk=skillOf(g,i),a=aqState(g,i),r=S.sk[sk.id];let sample='';try{const p=sk.gen(1);sample=`<div class="sample"><small>${L('예시 문제','Sample problem')}</small><div class="qtext">${p.q}</div>${p.vis?`<div class="qvis">${p.vis}</div>`:''}</div>`}catch(e){}
  modal(`<h2>${sk.icon} ${esc(sk.name)}</h2><p>${esc(sk.about)}</p><ul class="goals">${sk.goals.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${OPT[sk.id]?`<p class="optnote">${esc(optNote(sk.id))}</p>`:''}<p class="muted">${ONT?[sk.ca?`🇨🇦 ${esc(sk.ca)}`:'',sk.kr?`🇰🇷 ${esc(sk.kr)}`:''].filter(Boolean).join('<br>'):`${sk.kr?`🇰🇷 ${esc(sk.kr)}<br>`:''}${sk.ca?`🇨🇦 ${esc(sk.ca)}`:''}`}</p>
   ${r?`<p>✏️ ${L(`${r.n}문제 풀이 · 정답률 ${Math.round(100*r.c/Math.max(1,r.n))}%`,`${r.n} tries · ${Math.round(100*r.c/Math.max(1,r.n))}% right`)}</p>`:''}${sample}
-  <div class="row wrap"><button class="btn ghost" data-act="learn">📒 ${L('개념 배우기','Learn the idea')}</button>${aqOpen(g,i)?`<button class="btn" data-act="go">🐠 ${L('이 아쿠아리움으로','Go to this aquarium')}</button>`:`<span class="muted">🔒 ${L('앞 단원을 마치면 열려요','Opens after the one before')}</span>`}</div>`,{cls:'wide',acts:{go:()=>()=>travelTo(g,i),learn:()=>()=>MiniLesson.open(mathLesson(sk,0))}})}
+  <div class="row wrap"><button class="btn ghost" data-act="learn">${artTag('hub-notebook','📒','bic')} ${L('개념 배우기','Learn the idea')}</button>${aqOpen(g,i)?`<button class="btn" data-act="go">🐠 ${L('이 아쿠아리움으로','Go to this aquarium')}</button>`:`<span class="muted">🔒 ${L('앞 단원을 마치면 열려요','Opens after the one before')}</span>`}</div>`,{cls:'wide',acts:{go:()=>()=>travelTo(g,i),learn:()=>()=>MiniLesson.open(mathLesson(sk,0))}})}
 function growDex(){const by=[1,2,3,4,5,6,7].map(reg=>{const list=FISH.filter(f=>f.reg===reg),got=list.filter(f=>S.dex[f.id]).length;return `<div class="card"><h3>${reg<7?`${REGIONS[reg].flag} ${regionName(reg)}`:`✨ ${L('전설의 물고기','Legends')}`} <small>${got}/${list.length}</small></h3><div class="dexgrid">${list.map(f=>S.dex[f.id]?`<button type="button" class="dx" data-a="fishinfo" data-id="${f.id}">${fishImgTag(f.id)}<small>${esc(L(f.ko,f.en))}</small></button>`:`<span class="dx no">${fishImgTag(f.id,'shadow')}<small>?</small></span>`).join('')}</div></div>`}).join('');
  return `<p class="muted center">${L(`만난 바다 친구 ${Object.keys(S.dex).length}/${FISH.length} · 🇰🇷 한국과 🇨🇦 캐나다에 사는 동물이에요.`,`Sea friends met: ${Object.keys(S.dex).length}/${FISH.length} · animals of 🇰🇷 Korea and 🇨🇦 Canada.`)}</p>${by}`}
 function growAch(){return `<div class="achs">${ACH.map(([id,ic,ko,en])=>`<div class="ach ${S.ach.includes(id)?'got':''}"><span>${S.ach.includes(id)?ic:'🔒'}</span><b>${L(ko,en)}</b></div>`).join('')}</div><p class="muted center">${L(`업적마다 ${PEARL} 진주 2개를 받아요.`,`Each trophy gives ${PEARL} 2 pearls.`)}</p>`}
@@ -13872,6 +13878,8 @@ function tips(){const t=S.tut;if(now()-TIP_AT<150000)return;const tip=(k,ko,en)=
 // ---------------------------------------------------------------- wiring: one click handler per screen
 function wire(){
  document.querySelector('.nav').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;sfx('tap');go(b.dataset.v)});
+ // the bottom menu's pictures (aq-nav-<view>); the emoji comes back if one cannot load
+ document.querySelectorAll('.nav button[data-v]').forEach(b=>{const s=b.querySelector('span'),n='aq-nav-'+b.dataset.v;if(s&&artOf(n))s.innerHTML=artTag(n,s.textContent.trim(),'navi')});
  $('gearBtn').addEventListener('click',()=>{sfx('tap');settings()});
  $('hudCoinPill').addEventListener('click',()=>{sfx('tap');go('shop','items')});$('hudTicketPill').addEventListener('click',()=>{sfx('tap');go('sea')});$('hudPearlPill').addEventListener('click',()=>{sfx('tap');go('shop','items')});
  $('hudStreakPill').addEventListener('click',()=>{sfx('tap');const n=S.streak.n,w=weekDays();modal(`<div class="big">📅</div><h2>${L(`수학 공부한 날 ${n}일`,`${n} ${n===1?'day':'days'} of math`)}</h2><p>${L('하루에 문제 5개를 맞히면 그날 공부한 날이 돼요. 쉬는 날이 있어도 줄어들지 않아요.','Get 5 problems right in a day and it counts. Days off never take any away.')}</p><p>${moons(w)}</p><p class="muted">${L(`이번 주 목표: 3일 공부하기 (지금 ${w}일)`,`This week’s goal: 3 learning days (${w} so far)`)}</p>`)});

@@ -6622,7 +6622,7 @@ function battleOver(res,why){
  const bossNext=res==='win'&&bt.boss!=null&&bt.boss+1<CHAPTERS.length,out=bt.back||(bt.boss!=null?'map':'battle');
  // the rule behind the ending, one tap away: stalemate, or how a checkmate happens
  const les=why==='stalemate'?'stale':res==='lose'&&why==='mate'?'mate':null,chip=les||easy?`<p class="chips">${les?`<button class="mlx-chip" type="button" data-act="les">📖 ${L(`${tx(CH_LS[les].title)} 다시 보기`,`Review: ${tx(CH_LS[les].title)}`)}${plusBadge(lsOK(les))}</button>`:''}${easyChip}</p>`:'';
- setTimeout(()=>modal(`<div style="font-size:70px">${icon}</div><h2>${title}</h2><p class="opp">${pic(b.img,b.icon)} ${esc(b.name)}: “${esc(res==='draw'?line:res==='win'?b.lose:b.win)}”</p>${res==='draw'||cq?'':`<p>${esc(res==='lose'?L('질 때도 도전 보상을 받아요. 다음엔 이길 수 있어요!','You still get a reward for trying. You can win next time!'):'')}</p>`}${coach}${petResult(res)}${rewardChips(r,extra)}${chip}${gm&&!revOK?revLockLine():''}
+ setTimeout(()=>modal(`<i data-coach-noread hidden></i><div style="font-size:70px">${icon}</div><h2>${title}</h2><p class="opp">${pic(b.img,b.icon)} ${esc(b.name)}: “${esc(res==='draw'?line:res==='win'?b.lose:b.win)}”</p>${res==='draw'||cq?'':`<p>${esc(res==='lose'?L('질 때도 도전 보상을 받아요. 다음엔 이길 수 있어요!','You still get a reward for trying. You can win next time!'):'')}</p>`}${coach}${petResult(res)}${rewardChips(r,extra)}${chip}${gm&&!revOK?revLockLine():''}
   <div class="row">${gm&&revOK?`<button class="btn gold rvgo" type="button" data-act="review">🔍 ${cq?L('이 실수를 돌아봐요','Look at my mistake'):L('대국 돌아보기','Review game')}</button>`:''}${cs?`<button class="btn green" type="button" data-act="course">🧭 ${L(`코스 ${ci+1}단계`,`Step ${ci+1}`)}</button>`:''}${cs&&out==='course'?'':`<button class="btn ghost" type="button" data-act="out">${out==='course'?L('코스로','Course'):out==='map'?L('지도로','Map'):L('상대 고르기','Rivals')}</button>`}${res==='win'?(bossNext?`<button class="btn green" type="button" data-act="nextland">${CHAPTERS[bt.boss+1].icon} ${L('새 지역으로!','To the new land!')}</button>`:''):`<button class="btn red" type="button" data-act="again">🏁 ${L('다시 도전','Rematch')}</button>`}${goFin?homeBtn():''}</div>`,
   {closable:false,onClose:null,acts:{revlock:()=>{plusLock(revCard());return false},easy:()=>()=>startBattle(bt.bi-1,bt.me,{back:out}),review:()=>()=>openReview(gm.id,out),course:()=>()=>openCourse(cq.id,out==='course'?courseBack:out),les:()=>{if(lsGate(les))MiniLesson.open(chL(les));return false},out:()=>()=>go(out),again:()=>()=>startBattle(bt.bi,bt.me,{boss:bt.boss,back:bt.back}),nextland:()=>()=>{mapChapter=bt.boss+1;S.lastChapter=mapChapter;save();go('map')}}}),res==='win'?1200:900);
 }
@@ -8330,7 +8330,7 @@ const FS_LV=[
  {id:'n4',w:'n',fen:'8/8/8/8/8/8/8/N7',t:['b3','a5','c6','d8'],tok:'apple'},
  {id:'n5',w:'n',fen:'8/3p4/5n2/2b5/4N3/8/8/8',take:1},
  {id:'p1',w:'p',fen:'8/8/8/8/8/8/3P4/8',t:['d4','d5']},
- {id:'p2',w:'p',fen:'8/6p1/8/8/8/8/1P6/8',t:['b8'],tok:'flag',goal:'flag',coach:'g7',say:['코치 폰과 달리기 시합! 코치 폰보다 먼저 깃발까지 가요.','A race with the coach pawn! Get to the flag first.']},
+ {id:'p2',w:'p',fen:'8/6p1/8/8/8/8/1P6/8',t:['b8'],tok:'flag',goal:'flag',coach:'g7',say:['코치 폰과 달리기 시합!','A race with the coach pawn!']},
  {id:'p3',w:'p',fen:'8/8/2p5/3p4/4p3/3P4/8/8',take:1,say:['폰은 잡을 때 대각선 앞으로 한 칸 가요!','A pawn captures one square diagonally forward!']},
  {id:'p4',w:'p',fen:'8/8/3pp3/4P3/8/8/8/8',t:['d8'],tok:'flag',goal:'flag',say:['폰은 바로 앞의 기물을 잡지 못해요. 대각선으로 잡고 비켜 가요!','A pawn can’t take the piece right in front of it. Take diagonally to get around it!']},
  {id:'p5',w:'p',fen:'8/8/1P6/8/8/8/8/8',t:['b8','f4','f8'],promo:1,say:['폰이 끝줄에 닿으면 다른 기물로 바뀌어요! 퀸으로 바꾸고 별을 모아요.','When a pawn reaches the last row it turns into another piece! Make a queen and collect the stars.']},
@@ -8388,10 +8388,10 @@ function fsPlay(id){
 function fsLeft(z){let n=0;z.tk.forEach((s,i)=>{if(z.tm>>i&1)n++});if(z.lv.take&&z.lv.goal!=='flag')z.bl.forEach((s,i)=>{if(z.bm>>i&1)n++});return n}
 function fsGoalText(z){const lv=z.lv,nt=z.tk.length,nb=z.bl.length;
  if(lv.goal==='flag')return lv.coach?L('코치 폰보다 먼저 깃발까지 가요!','Reach the flag before the coach pawn!'):L('폰을 깃발까지 보내요!','Get your pawn to the flag!');
- if(lv.take&&nt)return L(`자고 있는 기물 ${nb}개를 잡고 별 ${nt}개도 모아요!`,`Take the ${nb} sleepy pieces and collect the ${nt} stars!`);
- if(lv.take)return L(`자고 있는 기물 ${nb}개를 모두 잡아요!`,`Take all ${nb} sleepy pieces!`);
- if(lv.tok==='apple')return L(`나이트로 사과 ${nt}개를 모두 먹어요!`,`Hop to all ${nt} apples!`);
- return L(`별 ${nt}개를 모두 모아요!`,`Collect all ${nt} stars!`)}
+ if(lv.take&&nt)return L(`자고 있는 기물 ${nb}개를 잡고 별 ${nt}개도 모아요!`,`Take ${nb===1?'the sleepy piece':`the ${nb} sleepy pieces`} and collect ${nt===1?'the star':`the ${nt} stars`}!`);
+ if(lv.take)return nb===1?L('자고 있는 기물을 잡아요!','Take the sleepy piece!'):L(`자고 있는 기물 ${nb}개를 모두 잡아요!`,`Take all ${nb} sleepy pieces!`);
+ if(lv.tok==='apple')return nt===1?L('나이트로 사과를 먹어요!','Hop to the apple!'):L(`나이트로 사과 ${nt}개를 모두 먹어요!`,`Hop to all ${nt} apples!`);
+ return nt===1?L('별을 모아요!','Collect the star!'):L(`별 ${nt}개를 모두 모아요!`,`Collect all ${nt} stars!`)}
 // the tokens ride in the pieces layer, under the pieces (💤 sits on a sleepy piece's corner); the emoji size follows the board
 function fsTokens(){const z=FS,box=$('pieces');if(!z||!box)return;box.querySelectorAll('.fstok').forEach(e=>e.remove());const fz=Math.round(($('board').clientWidth||320)/8*.62)+'px';
  z.tk.forEach((s,i)=>{if(!(z.tm>>i&1))return;const e=document.createElement('div');e.className='fstok';e.dataset.sq=s;e.style.fontSize=fz;e.innerHTML=fsTok(z.lv.tok);placeEl(e,s);box.appendChild(e)});
@@ -8439,10 +8439,10 @@ function fsWin(){
  const head=st===3?L('완벽해요!','Perfect!'):st===2?L('잘했어요!','Well done!'):L('해냈어요!','You did it!');
  const more=st<3?L(`${z.par}번 만에 하면 별 3개예요!`,`Do it in ${z.par} moves for 3 stars!`):'';
  const line=all&&!allBefore?L('체스 첫걸음을 모두 끝냈어요! 이제 모험을 떠나요!','You finished First Steps! Now it’s time for the adventure!'):wNew?L(`${nm}${pcl(nm,'이','가')} 움직이는 법을 다 배웠어요!`,`You know how the ${nm.toLowerCase()} moves!`):'';
- say(`${head} ${L(`${z.moves}번 만에 했어요!`,`You did it in ${z.moves} moves!`)} ${more} ${line}`.replace(/\s+/g,' ').trim());
+ say(`${head} ${L(`${z.moves}번 만에 했어요!`,`Done in ${z.moves} moves!`)} ${more} ${line}`.replace(/\s+/g,' ').trim());
  const extra=wNew?`<span class="item">🏅 ${esc(L(`${nm} 첫걸음 끝!`,`${nm} done!`))}</span>`:'';
  const btn=road?`<button class="btn green" type="button" data-act="adv">🗺️ ${L('모험 시작!','Start the adventure!')}</button>`:`<button class="btn green" type="button" data-act="next">${nw?esc(tx(nw.name))+' ':''}${L('다음','Next')} ▶</button>`;
- setTimeout(()=>modal(`<div class="bigstars">${[0,1,2].map(k=>`<span class="${k<st?'':'dim'}">⭐</span>`).join('')}</div><h2>${head}</h2><p>🦶 ${L(`${z.moves}번 만에 했어요!`,`Done in ${z.moves} moves!`)}${more?' '+esc(more):''}</p>${line?`<p><b>${esc(line)}</b></p>`:''}${z.w.k==='p'&&z.lv.goal==='flag'?`<p>${L('폰이 끝줄에 닿으면 퀸으로 바뀌어요!','A pawn that reaches the last row becomes a queen!')}</p>`:''}${coachLine('up')}${rewardChips(r,extra)}
+ setTimeout(()=>modal(`<i data-coach-noread hidden></i><div class="bigstars">${[0,1,2].map(k=>`<span class="${k<st?'':'dim'}">⭐</span>`).join('')}</div><h2>${head}</h2><p>🦶 ${L(`${z.moves}번 만에 했어요!`,`Done in ${z.moves} moves!`)}${more?' '+esc(more):''}</p>${line?`<p><b>${esc(line)}</b></p>`:''}${z.w.k==='p'&&z.lv.goal==='flag'?`<p>${L('폰이 끝줄에 닿으면 퀸으로 바뀌어요!','A pawn that reaches the last row becomes a queen!')}</p>`:''}${coachLine('up')}${rewardChips(r,extra)}
   <div class="row"><button class="btn ghost" type="button" data-act="again">↺ ${L('다시','Again')}</button>${btn}</div>`,
   {closable:false,acts:{again:()=>()=>fsPlay(id),next:()=>()=>fsPlay(nx.id),adv:()=>()=>fsToAdventure()},onOpen:box=>{box.querySelectorAll('.bigstars span:not(.dim)').forEach((s,k)=>setTimeout(()=>{s.classList.add('in');SFX.star(k)},250+k*260))}}),800);
 }
@@ -8585,7 +8585,7 @@ function duoOver(res,why){const z=DUO;z.over=true;z.busy=false;BD.interactive=fa
   SFX.win();celebrate();setTimeout(()=>celebrate('fireworks'),600)}
  say(`${title} ${line} ${kind}`);
  const les=why==='stalemate'?'stale':null;
- setTimeout(()=>modal(`<div style="font-size:70px">${icon}</div><h2>${title}</h2><p><b>${esc(line)}</b></p><p>${esc(kind)}</p>
+ setTimeout(()=>modal(`<i data-coach-noread hidden></i><div style="font-size:70px">${icon}</div><h2>${title}</h2><p><b>${esc(line)}</b></p><p>${esc(kind)}</p>
   <div class="rewards"><span class="item">👫 ${L(`함께 둔 판 ${d.n}번`,`Games together: ${d.n}`)}</span></div>${les?`<p class="chips"><button class="mlx-chip" type="button" data-act="les">📖 ${L(`${tx(CH_LS[les].title)} 다시 보기`,`Review: ${tx(CH_LS[les].title)}`)}${plusBadge(lsOK(les))}</button></p>`:''}
   <div class="row"><button class="btn ghost" type="button" data-act="out">👫 ${L('처음으로','Back')}</button><button class="btn green" type="button" data-act="again">🔄 ${L('한 판 더','Play again')}</button></div>`,
   {closable:false,acts:{les:()=>{if(lsGate(les))MiniLesson.open(chL(les));return false},out:()=>()=>go('duo'),again:()=>()=>{const c=duoCfg();c.w=z.g.b;c.b=z.g.w;save();duoStart(null)}}}),res==='draw'?900:1200)}

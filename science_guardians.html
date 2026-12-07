@@ -664,7 +664,7 @@ if(dev&&!inApp&&!shot){const bar=()=>{if(document.querySelector('[data-mg-pluste
 window.mgPlus={get mode(){return mode},has,open,monthly,lock,tease,paywall,parent,gate,redeem,review,notices,held:()=>held,seller:SELLER,on(f){subs.push(f)},
  state(){return {plus:has(),mode,store:store(),lic:lic(),held,products:mode==='test'?FAKE():products}},free:FREE}})();
 /*PLUS:END*/
-/*COACH:END*/
+const mgCoinFly=(()=>{ let lay=null,tap=null,ac=null,lastSnd=-1e9,live=0,ticking=false,pic=null; const CF=new Map(); addEventListener('pointerdown',e=>{tap={x:e.clientX,y:e.clientY,t:Date.now()};},{passive:true,capture:true}); const q=x=>typeof x==='string'?document.querySelector(x):x; const vis=e=>!!e&&e.nodeType===1&&e.isConnected&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden'; const clampPt=p=>({x:Math.max(14,Math.min(innerWidth-14,p.x)),y:Math.max(14,Math.min(innerHeight-14,p.y))}); const ptOf=f=>{f=q(f); if(f&&typeof f.getBoundingClientRect==='function'&&(f.nodeType!==1||vis(f))){const r=f.getBoundingClientRect();return clampPt({x:r.left+r.width/2,y:r.top+r.height/2});} if(f&&isFinite(f.x)&&isFinite(f.y))return clampPt({x:+f.x,y:+f.y}); if(tap&&Date.now()-tap.t<4000)return clampPt(tap); return {x:innerWidth/2,y:innerHeight*.45};}; const nodeOf=el=>{if(!el||!el.isConnected)return null;const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let t,l=null;while((t=w.nextNode()))if(/\d/.test(t.nodeValue))l=t;return l;}; const numOf=s=>{const m=String(s==null?'':s).match(/\d[\d,]*/g);return m?+m[m.length-1].replace(/,/g,''):NaN;}; const put=(t,txt)=>{t.nodeValue=t.nodeValue.replace(/\d[\d,]*(?![\s\S]*\d)/,txt);}; const layer=()=>{if(lay&&lay.isConnected)return lay;lay=document.createElement('div');lay.id='mgCoinFx';lay.setAttribute('aria-hidden','true'); lay.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;pointer-events:none;z-index:2147483600;contain:strict';document.body.appendChild(lay);return lay;}; const gone=el=>{el.remove();live--;if(live<=0){live=0;if(lay&&!lay.children.length){lay.remove();lay=null;}}}; const add=(el,ms)=>{layer().appendChild(el);live++;let done=false;const rm=()=>{if(!done){done=true;gone(el);}};setTimeout(rm,ms+250);return rm;}; const coinEl=icon=>{const w=document.createElement('i'),s=icon||'images/coin.webp';w.className='mg-cf-c'; w.style.cssText='position:absolute;left:0;top:0;display:block;width:28px;height:28px;opacity:0;will-change:transform'; const drawn=()=>{const e=document.createElement('i');e.style.cssText='display:block;width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7b8 0 16%,#ffd23f 42%,#e3a200 76%,#b97a00 100%);box-shadow:inset 0 0 0 2px #c98a00,0 1px 3px rgba(0,0,0,.3)';return e;}; if(!/[./]/.test(s)){w.textContent=s;w.style.font='24px/28px sans-serif';w.style.textAlign='center';return w;} if(s==='images/coin.webp'&&pic&&pic.bad){w.appendChild(drawn());return w;} const e=document.createElement('img');e.alt='';e.draggable=false;e.style.cssText='display:block;width:100%;height:100%';e.onerror=()=>{if(s==='images/coin.webp'&&pic)pic.bad=1;e.replaceWith(drawn());};e.src=s;w.appendChild(e);return w;}; const warm=()=>{try{if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();}if(ac.state==='suspended')ac.resume();}catch(e){}}; const ting=at=>{const when=performance.now()+at;if(when-lastSnd<150)return;lastSnd=when;warm();if(!ac)return; try{const t=ac.currentTime+Math.max(0,at)/1000; [[1568,0,.09,.05],[2093,.07,.2,.045]].forEach(([f,d0,d,v])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(f,t+d0);g.gain.setValueAtTime(.0001,t+d0);g.gain.exponentialRampToValueAtTime(v,t+d0+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d0+d);o.connect(g).connect(ac.destination);o.start(t+d0);o.stop(t+d0+d+.03);});}catch(e){}}; const mirror=(e,txt)=>e.also.forEach(a=>{const t=nodeOf(q(a));if(t&&numOf(t.nodeValue)!==numOf(txt))put(t,txt);}); const finish=(e,write)=>{CF.delete(e.key);const el=e.sel?q(e.sel):e.el,t=nodeOf(el); if(write&&t){if(e.game!=null&&numOf(e.game)===e.val)t.nodeValue=e.game;else put(t,e.fmt(e.val));}if(write)mirror(e,e.fmt(e.val)); if(el)el.removeAttribute('aria-busy');e.done.forEach(f=>{try{f();}catch(x){}});}; const pOf=(f,now)=>now<f.t0?0:now>=f.t1?1:Math.min(1,(now-f.t0+60)/(f.t1-f.t0+60)); const over=(e,now)=>e.fl.every(f=>now>=f.t1); const step=(e,now)=>{const el=e.sel?q(e.sel):e.el,t=nodeOf(el); if(t&&t.nodeValue!==e.mine){const g=numOf(t.nodeValue);if(g!==e.val&&g!==e.shown){finish(e,false);return;}if(g===e.val)e.game=t.nodeValue;} if(over(e,now)){finish(e,true);return;} const v=Math.min(e.val,Math.floor(e.base+e.fl.reduce((a,f)=>a+f.n*pOf(f,now),0))); if(t&&(v!==e.shown||t.nodeValue!==e.mine)){put(t,e.fmt(v));e.mine=t.nodeValue;}if(v!==e.shown||!e.mir){e.mir=1;mirror(e,e.fmt(v));}e.shown=v;}; const tick=()=>{const now=performance.now();for(const e of [...CF.values()])step(e,now);if(CF.size)requestAnimationFrame(tick);else ticking=false;}; const endAll=()=>{for(const e of [...CF.values()])finish(e,true);}; document.addEventListener('visibilitychange',()=>{if(document.hidden)endAll();}); const sparkle=(b,at)=>{for(let i=0;i<6;i++){const s=document.createElement('i'),a=i/6*Math.PI*2+.3,r=20+Math.random()*10;s.className='mg-cf-s';s.textContent='✦'; s.style.cssText=`position:absolute;left:0;top:0;width:14px;height:14px;font:700 14px/14px sans-serif;text-align:center;color:${i%2?'#fff4b0':'#ffc61a'};text-shadow:0 0 4px rgba(255,190,0,.9);opacity:0`; const rmv=add(s,at+420);s.animate([{transform:`translate(${b.x-7}px,${b.y-7}px) scale(.3)`,opacity:1},{transform:`translate(${b.x-7+Math.cos(a)*r}px,${b.y-7+Math.sin(a)*r}px) scale(1)`,opacity:1,offset:.45},{transform:`translate(${b.x-7+Math.cos(a)*r*1.3}px,${b.y-7+Math.sin(a)*r*1.3}px) scale(.2)`,opacity:0}],{duration:420,delay:at,easing:'ease-out',fill:'both'}).onfinish=rmv;}}; function fly(o){o=o||{};const n=Math.max(0,Math.round(+o.n||0)),tos=[].concat(o.to==null?[]:o.to),el=tos.map(q).find(vis)||q(tos[0]),key=el,t=nodeOf(el); const val=o.value!=null&&isFinite(+o.value)?Math.round(+o.value):numOf(t&&t.nodeValue),done=typeof o.onDone==='function'?o.onDone:null,snd=o.sound!==false&&n>0&&!document.hidden; const rm=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),ok=n>0&&!rm&&!document.hidden&&vis(el)&&typeof el.animate==='function'; if(snd)warm(); if(!ok){const e=key&&CF.get(key);if(e){e.val=isFinite(val)?val:e.val;finish(e,true);}if(snd)ting(0);if(done)done();return false;} if(!pic&&(!o.icon||o.icon==='images/coin.webp')){pic=new Image();pic.onerror=()=>{pic.bad=1;};pic.src='images/coin.webp';} const k=Math.min(12,n),POP=170,FLY=470,gap=k>1?Math.min(45,230/(k-1)):0,now=performance.now(); let e=CF.get(key);const fl={n,t0:Infinity,t1:Infinity},old=isFinite(val)?val-n:NaN; if(e){e.val=isFinite(val)?val:e.val+n;e.fl.push(fl);e.base=Math.min(e.base,e.val-e.fl.reduce((a,f)=>a+f.n,0));if(done)e.done.push(done);} else if(o.count!==false&&isFinite(old)&&old>=0){const txt=t?t.nodeValue:'';e={key,el,sel:typeof o.to==='string'?o.to:null,also:[].concat(o.also==null?[]:o.also),val,base:old,fl:[fl],shown:old,mine:null,game:t&&numOf(txt)===val?txt:null, fmt:typeof o.fmt==='function'?o.fmt:/\d,\d/.test(txt)?(v=>v.toLocaleString('en-US')):(v=>String(v)),done:done?[done]:[]}; CF.set(key,e);if(t){put(t,e.fmt(old));e.mine=t.nodeValue;}mirror(e,e.fmt(old));el.setAttribute('aria-busy','true');} else e=null; const go=src=>{const s=performance.now(),land0=s+POP+FLY,land1=land0+(k-1)*gap,mine=e&&CF.get(key)===e; if(mine){const g=()=>{if(CF.get(key)!==e)return;const now2=performance.now();if(over(e,now2))finish(e,true);else setTimeout(g,Math.max(...e.fl.map(f=>f.t1===Infinity?400:f.t1-now2))+120);};setTimeout(g,land1-s+400);} else if(done&&!e)setTimeout(done,land1-s); if(!vis(el)||document.hidden){fl.t0=fl.t1=s;if(mine&&over(e,s))finish(e,true);return;} fl.t0=land0;fl.t1=land1; if(snd)ting(POP+FLY); const a=ptOf(src),r=el.getBoundingClientRect(),b=clampPt({x:r.left+r.width/2,y:r.top+r.height/2}),dist=Math.hypot(b.x-a.x,b.y-a.y),H=14; for(let i=0;i<k;i++){const c=coinEl(o.icon),ang=k===1?-Math.PI/2:i/k*Math.PI*2+Math.random()*.6,rad=k===1?26:16+Math.random()*24; const p0={x:a.x+Math.cos(ang)*rad,y:a.y+Math.sin(ang)*rad*.75-12},cx=(p0.x+b.x)/2+(Math.random()-.5)*50,cy=Math.min(p0.y,b.y)-(36+dist*.22),f0=POP/(POP+FLY),kf=[{transform:`translate(${a.x-H}px,${a.y-H}px) scale(.3)`,opacity:0,offset:0},{transform:`translate(${p0.x-H}px,${p0.y-H}px) scale(1.12)`,opacity:1,offset:f0}]; for(let j=1;j<=6;j++){const s=j/6,u=Math.pow(s,1.35),x=(1-u)*(1-u)*p0.x+2*(1-u)*u*cx+u*u*b.x,y=(1-u)*(1-u)*p0.y+2*(1-u)*u*cy+u*u*b.y;kf.push({transform:`translate(${x-H}px,${y-H}px) scale(${(1.12-.47*s).toFixed(3)})`,opacity:1,offset:f0+(1-f0)*s});} const rmv=add(c,i*gap+POP+FLY);c.animate(kf,{duration:POP+FLY,delay:i*gap,easing:'linear',fill:'both'}).onfinish=rmv;} const se=q(src),lab=o.label!=null?o.label:!(se&&se.nodeType===1&&/\+\s?\d/.test((se.textContent||'')+' '+(se.parentNode&&se.parentNode.textContent||''))); if(lab){const l=document.createElement('b');l.className='mg-cf-l';l.textContent='+'+n.toLocaleString('en-US'); l.style.cssText='position:absolute;left:0;top:0;font:900 22px/1 system-ui,sans-serif;color:#ffb300;-webkit-text-stroke:1px #8a5a00;text-shadow:0 2px 0 #fff,0 0 6px #fff;white-space:nowrap;opacity:0'; const rmv=add(l,860),x=Math.max(30,Math.min(innerWidth-30,a.x));l.animate([{transform:`translate(${x}px,${a.y}px) translate(-50%,-50%) scale(.6)`,opacity:0},{transform:`translate(${x}px,${a.y-18}px) translate(-50%,-50%) scale(1.15)`,opacity:1,offset:.18},{transform:`translate(${x}px,${a.y-34}px) translate(-50%,-50%) scale(1)`,opacity:1,offset:.7},{transform:`translate(${x}px,${a.y-44}px) translate(-50%,-50%) scale(1)`,opacity:0}],{duration:860,easing:'ease-out',fill:'both'}).onfinish=rmv;} const bp=q(o.bump)||el.closest('button,.pill,[class*="pill"],[class*="Pill"]')||el; try{bp.animate([{scale:'1'},{scale:'1.22',offset:.22},{scale:'.97',offset:.6},{scale:'1'}],{duration:Math.max(320,land1-land0+300),delay:POP+FLY,easing:'ease-out'});}catch(x){} sparkle(b,POP+FLY+(k-1)*gap);}; const delay=Math.max(0,+o.delay||0),wait=Math.max(0,+o.wait||0); if(wait&&(typeof o.from==='string'||typeof o.from==='function')){const pick=()=>{const f=typeof o.from==='function'?o.from():q(o.from);return vis(f)?f:null;}; const look=()=>{const f=pick();if(f)setTimeout(()=>go(pick()||f),250);else if(performance.now()-now<wait)setTimeout(look,100);else go(null);};setTimeout(look,delay);} else if(delay)setTimeout(()=>go(o.from),delay);else go(o.from); if(CF.size&&!ticking){ticking=true;requestAnimationFrame(tick);} return true;} fly.busy=()=>live>0||CF.size>0; return fly;})();/*COACH:END*/
 function applyLang(){if(LANG!=='en')return;document.querySelectorAll('[data-en]').forEach(el=>{el.textContent=el.dataset.en});document.querySelectorAll('[data-en-html]').forEach(el=>{el.innerHTML=el.dataset.enHtml});for(const a of ['aria-label','placeholder','title'])document.querySelectorAll('[data-en-'+a+']').forEach(el=>el.setAttribute(a,el.getAttribute('data-en-'+a)))}
 function setLang(next){try{localStorage.setItem('moonGames.lang',next)}catch(e){}try{speechSynthesis.cancel()}catch(e){}const u=new URL(location.href);u.searchParams.set('lang',next);location.replace(u.href)}
 </script>
@@ -796,6 +796,60 @@ main{width:min(980px,100%);margin:0 auto;padding:14px max(12px,env(safe-area-ins
 .panelhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:6px}
 .foot{text-align:center;color:#d6ecff;font-size:12px;font-weight:700;opacity:.85;margin-top:6px}
 .foot a{color:#fff}
+/* 🏘️ science town (home and map): residents light up as they are helped; letters bob gently; a lab row on the map */
+.town{position:relative;border-radius:24px;padding:14px 14px 14px;background:var(--tg,linear-gradient(135deg,#3fae6a,#17694f));color:#fff;box-shadow:var(--shadow);overflow:hidden}
+.town-bg{position:absolute;inset:0;pointer-events:none}.town-bg img{width:100%;height:100%;object-fit:cover;opacity:.55}
+.town-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.28),rgba(0,0,0,.05) 45%,rgba(0,0,0,.18))}
+.town>:not(.town-bg){position:relative}
+.town-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.town-hd b{font-size:17px;font-weight:900;text-shadow:0 1px 3px rgba(0,0,0,.3)}
+.town-hd small{background:rgba(0,0,0,.22);border-radius:99px;padding:4px 10px;font-weight:800;font-size:13px}
+.town-all{margin-left:auto;min-height:44px;border:0;border-radius:99px;background:rgba(255,255,255,.94);color:var(--ink);font-weight:900;padding:0 14px;font-size:14px;box-shadow:0 3px 8px rgba(0,0,0,.2)}
+.town-say{margin:8px 0 12px;font-weight:800;font-size:14.5px;line-height:1.45;text-shadow:0 1px 3px rgba(0,0,0,.35)}
+html:lang(ko) .town-say{word-break:keep-all}
+.tstreet{display:flex;flex-wrap:wrap;gap:12px 10px}
+.tres{position:relative;width:60px;height:60px;border:0;border-radius:50%;background:#fff;padding:0;display:grid;place-items:center;box-shadow:0 0 0 3px rgba(255,255,255,.5),0 4px 10px rgba(0,0,0,.22);flex:0 0 auto;transition:transform .12s}
+.tres:active{transform:scale(.94)}
+.tres .tf{width:52px;height:52px;display:grid;place-items:center;font-size:32px;line-height:1;overflow:hidden;border-radius:50%}
+.tres .tf .ei{width:52px;height:52px;object-fit:contain}
+.tres .tb{position:absolute;right:-7px;bottom:-7px;width:28px;height:28px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:16px;line-height:1;box-shadow:0 2px 6px rgba(0,0,0,.28)}
+.tres .tb .ei,.tres .tb img,.tres .tb svg{width:21px;height:21px}
+.tres.wait{background:rgba(255,255,255,.6)}.tres.wait .tf{filter:grayscale(.75);opacity:.75}
+.tres.today{box-shadow:0 0 0 3px #ffd23f,0 4px 10px rgba(0,0,0,.22)}
+.tres.home{box-shadow:0 0 0 3px #7ef0a8,0 0 14px rgba(126,240,168,.7)}
+.tres.mail{box-shadow:0 0 0 3px #ff8fb6,0 0 14px rgba(255,143,182,.75);animation:tbob 2.4s ease-in-out infinite}
+.tres.new{animation:tpop .8s ease-out both}
+@media (max-width:699px){.town.home .tres:nth-child(n+6){display:none}}
+@keyframes tbob{50%{transform:translateY(-4px)}}
+@keyframes tpop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
+.tlabs{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px;padding-top:10px;border-top:1px dashed rgba(255,255,255,.5)}
+.tl-h{width:100%;font-size:14.5px;font-weight:900;text-shadow:0 1px 3px rgba(0,0,0,.3)}
+.tlab{display:flex;align-items:center;gap:8px;min-height:52px;border:0;border-radius:16px;background:#fff;color:var(--ink);padding:6px 12px 6px 6px;text-align:left;box-shadow:0 3px 8px rgba(0,0,0,.18);max-width:100%}
+.tlab .ti{width:40px;height:40px;border-radius:12px;background:#eef6ff;display:grid;place-items:center;font-size:24px;flex:0 0 auto}
+.tlab .ti .ei{width:34px;height:34px}
+.tlab b{display:block;font-size:14px;font-weight:900}.tlab small{display:block;font-size:12px;font-weight:800;color:var(--muted)}
+.tlab.off{background:rgba(255,255,255,.62)}.tlab.off .ti{background:rgba(255,255,255,.7)}
+.town.home .tres{width:56px;height:56px}.town.home .tres .tf,.town.home .tres .tf .ei{width:48px;height:48px}
+@media (min-width:700px){.tres{width:68px;height:68px}.tres .tf,.tres .tf .ei{width:60px;height:60px}.town.home .tres{width:64px;height:64px}.town.home .tres .tf,.town.home .tres .tf .ei{width:56px;height:56px}.tstreet{gap:14px 14px}}
+.town-end{margin:10px 0 4px;padding:10px 12px;border-radius:16px;background:linear-gradient(135deg,#2c2a7a,#5b4fd6);color:#fff;font-weight:800;font-size:15px;line-height:1.45}
+html:lang(ko) .town-end{word-break:keep-all}
+.tvisit{position:relative;display:inline-block;margin:2px auto 4px}
+.tvisit .tf.big{width:96px;height:96px;border-radius:50%;background:#f3f6ff;display:grid;place-items:center;font-size:60px;line-height:1;overflow:hidden}
+.tvisit .tf.big .ei{width:88px;height:88px;object-fit:contain}
+.tvisit .tf.wait{filter:grayscale(.45)}
+.tvisit .tci{position:absolute;right:-12px;bottom:-4px;width:44px;height:44px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:24px;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.tvisit .tci .ei,.tvisit .tci img,.tvisit .tci svg{width:32px;height:32px}
+.tl-say{font-weight:800;font-size:16px;color:#2b3557;line-height:1.45}
+.modal .life{margin:10px 0;background:#f2f8ff;border-radius:14px;padding:10px 12px;font-weight:800;font-size:15px;color:#245;text-align:left;line-height:1.45}
+.tl-ci{margin:-6px 0 6px;font-weight:800;color:var(--muted)}.tl-ci .ei,.tl-ci svg{width:22px;height:22px;vertical-align:-5px}
+.tl-q{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line);text-align:left}
+.tl-ask{font-weight:900;color:#7a3db8;margin:0 0 4px;text-align:center}
+.tl-box .qtext{font-size:18px;text-align:center}
+.tl-show{display:flex;margin:10px auto 0}
+.tl-fb{margin:10px 0 0;font-weight:800;font-size:15px;line-height:1.45}
+.tl-fb.ok{color:var(--green-d);text-align:center}.tl-fb.show{color:#7a4b00;background:#fff7db;border-radius:12px;padding:8px 10px}
+html:lang(ko) .tl-say,html:lang(ko) .modal .life,html:lang(ko) .tl-fb{word-break:keep-all}
+@media (prefers-reduced-motion:reduce){.tres.mail,.tres.new{animation:none}}
 
 /* ---------------------------------------------------------------- adventure map */
 .gtabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:2px 0 10px}
@@ -6370,14 +6424,14 @@ function celebrate(kind=S.equip.fx){
  }
  if(kind==='rainbow'){const i=document.createElement('i');i.textContent='🌈';i.style.cssText=`left:50%;top:22%;font-size:140px;transform:translate(-50%,-50%)`;fx.appendChild(i);i.animate([{opacity:0,transform:'translate(-50%,-30%) scale(.5)'},{opacity:1,transform:'translate(-50%,-50%) scale(1)',offset:.3},{opacity:0,transform:'translate(-50%,-60%) scale(1.1)'}],{duration:2200}).onfinish=()=>i.remove()}
 }
-// coins fly from an element (or the middle of the screen) to the coin pill, or to another target (a restaurant's piggy bank)
-function flyCoins(from,n,to){
- const tgt=to&&to.isConnected?to:$('coinPill'),pill=tgt.getBoundingClientRect(),r=from?from.getBoundingClientRect():{left:innerWidth/2,top:innerHeight/2,width:0,height:0};
- const k=Math.min(10,Math.max(3,Math.round(n/10)));
- for(let i=0;i<k;i++){const c=document.createElement('div');c.className='flycoin';c.innerHTML=COIN;document.body.appendChild(c);
-  const x0=r.left+r.width/2+(Math.random()-.5)*60,y0=r.top+r.height/2+(Math.random()-.5)*30,x1=pill.left+16,y1=pill.top+8;
-  c.animate([{transform:`translate(${x0}px,${y0}px) scale(.6)`,opacity:0},{transform:`translate(${x0}px,${y0-40}px) scale(1.1)`,opacity:1,offset:.25},{transform:`translate(${x1}px,${y1}px) scale(.8)`,opacity:1}],{duration:700+i*60,easing:'cubic-bezier(.5,0,.6,1)'}).onfinish=()=>{c.remove();SFX.coin();const p=tgt;p.classList.remove('bump');void p.offsetWidth;p.classList.add('bump')}}
-}
+// coin-fx: the coins just earned fly to the coin pill and its number counts up to the new total (mgCoinFly, in the coach block:
+// at most 12 coins, one ting, nothing when motion is reduced). from = what the child tapped (null or true: where they tapped);
+// left undefined (grant's own flight) they come out of the result window's "+N" chip once it opens (or a toast, else the last tap). grant() flies its coins at
+// the end of the tick unless the caller calls flyCoins first (FLYQ). A spot on the restaurant's canvas (its scoops) flies 3 coins to the bank or pill uncounted: the restaurant counts its own.
+let FLYQ=null;const shopOn=()=>{try{return !!Tyc._y}catch(e){return false}};
+function flyCoins(from,n,to){FLYQ=null;if(!(n>0))return;const tg=to&&to.isConnected?to:'#coinNum';if(from&&from.nodeType!==1&&from.getBoundingClientRect){mgCoinFly({from,to:tg,n:3,count:false,label:false,sound:false});return}
+ mgCoinFly({from:from===undefined?'#modalRoot .rewards .coin,#toasts .toast':from===true?null:from,wait:from===undefined?2500:0,to:tg,bump:to?null:'#coinPill',n,value:to?undefined:S.coins,count:!to,fmt:num,sound:ROOT.opt.sound!==false})}
+const flyLater=n=>{if(n<=0||shopOn())return;if(FLYQ){FLYQ.n+=n;return}const q=FLYQ={n};queueMicrotask(()=>{if(FLYQ===q)flyCoins(undefined,q.n)})};
 
 // ---------------------------------------------------------------- rewards, levels, missions, trophies
 function grant({coins=0,xp=0,items={}}={},defer=false){
@@ -6390,7 +6444,7 @@ function grant({coins=0,xp=0,items={}}={},defer=false){
   for(const [k,v] of Object.entries(gift.items))S.inv[k]=(S.inv[k]||0)+v;
   levels.push({lvl:S.lvl,gift,newTitle:t.name!==oldT?t:null});
  }
- save();updateHud();
+ save();updateHud();flyLater(S.coins-before);
  if(!defer)levelModals(levels);
  checkTrophies();
  return {coins,xp,before,after:before+coins,levels};
@@ -6518,6 +6572,7 @@ function renderHome(){
  <button class="btn green cta" type="button" data-go="continue">${cta}<small>${sub}</small></button>
  ${shopLine(gk)}
  ${journeyHTML(nx)}
+ ${nx.final?'':townHTML(nx.w,'home')}
  <div class="tiles">
   ${tile('map','t-adv',tileIc('map','🗺️'),L('모험 지도','Adventure map'),`⭐ ${totalStars()}/${WORLDS.length*STAGES*3}`)}
   ${tile('cards','t-cards',tileIc('cards','📚'),L('과학 카드','Science cards'),`${Object.keys(S.cards).length}/${CARDS.length} · 📒 ${stkCount()}`)}
@@ -6529,6 +6584,7 @@ function renderHome(){
 }
 $('v-home').addEventListener('click',e=>{
  const g=e.target.closest('[data-go]'),c=e.target.closest('[data-claim]'),ch=e.target.closest('[data-chest]');
+ if(townClick(e))return;
  if(c){const m=S.missions.list.find(x=>x.id===c.dataset.claim);if(m&&!m.got){m.got=true;const r=grant({coins:MISSION_COINS,xp:15});flyCoins(c,r.coins);renderHome()}return}
  if(ch){openMissionChest();return}
  if(!g)return;SFX.click();const v=g.dataset.go;
@@ -6585,11 +6641,14 @@ function renderMap(){
  <div class="banner" style="background:${W.grad}"><div class="art">${pic(W.img,W.icon)}</div><div><h2>${w+1}. ${esc(W.name)}</h2><span class="skill">🔬 ${esc(W.topic)}</span>${plusB(w,true)}
   <div class="prog">⭐ ${worldStars(w)}/${STAGES*3} · ${S.bossWins.includes(w)?L('👑 보스와 친구가 됐어요!','👑 The boss is your friend!'):open?L(`보스: ${W.boss.name}`,`Boss: ${W.boss.name}`):L('🔒 이전 지역의 보스를 도와주면 열려요','🔒 Help the previous boss to open')}</div>
   <button class="btn small ghost learn" type="button" data-cards="${w}">${pic('images/sci-tile-cards.webp','📚')} ${L('이 지역 과학 카드','This world’s cards')} ${availCards(w).filter(c=>S.cards[c.id]).length}/${availCards(w).length}</button></div></div>
+ ${townHTML(w,'map')}
  <div class="path" style="height:${H}px"><svg viewBox="0 0 100 ${H}" preserveAspectRatio="none"><path vector-effect="non-scaling-stroke" d="${pts.map(([x,y],k)=>(k?'L':'M')+x+' '+y).join(' ')}"/></svg>${nodes}</div>`;
  const on=$('v-map').querySelector('.chap.on');if(on)on.scrollIntoView({block:'nearest',inline:'center'});
+ if(townFocus){townFocus=false;const tw=$('v-map').querySelector('.town');if(tw)setTimeout(()=>tw.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}),250)}
 }
 let cardsFrom='home',cardsWorld=0;
 $('v-map').addEventListener('click',e=>{
+ if(townClick(e))return;
  const gt=e.target.closest('[data-grade]');
  if(gt){const k=gt.dataset.grade;if(k!==gradeOf(S.diff,!!S.gentle)){SFX.click();setDiff(kId(k))}return}
  const cp=e.target.closest('[data-world]'),st=e.target.closest('[data-stage]'),bs=e.target.closest('[data-boss]'),cd=e.target.closest('[data-cards]'),fn=e.target.closest('[data-final]');
@@ -6601,6 +6660,90 @@ $('v-map').addEventListener('click',e=>{
  if(bs){if(!bossOpen(+bs.dataset.boss)){toast('🔒 '+L(`스테이지 ${STAGES}개를 모두 깨면 보스가 나타나요!`,`Clear all ${STAGES} stages to meet the boss!`));return}SFX.click();bossIntro(+bs.dataset.boss)}
 });
 
+// ---------------------------------------------------------------- 🏘️ science town (design: _src/reviews/panel/design-science-flow.md)
+// Each world's residents are its science customers for this grade. A customer the child helps (a card first learned in
+// the store, townHelp from shopPay) goes home and uses the science: their spot in the town lights up and never goes dark.
+// On a later calendar day they send a letter: how they used it (the card's life line) and one follow-up question with a
+// "Show me" button. A miss only shows the answer and its reason (nothing lost); a right answer counts as one spaced
+// practice. Letters never expire. The world's labs are the town's lab: a lab tool appears once a customer whose card it
+// uses is helped. Nothing here is timed, random, bought or taken away, and no name is written or said.
+// S.town = {v, h:{cardId: day helped ('' = learned before the town existed: no letter)}, r:{cardId: 1 letter read}, lab:{labId: 1 announced}}
+const TOWN_COINS=10;
+let SES_DAYS=0,townFocus=false,labFrom='labs';   // store days won since the page opened (the "today's discovery" note after 2); scroll to the town once; where a lab returns to
+const townLabOpen=l=>l.items.some(q=>S.cards[q.c]&&cardOk(CARD[q.c]));
+const townLabs=w=>LABS.filter(l=>l.w===w&&l.items.some(q=>cardOk(CARD[q.c])));
+function townS(){const t=S.town=S.town&&typeof S.town==='object'?S.town:{};t.h=t.h||{};t.r=t.r||{};t.lab=t.lab||{};
+ if(!t.v){t.v=1;Object.keys(S.cards||{}).forEach(id=>{if(!(id in t.h)){t.h[id]='';t.r[id]=1}});LABS.forEach(l=>{if(townLabOpen(l))t.lab[l.id]=1})}
+ return t}
+function townHelp(id){const t=townS();t.h[id]=dayKey();delete t.r[id]}
+const townMail=id=>{const t=townS(),d=t.h[id];return !!d&&d<dayKey()&&!t.r[id]};
+const townHelpedToday=()=>Object.values(townS().h).filter(d=>d===dayKey()).length;
+// who comes to the store next: the same cards the next store day (or boss day) teaches
+function townToday(w){const nx=nextStage();if(nx.final||nx.all||nx.w!==w||!wFree(w))return [];try{return nx.boss?newFor(w).slice(0,3):stageWant(nx.w,nx.s)}catch(e){return []}}
+function townRes(w){const today=townToday(w),t=townS(),d=dayKey();
+ return availCards(w).filter(c=>LEARN[c.id]).map(c=>{const id=c.id;return {id,c,X:LEARN[id],st:townMail(id)?'mail':S.cards[id]?'home':today.includes(id)?'today':'wait',fresh:t.h[id]===d}})}
+// labs that opened since the last store day (only in worlds the child can play), announced once in the win result
+function townNewLabs(){const t=townS(),out=[];LABS.forEach(l=>{if(!t.lab[l.id]&&wFree(l.w)&&townLabOpen(l)){t.lab[l.id]=1;out.push(l)}});if(out.length)save();return out}
+const resHTML=r=>`<button class="tres ${r.st}${r.fresh?' new':''}" type="button" data-res="${r.id}" aria-label="${esc(r.st==='wait'||r.st==='today'?L('도움이 필요한 주민','A neighbour who needs help'):r.c.title)}"><span class="tf">${custFace(r.X.who)}</span><span class="tb">${r.st==='home'?icon(r.c.icon):r.st==='mail'?pic('images/sci-town-letter.webp','💌'):r.st==='today'?'🏪':'❓'}</span></button>`;
+function townHTML(w,where){const W=WORLDS[w];if(!W)return '';const rs=townRes(w);if(!rs.length)return '';
+ const t=townS(),home=where==='home',done=rs.filter(r=>r.st==='home'||r.st==='mail').length,mail=rs.filter(r=>r.st==='mail').length,
+  today=townHelpedToday(),here=rs.filter(r=>r.fresh).length,anyRead=Object.keys(t.r).some(id=>t.h[id]);
+ const list=home?[...rs.filter(r=>r.st==='mail'),...rs.filter(r=>r.st==='today'),...rs.filter(r=>r.fresh&&r.st==='home'),...rs.filter(r=>r.st==='wait'),...rs.filter(r=>r.st==='home'&&!r.fresh)].slice(0,8):rs;   // home: the most interesting first; a phone shows 5 of them (CSS)
+ const say=SES_DAYS>=2&&today?`🌙 <b>${L('오늘 발견 끝!','That’s today’s discovery!')}</b> ${L(`오늘 주민 ${today}명을 도왔어요.`,`You helped ${today} neighbour${today===1?'':'s'} today.`)}`
+  :mail?`💌 ${L(`편지 ${mail}통이 왔어요. 주민을 눌러 읽어요.`,`${mail} letter${mail===1?' has':'s have'} come. Tap a neighbour to read.`)}`
+  :done===rs.length?`✨ ${L('모두 도왔어요! 마을이 다 고쳐졌어요.','Everyone’s been helped! The whole town is fixed.')}`
+  :here?`✨ ${L(`오늘 주민 ${here}명이 집에 돌아가 과학을 써요.`,`${here} neighbour${here===1?'':'s'} went home today to use their science.`)}${anyRead?'':' '+L('다른 날 편지를 보내 줘요!','They’ll send you a letter on another day!')}`
+  :done?`🏡 ${L('도와준 손님은 마을로 돌아가 과학을 써요.','Customers you help go home and use their science.')}`
+  :`❓ ${L('헷갈린 주민들이 가게에 오기를 기다려요.','Mixed-up neighbours are waiting to visit your shop.')}`;
+ const labs=home?[]:townLabs(w);
+ return `<section class="town ${where}" style="--tg:${W.grad}" aria-label="${esc(L(`${W.name} 마을`,`${W.name} town`))}"><div class="town-bg">${pic(`images/sci-town-${W.id}.webp`,'')}</div>
+  <div class="town-hd"><b>🏘️ ${esc(L(`${W.name} 마을`,`${W.name} town`))}</b><small>${L(`도와준 주민 ${done}/${rs.length}`,`Neighbours helped ${done}/${rs.length}`)}</small>${home?`<button class="town-all" type="button" data-town>${L('마을 보기 ▶','See the town ▶')}</button>`:''}</div>
+  <p class="town-say">${say}</p>
+  <div class="tstreet">${list.map(resHTML).join('')}</div>
+  ${labs.length?`<div class="tlabs"><b class="tl-h">🔬 ${L('마을 실험실','Town lab')}</b>${labs.map(l=>{const op=townLabOpen(l);return `<button class="tlab ${op?'':'off'}" type="button" data-tlab="${l.id}"><span class="ti">${op?(LAB_TILE[l.id]?pic(LAB_TILE[l.id],l.icon):l.icon):'❔'}</span><span><b>${esc(op?l.name:L('새 실험 도구','New lab tool'))}</b><small>${op?L('마음껏 실험해요','Experiment freely'):L('손님을 도우면 생겨요','Help a customer to get it')}</small></span></button>`}).join('')}</div>`:''}
+ </section>`}
+// taps inside a town (home or map): a resident, a lab tool, or "see the town"
+function townClick(e){const r=e.target.closest('[data-res]'),l=e.target.closest('[data-tlab]'),a=e.target.closest('[data-town]');
+ if(r){SFX.click();openResident(r.dataset.res);return true}
+ if(l){SFX.click();const lab=LABS.find(x=>x.id===l.dataset.tlab);if(!lab)return true;if(!wFree(lab.w)){sciLock(lab.w);return true}
+  if(!townLabOpen(lab)){const need=lab.items.map(q=>CARD[q.c]).find(c=>cardOk(c)&&!S.cards[c.id]);toast('🔬 '+(need?L(`‘${esc(need.title)}’ 손님을 도우면 생겨요!`,`Help the customer who asks about “${esc(need.title)}” to get it!`):L('손님을 도우면 생겨요!','Help a customer to get it!')));return true}
+  labFrom=VIEW;startLab(lab.id);return true}
+ if(a){SFX.click();mapWorld=nextStage().w;townFocus=true;go('map');return true}
+ return false}
+// after a letter or a visit: draw the screen again
+const townRedraw=()=>{if(VIEW==='home')renderHome();else if(VIEW==='map')renderMap()};
+function openResident(id){const c=CARD[id],X=LEARN[id];if(!c||!X)return;
+ if(townMail(id)){openLetter(id);return}
+ const W=WORLDS[c.w],learned=!!S.cards[id],today=!learned&&townToday(c.w).includes(id);
+ if(learned){modal(`<div class="tvisit"><span class="tf big">${custFace(X.who)}</span><span class="tci">${icon(c.icon)}</span></div><h2>${esc(c.title)}</h2><p class="tl-say">“${esc(T(X.thanks))}”</p><div class="life">🏡 ${esc(c.life)}</div>${c.safe?safeNote('safe',c.safe):''}
+   <div class="row"><button class="btn ghost" type="button" data-act="again">🔁 ${L('한 번 더 하기','Play it again')}</button><button class="btn green" type="button" data-act="close">💖 ${L('좋아요','Nice!')}</button></div>`,
+  {acts:{again:()=>{const back=VIEW;return ()=>shopOpen([id],()=>go(back),{mode:'review',grad:W.grad})}},onOpen:()=>speak(T(X.thanks)+' '+c.life)});return}
+ modal(`<div class="tvisit"><span class="tf big wait">${custFace(X.who)}</span><span class="tci">${today?'🏪':'❓'}</span></div><h2>${L('도움이 필요해요','Needs your help')}</h2><p class="tl-say">“${esc(T(X.hook))}”</p>
+  <p class="sub">${today?L('🏪 오늘 가게에 와요!','🏪 Coming to your shop today!'):L('가게에서 만나면 도와줄 수 있어요.','You can help when they visit your shop.')}</p>
+  <div class="row">${today?`<button class="btn green" type="button" data-act="shop">🏪 ${L('가게 열기','Open the store')}</button>`:`<button class="btn green" type="button" data-act="close">${L('알겠어요','Okay')}</button>`}</div>`,
+ {acts:{shop:()=>()=>goNext()},onOpen:()=>speak(T(X.hook))});
+}
+// the resident's follow-up: the card's easiest multiple-choice or true/false question for this grade
+function townQ(id){const qs=QALL.filter(q=>q.c===id&&qOk(q)&&(q.t==='mc'||q.t==='ox'));if(!qs.length)return null;const lo=Math.min(...qs.map(q=>q.l));return pick(qs.filter(q=>q.l===lo))}
+function openLetter(id){const c=CARD[id],X=LEARN[id],q=townQ(id);
+ const ask=L('그런데 궁금한 게 하나 생겼어요!','Now I wonder about one more thing!'),hello=L('편지가 왔어요! 고마워요, 가게에서 배운 대로 해 봤어요.','A letter came! Thank you, I tried what you showed me.');
+ let opts=null,right=-1,qSay='';
+ if(q&&q.t==='mc'){const wrong=shuffle(q.o.slice()).slice(0,S.diff===1||isGentle(S)?2:3);opts=shuffle([q.a,...wrong]).map(T);right=opts.indexOf(T(q.a));qSay=T(q.q)+' … '+opts.join(', ')}
+ else if(q){opts=[L('⭕ 맞아요','⭕ True'),L('❌ 틀려요','❌ False')];right=q.v?0:1;qSay=T(q.s)+' … '+L('맞을까요, 틀릴까요?','True or false?')}
+ let answered=false;
+ const after=(ok,box)=>{if(answered)return;answered=true;const fb=box.querySelector('.tl-fb'),sh=box.querySelector('.tl-show'),rp=box.querySelector('[data-act="reply"]');if(sh)sh.classList.add('hidden');
+  const why=q.why?T(q.why):T(X.thanks),line=ok?L('맞아요! 덕분에 친구에게도 알려 줄 수 있어요.','That’s right! Now I can tell my friends too.'):L(`정답은 ‘${opts[right]}’${josaE(opts[right],'이에요','예요')}. ${why}`,`The answer is “${opts[right]}”. ${why}`);
+  fb.textContent=(ok?'✅ ':'💡 ')+line;fb.className='tl-fb '+(ok?'ok':'show');if(ok){SFX.good();learn(id,true)}else SFX.hint();rp.classList.remove('hidden');speak(line)};
+ modal(`<div class="tletter"><div class="tvisit"><span class="tf big">${custFace(X.who)}</span><span class="tci">${pic('images/sci-town-letter.webp','💌')}</span></div>
+  <h2>${L('손님의 편지','A letter from a customer')}</h2><p class="tl-ci">${icon(c.icon)} ${esc(c.title)}</p>
+  <p class="tl-say">“${esc(L('고마워요! 가게에서 배운 대로 해 봤어요.','Thank you! I tried what you showed me.'))}”</p><div class="life">🏡 ${esc(c.life)}</div>${c.safe?safeNote('safe',c.safe):''}
+  ${q?`<div class="tl-q"><p class="tl-ask">${esc(ask)}</p><div class="tl-box" data-k="${q.k}">${q.t==='mc'?qText(T(q.q))+(q.art?`<div class="qart">${icon(q.art)}</div>`:''):qText(`“${T(q.s)}”`)+qText(T('이 말이 맞을까요?|Is that true?'),'small')}</div>
+   <button class="btn small ghost tl-show" type="button" data-act="show">🤔 ${L('모르겠어요 · 알려 줘요','Not sure · Show me')}</button><p class="tl-fb" aria-live="polite"></p></div>`:''}</div>
+  <div class="row"><button class="btn green${q?' hidden':''}" type="button" data-act="reply">💖 ${L('답장 보내기','Send a reply')}</button></div>`,
+ {cls:'tletter-m',acts:{show:b=>{const box=b.closest('.box'),w=box.querySelector('.opts');if(w){w.dataset.done=1;box.querySelector('.tl-box').dataset.done=1;w.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(+x.dataset.i===right)x.classList.add('right')})}after(false,box);return false},
+   reply:b=>{townS().r[id]=1;const g=grant({coins:TOWN_COINS,xp:5});flyCoins(b,g.coins);save();return ()=>townRedraw()}},
+  onOpen:box=>{if(q){const qb=box.querySelector('.tl-box');choiceUI(qb,opts.map(o=>({html:esc(o)})),right,ok=>after(ok,box),q.t==='ox'?'tl-ox':'')}speak(hello+' '+c.life+(q?' '+ask+' '+qSay:''))}});
+}
 // ---------------------------------------------------------------- science cards: lessons and the collection
 function cardHTML(c,big=true){
  const st=S.cards[c.id],tr=st?tierOf(st.m):0;
@@ -7160,7 +7303,7 @@ function shopPay(id,miss){
  if(sx.day!==dayKey()){sx.day=dayKey();sx.today=0}
  const lv0=shopLv(),paid=ses.mode!=='review'||isNew||sx.today<SHOP_DAY_PAID;
  const pay=paid?sciPay(isNew,false,lv0):0,tip=paid&&!miss?(isNew?5:2):0;
- sx.today++;sx.served++;r.served=(r.served||0)+1;if(isNew)S.cards[id]={m:0,d:'',n:0,r:0,w:0};
+ sx.today++;sx.served++;r.served=(r.served||0)+1;if(isNew){S.cards[id]={m:0,d:'',n:0,r:0,w:0};try{townHelp(id)}catch(e){}}   // townHelp: the customer goes home to the world's town (science_guardians.html)
  track('serve');save();
  const lv1=shopLv();if(lv1>lv0)setTimeout(()=>{SFX.level();toast(`${SHOP_GROW[lv1][1]} ${L('가게가 커졌어요!','Your shop grew!')} <b>${esc(growName(lv1))}</b>`)},1600);
  return {pay,tip,isNew};
@@ -7341,7 +7484,8 @@ function startOrder(i){if(!Y)return;const ses=Y.ses;if(i>=ses.list.length){closi
  else Y.cust=[{e:X.who,spot:SPOT1}];
  Y.cust.forEach((c,k)=>Object.assign(c,{x:DOOR[0]+k*.3,y:DOOR[1]+k*.5,state:'in',ph:Math.random()*6,mood:'',moodT:0,got:[]}));
  SFX.hint();orderUI();Y.el.order.classList.remove('hidden');
- setTimeout(()=>{if(!Y||Y.O!==O)return;caption(X.who,T(X.hook),null,true);
+ // a customer whose card is already learned comes back to show a friend (review as teaching), not with their first-visit line
+ setTimeout(()=>{if(!Y||Y.O!==O)return;caption(X.who,S.cards[id]?L('또 왔어요! 지난번에 배운 걸 친구에게 알려 주고 싶어요. 한 번 더 같이 해 줄래요?','I’m back! I want to show a friend what I learned. Can we do it together once more?'):T(X.hook),null,true);
   if(!S.shopX.tut&&i===0)setTimeout(()=>{if(Y&&Y.O===O&&!O.got)caption('💡',hintFor(t),null,true)},5200)},1400);
 }
 function hintFor(t){return {find:L('맞는 물건이 있는 진열대를 눌러 집고, 아래 "손님께 건네기" 버튼을 눌러요.','Tap the right stands to pick things up, then tap “Hand it to the customer” below.'),
@@ -8471,7 +8615,7 @@ function answer(ok,info){
   if(PS.combo>S.bestCombo)S.bestCombo=PS.combo;if(PS.combo===5)track('combo');
   if(PS.foe){crit=!ch.second&&PS.mode!=='review'&&PS.combo>=(S.equip.buddy==='owl'?2:3);dmg=ch.second?1:PS.mode==='review'?1:(crit?2:1)*(PS.power?2:1);if(PS.power&&PS.mode!=='review')PS.power--;
    SFX.good();const P=PS;beamFly(()=>{if(PS!==P)return;SFX.hit();const fi=$('foeImg');if(fi){fi.classList.remove('hit');void fi.offsetWidth;fi.classList.add('hit')}popOver(fi,crit?`💥 −${dmg} <small>${L('슈퍼!','SUPER!')}</small>`:`−${dmg}`,crit?'crit':'');PS.hp=Math.max(0,PS.hp-dmg);drawStatus();if(PS.hp<=0){PS.over=true;PS.won=true;const f=$('foe');if(f)f.classList.add('friend');setTimeout(()=>popOver(fi,'💖','pal'),350);setFoeSay(L('어? 이제 알겠어! 고마워!','Oh! Now I get it! Thank you!'),false)}else if(PS.foe.boss&&PS.hp<=PS.maxHp/2&&!PS.ragedSaid){PS.ragedSaid=true;setFoeSay(L('으으… 머리가 빙글빙글! 이제 실험 문제다!','Ooh… my head is spinning! Here come the lab challenges!'))}showFeedback(true,info,{dmg,crit,second:ch.second})})}
-  else{PS.score++;drawStatus();SFX.good();if(S.lab.day!==dayKey())S.lab={day:dayKey(),coins:0};if(S.lab.coins<60){S.lab.coins+=3;grant({coins:3,xp:3})}else grant({xp:2});showFeedback(true,info,{})}
+  else{PS.score++;drawStatus();SFX.good();if(S.lab.day!==dayKey())S.lab={day:dayKey(),coins:0};if(S.lab.coins<60){S.lab.coins+=3;flyCoins(true,grant({coins:3,xp:3}).coins)}else grant({xp:2});showFeedback(true,info,{})}
  }else{
   PS.wrong++;PS.miss=(PS.miss||0)+1;PS.combo=0;PS.mistakes.push({q,ch,info});
   if(PS.foe){
@@ -8505,7 +8649,7 @@ function askQuit(){
  if(!PS||PS.over||!PS.foe){if(PS&&!PS.foe){finish();return}go(backView());return}
  modal(`<div style="font-size:56px">🏳️</div><h2>${L('그만할까요?','Leave the challenge?')}</h2><p>${L('지금 나가면 이번 도전은 기록되지 않아요.','If you leave now, this challenge won’t count.')}</p><div class="row"><button class="btn ghost" type="button" data-act="close">${L('계속하기','Keep going')}</button><button class="btn red" type="button" data-act="leave">${L('나가기','Leave')}</button></div>`,{acts:{leave:()=>()=>go(backView())}});
 }
-const backView=()=>!PS?'home':PS.mode==='stage'||PS.mode==='boss'||PS.mode==='final'?'map':PS.mode==='lab'?'labs':PS.mode==='card'?'cards':'home';
+const backView=()=>!PS?'home':PS.mode==='stage'||PS.mode==='boss'||PS.mode==='final'?'map':PS.mode==='lab'?labFrom:PS.mode==='card'?'cards':'home';
 function leavePlay(){PS=null;if(SP){clearInterval(SP.timer);SP.over=true;SP=null}stopVoice()}
 const missedCards=P=>[...new Set([...P.mistakes.map(m=>m.q.c),...(P.retryCards||[])])].filter(id=>LEARN[id]&&S.cards[id]).slice(0,3);
 function learnCheckHTML(P){
@@ -8522,8 +8666,8 @@ function finish(){
  const mult=D().mult,newCards=[...P.cardsHit].filter(id=>S.cards[id]);
  if(!P.foe){S.labPlays++;save();checkTrophies();
   modal(`<div style="font-size:64px">🔬</div><h2>${L('실험 끝!','Lab finished!')}</h2><p>${L(`성공한 실험 ${P.right}개 · 실패 ${P.wrong}개`,`${P.right} solved · ${P.wrong} missed`)}</p>${S.lab.coins>=60?`<p class="sub">${L('오늘 실험실 코인은 다 받았어요. 내일 또 받을 수 있어요!','You’ve collected today’s lab coins. More tomorrow!')}</p>`:''}${coachLine(P.wrong?'up':'big')}${mistakesHTML(P.mistakes)}
-   <div class="row"><button class="btn green" type="button" data-act="again">🔁 ${L('한 번 더','Again')}</button><button class="btn ghost" type="button" data-act="out">${L('실험실 목록','All labs')}</button></div>`,
-  {closable:false,acts:{again:()=>()=>startLab(P.lab.id),out:()=>()=>go('labs')}});return}
+   <div class="row"><button class="btn green" type="button" data-act="again">🔁 ${L('한 번 더','Again')}</button><button class="btn ghost" type="button" data-act="out">${labFrom==='labs'?L('실험실 목록','All labs'):L('🏘️ 마을로','🏘️ Back to town')}</button></div>`,
+  {closable:false,acts:{again:()=>()=>startLab(P.lab.id),out:()=>()=>{if(labFrom!=='labs')townFocus=true;go(labFrom)}}});return}
  if(!P.won){
   S.lossRun=(S.lossRun||0)+1;S.easyRun=0;const offer=S.diff===2&&!S.gentle&&S.lossRun>=2;
   SFX.lose();save();
@@ -8550,14 +8694,20 @@ function finish(){
  else if(P.mode==='review'){coins=Math.round(P.right*12*mult);track('review');title=L('복습 완료!','Review complete!')}
  else if(P.mode==='daily'){if(!P.practice){S.daily.last=dayKey();S.daily.day=dayKey();S.daily.done=true;coins=Math.round(100*mult);xp+=30;track('daily');sub=L('오늘의 실험 성공!','Daily experiment done!')}else{coins=0;sub=L('연습 완료!','Practice complete!')}}
  else if(P.mode==='card'){coins=Math.round(P.right*5*mult);title=L('연습 끝!','Practice done!')}
+ // the town: the customers helped today went home (🏘️), a lab tool that just opened (🔬), and after the second store day
+ // won in one sitting a calm "today's discovery is done" with the town as the green button (Next stage stays)
+ let dayEnd=false;if(P.mode==='stage'||P.mode==='boss'){SES_DAYS++;const t=townS(),hp=(P.fresh||[]).filter(id=>t.h[id]===dayKey()).length;
+  if(hp)extra+=`<span class="item">🏘️ ${L(`마을 주민 +${hp}`,`Neighbours helped +${hp}`)}</span>`;
+  townNewLabs().forEach(l=>{extra+=`<span class="item">🔬 ${L('새 실험 도구','New lab tool')}: ${esc(l.name)}</span>`});dayEnd=SES_DAYS>=2&&!!next}
  const r=grant({coins,xp},true);
  const starRow=(P.mode==='stage')?`<div class="bigstars">${[0,1,2].map(i=>`<span class="${i<stars?'':'dim'}">⭐</span>`).join('')}</div>`:'';
  modal(`<div class="bossart sm friend" style="background:${P.grad}">${pic(P.foe.img,P.foe.icon)}</div><h2>${title}</h2>${sub?`<p>${sub}</p>`:''}${starRow}
   <p class="sub">${L(`정답 ${P.right} · 오답 ${P.wrong} · 최고 콤보 ${P.maxCombo}`,`${P.right} right · ${P.wrong} wrong · best combo ${P.maxCombo}`)}</p>${coachLine(P.mode==='boss'||P.mode==='final'?'big':'up')}
   ${rewardChips(r,extra)}${goUp?`<div class="gentle"><p>🍀 ${L('1~2학년 단계를 척척 깨고 있어요! 한 단계 위 <b>3학년</b>에 도전해 볼까요?','You’re breezing through grades 1–2! Ready for <b>Grade 3</b>?')}</p><button class="btn gold" type="button" data-act="up">🍀 ${L('3학년으로 올리기','Move up to Grade 3')}</button></div>`:''}${newCards.length&&!learnCheckHTML(P)?`<div class="mons sm">${newCards.slice(0,10).map(id=>`<span>${icon(CARD[id].icon)}</span>`).join('')}</div><p class="sub">${L(`이번에 연습한 과학 카드 ${newCards.length}장`,`${newCards.length} science card${newCards.length===1?'':'s'} practiced`)}</p>`:''}${learnCheckHTML(P)}${mistakesHTML(P.mistakes)}
   ${missedCards(P).length&&P.mode!=='review'?`<button class="btn ghost small ls-again" type="button" data-act="relearn">🏪 ${L('헷갈린 카드 가게에서 다시 배우기','Relearn the tricky cards in the shop')}</button>`:''}
-  <div class="row">${goDone?`<button class="btn ghost" type="button" data-act="main">🏠 ${L('메인 화면으로','Main page')}</button>`:''}${next?`<button class="btn ghost" type="button" data-act="out">${L('지도','Map')}</button><button class="btn green" type="button" data-act="next">${next.label}</button>`:`<button class="btn ghost" type="button" data-act="again">🔁 ${L('다시 하기','Play again')}</button><button class="btn green" type="button" data-act="out">${L('좋아요!','Great!')}</button>`}</div>`,
- {closable:false,acts:{relearn:()=>()=>chestThen(P,stars,()=>shopOpen(missedCards(P),()=>go(backView2(P)),{mode:'review',grad:P.grad})),next:()=>()=>chestThen(P,stars,()=>next.fn()),out:()=>()=>chestThen(P,stars,()=>go(backView2(P))),main:()=>()=>chestThen(P,stars,()=>{location.href='index.html?lang='+LANG}),again:()=>()=>chestThen(P,stars,()=>retry(P)),up:b=>{setDiff('g');S.easyRun=0;save();b.closest('.gentle').innerHTML=`<p>🍀 ${L('3학년으로 바꿨어요! 다음 판부터 새 문제가 나와요.','Switched to Grade 3! New questions from the next round.')}</p>`;return false}},onOpen:b=>{if(P.mode==='stage')b.querySelectorAll('.bigstars span').forEach((s,i)=>{if(i<stars)setTimeout(()=>{s.classList.add('in');SFX.star(i)},300+i*260)});if(r.coins)setTimeout(()=>flyCoins(b.querySelector('.rewards'),r.coins),500);speak(title+' '+(P.foe.lose||''))}});
+  ${dayEnd?`<div class="town-end">🌙 <b>${L('오늘 발견 끝!','That’s today’s discovery!')}</b> ${L(`오늘 주민 ${townHelpedToday()}명을 도왔어요. 마을에 가서 인사해요.`,`You helped ${townHelpedToday()} neighbour${townHelpedToday()===1?'':'s'} today. Go say hi to the town.`)}</div>`:''}
+  <div class="row">${goDone?`<button class="btn ghost" type="button" data-act="main">🏠 ${L('메인 화면으로','Main page')}</button>`:''}${next&&dayEnd?`<button class="btn ghost" type="button" data-act="next">${next.label}</button><button class="btn green" type="button" data-act="out">🏘️ ${L('마을 보기','See the town')}</button>`:next?`<button class="btn ghost" type="button" data-act="out">${L('지도','Map')}</button><button class="btn green" type="button" data-act="next">${next.label}</button>`:`<button class="btn ghost" type="button" data-act="again">🔁 ${L('다시 하기','Play again')}</button><button class="btn green" type="button" data-act="out">${L('좋아요!','Great!')}</button>`}</div>`,
+ {closable:false,acts:{relearn:()=>()=>chestThen(P,stars,()=>shopOpen(missedCards(P),()=>go(backView2(P)),{mode:'review',grad:P.grad})),next:()=>()=>chestThen(P,stars,()=>next.fn()),out:()=>()=>chestThen(P,stars,()=>{if(P.mode==='stage'||P.mode==='boss')townFocus=true;go(backView2(P))}),main:()=>()=>chestThen(P,stars,()=>{location.href='index.html?lang='+LANG}),again:()=>()=>chestThen(P,stars,()=>retry(P)),up:b=>{setDiff('g');S.easyRun=0;save();b.closest('.gentle').innerHTML=`<p>🍀 ${L('3학년으로 바꿨어요! 다음 판부터 새 문제가 나와요.','Switched to Grade 3! New questions from the next round.')}</p>`;return false}},onOpen:b=>{if(P.mode==='stage')b.querySelectorAll('.bigstars span').forEach((s,i)=>{if(i<stars)setTimeout(()=>{s.classList.add('in');SFX.star(i)},300+i*260)});if(r.coins)setTimeout(()=>flyCoins(b.querySelector('.rewards'),r.coins),500);speak(title+' '+(P.foe.lose||'')+(dayEnd?' '+L('오늘 발견 끝! 마을에 가서 인사해요.','That’s today’s discovery! Go say hi to the town.'):''))}});
  if(P.firstFinal)modal(`<div class="cert"><div class="ct">🏅 ${L('과학 수호대 수료증','Science Guardian Certificate')}</div><div class="cn">${avatarHTML()}<b>${esc(S.name)}</b></div>
   <p>${L(`위 대원은 진짜 과학으로 헷갈 박사를 막고 ${WORLDS.length}개 지역을 모두 지켜 냈기에 이 수료증을 드립니다.`,`For stopping Dr. Mix-Up with real science and protecting all ${WORLDS.length} worlds, this certificate is proudly given to the guardian above.`)}</p>
   <div class="cd">${dayKey()} · ${D().icon} ${esc(D().name)}</div></div>${coachLine('big')}<p>${S.diff===3&&!isFive(S)?L('이제 모든 카드를 골드로 만들어 보세요!','Next, turn every card gold!'):L('이제 다음 학년 단계에도 도전해 보세요!','Next, try the next grade up!')}</p><div class="row"><button class="btn gold" type="button" data-act="close">🎉 ${L('만세!','Hooray!')}</button></div>`,{onOpen:()=>{celebrate('fireworks');speak(L('축하해요! 진짜 과학 수호대가 되었어요!','Congratulations! You are a true Science Guardian!'))}});
@@ -8610,7 +8760,7 @@ function speedEnd(){
  modal(`<div style="font-size:64px">⚡</div><h2>${rec?L('새 기록!','New record!'):L('시간 끝!','Time’s up!')}</h2><div class="bignum">${P.score}</div><p>${L(`최고 기록 ${S.speedBest} · 최고 콤보 ${P.best}`,`Best ${S.speedBest} · best combo ${P.best}`)}</p>${rewardChips(r)}
   ${P.miss.length?`<details class="review" open><summary>📝 ${L(`틀린 문제 다시 보기 (${P.miss.length})`,`Review your mistakes (${P.miss.length})`)}</summary>${[...new Set(P.miss)].map(q=>`<div class="rv"><b>${q.v?'⭕':'❌'} ${esc(T(q.s))}</b><span>${esc(q.why?T(q.why):CARD[q.c].text)}</span></div>`).join('')}</details>`:''}
   <div class="row"><button class="btn ghost" type="button" data-act="out">${L('홈으로','Home')}</button><button class="btn gold" type="button" data-act="again">⚡ ${L('다시 하기','Again')}</button></div>`,
- {closable:false,acts:{out:()=>()=>go('home'),again:()=>()=>speedIntro()},onOpen:b=>{if(r.coins)setTimeout(()=>flyCoins(b.querySelector('.rewards'),r.coins),400)}});
+ {closable:false,acts:{out:()=>()=>go('home'),again:()=>()=>speedIntro()}});
  levelModals(r.levels);checkTrophies();save();
 }
 
@@ -8621,7 +8771,7 @@ function renderLabs(){
  $('v-labs').innerHTML=`<h2 class="section-title">🔬 ${L('실험실','Science labs')}</h2><p class="hintp">${L('하트 걱정 없이 마음껏 실험해요. 성공할 때마다 코인 +3 (하루 60개까지)','Experiment freely with no hearts to lose. +3 coins per success (up to 60 a day).')}</p>${safeNote('safe',L('여기 실험은 화면 놀이예요. 진짜로 해 볼 때는 꼭 어른과 함께해요.','These labs happen on screen. To try one for real, always do it with a grown-up.'),null,'labsafe')}
  <div class="grid2">${LABS.map(l=>{const open=worldOpen(l.w);return `<button class="bot ${open?'':'locked'}" type="button" data-lab="${l.id}"><span class="pt" style="background:${WORLDS[l.w].grad}">${LAB_TILE[l.id]?pic(LAB_TILE[l.id],l.icon):l.icon}</span><span><b>${esc(l.name)}</b><small>${WORLDS[l.w].icon} ${esc(WORLDS[l.w].name)}</small>${open?'':`<small>🔒 ${L(`${WORLDS[l.w].name}에 가면 열려요`,`Opens in ${WORLDS[l.w].name}`)}</small>`}${wFree(l.w)||!open?'':lockB(true)}</span></button>`}).join('')}</div>`;
 }
-$('v-labs').addEventListener('click',e=>{const b=e.target.closest('[data-lab]');if(!b)return;const l=LABS.find(x=>x.id===b.dataset.lab);if(!wFree(l.w)){SFX.click();sciLock(l.w);return}if(!worldOpen(l.w)){toast('🔒 '+L('그 지역을 먼저 열어요!','Open that world first!'));return}SFX.click();startLab(l.id)});
+$('v-labs').addEventListener('click',e=>{const b=e.target.closest('[data-lab]');if(!b)return;labFrom='labs';const l=LABS.find(x=>x.id===b.dataset.lab);if(!wFree(l.w)){SFX.click();sciLock(l.w);return}if(!worldOpen(l.w)){toast('🔒 '+L('그 지역을 먼저 열어요!','Open that world first!'));return}SFX.click();startLab(l.id)});
 
 // ---------------------------------------------------------------- shop
 let shopTab='items';

@@ -3521,18 +3521,28 @@ function selfRate(host,done,extra={}){
  host.querySelector('.r1').addEventListener('click',()=>done({acc:.5,stars:1,self:true,kind:'sing',...extra}))}
 
 // ================================================================ breathing: in for 4, hold for 2, “sss” out for 6
+// No microphone here (2026-12-06): real breaths are too quiet to hear, and scoring loudness made children make odd sounds
+// to earn points. The ball and the spoken count lead the breath; finishing every breath is the success, then a short
+// "did your tummy puff up?" check gives a tip, never a lower score.
 function runBreath(spec,host,opt){
  const cycles=spec.cycles||3,bpm=60,spb=60/bpm,plan=[];let t=0;
  for(let c=0;c<cycles;c++){plan.push({k:'in',t,d:4*spb});t+=4*spb;plan.push({k:'hold',t,d:2*spb});t+=2*spb;plan.push({k:'out',t,d:6*spb});t+=6*spb;plan.push({k:'rest',t,d:1*spb});t+=spb}
  const total=t;let stopped=false,raf=0,start=0,useMic=false,outT=0,outOn=0,ended=false,lastK=null;
  const stop=()=>{stopped=true;cancelAnimationFrame(raf);micOff()};
- const finish=()=>{if(ended)return;ended=true;stop();if(useMic){const acc=outT?clamp(outOn/outT/.85,0,1):0;opt.done({acc,stars:starsOf(acc),kind:'breath'})}else opt.done({acc:1,stars:3,kind:'breath',self:true})};
+ const finish=()=>{if(ended)return;ended=true;stop();const res={acc:1,stars:3,kind:'breath',self:true};
+  const card=host.querySelector('.breath');if(!card){opt.done(res);return}
+  card.innerHTML=`<div class="tline">${tface(opt.teacher||'lala')}</div><p class="br-done">🎈 ${T('숨쉬기 끝! 잘 따라 했어요.|All done! You followed along so well.')}</p><p class="br-q"><b>${T('들이마실 때 배가 풍선처럼 불룩해졌나요?|When you breathed in, did your tummy puff up like a balloon?')}</b></p><div class="row"><button class="btn green br-y" type="button">😊 ${T('네!|Yes!')}</button><button class="btn gold br-n2" type="button">🤔 ${T('잘 모르겠어요|Not sure')}</button></div>`;
+  speak(T('숨쉬기 끝! 잘 따라 했어요. 들이마실 때 배가 풍선처럼 불룩해졌나요?|All done! You followed along so well. When you breathed in, did your tummy puff up like a balloon?'));
+  card.querySelector('.br-y').addEventListener('click',()=>opt.done(res));
+  card.querySelector('.br-n2').addEventListener('click',()=>{card.querySelector('.br-q').innerHTML=`<b>${T('배에 손을 살짝 얹고 다시 해 봐요. 들이마실 때 손이 앞으로 나오면 성공이에요!|Next time, rest a hand on your tummy. If your hand moves out as you breathe in, you’ve got it!')}</b>`;
+   speak(T('배에 손을 살짝 얹고 다시 해 봐요. 들이마실 때 손이 앞으로 나오면 성공이에요!|Next time, rest a hand on your tummy. If your hand moves out as you breathe in, you’ve got it!'));
+   card.querySelector('.row').innerHTML=`<button class="btn green br-ok" type="button">${T('알겠어요!|Got it!')}</button>`;card.querySelector('.br-ok').addEventListener('click',()=>opt.done(res))})};
  ACT={stop,sim(acc=.9){finish()}};
- micGate(host,opt.teacher||'lala',on=>{if(stopped){micOff();return}useMic=on;
+ (on=>{if(stopped)return;useMic=false;
   host.innerHTML=`<div class="breath" data-coach-quiet><div class="tline">${tface(opt.teacher||'lala')}<div class="tbub"></div></div>
    <div class="br-msg"></div><div class="br-stage"><div class="br-ball"></div><b class="br-n"></b></div>
    ${on?`<div class="br-meter"><span>💨</span><div class="bar"><i></i></div></div>`:''}<div class="br-cyc">${Array.from({length:cycles},()=>'<i></i>').join('')}</div>
-   <p class="sub center">${T('어깨는 편하게, 배가 풍선처럼 불룩해지게 숨을 쉬어요|Relax your shoulders and let your tummy puff up like a balloon')}</p></div>`;
+   <p class="sub center">${T('어깨는 편하게, 배가 풍선처럼 불룩해지게 숨을 쉬어요. 소리는 작아도 괜찮아요!|Relax your shoulders and let your tummy puff up like a balloon. Quiet breaths are just right!')}</p></div>`;
   const ball=host.querySelector('.br-ball'),msg=host.querySelector('.br-msg'),n=host.querySelector('.br-n'),meter=host.querySelector('.br-meter i'),cyc=[...host.querySelectorAll('.br-cyc i')];
   const TXT={in:'🌬️ 코로 천천히 들이마셔요|🌬️ Breathe in slowly through your nose',hold:'✋ 잠깐 멈춰요|✋ Hold it',out:'🐍 “스~~~” 하고 길게 내쉬어요|🐍 Breathe out a long “sss”',rest:'😌 편하게 쉬어요|😌 Relax'};
   start=performance.now()/1000+.6;
@@ -3542,7 +3552,7 @@ function runBreath(spec,host,opt){
    const sc=seg.k==='in'?.45+.55*f:seg.k==='hold'?1:seg.k==='out'?1-.55*f:.45;ball.style.transform=`scale(${sc.toFixed(3)})`;ball.className='br-ball '+seg.k;
    n.textContent=seg.k==='rest'?'':String(Math.min(Math.floor(f*seg.d/spb)+1,Math.round(seg.d/spb)));
    if(useMic){const r=micRead();const lv=clamp(r.rms/.08,0,1);if(meter)meter.style.width=(lv*100)+'%';if(seg.k==='out'&&now>=seg.t+.5){outT++;if(r.rms>.015)outOn++}}
-   raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop)})}
+   raf=requestAnimationFrame(loop)};raf=requestAnimationFrame(loop)})(false)}
 
 // ================================================================ singing games: siren slide, pitch match, scale and a solfège song
 function runSing(spec,host,opt){

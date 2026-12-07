@@ -233,13 +233,13 @@ function coachChip(mode){if(MG_SHOT)return;let c=document.getElementById('mgRtmC
 function coachRtmSay(text){if(!text||!('speechSynthesis' in window))return false;try{const u=new SpeechSynthesisUtterance(text);u.lang=L('ko-KR','en-US');u.__mgRtm=1;const v=coachVoicePick();if(v)u.voice=v;
  const end=()=>{if(coachRtmU===u){coachRtmU=null;coachChip(false)}};u.addEventListener('end',end);u.addEventListener('error',end);
  coachRtmU=u;coachChip(true);speechSynthesis.speak(u);setTimeout(()=>{if(coachRtmU===u&&!speechSynthesis.speaking&&!speechSynthesis.pending)end()},Math.min(20000,1500+text.length*120));return true}catch(e){return false}}
-// a new window: if the game hasn't spoken by 0.9 s after it opened, read its title and first sentence. Before the child's
-// first tap a browser blocks speech, so the line waits for that tap (and is dropped if the window has closed by then).
+// a new window: if the game hasn't spoken by 0.9 s after it opened, read its title and first sentence. Before the child's first tap a browser blocks speech, so the line waits for that tap (and is dropped if the window has closed by then).
+const coachSaid=t=>{if(!MG_LAST)return false;const k=x=>String(x||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,''),a=k(t),b=k(MG_LAST.text);return !!a&&(a===b||b.includes(a))}; /* not when the game's last line already said it: the same letters and digits (case, spaces, punctuation and emoji aside: “체크! …” and “체크. …”), or a part of that line */
 function coachRtmTry(d){const t0=performance.now();let n=0;const go=()=>{if(!coachVis(d)||!coachRtmOn()||!coachVoiceOn()||coachHush()||!coachReadOK(d))return;
  if(MG_SAID>=t0-400)return;let busy=false;try{busy=speechSynthesis.speaking||speechSynthesis.pending}catch(e){return}if(busy){if(++n<20)setTimeout(go,400);return} /* an earlier line is still playing: wait for it (≤8 s), then read */
  const text=coachReadable(d);if(!text)return;
  if(!window.__mgApp&&navigator.userActivation&&!navigator.userActivation.hasBeenActive){coachRtmPend={d,text};return}
- if(MG_LAST&&MG_LAST.text===text)return;coachRtmSay(text)};setTimeout(go,900)}
+ if(coachSaid(text))return;coachRtmSay(text)};setTimeout(go,900)}
 const COACH_SEEN=new Map();
 function coachWatch(){const ds=[...document.querySelectorAll('[role="dialog"],[role="alertdialog"],[aria-modal="true"]')].filter(coachVis),now=new Set(ds);
  for(const d of [...COACH_SEEN.keys()])if(!now.has(d))COACH_SEEN.delete(d);
@@ -250,7 +250,7 @@ let coachTick=0;
 // one tap anywhere stops what Read to me is saying (WCAG 1.4.2); a line waiting for the first tap is read after it
 document.addEventListener('pointerdown',e=>{const on=e.target&&e.target.closest&&e.target.closest('#mgRtmChip,#mgAgain');if(on)return;
  if(coachRtmU){coachRtmU=null;try{speechSynthesis.cancel()}catch(x){}coachChip(false)}
- const p=coachRtmPend;coachRtmPend=null;if(p){const t=performance.now();setTimeout(()=>{if(coachVis(p.d)&&MG_SAID<t&&coachRtmOn()&&!coachHush()&&!(MG_LAST&&MG_LAST.text===p.text))coachRtmSay(p.text);else coachChip(false)},750)}},{capture:true,passive:true});
+ const p=coachRtmPend;coachRtmPend=null;if(p){const t=performance.now();setTimeout(()=>{if(coachVis(p.d)&&MG_SAID<t&&coachRtmOn()&&!coachHush()&&!coachSaid(p.text))coachRtmSay(p.text);else coachChip(false)},750)}},{capture:true,passive:true});
 // 🔊: the last line again (a typed tap, so it plays even with the game's voice off); with nothing said yet, the open window
 function mgAgain(){if(!('speechSynthesis' in window))return false;const l=MG_LAST;let text=l&&l.text;const d=coachTopDialog();
  if(!text&&d&&coachReadOK(d))text=coachReadable(d);text=coachUnnick(text);if(!text)return false;
@@ -8948,7 +8948,7 @@ function townReqWin(){const z=FS;z.over=true;BD.interactive=false;BD.sel=-1;BD.t
 // a riddle solved (puzzleSolved hands over before its own window)
 function townReqPz(z){SFX.win();celebrate();boardMsg('🎉 '+L('정답!','Solved!'));setTimeout(()=>townReqDone(z.who||(townSt().rq||{}).who||'bunny'),800)}
 function townReqDone(who){const T=townSt(),di=T.req|0,deco=TOWN_DECO[di]||null;T.req=di+1;T.rq=null;T.rqDay=dayKey();const r=grant({coins:20,xp:10});save();checkTrophies();
- const nm=townWhoName(who),dn=deco?L(deco.n[0],deco.n[1]):'',t=deco?L(`고마워! 선물로 마을에 ${jo(dn,'을','를')} 놓아 줄게!`,`Thank you! As a thank-you, I’ll put ${dn} in your village!`):L('고마워! 정말 큰 도움이 됐어.','Thank you! That was a big help.');
+ const nm=townWhoName(who),dn=deco?L(deco.n[0],deco.n[1]):'',t=deco?L(`고마워! 선물로 마을에 ${jo(dn,'을','를')} 놓아 줄게!`,`Thank you! I’ll put ${dn} in your village as a gift!`):L('고마워! 정말 큰 도움이 됐어.','Thank you! That was a big help.');
  say(`${nm}: ${t}`);
  modal(`<i data-coach-noread hidden></i><div class="tbig on">${duoPic(who)}</div><h2>${L('고마워요!','Thank you!')}</h2><p>“${esc(t)}”</p>${rewardChips(r,deco?`<span class="item">${deco.e} ${esc(dn)}</span>`:'')}${flowWinLines()}
   <div class="row"><button class="btn ghost" type="button" data-act="home">${L('홈','Home')}</button><button class="btn green" type="button" data-act="town">🏘️ ${L('마을 보기','See the village')}</button></div>`,{closable:false,acts:{home:()=>()=>go('home'),town:()=>()=>go('town')}})}
@@ -8962,12 +8962,12 @@ const TRICKS=[
  {k:'pin',e:'📌',img:'images/ch-th-pin.webp',v:7,th:'p',n:['핀','Pin'],d:['뒤에 숨은 큰 기물 때문에 앞 기물이 못 움직였어요!','The front piece couldn’t move because of the big piece behind it!'],w:['핀 퍼즐에서','In a pin puzzle']},
  {k:'skewer',e:'🍢',img:'images/ch-th-skewer.webp',v:7,th:'s',n:['꼬치','Skewer'],d:['큰 기물을 비키게 하고 뒤의 기물을 잡았어요!','You chased the big piece and took the one behind!'],w:['꼬치 퍼즐에서','In a skewer puzzle']},
  {k:'disc',e:'💥',img:'images/ch-th-discover.webp',v:7,th:'d',n:['숨은 공격','Discovered attack'],d:['한 기물이 비키자 뒤의 기물이 공격했어요!','One piece moved away and the one behind it attacked!'],w:['숨은 공격 퍼즐에서','In a discovered-attack puzzle']},
- {k:'castle',e:'🏰',img:'images/ch-ls-castle.webp',v:3,n:['캐슬링','Castling'],d:['킹을 안전하게 숨기고 룩을 꺼냈어요!','You tucked the king away and brought the rook out!'],w:['게임에서 캐슬링해 봐요','Castle in a game']},
- {k:'promo',e:'⭐',img:'images/ch-th-promo.webp',v:7,th:'pr',n:['폰 승진','Promotion'],d:['폰이 끝줄에 닿아 새 기물이 됐어요!','Your pawn reached the last row and became a new piece!'],w:['게임이나 폰 승진 퍼즐에서','In a game or a promotion puzzle']},
- {k:'ep',e:'👻',img:'images/ch-ls-enpassant.webp',v:5,n:['앙파상','En passant'],d:['옆을 지나간 폰을 대각선으로 잡았어요!','You took the pawn that slipped past, diagonally!'],w:['게임에서 앙파상을 해 봐요','Play en passant in a game']}];
+ {k:'castle',e:'🏰',img:'images/ch-ls-castle.webp',v:3,n:['캐슬링','Castling'],f:'castling move',d:['킹을 안전하게 숨기고 룩을 꺼냈어요!','You tucked the king away and brought the rook out!'],w:['게임에서 캐슬링해 봐요','Castle in a game']},
+ {k:'promo',e:'⭐',img:'images/ch-th-promo.webp',v:7,th:'pr',n:['폰 승진','Promotion'],f:'promotion move',d:['폰이 끝줄에 닿아 새 기물이 됐어요!','Your pawn reached the last row and became a new piece!'],w:['게임이나 폰 승진 퍼즐에서','In a game or a promotion puzzle']},
+ {k:'ep',e:'👻',img:'images/ch-ls-enpassant.webp',v:5,n:['앙파상','En passant'],f:'en passant capture',d:['옆을 지나간 폰을 대각선으로 잡았어요!','You took the pawn that slipped past, diagonally!'],w:['게임에서 앙파상을 해 봐요','Play en passant in a game']}];
 const TRICK_TH={h:'free',m1:'mate',m2:'mate',m3:'mate',br:'mate',sm:'mate',f:'fork',p:'pin',s:'skewer',d:'disc',dc:'disc',pr:'promo'};
 const trickOf=k=>TRICKS.find(x=>x.k===k)||TRICKS[0];
-const trickName=k=>tx(trickOf(k).n);
+const trickName=k=>tx(trickOf(k).n);const trickFind=x=>x.f||x.n[1].toLowerCase(); // English “find the …”: a move for the tricks whose name is not a thing you find (f)
 const trickSt=()=>S.tricks&&typeof S.tricks==='object'?S.tricks:(S.tricks={});
 const trickN=()=>TRICKS.filter(x=>trickSt()[x.k]).length;
 const trickDayOk=()=>!!(S.trickDay&&S.trickDay.d===dayKey()&&S.trickDay.k);
@@ -8999,9 +8999,9 @@ function trickRender(){const el=$('v-tricks'),T=trickSt(),n=trickN();
 $('v-tricks').addEventListener('click',e=>{const b=e.target.closest('[data-trk]');if(!b)return;SFX.click();const k=b.dataset.trk;trickShow(k,b.dataset.day?S.trickDay:trickSt()[k])});
 // "Quiz a grown-up": the same spot on the game board, for a grown-up on the same device (no score, coins or rating)
 function trickQuiz(k){const r=trickSt()[k];if(!r||!r.line||r.line.length<2)return;const x=trickOf(k);
- const t=L(`어른에게 기기를 건네요. 어른이 이 자리에서 ‘${tx(x.n)}’${pcl(tx(x.n),'을','를')} 찾아야 해요. 막히면 문제를 낸 사람이 힌트를 줘요!`,`Hand the device to a grown-up. They have to find the ${tx(x.n).toLowerCase()} here. If they get stuck, the quiz master gives a hint!`);
+ const t=L(`어른에게 기기를 건네요. 어른이 이 자리에서 ‘${tx(x.n)}’${pcl(tx(x.n),'을','를')} 찾아야 해요. 막히면 문제를 낸 사람이 힌트를 줘요!`,`Hand the device to a grown-up. They have to find the ${trickFind(x)} here. If they get stuck, the quiz master gives a hint!`);
  modal(`<div style="font-size:64px">🎯</div><h2>${L('어른에게 문제 내기','Quiz a grown-up')}</h2><p>${esc(t)}</p><div class="row"><button class="btn ghost" type="button" data-act="close">${L('나중에','Later')}</button><button class="btn green" type="button" data-act="go">▶ ${L('시작','Start')}</button></div>`,
- {acts:{go:()=>()=>{const p={fen:r.fen,moves:r.line.slice(),rating:0,theme:x.th||'a',goal:L(`어른 차례! 여기서 ‘${tx(x.n)}’${pcl(tx(x.n),'을','를')} 찾아보세요.`,`Grown-up’s turn! Find the ${tx(x.n).toLowerCase()} here.`)};startPuzzle(r.idx!=null&&r.idx>=0?r.idx:-1,'teach',{p,tk:k})}},onOpen:()=>speak(t)})}
+ {acts:{go:()=>()=>{const p={fen:r.fen,moves:r.line.slice(),rating:0,theme:x.th||'a',goal:L(`어른 차례! 여기서 ‘${tx(x.n)}’${pcl(tx(x.n),'을','를')} 찾아보세요.`,`Grown-up’s turn! Find the ${trickFind(x)} here.`)};startPuzzle(r.idx!=null&&r.idx>=0?r.idx:-1,'teach',{p,tk:k})}},onOpen:()=>speak(t)})}
 function trickTeachEnd(z){SFX.win();celebrate();boardMsg('🎉 '+L('정답!','Solved!'));const t=L('정답! 어른도 기술을 찾았어요. 이번엔 문제를 낸 사람이 선생님이었어요!','Got it! The grown-up found the trick. This time the quiz master was the teacher!');say(t);
  setTimeout(()=>modal(`<div style="font-size:64px">🎯</div><h2>${L('어른도 찾았어요!','The grown-up found it!')}</h2><p>${esc(t)}</p><div class="row"><button class="btn ghost" type="button" data-act="again">↺ ${L('다시 내기','Quiz again')}</button><button class="btn green" type="button" data-act="out">🎒 ${L('기술 모음','My tricks')}</button></div>`,{closable:false,acts:{again:()=>()=>startPuzzle(z.idx,'teach',pzAgain(z)),out:()=>()=>go('tricks')}}),900)}
 // the puzzle screen's title for a riddle or a grown-up quiz

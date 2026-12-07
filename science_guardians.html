@@ -233,13 +233,13 @@ function coachChip(mode){if(MG_SHOT)return;let c=document.getElementById('mgRtmC
 function coachRtmSay(text){if(!text||!('speechSynthesis' in window))return false;try{const u=new SpeechSynthesisUtterance(text);u.lang=L('ko-KR','en-US');u.__mgRtm=1;const v=coachVoicePick();if(v)u.voice=v;
  const end=()=>{if(coachRtmU===u){coachRtmU=null;coachChip(false)}};u.addEventListener('end',end);u.addEventListener('error',end);
  coachRtmU=u;coachChip(true);speechSynthesis.speak(u);setTimeout(()=>{if(coachRtmU===u&&!speechSynthesis.speaking&&!speechSynthesis.pending)end()},Math.min(20000,1500+text.length*120));return true}catch(e){return false}}
-// a new window: if the game hasn't spoken by 0.9 s after it opened, read its title and first sentence. Before the child's
-// first tap a browser blocks speech, so the line waits for that tap (and is dropped if the window has closed by then).
+// a new window: if the game hasn't spoken by 0.9 s after it opened, read its title and first sentence. Before the child's first tap a browser blocks speech, so the line waits for that tap (and is dropped if the window has closed by then).
+const coachSaid=t=>{if(!MG_LAST)return false;const k=x=>String(x||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,''),a=k(t),b=k(MG_LAST.text);return !!a&&(a===b||b.includes(a))}; /* not when the game's last line already said it: the same letters and digits (case, spaces, punctuation and emoji aside: “체크! …” and “체크. …”), or a part of that line */
 function coachRtmTry(d){const t0=performance.now();let n=0;const go=()=>{if(!coachVis(d)||!coachRtmOn()||!coachVoiceOn()||coachHush()||!coachReadOK(d))return;
  if(MG_SAID>=t0-400)return;let busy=false;try{busy=speechSynthesis.speaking||speechSynthesis.pending}catch(e){return}if(busy){if(++n<20)setTimeout(go,400);return} /* an earlier line is still playing: wait for it (≤8 s), then read */
  const text=coachReadable(d);if(!text)return;
  if(!window.__mgApp&&navigator.userActivation&&!navigator.userActivation.hasBeenActive){coachRtmPend={d,text};return}
- if(MG_LAST&&MG_LAST.text===text)return;coachRtmSay(text)};setTimeout(go,900)}
+ if(coachSaid(text))return;coachRtmSay(text)};setTimeout(go,900)}
 const COACH_SEEN=new Map();
 function coachWatch(){const ds=[...document.querySelectorAll('[role="dialog"],[role="alertdialog"],[aria-modal="true"]')].filter(coachVis),now=new Set(ds);
  for(const d of [...COACH_SEEN.keys()])if(!now.has(d))COACH_SEEN.delete(d);
@@ -250,7 +250,7 @@ let coachTick=0;
 // one tap anywhere stops what Read to me is saying (WCAG 1.4.2); a line waiting for the first tap is read after it
 document.addEventListener('pointerdown',e=>{const on=e.target&&e.target.closest&&e.target.closest('#mgRtmChip,#mgAgain');if(on)return;
  if(coachRtmU){coachRtmU=null;try{speechSynthesis.cancel()}catch(x){}coachChip(false)}
- const p=coachRtmPend;coachRtmPend=null;if(p){const t=performance.now();setTimeout(()=>{if(coachVis(p.d)&&MG_SAID<t&&coachRtmOn()&&!coachHush()&&!(MG_LAST&&MG_LAST.text===p.text))coachRtmSay(p.text);else coachChip(false)},750)}},{capture:true,passive:true});
+ const p=coachRtmPend;coachRtmPend=null;if(p){const t=performance.now();setTimeout(()=>{if(coachVis(p.d)&&MG_SAID<t&&coachRtmOn()&&!coachHush()&&!coachSaid(p.text))coachRtmSay(p.text);else coachChip(false)},750)}},{capture:true,passive:true});
 // 🔊: the last line again (a typed tap, so it plays even with the game's voice off); with nothing said yet, the open window
 function mgAgain(){if(!('speechSynthesis' in window))return false;const l=MG_LAST;let text=l&&l.text;const d=coachTopDialog();
  if(!text&&d&&coachReadOK(d))text=coachReadable(d);text=coachUnnick(text);if(!text)return false;
@@ -6370,16 +6370,16 @@ function speakable(t){
  if(en)t=t.replace(RE_UNIT_PAREN,'').replace(/\s?\([A-Za-z]\)/g,'').replace(/\b(g\/cm³|cm³|km|cm|mm|mL|mg|kg)(?![A-Za-z])/g,u=>UNIT_EN[u][1]).replace(/\s*=\s*/g,' equals ');
  else t=t.replace(RE_UNIT_NAMED,'$1').replace(/\([A-Za-z]\)/g,'').replace(RE_BARE_UNIT,(m,p,u)=>p+UNIT_KO[u])
   .replace(/\b(OX|TV|BTB|pH|N|S)\b/g,a=>ABBR_KO[a]).replace(/(\S+)\s*=\s*/g,(m,w)=>w+(hasBatchim(w)?'은 ':'는 '));
- t=t.replace(/(\d)\s?[~–]\s?(\d)\s?학년/g,(m,a,b)=>b-a===1?`${a}, ${b}학년`:m).replace(/\b([Gg]rade)s? (\d)\s?[~–]\s?(\d)\b/g,(m,g,a,b)=>b-a===1?`${g}s ${a} and ${b}`:m); /* two grades side by side: "1, 2학년", "Grades 1 and 2" */t=t.replace(/×/g,L(' 곱하기 ',' times ')).replace(/÷/g,L(' 나누기 ',' divided by ')).replace(/→/g,', ').replace(/([+−])\s?극/g,(m,x)=>x==='+'?'플러스 극':'마이너스 극').replace(/(\d)\s?–\s?(\d)/g,L('$1에서 $2','$1 to $2')).replace(/(\d) s\b/g,L('$1초','$1 seconds')).replace(/−/g,L(' 빼기 ',' minus ')).replace(/~/g,L('에서 ',' to '));
+ t=t.replace(/(\d)\s?[~–]\s?(\d)\s?학년/g,(m,a,b)=>b-a===1?`${a}, ${b}학년`:m).replace(/\b([Gg]rade)s? (\d)\s?[~–]\s?(\d)\b/g,(m,g,a,b)=>b-a===1?`${g}s ${a} and ${b}`:m); /* two grades side by side: "1, 2학년", "Grades 1 and 2" */t=t.replace(/×/g,L(' 곱하기 ',' times ')).replace(/÷/g,L(' 나누기 ',' divided by ')).replace(/\s*→\s*/g,L(', ',', then ')).replace(/([+−])\s?극/g,(m,x)=>x==='+'?'플러스 극':'마이너스 극').replace(/(\d)\s?–\s?(\d)/g,L('$1에서 $2','$1 to $2')).replace(/(\d) s\b/g,L('$1초','$1 seconds')).replace(/−/g,L(' 빼기 ',' minus ')).replace(/~/g,L('에서 ',' to '));
  return t.replace(/\p{Extended_Pictographic}|‍|️|[①②③④⭕❌]/gu,'').replace(/\s+/g,' ').trim()}
-// Browsers only allow speech after the first tap, so a line asked for before then waits for that tap
+// Browsers only allow speech after the first tap, so a line asked for before then waits for that tap. speak(text, then): `then` (a letter's choices in a random order) is queued as a line of its own after `text`, so `text` stays a fixed line that can play from a pre-made clip; 🔊 says `text` again
 let pendingSay=null,saySeq=0;
-document.addEventListener('pointerdown',()=>{const t=pendingSay;pendingSay=null;if(!t)return;const seq=saySeq;setTimeout(()=>{if(saySeq===seq)speak(t)},400)},{capture:true,once:true});
-function speak(text){
+document.addEventListener('pointerdown',()=>{const t=pendingSay;pendingSay=null;if(!t)return;const seq=saySeq;setTimeout(()=>{if(saySeq===seq)speak(...t)},400)},{capture:true,once:true});
+function speak(text,then){const mk=x=>{const u=new SpeechSynthesisUtterance(speakable(x));const v=bestVoice();if(v)u.voice=v;u.lang=LANG==='en'?'en-US':'ko-KR';u.rate=S.diff===1||isGentle(S)?.95:1.02;u.pitch=(BUDDIES[S.equip.buddy]||BUDDIES.puppy).pitch;return u};
  if(!ROOT.opt.voice||!('speechSynthesis' in window)||!text)return;
- saySeq++;if(navigator.userActivation&&!navigator.userActivation.hasBeenActive){pendingSay=text;return}
- try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(speakable(text));const v=bestVoice();if(v)u.voice=v;u.lang=LANG==='en'?'en-US':'ko-KR';u.rate=S.diff===1||isGentle(S)?.95:1.02;u.pitch=(BUDDIES[S.equip.buddy]||BUDDIES.puppy).pitch;speechSynthesis.speak(u)}catch(e){}
-}
+ saySeq++;if(navigator.userActivation&&!navigator.userActivation.hasBeenActive){pendingSay=[text,then];return}
+ try{speechSynthesis.cancel();const u=mk(text);speechSynthesis.speak(u);if(!then)return;const seq=saySeq;let cut=false;u.addEventListener('error',()=>{cut=true}); /* `then` goes 0.3 s later, once the voice guard has passed the first line on (it holds a line for 0.15 s after a cancel), unless that line was cut off or the game spoke again */
+  setTimeout(()=>{if(cut||seq!==saySeq)return;try{const w=mk(then);w.__mgNoRepeat=1;speechSynthesis.speak(w)}catch(e){}},300)}catch(e){}}
 const stopVoice=()=>{try{speechSynthesis.cancel()}catch(e){}};
 
 // ---------------------------------------------------------------- HUD, toasts, modals, effects
@@ -6727,12 +6727,12 @@ function openResident(id){const c=CARD[id],X=LEARN[id];if(!c||!X)return;
 function townQ(id){const qs=QALL.filter(q=>q.c===id&&qOk(q)&&(q.t==='mc'||q.t==='ox'));if(!qs.length)return null;const lo=Math.min(...qs.map(q=>q.l));return pick(qs.filter(q=>q.l===lo))}
 function openLetter(id){const c=CARD[id],X=LEARN[id],q=townQ(id);
  const ask=L('그런데 궁금한 게 하나 생겼어요!','Now I wonder about one more thing!'),hello=L('편지가 왔어요! 고마워요, 가게에서 배운 대로 해 봤어요.','A letter came! Thank you, I tried what you showed me.');
- let opts=null,right=-1,qSay='';
- if(q&&q.t==='mc'){const wrong=shuffle(q.o.slice()).slice(0,S.diff===1||isGentle(S)?2:3);opts=shuffle([q.a,...wrong]).map(T);right=opts.indexOf(T(q.a));qSay=T(q.q)+' … '+opts.join(', ')}
+ let opts=null,right=-1,qSay='',qOpts=''; // a multiple-choice letter: the letter and its question are one line, the choices in their random order a second one (speak's `then`)
+ if(q&&q.t==='mc'){const wrong=shuffle(q.o.slice()).slice(0,S.diff===1||isGentle(S)?2:3);opts=shuffle([q.a,...wrong]).map(T);right=opts.indexOf(T(q.a));qSay=T(q.q);qOpts=opts.join(', ')}
  else if(q){opts=[L('⭕ 맞아요','⭕ True'),L('❌ 틀려요','❌ False')];right=q.v?0:1;qSay=T(q.s)+' … '+L('맞을까요, 틀릴까요?','True or false?')}
  let answered=false;
  const after=(ok,box)=>{if(answered)return;answered=true;const fb=box.querySelector('.tl-fb'),sh=box.querySelector('.tl-show'),rp=box.querySelector('[data-act="reply"]');if(sh)sh.classList.add('hidden');
-  const why=q.why?T(q.why):T(X.thanks),line=ok?L('맞아요! 덕분에 친구에게도 알려 줄 수 있어요.','That’s right! Now I can tell my friends too.'):L(`정답은 ‘${opts[right]}’${josaE(opts[right],'이에요','예요')}. ${why}`,`The answer is “${opts[right]}”. ${why}`);
+  const why=q.why?T(q.why):T(X.thanks),a=opts[right].replace(/\p{Extended_Pictographic}|‍|️/gu,'').trim(),line=ok?L('맞아요! 덕분에 친구에게도 알려 줄 수 있어요.','That’s right! Now I can tell my friends too.'):L(`정답은 ‘${a}’${josaE(a,'이에요','예요')}. ${why}`,`The answer is “${a}”. ${why}`);
   fb.textContent=(ok?'✅ ':'💡 ')+line;fb.className='tl-fb '+(ok?'ok':'show');if(ok){SFX.good();learn(id,true)}else SFX.hint();rp.classList.remove('hidden');speak(line)};
  modal(`<div class="tletter"><div class="tvisit"><span class="tf big">${custFace(X.who)}</span><span class="tci">${pic('images/sci-town-letter.webp','💌')}</span></div>
   <h2>${L('손님의 편지','A letter from a customer')}</h2><p class="tl-ci">${icon(c.icon)} ${esc(c.title)}</p>
@@ -6742,7 +6742,7 @@ function openLetter(id){const c=CARD[id],X=LEARN[id],q=townQ(id);
   <div class="row"><button class="btn green${q?' hidden':''}" type="button" data-act="reply">💖 ${L('답장 보내기','Send a reply')}</button></div>`,
  {cls:'tletter-m',acts:{show:b=>{const box=b.closest('.box'),w=box.querySelector('.opts');if(w){w.dataset.done=1;box.querySelector('.tl-box').dataset.done=1;w.querySelectorAll('.opt').forEach(x=>{x.disabled=true;if(+x.dataset.i===right)x.classList.add('right')})}after(false,box);return false},
    reply:b=>{townS().r[id]=1;const g=grant({coins:TOWN_COINS,xp:5});flyCoins(b,g.coins);save();return ()=>townRedraw()}},
-  onOpen:box=>{if(q){const qb=box.querySelector('.tl-box');choiceUI(qb,opts.map(o=>({html:esc(o)})),right,ok=>after(ok,box),q.t==='ox'?'tl-ox':'')}speak(hello+' '+c.life+(q?' '+ask+' '+qSay:''))}});
+  onOpen:box=>{if(q){const qb=box.querySelector('.tl-box');choiceUI(qb,opts.map(o=>({html:esc(o)})),right,ok=>after(ok,box),q.t==='ox'?'tl-ox':'')}speak(hello+' '+c.life+(q?' '+ask+' '+qSay:''),qOpts)}});
 }
 // ---------------------------------------------------------------- science cards: lessons and the collection
 function cardHTML(c,big=true){

@@ -233,13 +233,13 @@ function coachChip(mode){if(MG_SHOT)return;let c=document.getElementById('mgRtmC
 function coachRtmSay(text){if(!text||!('speechSynthesis' in window))return false;try{const u=new SpeechSynthesisUtterance(text);u.lang=L('ko-KR','en-US');u.__mgRtm=1;const v=coachVoicePick();if(v)u.voice=v;
  const end=()=>{if(coachRtmU===u){coachRtmU=null;coachChip(false)}};u.addEventListener('end',end);u.addEventListener('error',end);
  coachRtmU=u;coachChip(true);speechSynthesis.speak(u);setTimeout(()=>{if(coachRtmU===u&&!speechSynthesis.speaking&&!speechSynthesis.pending)end()},Math.min(20000,1500+text.length*120));return true}catch(e){return false}}
-// a new window: if the game hasn't spoken by 0.9 s after it opened, read its title and first sentence. Before the child's
-// first tap a browser blocks speech, so the line waits for that tap (and is dropped if the window has closed by then).
+// a new window: if the game hasn't spoken by 0.9 s after it opened, read its title and first sentence. Before the child's first tap a browser blocks speech, so the line waits for that tap (and is dropped if the window has closed by then).
+const coachSaid=t=>{if(!MG_LAST)return false;const k=x=>String(x||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,''),a=k(t),b=k(MG_LAST.text);return !!a&&(a===b||b.includes(a))}; /* not when the game's last line already said it: the same letters and digits (case, spaces, punctuation and emoji aside: “체크! …” and “체크. …”), or a part of that line */
 function coachRtmTry(d){const t0=performance.now();let n=0;const go=()=>{if(!coachVis(d)||!coachRtmOn()||!coachVoiceOn()||coachHush()||!coachReadOK(d))return;
  if(MG_SAID>=t0-400)return;let busy=false;try{busy=speechSynthesis.speaking||speechSynthesis.pending}catch(e){return}if(busy){if(++n<20)setTimeout(go,400);return} /* an earlier line is still playing: wait for it (≤8 s), then read */
  const text=coachReadable(d);if(!text)return;
  if(!window.__mgApp&&navigator.userActivation&&!navigator.userActivation.hasBeenActive){coachRtmPend={d,text};return}
- if(MG_LAST&&MG_LAST.text===text)return;coachRtmSay(text)};setTimeout(go,900)}
+ if(coachSaid(text))return;coachRtmSay(text)};setTimeout(go,900)}
 const COACH_SEEN=new Map();
 function coachWatch(){const ds=[...document.querySelectorAll('[role="dialog"],[role="alertdialog"],[aria-modal="true"]')].filter(coachVis),now=new Set(ds);
  for(const d of [...COACH_SEEN.keys()])if(!now.has(d))COACH_SEEN.delete(d);
@@ -250,7 +250,7 @@ let coachTick=0;
 // one tap anywhere stops what Read to me is saying (WCAG 1.4.2); a line waiting for the first tap is read after it
 document.addEventListener('pointerdown',e=>{const on=e.target&&e.target.closest&&e.target.closest('#mgRtmChip,#mgAgain');if(on)return;
  if(coachRtmU){coachRtmU=null;try{speechSynthesis.cancel()}catch(x){}coachChip(false)}
- const p=coachRtmPend;coachRtmPend=null;if(p){const t=performance.now();setTimeout(()=>{if(coachVis(p.d)&&MG_SAID<t&&coachRtmOn()&&!coachHush()&&!(MG_LAST&&MG_LAST.text===p.text))coachRtmSay(p.text);else coachChip(false)},750)}},{capture:true,passive:true});
+ const p=coachRtmPend;coachRtmPend=null;if(p){const t=performance.now();setTimeout(()=>{if(coachVis(p.d)&&MG_SAID<t&&coachRtmOn()&&!coachHush()&&!coachSaid(p.text))coachRtmSay(p.text);else coachChip(false)},750)}},{capture:true,passive:true});
 // 🔊: the last line again (a typed tap, so it plays even with the game's voice off); with nothing said yet, the open window
 function mgAgain(){if(!('speechSynthesis' in window))return false;const l=MG_LAST;let text=l&&l.text;const d=coachTopDialog();
  if(!text&&d&&coachReadOK(d))text=coachReadable(d);text=coachUnnick(text);if(!text)return false;

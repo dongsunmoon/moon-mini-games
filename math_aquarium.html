@@ -666,7 +666,7 @@ if(dev&&!inApp&&!shot){const bar=()=>{if(document.querySelector('[data-mg-pluste
 window.mgPlus={get mode(){return mode},has,open,monthly,lock,tease,paywall,parent,gate,redeem,review,notices,held:()=>held,seller:SELLER,on(f){subs.push(f)},
  state(){return {plus:has(),mode,store:store(),lic:lic(),held,products:mode==='test'?FAKE():products}},free:FREE}})();
 /*PLUS:END*/
-/*COACH:END*/
+const mgCoinFly=(()=>{ let lay=null,tap=null,ac=null,lastSnd=-1e9,live=0,ticking=false,pic=null; const CF=new Map(); addEventListener('pointerdown',e=>{tap={x:e.clientX,y:e.clientY,t:Date.now()};},{passive:true,capture:true}); const q=x=>typeof x==='string'?document.querySelector(x):x; const vis=e=>!!e&&e.nodeType===1&&e.isConnected&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden'; const clampPt=p=>({x:Math.max(14,Math.min(innerWidth-14,p.x)),y:Math.max(14,Math.min(innerHeight-14,p.y))}); const ptOf=f=>{f=q(f); if(f&&typeof f.getBoundingClientRect==='function'&&(f.nodeType!==1||vis(f))){const r=f.getBoundingClientRect();return clampPt({x:r.left+r.width/2,y:r.top+r.height/2});} if(f&&isFinite(f.x)&&isFinite(f.y))return clampPt({x:+f.x,y:+f.y}); if(tap&&Date.now()-tap.t<4000)return clampPt(tap); return {x:innerWidth/2,y:innerHeight*.45};}; const nodeOf=el=>{if(!el||!el.isConnected)return null;const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let t,l=null;while((t=w.nextNode()))if(/\d/.test(t.nodeValue))l=t;return l;}; const numOf=s=>{const m=String(s==null?'':s).match(/\d[\d,]*/g);return m?+m[m.length-1].replace(/,/g,''):NaN;}; const put=(t,txt)=>{t.nodeValue=t.nodeValue.replace(/\d[\d,]*(?![\s\S]*\d)/,txt);}; const layer=()=>{if(lay&&lay.isConnected)return lay;lay=document.createElement('div');lay.id='mgCoinFx';lay.setAttribute('aria-hidden','true'); lay.style.cssText='position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;pointer-events:none;z-index:2147483600;contain:strict';document.body.appendChild(lay);return lay;}; const gone=el=>{el.remove();live--;if(live<=0){live=0;if(lay&&!lay.children.length){lay.remove();lay=null;}}}; const add=(el,ms)=>{layer().appendChild(el);live++;let done=false;const rm=()=>{if(!done){done=true;gone(el);}};setTimeout(rm,ms+250);return rm;}; const coinEl=icon=>{const w=document.createElement('i'),s=icon||'images/coin.webp';w.className='mg-cf-c'; w.style.cssText='position:absolute;left:0;top:0;display:block;width:28px;height:28px;opacity:0;will-change:transform'; const drawn=()=>{const e=document.createElement('i');e.style.cssText='display:block;width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7b8 0 16%,#ffd23f 42%,#e3a200 76%,#b97a00 100%);box-shadow:inset 0 0 0 2px #c98a00,0 1px 3px rgba(0,0,0,.3)';return e;}; if(!/[./]/.test(s)){w.textContent=s;w.style.font='24px/28px sans-serif';w.style.textAlign='center';return w;} if(s==='images/coin.webp'&&pic&&pic.bad){w.appendChild(drawn());return w;} const e=document.createElement('img');e.alt='';e.draggable=false;e.style.cssText='display:block;width:100%;height:100%';e.onerror=()=>{if(s==='images/coin.webp'&&pic)pic.bad=1;e.replaceWith(drawn());};e.src=s;w.appendChild(e);return w;}; const warm=()=>{try{if(!ac){const A=window.AudioContext||window.webkitAudioContext;if(!A)return;ac=new A();}if(ac.state==='suspended')ac.resume();}catch(e){}}; const ting=at=>{const when=performance.now()+at;if(when-lastSnd<150)return;lastSnd=when;warm();if(!ac)return; try{const t=ac.currentTime+Math.max(0,at)/1000; [[1568,0,.09,.05],[2093,.07,.2,.045]].forEach(([f,d0,d,v])=>{const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.setValueAtTime(f,t+d0);g.gain.setValueAtTime(.0001,t+d0);g.gain.exponentialRampToValueAtTime(v,t+d0+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d0+d);o.connect(g).connect(ac.destination);o.start(t+d0);o.stop(t+d0+d+.03);});}catch(e){}}; const mirror=(e,txt)=>e.also.forEach(a=>{const t=nodeOf(q(a));if(t&&numOf(t.nodeValue)!==numOf(txt))put(t,txt);}); const finish=(e,write)=>{CF.delete(e.key);const el=e.sel?q(e.sel):e.el,t=nodeOf(el); if(write&&t){if(e.game!=null&&numOf(e.game)===e.val)t.nodeValue=e.game;else put(t,e.fmt(e.val));}if(write)mirror(e,e.fmt(e.val)); if(el)el.removeAttribute('aria-busy');e.done.forEach(f=>{try{f();}catch(x){}});}; const pOf=(f,now)=>now<f.t0?0:now>=f.t1?1:Math.min(1,(now-f.t0+60)/(f.t1-f.t0+60)); const over=(e,now)=>e.fl.every(f=>now>=f.t1); const step=(e,now)=>{const el=e.sel?q(e.sel):e.el,t=nodeOf(el); if(t&&t.nodeValue!==e.mine){const g=numOf(t.nodeValue);if(g!==e.val&&g!==e.shown){finish(e,false);return;}if(g===e.val)e.game=t.nodeValue;} if(over(e,now)){finish(e,true);return;} const v=Math.min(e.val,Math.floor(e.base+e.fl.reduce((a,f)=>a+f.n*pOf(f,now),0))); if(t&&(v!==e.shown||t.nodeValue!==e.mine)){put(t,e.fmt(v));e.mine=t.nodeValue;}if(v!==e.shown||!e.mir){e.mir=1;mirror(e,e.fmt(v));}e.shown=v;}; const tick=()=>{const now=performance.now();for(const e of [...CF.values()])step(e,now);if(CF.size)requestAnimationFrame(tick);else ticking=false;}; const endAll=()=>{for(const e of [...CF.values()])finish(e,true);}; document.addEventListener('visibilitychange',()=>{if(document.hidden)endAll();}); const sparkle=(b,at)=>{for(let i=0;i<6;i++){const s=document.createElement('i'),a=i/6*Math.PI*2+.3,r=20+Math.random()*10;s.className='mg-cf-s';s.textContent='✦'; s.style.cssText=`position:absolute;left:0;top:0;width:14px;height:14px;font:700 14px/14px sans-serif;text-align:center;color:${i%2?'#fff4b0':'#ffc61a'};text-shadow:0 0 4px rgba(255,190,0,.9);opacity:0`; const rmv=add(s,at+420);s.animate([{transform:`translate(${b.x-7}px,${b.y-7}px) scale(.3)`,opacity:1},{transform:`translate(${b.x-7+Math.cos(a)*r}px,${b.y-7+Math.sin(a)*r}px) scale(1)`,opacity:1,offset:.45},{transform:`translate(${b.x-7+Math.cos(a)*r*1.3}px,${b.y-7+Math.sin(a)*r*1.3}px) scale(.2)`,opacity:0}],{duration:420,delay:at,easing:'ease-out',fill:'both'}).onfinish=rmv;}}; function fly(o){o=o||{};const n=Math.max(0,Math.round(+o.n||0)),tos=[].concat(o.to==null?[]:o.to),el=tos.map(q).find(vis)||q(tos[0]),key=el,t=nodeOf(el); const val=o.value!=null&&isFinite(+o.value)?Math.round(+o.value):numOf(t&&t.nodeValue),done=typeof o.onDone==='function'?o.onDone:null,snd=o.sound!==false&&n>0&&!document.hidden; const rm=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches),ok=n>0&&!rm&&!document.hidden&&vis(el)&&typeof el.animate==='function'; if(snd)warm(); if(!ok){const e=key&&CF.get(key);if(e){e.val=isFinite(val)?val:e.val;finish(e,true);}if(snd)ting(0);if(done)done();return false;} if(!pic&&(!o.icon||o.icon==='images/coin.webp')){pic=new Image();pic.onerror=()=>{pic.bad=1;};pic.src='images/coin.webp';} const k=Math.min(12,n),POP=170,FLY=470,gap=k>1?Math.min(45,230/(k-1)):0,now=performance.now(); let e=CF.get(key);const fl={n,t0:Infinity,t1:Infinity},old=isFinite(val)?val-n:NaN; if(e){e.val=isFinite(val)?val:e.val+n;e.fl.push(fl);e.base=Math.min(e.base,e.val-e.fl.reduce((a,f)=>a+f.n,0));if(done)e.done.push(done);} else if(o.count!==false&&isFinite(old)&&old>=0){const txt=t?t.nodeValue:'';e={key,el,sel:typeof o.to==='string'?o.to:null,also:[].concat(o.also==null?[]:o.also),val,base:old,fl:[fl],shown:old,mine:null,game:t&&numOf(txt)===val?txt:null, fmt:typeof o.fmt==='function'?o.fmt:/\d,\d/.test(txt)?(v=>v.toLocaleString('en-US')):(v=>String(v)),done:done?[done]:[]}; CF.set(key,e);if(t){put(t,e.fmt(old));e.mine=t.nodeValue;}mirror(e,e.fmt(old));el.setAttribute('aria-busy','true');} else e=null; const go=src=>{const s=performance.now(),land0=s+POP+FLY,land1=land0+(k-1)*gap,mine=e&&CF.get(key)===e; if(mine){const g=()=>{if(CF.get(key)!==e)return;const now2=performance.now();if(over(e,now2))finish(e,true);else setTimeout(g,Math.max(...e.fl.map(f=>f.t1===Infinity?400:f.t1-now2))+120);};setTimeout(g,land1-s+400);} else if(done&&!e)setTimeout(done,land1-s); if(!vis(el)||document.hidden){fl.t0=fl.t1=s;if(mine&&over(e,s))finish(e,true);return;} fl.t0=land0;fl.t1=land1; if(snd)ting(POP+FLY); const a=ptOf(src),r=el.getBoundingClientRect(),b=clampPt({x:r.left+r.width/2,y:r.top+r.height/2}),dist=Math.hypot(b.x-a.x,b.y-a.y),H=14; for(let i=0;i<k;i++){const c=coinEl(o.icon),ang=k===1?-Math.PI/2:i/k*Math.PI*2+Math.random()*.6,rad=k===1?26:16+Math.random()*24; const p0={x:a.x+Math.cos(ang)*rad,y:a.y+Math.sin(ang)*rad*.75-12},cx=(p0.x+b.x)/2+(Math.random()-.5)*50,cy=Math.min(p0.y,b.y)-(36+dist*.22),f0=POP/(POP+FLY),kf=[{transform:`translate(${a.x-H}px,${a.y-H}px) scale(.3)`,opacity:0,offset:0},{transform:`translate(${p0.x-H}px,${p0.y-H}px) scale(1.12)`,opacity:1,offset:f0}]; for(let j=1;j<=6;j++){const s=j/6,u=Math.pow(s,1.35),x=(1-u)*(1-u)*p0.x+2*(1-u)*u*cx+u*u*b.x,y=(1-u)*(1-u)*p0.y+2*(1-u)*u*cy+u*u*b.y;kf.push({transform:`translate(${x-H}px,${y-H}px) scale(${(1.12-.47*s).toFixed(3)})`,opacity:1,offset:f0+(1-f0)*s});} const rmv=add(c,i*gap+POP+FLY);c.animate(kf,{duration:POP+FLY,delay:i*gap,easing:'linear',fill:'both'}).onfinish=rmv;} const se=q(src),lab=o.label!=null?o.label:!(se&&se.nodeType===1&&/\+\s?\d/.test((se.textContent||'')+' '+(se.parentNode&&se.parentNode.textContent||''))); if(lab){const l=document.createElement('b');l.className='mg-cf-l';l.textContent='+'+n.toLocaleString('en-US'); l.style.cssText='position:absolute;left:0;top:0;font:900 22px/1 system-ui,sans-serif;color:#ffb300;-webkit-text-stroke:1px #8a5a00;text-shadow:0 2px 0 #fff,0 0 6px #fff;white-space:nowrap;opacity:0'; const rmv=add(l,860),x=Math.max(30,Math.min(innerWidth-30,a.x));l.animate([{transform:`translate(${x}px,${a.y}px) translate(-50%,-50%) scale(.6)`,opacity:0},{transform:`translate(${x}px,${a.y-18}px) translate(-50%,-50%) scale(1.15)`,opacity:1,offset:.18},{transform:`translate(${x}px,${a.y-34}px) translate(-50%,-50%) scale(1)`,opacity:1,offset:.7},{transform:`translate(${x}px,${a.y-44}px) translate(-50%,-50%) scale(1)`,opacity:0}],{duration:860,easing:'ease-out',fill:'both'}).onfinish=rmv;} const bp=q(o.bump)||el.closest('button,.pill,[class*="pill"],[class*="Pill"]')||el; try{bp.animate([{scale:'1'},{scale:'1.22',offset:.22},{scale:'.97',offset:.6},{scale:'1'}],{duration:Math.max(320,land1-land0+300),delay:POP+FLY,easing:'ease-out'});}catch(x){} sparkle(b,POP+FLY+(k-1)*gap);}; const delay=Math.max(0,+o.delay||0),wait=Math.max(0,+o.wait||0); if(wait&&(typeof o.from==='string'||typeof o.from==='function')){const pick=()=>{const f=typeof o.from==='function'?o.from():q(o.from);return vis(f)?f:null;}; const look=()=>{const f=pick();if(f)setTimeout(()=>go(pick()||f),250);else if(performance.now()-now<wait)setTimeout(look,100);else go(null);};setTimeout(look,delay);} else if(delay)setTimeout(()=>go(o.from),delay);else go(o.from); if(CF.size&&!ticking){ticking=true;requestAnimationFrame(tick);} return true;} fly.busy=()=>live>0||CF.size>0; return fly;})();/*COACH:END*/
 function applyLang(){if(LANG!=='en')return;document.querySelectorAll('[data-en]').forEach(el=>{el.textContent=el.dataset.en});for(const a of ['aria-label','placeholder','title'])document.querySelectorAll('[data-en-'+a+']').forEach(el=>el.setAttribute(a,el.getAttribute('data-en-'+a)))}
 function setLang(next){try{localStorage.setItem('moonGames.lang',next)}catch(e){}try{speechSynthesis.cancel()}catch(e){}const u=new URL(location.href);u.searchParams.set('lang',next);location.replace(u.href)}
 </script>
@@ -1002,6 +1002,18 @@ main{width:min(780px,100%);margin:0 auto;padding:10px max(12px,env(safe-area-ins
 .toast{background:#1f2b55ee;color:#fff;border-radius:16px;padding:10px 14px;font-weight:800;font-size:14px;box-shadow:0 8px 20px rgba(0,0,0,.25);animation:rise2 .25s;text-align:center}.toast.out{opacity:0;transform:translateY(10px);transition:all .4s}
 body.staged .toasts{bottom:calc(14px + env(safe-area-inset-bottom))}
 .fx{position:fixed;inset:0;pointer-events:none;z-index:80;overflow:hidden}
+/* coins earned fly to the coin counter (coinFx in core.js): the coins, a stand-in counter when the real one is covered, "+N" */
+.fx .cfc{position:fixed;left:0;top:0;width:28px;height:28px;margin:-14px 0 0 -14px;font-style:normal;font-size:22px;line-height:28px;text-align:center;will-change:transform;filter:drop-shadow(0 2px 3px rgba(120,70,0,.35))}
+.fx .cfc img.cur{width:28px;height:28px;display:block}
+.fx .cfchip{position:fixed;display:flex;align-items:center;gap:4px;height:40px;padding:0 12px;border-radius:20px;background:#0e5fa8;color:#fff;font-weight:900;font-size:15px;white-space:nowrap;box-shadow:0 3px 12px rgba(0,20,60,.35);transition:opacity .3s}
+.fx .cfchip img.cur{height:22px;width:auto}.fx .cfchip.out{opacity:0}
+.cbump{animation:cbump .3s ease-out}
+@keyframes cbump{35%{transform:scale(1.2)}}
+.fx .cfplus{position:fixed;transform:translate(-50%,0);font-style:normal;font-weight:900;font-size:15px;color:#ffd23f;text-shadow:0 1px 0 #7a4a00,0 0 6px rgba(0,0,0,.4);white-space:nowrap;animation:cfplus .9s ease-out forwards}
+@keyframes cfplus{0%{opacity:0;transform:translate(-50%,4px)}20%{opacity:1}100%{opacity:0;transform:translate(-50%,-20px)}}
+@media (prefers-reduced-motion:reduce){.cbump{animation:cglow .6s ease-out}.fx .cfplus{animation:cfplusr .9s linear forwards}}
+@keyframes cglow{0%{box-shadow:0 0 0 4px #ffd23f}100%{box-shadow:0 0 0 0 rgba(255,210,63,0)}}
+@keyframes cfplusr{0%{opacity:0}15%,70%{opacity:1}100%{opacity:0}}
 /* coin pops live in #fx only, so mini-game classes named .pop are left alone */
 .fx .pop{position:fixed;font-style:normal;font-weight:900;font-size:18px;color:#c86a00;text-shadow:0 2px 0 #fff,0 0 8px #fff;transform:translate(-50%,0);animation:popup 1.2s ease-out forwards;white-space:nowrap}
 @keyframes popup{to{transform:translate(-50%,-60px);opacity:0}}
@@ -1024,6 +1036,7 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid 
 
 /* ---------------------------------------------------------------- walking around inside the aquarium */
 .bldwrap{position:relative;cursor:pointer}
+.walkin .wcoin{display:inline-flex;align-items:center;gap:2px;margin-left:4px;padding:1px 7px 1px 4px;border-radius:10px;background:#fff3c2;color:#8a5200;font-size:13px}.walkin .wcoin img.cur{height:17px}
 .walkin{position:absolute;right:10px;bottom:10px;background:#fff;color:var(--ink);border-radius:16px;padding:7px 13px;font-weight:900;font-size:14px;box-shadow:0 3px 0 #c9d6ee,0 4px 14px rgba(0,30,80,.18);animation:bounce 1.6s ease-in-out infinite}
 .stage.walk{background:#16305a;padding-top:0}
 .wk{position:absolute;inset:0;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -1040,6 +1053,8 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid 
 .wk-map button::before{content:"";position:absolute;inset:-6px -5px}.wk-map button img{width:27px}.wk-map button.lock{opacity:.5;filter:grayscale(1)}
 .wk-map button.ask::after,.wk-map button.warn::after{position:absolute;top:-9px;right:-7px;font-size:12px;line-height:1;background:#fff;border-radius:9px;padding:2px 3px;box-shadow:0 1px 3px rgba(0,0,0,.2);animation:bounce .9s ease-in-out infinite}
 .wk-map button.ask::after{content:'🙋'}.wk-map button.warn::after{content:'❗'}
+/* coins wait in this place (walk.js marks) */
+.wk-map button.coin::after{content:"";position:absolute;top:-7px;right:-6px;width:14px;height:14px;background:url(images/coin.webp) center/contain no-repeat;filter:drop-shadow(0 1px 1px rgba(0,0,0,.3))}
 .wk-me{position:absolute;left:0;top:-6px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#ffcf33;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35);will-change:transform;pointer-events:none;z-index:1}
 .wk-bot{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:flex-end;gap:8px;padding:6px max(10px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));pointer-events:none}
 .wk-bot>*{pointer-events:auto}
@@ -1466,7 +1481,7 @@ html:lang(ko) .ops-bub,html:lang(ko) .opsnew p,html:lang(ko) .opsjob small,html:
 @media (orientation:landscape) and (max-height:520px){
  .modal.opsm{padding:6px 8px 8px}
  .ops-top{min-height:38px}.ops-ic,.ops-ic .opspic{width:36px;height:36px}.ops-tt b{font-size:16px}
- .ops-mo .ops-av,.ops-av .mav,.ops-av .mav img{width:38px;height:38px}.ops-bub{font-size:14px;padding:4px 8px;min-height:40px}
+ .ops-mo .ops-av,.ops-av .mav,.ops-av .mav img{width:38px;height:38px}.ops-bub{font-size:14px;padding:4px 8px;min-height:40px;max-height:4.3em}
  .ops-host{flex-direction:row;gap:8px}
  .ops-scene{flex:1.25 1 0;min-width:0}.ops-ctl{flex:1 1 0;min-width:0;align-content:center;overflow:auto}
  .fd-tank{min-height:0}.fd-f{width:48px}.fd-order{min-height:28px;font-size:17px}.fd-big{font-size:24px}
@@ -10095,6 +10110,9 @@ return {
 // four tank windows with the restrooms, snack bar, gift shop and mart between them, the fifth tank as an undersea tunnel, the
 // photo spot and the kids' corner at the end. Visitors, hired staff and Mooni walk around too. Tap a place to walk there, tap a
 // fish to hear about it, tap a decoration to play with it, and the card at the bottom shows what can be done where you stand.
+// Moving: tap or drag on the floor to walk there (a far tap runs), hold ◀ ▶ or the arrow keys to walk (after a moment you run;
+// Shift runs at once), and the camera glides after you, looking a little ahead. Coins wait on the floor (floorTick in core.js
+// drops them): walking over one picks it up and it flies to the coin pill at the top, which counts up.
 // 🎨 decorates the hall: what the child bought for this aquarium (a.hall; the list and prices are HALL in core.js) stands in
 // fixed spots (SLOTS) and can be moved or put away. o.act(kind,arg) does the game side; o.exit() leaves.
 const Walk=(()=>{
@@ -10378,7 +10396,7 @@ function icon(id){if(ICONS[id])return ICONS[id];const I=ITEM[id];if(!I||!HD[id])
 // ---------------------------------------------------------------- start and stop
 function start(host,o){stop();const h=here();
  W={host,o,t:0,last:0,raf:0,q:1,ft:1/60,ftN:0,spr:new Map(),cache:new Map(),pool:[],cam:0,hold:0,keys:{},people:[],items:[],pops:[],bubbles:[],staff:[],tanks:[0,1,2,3,4].map(()=>({fish:[],food:[],sig:''})),
-  been:new Set(),slow:0,lastSay:-9,panelSig:'',mapSig:'',mePx:-1,ripple:null,g:h.g,i:h.i,d:h.d,a:h.a,R:REGIONS[h.g],on:[],deco:[],decoSig:'',parts:[],placing:null,winV:-1,dirt0:h.a.dirt,rm:reduced(),shot:!!o.shot};
+  been:new Set(),slow:0,lastSay:-9,fc:[],lead:0,vx:0,holdT:0,dustT:0,panelSig:'',mapSig:'',mePx:-1,ripple:null,g:h.g,i:h.i,d:h.d,a:h.a,R:REGIONS[h.g],on:[],deco:[],decoSig:'',parts:[],placing:null,winV:-1,dirt0:h.a.dirt,rm:reduced(),shot:!!o.shot};
  Object.assign(W,layout());
  const av=String(S.av||'🧒').replace(/️/g,''),face=FACES.has(av);
  W.me={x:150,y:530,tx:null,ty:null,dir:1,ph:0,moving:false,run:false,head:face?av:'🧒',chest:face?'':av,s:1};
@@ -10386,11 +10404,11 @@ function start(host,o){stop();const h=here();
  if(o.spot){const sp=W.secs.find(x=>x.kind===o.spot);if(sp){W.me.x=sp.spot;W.mo.x=sp.spot-70;W.cam=Math.max(0,Math.min(W.len-1,sp.spot-300))}}
  // every step-27 picture is asked for once per visit to the page (a missing one is not asked for again)
  for(const k of ['gate','ticket','toilet','snack','gift','mart','claw','window','tunnel','photo','wall',...Object.keys(ITEM)])intImg(k);
- dom();W.cur=W.secs[0];enter(W.cur);panel();resize();sync(true);hud();marks();
+ dom();W.cur=W.secs[0];enter(W.cur);panel();resize();sync(true);coinsIn();hud();marks();
  const n=Math.min(9,Math.round(visitorsPerMin(h.g,h.i)*1.1));for(let j=0;j<n;j++)spawn({c:0,bought:['snack','gift','mart'].filter(f=>Math.random()<shopChance(f))},true);
  if(o.shot)shotScene();
  listen();W.raf=requestAnimationFrame(frame);
- if(!o.spot)setTimeout(()=>{if(W)moSay(L('어서 와요, 관장님! 우리 아쿠아리움을 같이 둘러봐요.','Welcome in, director! Let’s look around our aquarium.'))},600)}
+ if(!o.spot)setTimeout(()=>{if(W)moSay(W.fc.some(f=>!f.c.h)?L('어서 와요, 관장님! 손님들이 코인을 두고 갔어요. 걸어가서 주워 봐요!','Welcome in, director! Visitors left some coins. Walk over them to pick them up!'):L('어서 와요, 관장님! 우리 아쿠아리움을 같이 둘러봐요.','Welcome in, director! Let’s look around our aquarium.'))},600)}
 // ?shot=hall: children on the slide, the rocking turtle and at the touch pool (they keep playing), the director in the kids' corner
 function shotScene(){const pl=W.secs.find(s=>s.kind==='play');W.me.x=pl.x0+240;W.me.y=Y0+54;W.me.dir=1;W.mo.x=pl.x0+322;W.mo.y=Y0+66;W.mo.dir=-1;W.cam=cl(pl.x0+245-W.vw*.5,0,Math.max(0,W.len-W.vw));W.been.add(pl.i);
  for(const [id,head,lag] of [['slide','👧',1.2],['turtle','🧒',0],['touchpool','👦',.6]]){const d=decoAt(id);if(!d)continue;const p=spawn(null,false);if(!p)continue;Object.assign(p,{head,vk:VIS_KEY[head]||'',s:.82});
@@ -10475,7 +10493,6 @@ function spawn(v,mid){if(!W)return;if(W.people.filter(p=>!p.ask).length>=16)retu
  if(Math.random()<.18){const s=W.secs.find(x=>x.kind==='photo');st.push({x:s.cx+rnd(-40,40),y:rnd(505,540),wait:2.5,on:q=>emote(q,'📸')})}
  const toys=W.deco.filter(d=>PLAY[d.id]&&d.id!=='sink');if(toys.length&&Math.random()<(KIDS.has(p.head)?.75:.2)){const kidToys=KIDS.has(p.head)?toys:toys.filter(d=>d.id==='bench'||d.id==='penguin'||d.id==='lighthouse'||d.id==='coral');if(kidToys.length)st.push(playStop(pk(kidToys)))}
  st.sort((m,n)=>m.x-n.x);
- if(v&&Math.random()<.13&&st.length>1){const j=1+Math.floor(Math.random()*(st.length-1)),o0=st[j].on;st[j].on=q=>{o0&&o0(q);dropTip(q)}}
  st.push({x:112,y:rnd(505,560),wait:.01,on:q=>{q.gone=true}});p.stops=st;
  if(mid){const j=Math.floor(rnd(1,st.length-1));p.si=j;p.x=cl(st[j].x+rnd(-90,90),60,W.len-60);p.y=cl(st[j].y+rnd(0,30),Y0,Y1)}
  W.people.push(p);return p}
@@ -10493,7 +10510,6 @@ const emote=(p,e)=>{p.emo=e;p.emoT=W.t+1.7};
 const pop=(x,y,text,ic)=>W.pops.push({x,y,text,ic,t:0});
 function bubble(who,text,secs=3.4){W.bubbles=W.bubbles.filter(b=>b.who!==who);W.bubbles.push({who,text,until:W.t+secs})}
 function moSay(text){if(!W)return;bubble(W.mo,text,4.2);if(W.t-W.lastSay>2.5){W.lastSay=W.t;say(noEmoji(text),{raw:true})}}
-function dropTip(q){W.items.push({kind:'tip',x:cl(q.x+q.dir*22,60,W.len-60),y:cl(q.y+8,Y0,Y1),born:W.t,val:Math.max(1,Math.round(ticketPrice(W.g,W.i)*3))})}
 function dropTrash(q){if(W.items.filter(i=>i.kind==='trash').length>=4)return;W.items.push({kind:'trash',x:cl(q.x-q.dir*18,60,W.len-60),y:cl(q.y+6,Y0,Y1),e:pk(['🥤','🍿','🧃','🍌','🧻']),born:W.t})}
 // little flying things: sparkles (a cleaned restroom, a decoration put in place), bubbles, water drops (the whale's spout)
 function burst(x,y,n,kind){if(!W)return;n=W.rm?Math.ceil(n/3):n;for(let j=0;j<n;j++){const a=kind==='drop'?-Math.PI/2+rnd(-.9,.9):rnd(0,TAU),v=kind==='drop'?rnd(90,170):kind==='bub'?rnd(20,50):rnd(60,150);
@@ -10504,12 +10520,23 @@ function frame(ts){if(!W)return;W.raf=requestAnimationFrame(frame);if(document.h
  const dt=W.last?Math.min(.05,(ts-W.last)/1000):1/60;W.last=ts;W.t+=dt;W.a=here().a;update(dt);draw();
  // slower tablets get a lighter canvas
  W.ft=W.ft*.95+dt*.05;if(++W.ftN>150&&W.ft>.03&&W.q>.6){W.q*=.8;W.ftN=0;resize()}}
-function update(dt){const me=W.me,ix=W.hold+(W.keys.r?1:0)-(W.keys.l?1:0),iy=(W.keys.d?1:0)-(W.keys.u?1:0);
- if(ix||iy){me.tx=null;me.run=false;me.x+=ix*260*dt;me.y+=iy*160*dt;me.moving=true;if(ix)me.dir=ix>0?1:-1}
- else if(me.tx!=null){const dx=me.tx-me.x,dy=me.ty-me.y,d=Math.hypot(dx,dy),sp=me.run?620:260;if(d<3){me.tx=null;me.run=false;me.moving=false}else{const v=Math.min(d,sp*dt);me.x+=dx/d*v;me.y+=dy/d*v;me.moving=true;if(Math.abs(dx)>2)me.dir=dx>0?1:-1}}
- else me.moving=false;
+// walking: ◀ ▶ (or the keys) held for a moment turn into a run; a tap walks to the spot and a finger held down or dragged
+// steers, running when the spot is far (TAPRUN, DRAGRUN design units). CAMR: how fast the camera catches up
+const WALK=260,RUN=540,TAPRUN=170,DRAGRUN=150,CAMR=6;
+function update(dt){const me=W.me,x0=me.x;
+ // a finger held on the floor keeps steering: the spot under it moves as the camera follows, so holding near an edge keeps walking
+ if(W.drag!=null&&W.dragPt&&(W.dragMv||performance.now()-W.dragPt.t>220)){const [wx,wy]=W.at(W.dragPt);floorTo(wx,wy,true)}
+ const ix=cl(W.hold+(W.keys.r?1:0)-(W.keys.l?1:0),-1,1),iy=(W.keys.d?1:0)-(W.keys.u?1:0);
+ if(ix||iy){me.tx=null;W.holdT+=dt;me.run=W.holdT>.45||!!W.keys.sh;const sp=me.run?RUN:WALK;me.x+=ix*sp*dt;me.y+=iy*(me.run?220:160)*dt;me.moving=true;if(ix)me.dir=ix>0?1:-1}
+ else{W.holdT=0;if(me.tx!=null){const dx=me.tx-me.x,dy=me.ty-me.y,d=Math.hypot(dx,dy),sp=me.run?620:WALK;if(d<3){me.tx=null;me.run=false;me.moving=false}else{const v=Math.min(d,sp*dt);me.x+=dx/d*v;me.y+=dy/d*v;me.moving=true;if(Math.abs(dx)>2)me.dir=dx>0?1:-1}}
+  else{me.moving=false;me.run=false}}
  me.x=cl(me.x,40,W.len-40);me.y=cl(me.y,Y0,Y1);if(me.moving)me.ph+=dt*(me.run?17:10);
- const want=W.vw>=W.len?(W.len-W.vw)/2:cl(me.x-W.vw*.5,0,W.len-W.vw);W.cam+=(want-W.cam)*Math.min(1,dt*7);if(Math.abs(want-W.cam)<.05)W.cam=want;
+ // little puffs of dust behind running feet
+ if(me.moving&&me.run&&!W.rm&&(W.dustT-=dt)<=0){W.dustT=.1;W.parts.push({x:me.x-me.dir*12+rnd(-4,4),y:me.y-3,vx:-me.dir*rnd(25,55),vy:-rnd(10,26),g:0,t:0,life:.42,kind:'dust',r:rnd(5,8)})}
+ // the camera glides after the director, looking a little ahead the way they go (their speed is added so it does not lag)
+ W.vx+=((dt>0?(me.x-x0)/dt:0)-W.vx)*Math.min(1,dt*8);
+ const hmove=me.moving&&(ix!==0||me.tx!=null&&Math.abs(me.tx-me.x)>6),ahead=hmove?me.dir*W.vw*(me.run?.16:.08):0;W.lead+=(ahead-W.lead)*Math.min(1,dt*2.2);
+ const want=W.vw>=W.len?(W.len-W.vw)/2:cl(me.x-W.vw*.5+W.lead+W.vx/CAMR,0,W.len-W.vw);W.cam+=(want-W.cam)*Math.min(1,dt*CAMR);if(Math.abs(want-W.cam)<.05)W.cam=want;
  // Mooni trots along a step behind
  const mo=W.mo,fx=cl(me.x-me.dir*72,30,W.len-30),fy=cl(me.y+14,Y0,Y1),ddx=fx-mo.x,ddy=fy-mo.y,dd=Math.hypot(ddx,ddy);
  if(dd>8){const v=Math.min(dd,(110+dd*2.4)*dt);mo.x+=ddx/dd*v;mo.y+=ddy/dd*v;mo.moving=true;mo.ph+=dt*12;if(Math.abs(ddx)>3)mo.dir=ddx>0?1:-1}else mo.moving=false;
@@ -10518,7 +10545,8 @@ function update(dt){const me=W.me,ix=W.hold+(W.keys.r?1:0)-(W.keys.l?1:0),iy=(W.
  for(const p of W.staff)if(!p.bust&&!p.swim)walker(p,dt);
  asker();
  for(const s of W.secs)if(s.k!=null&&vis(s))stepTank(s,dt);
- collect();
+ for(const f of W.fc)if(f.a&&(f.a.t+=dt)>=.8)f.a=null;
+ collect(dt);
  for(const d of W.deco)d.rock=W.people.some(p=>p.play&&p.play.d===d&&d.id==='turtle');
  W.parts=W.parts.filter(p=>{p.t+=dt;p.vy+=p.g*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;return p.t<p.life});
  W.pops=W.pops.filter(p=>(p.t+=dt)<1.3);W.bubbles=W.bubbles.filter(b=>W.t<b.until);if(W.ripple&&(W.ripple.t+=dt)>.6)W.ripple=null;
@@ -10531,10 +10559,62 @@ function stepTank(s,dt){const k=s.k,T=W.tanks[k],box=s.win,slow=hungry(W.a,k)?.4
   else{f.x+=f.vx*slow*dt;const m=f.w*.55;if(f.x>box.w-m&&f.vx>0||f.x<m&&f.vx<0||Math.random()<dt*.04)f.vx=-f.vx;f.dir=f.vx>0?1:-1}
   f.base=cl(f.base,18+f.w*.3,Math.max(18+f.w*.3,box.h-30-f.w*.2));f.y=f.base+(f.bottom?0:Math.sin(W.t*1.2+f.ph)*6)}}
 function dropFood(k){const s=W.secs.find(x=>x.k===k),T=W.tanks[k];T.food=Array.from({length:k===4?20:14},()=>({x:rnd(20,s.win.w-20),y:rnd(2,30),age:0}))}
-function collect(){const me=W.me,mag=boostOn('magnet');
- for(const it of W.items){if(it.got)continue;if(Math.abs(it.x-me.x)<38&&Math.abs(it.y-me.y)<34||mag&&it.kind==='tip'&&W.t-it.born>1.5){it.got=true;const at=scr(it.x,it.y-24);
-  if(it.kind==='tip')W.o.act('tip',{val:it.val,at});else{W.o.act('trash',{at});pop(it.x,it.y-50,'✨')}}}
+// walking over litter picks it up (views.js pays for it, as before); coins: coinPick
+function collect(dt){const me=W.me,mag=boostOn('magnet');
+ for(const f of W.fc){if(f.got||f.a)continue;const c=f.c,dx=me.x-c.x,dy=me.y-c.y,d=Math.hypot(dx,dy);
+  // a coin close by rolls to the director (a hidden one waits to be found); with the coin magnet every coin does, after a moment
+  if(d>1&&(mag&&W.t-f.born>1.2||!c.h&&d<PULL)){const m=Math.min(d,(mag?520:230)*dt);c.x+=dx/d*m;c.y+=dy/d*m;if(c.h&&c.y>=Y0)delete c.h}
+  if(Math.abs(c.x-me.x)<CR&&Math.abs(c.y-me.y)<CRY){f.got=true;coinPick(f)}}
+ if(W.fc.some(f=>f.got))W.fc=W.fc.filter(f=>!f.got);
+ for(const it of W.items){if(it.got)continue;if(Math.abs(it.x-me.x)<38&&Math.abs(it.y-me.y)<34){it.got=true;W.o.act('trash',{at:scr(it.x,it.y-24)});pop(it.x,it.y-50,'✨')}}
  W.items=W.items.filter(i=>!i.got)}
+
+// ---------------------------------------------------------------- coins on the floor (floorTick in core.js drops them)
+// S.walk.fl lists the coins waiting on the floor: v (its value), s (where it dropped: ticket, tank0–4, snack, gift, mart, hide)
+// and x, y (its spot in the hall, given the first time it is here and then kept). A hidden one (h) sits behind a plant pot or a
+// floor decoration, or at an end of the tunnel, a little behind the floor line, so only a corner shows and it glints now and
+// then. Walking over a coin picks it up: it pops with a sparkle and "+N", flies to the coin pill at the top (earn in core.js)
+// and the pill counts up. A coin that drops while the child is inside falls from a visitor close by (who smiles), or from the
+// booth or the shop's counter, and bounces. W.fc: {c (the saved coin), born, a (the fall, while it lasts)}.
+const CR=40,CRY=32,PULL=92,CSZ=36;
+function hideSpots(){const out=[],tu=W.secs.find(s=>s.kind==='tunnel');
+ for(let j=1;j<W.secs.length;j+=2){const x=W.secs[j].x0;if(W.secs[j].kind==='gallery'||W.deco.some(d=>d.k!=='ceil'&&d.k!=='wall'&&Math.abs(d.x-x)<80))continue;out.push({x:x-24,y:FY+12},{x:x+24,y:FY+12})}
+ for(const d of W.deco)if(d.k==='floor'||d.k==='sink'){const w=ITEM[d.id].w;out.push({x:d.x-w*.24,y:BASE-5},{x:d.x+w*.24,y:BASE-5})}
+ if(tu)out.push({x:tu.x0+78,y:FY+14},{x:tu.x1-78,y:FY+14});return out}
+// give a coin its spot (once): near where it dropped, not on top of another coin
+function coinPlace(c){if(c.x!=null&&c.y!=null&&isFinite(c.x)&&isFinite(c.y)){c.x=cl(c.x,40,W.len-40);if(!c.h)c.y=cl(c.y,Y0,Y1);return}
+ const others=W.fc.map(f=>f.c).filter(o=>o!==c&&o.x!=null);
+ if(c.s==='hide'){const free=hideSpots().filter(p=>!others.some(o=>Math.abs(o.x-p.x)<34&&Math.abs(o.y-p.y)<20));if(free.length){const p=pk(free);c.x=Math.round(p.x);c.y=Math.round(p.y);c.h=1;return}}
+ const k=/^tank(\d)$/.exec(c.s),sec=k?W.secs.find(q=>q.k===+k[1]):['snack','gift','mart'].includes(c.s)?secOf(c.s):null,sx=sec?sec.cx:W.secs[0].x0+350,span=sec?Math.min(sec.kind==='tunnel'?300:140,sec.w*.38):110;
+ let best=null;for(let t=0;t<10;t++){const x=cl(sx+rnd(-span,span),60,W.len-60),y=rnd(Y0+12,Y1-14);let d=1e9;for(const o of others)if(!o.h)d=Math.min(d,Math.hypot(o.x-x,(o.y-y)*1.6));if(!best||d>best.d)best={x,y,d};if(d>70)break}
+ c.x=Math.round(best.x);c.y=Math.round(best.y);delete c.h}
+// the coins already waiting, when the hall opens
+function coinsIn(){W.fc=[];for(const c of floorCoins()){coinPlace(c);W.fc.push({c,born:W.t})}}
+// one coin drops now (floorTick in core.js): it falls from a visitor close by, or from the booth or a shop's counter
+function drop(c){if(!W)return;coinPlace(c);const f={c,born:W.t};W.fc.push(f);if(c.h)return;
+ const near=Math.abs(c.x-(W.cam+W.vw/2))<W.vw*.7;if(W.rm){if(near)burst(c.x,c.y-CSZ*.6,4,'spark');return}
+ let x0=c.x,y0=c.y-150;const v=W.people.find(p=>p.kind==='vis'&&!p.hide&&!p.ask&&!p.play&&Math.abs(p.x-c.x)<170);
+ if(v){x0=v.x+v.dir*16;y0=v.y-56*scaleAt(v.y)*(v.s||1);emote(v,pk(['😊','💛','🥰']))}
+ else if(c.s==='ticket'){x0=spotOf('ticket');y0=330}else if(['snack','gift','mart'].includes(c.s)&&S.fac[c.s]){x0=secOf(c.s).cx;y0=350}
+ f.a={x0,y0,t:0};if(near)sfx('cland')}
+// where a coin is drawn: [x on the floor, its floor y, how high it is above the floor]
+function coinPos(f){const c=f.c,a=f.a;if(!a)return [c.x,c.y,0];const t=a.t,u=Math.min(1,t/.5),x=a.x0+(c.x-a.x0)*u,h0=Math.max(0,c.y-a.y0);
+ if(t<.5)return [x,c.y,h0*(1-u)+Math.sin(u*Math.PI)*46];const b=(t-.5)/.3;return [c.x,c.y,Math.abs(Math.sin(b*Math.PI*2))*12*(1-b)]}
+// a shiny coin: the painted coin turning slowly over a warm glow, a glint now and then (still with reduced motion)
+// (a zoomed-out view, a phone on its side, draws them up to 1.45 times bigger so they still read as coins)
+const csz=()=>CSZ*cl(.8/W.k,1,1.45);
+function coinDraw(c_,f,small){const c=f.c,[x,y,h]=coinPos(f),t=W.t,ph=c.x*.0137+c.y*.05,sz=csz()*(small?.85:1);
+ oval(c_,x,y,sz*.42*(1-Math.min(.5,h/140)),sz*.13,'rgba(20,30,60,.2)');
+ const bob=W.rm||f.a||small?0:Math.sin(t*3+ph)*2.5,cy=y-sz*.62-h-bob;
+ if(!small)dot(c_,x,cy,sz*.68,'rgba(255,214,70,.3)');
+ const sx=W.rm?1:.5+.5*Math.abs(Math.cos(t*2.1+ph)),im=picImg('coin');
+ if(im)c_.drawImage(im,x-sz/2*sx,cy-sz/2,sz*sx,sz);else{c_.save();c_.translate(x,cy);c_.scale(sx,1);put(c_,emo('🪙',sz),0,0);c_.restore()}
+ const g=(t*.8+ph)%(small?1.8:2.6);if(g<.4)twinkle(c_,x+sz*.26,cy-sz*.28,sz*.28*Math.sin(g/.4*Math.PI),1,'#fffbe0')}
+// picked up: a sparkle and "+N" here, then it flies to the coin pill (views.js walkAct 'coin' → earn)
+function coinPick(f){const c=f.c,fl=S.walk.fl,j=Array.isArray(fl)?fl.indexOf(c):-1;if(j>=0)fl.splice(j,1);const top=c.y-CSZ*.62,hy=headY(W.me)-14;
+ // the sparkle where the coin was, "+N" over the director's head (and "Found it!" above that for a hidden one)
+ burst(c.x,top,W.rm?3:10,'spark');pop(W.me.x,hy,`+${short(c.v)}`,'coin');if(c.h)pop(W.me.x,hy-30,L('찾았다!','Found it!'));
+ W.o.act('coin',{val:c.v,at:scr(c.x,top),hid:!!c.h})}
 const scr=(x,y)=>({x:(x-W.cam)*W.k,y:y*W.k+W.oy});
 
 // ---------------------------------------------------------------- arriving somewhere: Mooni explains, and the day's tour is ticked off
@@ -10591,6 +10671,7 @@ function panel(){const s=W.cur;if(!s)return;const {g,i}=W,a=W.a,r=REQ;let ic='',
 function marks(){const a=W.a,r=REQ;const cls=W.secs.map(s=>{let c='';if(s.kind==='claw'&&!UNLOCK.claw()||s.k!=null&&a.open<=s.k||s.f&&s.f!=='toilet'&&!S.fac[s.f]||s.f==='toilet'&&!UNLOCK.toilet()||s.kind==='play'&&!UNLOCK.hall())c='lock';
   if(r&&(r.f===s.f||r.f==='ticket'&&s.kind==='entry'))c+=' ask';else if(s.k!=null&&hungry(a,s.k)&&UNLOCK.feed()||s.f==='toilet'&&UNLOCK.toilet()&&a.dirt>60)c+=' warn';return c});
  W.secs.forEach((s,j)=>{if(!/ask|warn/.test(cls[j])&&opsHere(s).some(x=>x.job))cls[j]+=' warn'});
+ W.secs.forEach((s,j)=>{if(!/ask|warn/.test(cls[j])&&W.fc.some(f=>!f.c.h&&f.c.x>=s.x0&&f.c.x<s.x1))cls[j]+=' coin'});
  const sig=cls.join('|');if(sig===W.mapSig)return;W.mapSig=sig;W.el.map.querySelectorAll('button').forEach((b,j)=>b.className=cls[j])}
 // ---------------------------------------------------------------- work stations (ops.js): their glowing spots on the floor
 // OPS.hallSpots() says which station stands where ({id, kind, k, job}); each glows on the floor of its place with its picture
@@ -10611,26 +10692,26 @@ function opsSpots(c){W.opsHit=[];if(W.placing)return;const used={};for(const sp 
   if(im){const r=im.naturalWidth/im.naturalHeight,w=r>1?50:50*r,h=r>1?50/r:50;c.drawImage(im,x-w/2,by-h/2,w,h)}else put(c,emo(sp.icon,36),x,by);
   if(sp.job){twinkle(c,x+26,by-24,9+3*pulse,1,'#fff3a0');put(c,emo('✨',18),x-28,by-22)}
   W.opsHit.push({x,y,by,sp})}}
-function hud(){const ch=`${COIN} ${short(S.coins)}`;if(W.el.coins._h!==ch){W.el.coins._h=ch;W.el.coins.innerHTML=ch}const w=S.walk,n=w.day===dayKey()?W.secs.filter(x=>w.been.includes(W.d.key+':'+x.i)).length:0;
+function hud(){const ch=`${COIN} ${short(coinsShown())}`;if(W.el.coins._h!==ch){W.el.coins._h=ch;W.el.coins.innerHTML=ch}const w=S.walk,n=w.day===dayKey()?W.secs.filter(x=>w.been.includes(W.d.key+':'+x.i)).length:0;
  const sub_=w.toured&&w.day===dayKey()?`🚶 ${L('오늘 한 바퀴 완료!','Tour done today!')}`:`🚶 ${L('한 바퀴','Tour')} ${n}/${W.secs.length} · ${L('다 돌면','finish for')} ${PEARL}+1`;if(W.el.sub._h!==sub_){W.el.sub._h=sub_;W.el.sub.innerHTML=sub_}}
 function meDot(){const cs=W.secs.map(s=>s.cx),n=cs.length,x=W.me.x;let f;if(x<=cs[0])f=.5;else if(x>=cs[n-1])f=n-.5;else{let j=0;while(cs[j+1]<x)j++;f=j+.5+(x-cs[j])/(cs[j+1]-cs[j])}
  const px=f/n*W.mapW;if(Math.abs(px-W.mePx)>.5){W.mePx=px;W.el.me.style.transform=`translateX(${px.toFixed(1)}px)`}}
 
 // ---------------------------------------------------------------- input: tap to walk, hold ◀ ▶, arrow keys
 function listen(){const cv=W.cv,on=(t,ev,fn,o)=>{t.addEventListener(ev,fn,o);W.on.push([t,ev,fn,o])};
- const at=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)/W.k+W.cam,(e.clientY-r.top-W.oy)/W.k]};
- on(cv,'pointerdown',e=>{if(!W)return;e.preventDefault();const [wx,wy]=at(e);W.drag=null;if(tap(wx,wy))return;W.drag=e.pointerId;try{cv.setPointerCapture(e.pointerId)}catch(_){}floorTo(wx,wy,false)});
- on(cv,'pointermove',e=>{if(!W||W.drag!==e.pointerId)return;const [wx,wy]=at(e);floorTo(wx,wy,true)});
- const up=e=>{if(W&&W.drag===e.pointerId)W.drag=null};on(cv,'pointerup',up);on(cv,'pointercancel',up);
+ const at=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)/W.k+W.cam,(e.clientY-r.top-W.oy)/W.k]};W.at=at;
+ on(cv,'pointerdown',e=>{if(!W)return;e.preventDefault();const [wx,wy]=at(e);W.drag=null;if(tap(wx,wy))return;W.drag=e.pointerId;W.dragPt={clientX:e.clientX,clientY:e.clientY,t:performance.now()};W.dragMv=false;try{cv.setPointerCapture(e.pointerId)}catch(_){}floorTo(wx,wy,false)});
+ on(cv,'pointermove',e=>{if(!W||W.drag!==e.pointerId)return;const p=W.dragPt;if(Math.hypot(e.clientX-p.clientX,e.clientY-p.clientY)>8)W.dragMv=true;p.clientX=e.clientX;p.clientY=e.clientY;if(W.dragMv){const [wx,wy]=at(e);floorTo(wx,wy,true)}});
+ const up=e=>{if(W&&W.drag===e.pointerId){W.drag=null;W.dragPt=null}};on(cv,'pointerup',up);on(cv,'pointercancel',up);
  on(W.host,'click',e=>{const b=e.target.closest('[data-w]');if(!b||!W)return;const w=b.dataset.w;
   if(w==='exit'){sfx('tap');W.o.exit()}else if(w==='go'){sfx('tap');goSec(W.secs[+b.dataset.i],true)}else if(w==='act')act(b.dataset.k,b.dataset.v);else if(w==='fx')hideFact();else if(w==='deco')act('deco','')});
  W.host.querySelectorAll('[data-w=hold]').forEach(b=>{const d=+b.dataset.d,go_=e=>{e.preventDefault();if(!W)return;W.hold=d;W.me.tx=null;b.classList.add('on')},end=()=>{if(W)W.hold=0;b.classList.remove('on')};
   on(b,'pointerdown',go_);on(b,'pointerup',end);on(b,'pointercancel',end);on(b,'pointerleave',end);on(b,'contextmenu',e=>e.preventDefault())});
  const key=e=>{if(!W||modalOpen())return;const down=e.type==='keydown',m={ArrowLeft:'l',a:'l',A:'l',ArrowRight:'r',d:'r',D:'r',ArrowUp:'u',w:'u',W:'u',ArrowDown:'d',s:'d',S:'d'}[e.key];
-  if(m){W.keys[m]=down;e.preventDefault();return}if(!down)return;if(e.key==='Enter'||e.key===' '){e.preventDefault();primary()}else if(e.key==='Escape'){if(W.placing)endPlacing();else W.o.exit()}};
+  if(e.key==='Shift'){W.keys.sh=down;return}if(m){W.keys[m]=down;e.preventDefault();return}if(!down)return;if(e.key==='Enter'||e.key===' '){e.preventDefault();primary()}else if(e.key==='Escape'){if(W.placing)endPlacing();else W.o.exit()}};
  on(window,'keydown',key);on(window,'keyup',key);on(window,'blur',()=>{if(W){W.keys={};W.hold=0}});
  let rt=0;on(window,'resize',()=>{clearTimeout(rt);rt=setTimeout(resize,120)})}
-function floorTo(wx,wy,drag){const me=W.me;me.tx=cl(wx,40,W.len-40);me.ty=cl(wy,Y0,Y1);me.run=!drag&&Math.abs(me.tx-me.x)>700;if(!drag)W.ripple={x:me.tx,y:me.ty,t:0}}
+function floorTo(wx,wy,drag){const me=W.me;me.tx=cl(wx,40,W.len-40);me.ty=cl(wy,Y0,Y1);me.run=Math.abs(me.tx-me.x)>(drag?DRAGRUN:TAPRUN);if(!drag)W.ripple={x:me.tx,y:me.ty,t:0}}
 function goSec(s,run){const me=W.me;me.tx=s.spot+(s.kind==='tunnel'||s.kind==='play'?0:rnd(-20,20));me.ty=cl(me.y,Y0+8,Y0+56);me.run=run||Math.abs(me.tx-me.x)>700;W.ripple={x:me.tx,y:me.ty,t:0}}
 // a decoration's box in the hall now (ceiling things hang from the top of what the screen shows)
 function decoRect(d){const I=ITEM[d.id];if(d.k!=='ceil')return itemRect(d.id,d.x,d.y);const z=ceilScale(I);return [d.x-I.w*z/2,hangY(),I.w*z,I.h*z]}
@@ -10645,6 +10726,8 @@ function tap(wx,wy){const hit=p=>{const s=scaleAt(p.y)*(p.s||1);return Math.abs(
  for(const p of W.staff){if(p.swim)continue;if(p.bust?Math.abs(wx-p.x)<32&&wy>p.y-96&&wy<p.y+8:hit(p)){sfx('tap');emote(p,'😊');const line=T(pk(STAFF_LINES[p.role]||[['안녕하세요!','Hello!']]));bubble(p,line);say(line,{raw:true});return true}}
  const mo=W.mo,ms=scaleAt(mo.y);if(Math.abs(wx-mo.x)<32*ms&&wy<mo.y+6&&wy>mo.y-70*ms){sfx('bubble');mo.jump=W.t;moSay(T(pk(MO_TAP)));return true}
  const v=W.people.find(p=>!p.ask&&!p.hide&&!p.play&&hit(p));if(v){sfx('tap');emote(v,'👋');bubble(v,T(pk(VIS_HI)),2.4);return true}
+ {let best=null,bd=34;for(const f of W.fc){const c=f.c,d=Math.hypot(wx-c.x,(wy-(c.y-CSZ*.6))*.9);if(d<bd){bd=d;best=c}}
+  if(best){const me=W.me;me.tx=cl(best.x,40,W.len-40);me.ty=cl(best.y,Y0,Y1);me.run=Math.abs(me.tx-me.x)>TAPRUN;W.ripple={x:me.tx,y:me.ty,t:0};return true}}
  // a decoration: it plays
  for(let j=W.deco.length-1;j>=0;j--){const d=W.deco[j],r=decoRect(d);if(wx>=r[0]&&wx<=r[0]+r[2]&&wy>=r[1]&&wy<=r[1]+r[3]){playDeco(d);return true}}
  // a fish in a window close by
@@ -10679,7 +10762,7 @@ function place(id){if(!W||!ITEM[id])return;W.placing={id};hideFact();const on=ha
  if(near)goSlot(near);W.panelSig='';panel();moSay(L('반짝이는 자리를 눌러 봐요!','Tap a glowing spot!'))}
 // go and stand beside a spot; a far one (or Next spot) is a jump, so decorating never means a long run down the hall
 function goSlot(sl,jump){const me=W.me,x=cl(sl.x+(sl.k==='floor'||sl.k==='sink'?-(ITEM[W.placing?W.placing.id:'bench'].w/2+40):0),40,W.len-40);
- if(jump||Math.abs(x-me.x)>W.vw*1.2){me.x=x;me.y=Y0+40;me.tx=null;W.mo.x=cl(x-70,30,W.len-30);W.cam=cl(x-W.vw*.5,0,Math.max(0,W.len-W.vw));return}
+ if(jump||Math.abs(x-me.x)>W.vw*1.2){me.x=x;me.y=Y0+40;me.tx=null;W.mo.x=cl(x-70,30,W.len-30);W.lead=0;W.vx=0;W.cam=cl(x-W.vw*.5,0,Math.max(0,W.len-W.vw));return}
  me.tx=x;me.ty=Y0+40;me.run=Math.abs(me.tx-me.x)>500;W.ripple={x:me.tx,y:me.ty,t:0}}
 function nextSlot(){const list=fitting(W.placing.id).sort((a,b)=>a.x-b.x),cx=W.cam+W.vw/2,n=list.find(sl=>sl.x>cx+40)||list[0];if(n)goSlot(n,true)}
 function endPlacing(){if(!W)return;W.placing=null;W.panelSig='';panel()}
@@ -10719,10 +10802,12 @@ function draw(){const c=W.ctx,K=W.k*W.dpr,cam=Math.round(W.cam*K),oyd=Math.round
  c.setTransform(K,0,0,K,-cam,oyd);
  for(const s of W.secs)if(vis(s)){bunting(c,s);LIVE[s.kind](c,s)}
  for(const d of W.deco)if(d.k==='ceil'||d.k==='wall')decoDraw(c,d);
+ for(const f of W.fc)if(f.c.h&&f.c.x>x0-40&&f.c.x<x1+40)coinDraw(c,f,true);
  for(let j=1;j<W.secs.length;j++){const x=W.secs[j].x0;if(x>x0-60&&x<x1+60&&j%2&&!W.deco.some(d=>d.k!=='ceil'&&d.k!=='wall'&&Math.abs(d.x-x)<80))plant(c,x,j)}
  const list=[];for(const d of W.deco)if(d.k==='floor'||d.k==='sink'){const r=decoRect(d);if(r[0]<x1&&r[0]+r[2]>x0)list.push([BASE-.5,()=>decoDraw(c,d)])}
  list.push([Y0+1,()=>opsSpots(c)]);
  for(const it of W.items)list.push([it.y,()=>item(c,it)]);
+ for(const f of W.fc)if(!f.c.h&&f.c.x>x0-40&&f.c.x<x1+40)list.push([f.c.y-.2,()=>coinDraw(c,f)]);
  for(const p of W.people)if(!p.hide&&p.x>x0&&p.x<x1)list.push([p.y,()=>person(c,p)]);
  for(const p of W.staff)if(!p.bust&&!p.swim&&p.x>x0&&p.x<x1)list.push([p.y,()=>person(c,p)]);
  const ph=photoPose();if(ph)list.push([ph.y,()=>photoFaces(c,ph)]);else list.push([W.mo.y,()=>mooni(c)],[W.me.y+.1,()=>meDraw(c)]);
@@ -11007,8 +11092,7 @@ function floor(c,x0,x1){const yb=W.yBot+4,mid=W.cam+W.vw/2;
   if(s.f==='toilet'&&UNLOCK.toilet()&&W.a.dirt>50){for(const [dx,dy,rx] of [[-40,24,46],[52,40,30]]){oval(c,s.fx+dx,FY+dy,rx,rx*.2,'rgba(168,135,62,.32)');oval(c,s.fx+dx-rx*.3,FY+dy-2,rx*.25,rx*.05,'rgba(255,255,255,.4)')}}
   if(s.kind==='photo'){c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=3;c.setLineDash([10,8]);c.beginPath();c.ellipse(s.cx,522,80,20,0,0,TAU);c.stroke();c.setLineDash([]);put(c,emo('👣',26),s.cx,522)}
   if(s.kind==='play'){const cols=['#ffb3b3','#ffe08a','#b3f0b3','#a8dcff'];c.save();c.beginPath();c.rect(s.x0+20,FY+6,s.w-40,yb-FY);c.clip();for(let j=0;j<16;j++)for(let q=0;q<3;q++){const x=s.x0+20+j*44,y=FY+8+q*30;c.fillStyle=rgba(cols[(j+q)%4],.55);c.fillRect(x+(q*12),y,42,28)}c.restore()}}}
-function item(c,it){const bob=Math.sin(W.t*4+it.x)*3;oval(c,it.x,it.y,14,4,'rgba(20,30,60,.16)');
- if(it.kind==='tip'){dot(c,it.x,it.y-18+bob,20,'rgba(255,220,80,.35)');thing(c,'coin','💰',26,it.x,it.y-18+bob)}else thing(c,artName(it.e,true),it.e,24,it.x,it.y-10,Math.round(it.x)%2?1.2:-1.2)}
+function item(c,it){oval(c,it.x,it.y,14,4,'rgba(20,30,60,.16)');thing(c,artName(it.e,true),it.e,24,it.x,it.y-10,Math.round(it.x)%2?1.2:-1.2)}
 
 // ---------------------------------------------------------------- the decorations: the painted picture when there is one, else the code drawing
 const TINT={};
@@ -11086,7 +11170,7 @@ function overlays(c,x0,x1){const t=W.t;
   else if(p.emoT>t){const pp=p.play?playPose(p):null;put(c,emo(p.emo,26),pp?pp.x:p.x,headY(p)-8)}}
  if(W.placing)markers(c);
  const m=W.me,y=headY(m)-10+Math.sin(t*4)*4;if(!photoPose()){c.fillStyle='#ffcf33';c.strokeStyle='#ffffff';c.lineWidth=3;c.beginPath();c.moveTo(m.x-11,y-13);c.lineTo(m.x+11,y-13);c.lineTo(m.x,y);c.closePath();c.fill();c.stroke()}
- for(const p of W.parts){const a=1-p.t/p.life;if(p.x<x0||p.x>x1)continue;if(p.kind==='spark')twinkle(c,p.x,p.y,p.r*(.6+a*.6),a,p.r>9?'#fff3a0':'#ffffff');else if(p.kind==='bub'){c.globalAlpha=a;c.strokeStyle='#ffffff';c.lineWidth=1.8;c.beginPath();c.arc(p.x,p.y,p.r,0,TAU);c.stroke();c.globalAlpha=1}else{c.globalAlpha=a;dot(c,p.x,p.y,p.r,'#7fcfff');c.globalAlpha=1}}
+ for(const p of W.parts){const a=1-p.t/p.life;if(p.x<x0||p.x>x1)continue;if(p.kind==='dust'){c.globalAlpha=a*.55;oval(c,p.x,p.y,p.r*(1.6-a*.6),p.r*(1-a*.4)*.7,'#fffaf0');c.globalAlpha=1}else if(p.kind==='spark')twinkle(c,p.x,p.y,p.r*(.6+a*.6),a,p.r>9?'#fff3a0':'#ffffff');else if(p.kind==='bub'){c.globalAlpha=a;c.strokeStyle='#ffffff';c.lineWidth=1.8;c.beginPath();c.arc(p.x,p.y,p.r,0,TAU);c.stroke();c.globalAlpha=1}else{c.globalAlpha=a;dot(c,p.x,p.y,p.r,'#7fcfff');c.globalAlpha=1}}
  for(const b of W.bubbles)speech(c,b.who===W.mo||b.who===W.me||!b.who.play?b.who.x:(playPose(b.who)||b.who).x,headY(b.who)-8,b.text);
  for(const p of W.pops){c.globalAlpha=Math.max(0,1-p.t/1.3);const im=p.ic?picImg(p.ic):null,sp=txt(p.ic&&!im?`${p.text} ${COIN_T}`:p.text,20,'#ffd23f',{stroke:'rgba(60,40,0,.6)'}),y=p.y-p.t*42;
   if(im){const x0_=p.x-(sp.w+20)/2;put(c,sp,x0_+sp.w/2,y);c.drawImage(im,x0_+sp.w-2,y-11,22,22)}else put(c,sp,p.x,y);c.globalAlpha=1}}
@@ -11100,10 +11184,13 @@ function markers(c){const id=W.placing.id,on=hallOf(W.a).at,pulse=W.rm?.8:.6+.4*
 
 // the painted face-hole board for the souvenir photo: its shape and holes (null until images/aq-int-photo.webp has loaded)
 const board=()=>{const im=intImg('photo');return im?{ar:im.naturalWidth/im.naturalHeight,holes:INT.photo.holes}:null};
-return {start,stop,on:()=>!!W,visitor:v=>{if(W)spawn(v,false)},place,icon,intState,board,fed:k=>{if(W&&W.a.open>k)dropFood(k)},
+return {start,stop,on:()=>!!W,visitor:v=>{if(W)spawn(v,false)},drop,place,icon,intState,board,fed:k=>{if(W&&W.a.open>k)dropFood(k)},
+ _coins:()=>W?W.fc.map(f=>({x:Math.round(f.c.x),y:Math.round(f.c.y),v:f.c.v,s:f.c.s,h:!!f.c.h,falling:!!f.a})):null,
+ _me:()=>W&&{x:+W.me.x.toFixed(1),y:+W.me.y.toFixed(1),tx:W.me.tx,ty:W.me.ty,run:!!W.me.run,moving:!!W.me.moving,dir:W.me.dir,cam:+W.cam.toFixed(1),lead:+W.lead.toFixed(1),vw:Math.round(W.vw),hold:W.hold},
+ _hides:()=>W&&hideSpots(),_litter:(x,y)=>{if(W)W.items.push({kind:'trash',x,y,e:'🥤',born:W.t})},_go:(wx,wy)=>{if(W)floorTo(wx,wy,false)},
  _state:()=>W&&{x:Math.round(W.me.x),y:Math.round(W.me.y),cam:Math.round(W.cam),k:+W.k.toFixed(3),dpr:+W.dpr.toFixed(2),vw:Math.round(W.vw),len:W.len,sec:W.cur&&W.cur.kind,people:W.people.length,staff:W.staff.length,items:W.items.length,ask:!!W.people.find(p=>p.ask),fish:W.tanks.map(T=>T.fish.length),panel:W.el.card.textContent,
   deco:W.deco.map(d=>d.id+'@'+d.slot),placing:W.placing&&W.placing.id,pics:Object.keys(INTIM).filter(n=>intState(n)==='ok'),cached:[...W.cache.keys()],parts:W.parts.length,playing:W.people.filter(p=>p.play).map(p=>p.play.d.id),toys:W.people.filter(p=>p.stops.some(st=>st.play&&st.play!=='sink')).length,fx:W.deco.filter(d=>d.fx>0&&W.t-d.fx<2.5).map(d=>d.id),jelly:(decoAt('jellylamp')||{}).col,win:W.secs.filter(s=>s.kind==='tank').map(s=>Math.round(s.win.w)),rest:W.a.dirt>25?Math.min(4,1+Math.floor((W.a.dirt-25)/16)):0,smell:W.a.dirt>60,sparkle:W.a.dirt<15,dirt:Math.round(W.a.dirt),rm:W.rm,wallOn:!!W.wallOn},
- _walk:x=>{if(W){W.me.x=x;W.me.tx=null;W.cam=cl(x-W.vw*.5,0,Math.max(0,W.len-W.vw))}},_tap:(wx,wy)=>W&&(tap(wx,wy)||(floorTo(wx,wy,false),false)),_screen:(wx,wy)=>W&&scr(wx,wy),
+ _walk:x=>{if(W){W.me.x=x;W.me.tx=null;W.lead=0;W.vx=0;W.cam=cl(x-W.vw*.5,0,Math.max(0,W.len-W.vw))}},_tap:(wx,wy)=>W&&(tap(wx,wy)||(floorTo(wx,wy,false),false)),_screen:(wx,wy)=>W&&scr(wx,wy),
  _slot:id=>{if(!W)return null;const sl=W.slots.find(s=>s.id===id);if(!sl)return null;if(W.placing){const [x,y]=marker(sl);return {x,y,k:sl.k}}return {x:sl.x,y:sl.k==='wall'?sl.y:BASE-40,k:sl.k}},_deco:id=>{if(!W)return null;const d=decoAt(id);if(!d)return null;const r=decoRect(d);return {x:r[0]+r[2]/2,y:r[1]+r[3]/2}},
  _slots:()=>W&&W.slots.map(s=>({id:s.id,k:s.k,big:!!s.big,x:s.x}))};
 })();
@@ -11349,7 +11436,7 @@ const freshS=()=>({v:1,created:dayKey(),name:L('관장님','Director'),av:'🧒'
  stats:{solved:0,correct:0,first:0,wrong:0,secs:0,bestCombo:0,cleans:0,orders:0,feeds:0,drives:0,trips:0,caught:0,stars3:0,tanks:0,aqs:0,reviews:0,earned:0,hired:0},
  sk:{},hist:{},daily:{day:'',tasks:[],gift:false,chest:false,review:false},streak:{n:0,best:0,last:'',shields:0,dp:1},week:{key:'',days:[]},ach:[],log:[],
  opt:{sound:true,voice:true,readQ:true,money:moneyDefault()},tut:{},last:now(),orders:{},deliveries:{day:'',n:0},
- walk:{seen:{},photo:{},day:'',been:[],toured:false,today:{day:'',ids:[]}}});
+ walk:{seen:{},photo:{},day:'',been:[],toured:false,today:{day:'',ids:[]},fl:[],acc:0}});
 // money in problems for a new save: won in Korean. In English, US dollars on a US device (en-US, not set to a Canadian time
 // zone, as many phones in Canada are), else Canadian dollars (en-CA and every other English). Settings can change it.
 const CA_TZ=/^(Canada\/|America\/(Toronto|Montreal|Vancouver|Edmonton|Winnipeg|Halifax|St_Johns|Regina|Moncton|Glace_Bay|Goose_Bay|Whitehorse|Dawson|Dawson_Creek|Fort_Nelson|Creston|Yellowknife|Inuvik|Iqaluit|Rankin_Inlet|Resolute|Cambridge_Bay|Rainy_River|Thunder_Bay|Nipigon|Atikokan|Swift_Current|Blanc-Sablon|Coral_Harbour|Pangnirtung)$)/;
@@ -12952,7 +13039,8 @@ function addXP(n){S.xp+=n;let up=false;while(S.xp>=xpNeed(S.lvl)){S.xp-=xpNeed(S
  updateHud()}
 function levelUpWin(){const t=titleOf(S.lvl);sfx('level');modal(`<div class="big">${artTag('aq-levelup','🎉','lvpic')}</div><h2>${L(`관장 레벨 ${S.lvl}!`,`Director level ${S.lvl}!`)}</h2><p>${t.icon} ${esc(t.name)}</p><p>${L('스킬 포인트 1개를 받았어요. 본부에서 스킬을 올려 보세요!','You got 1 skill point. Level up a skill at headquarters!')}</p>${coachLine(S.lvl%5===0?'big':'up')}`,{acts:{}});say(L(`레벨 ${S.lvl}! 정말 잘 크고 있어요!`,`Level ${S.lvl}! You are growing so fast!`))}
 function flushLevelUp(){if(LVUP&&!document.body.classList.contains('staged')){LVUP=0;levelUpWin()}}
-function earn(c,o={}){c=Math.round(c);if(!c)return;S.coins+=c;S.stats.earned+=c;if(o.pop!==false)popAt(o.at,`+${short(c)} ${COIN}`);updateHud()}
+// every coin earned flies to the coin counter, which counts up (coinFx below); o.fly:false only for coins that are not shown
+function earn(c,o={}){c=Math.round(c);if(!c)return;S.coins+=c;S.stats.earned+=c;if(o.pop!==false)popAt(o.at,`+${short(c)} ${COIN}`);if(c>0&&o.fly!==false)coinFx(c,o.at);updateHud()}
 const spend=(c,kind='coins')=>{if((S[kind]||0)<c){toast(kind==='coins'?L(`${COIN} 코인이 조금 모자라요`,`Not quite enough ${COIN} coins`):L(`${PEARL} 진주가 모자라요`,`Not enough ${PEARL} pearls`));sfx('bad');return false}S[kind]-=c;updateHud();save(true);return true};
 const logEvent=(icon,ko,en)=>{S.log.unshift({d:dayKey(),icon,ko,en});S.log=S.log.slice(0,80)};
 
@@ -12983,7 +13071,7 @@ const ITEMS=[
  {id:'flyer',icon:'📣',ko:'홍보 전단',en:'Flyers',cost:90,dk:'5분 동안 손님이 2배로 와요.',de:'Twice as many visitors for 5 minutes.',boost:'flyer',min:5},
  {id:'music',icon:'🎵',ko:'신나는 음악',en:'Happy music',cost:110,dk:'10분 동안 손님이 돈을 20% 더 써요.',de:'Visitors spend 20% more for 10 minutes.',boost:'music',min:10},
  {id:'balloon',icon:'🎈',ko:'풍선 이벤트',en:'Balloon day',cost:130,dk:'10분 동안 기프트샵 판매가 2배예요.',de:'Gift shop sales double for 10 minutes.',boost:'balloon',min:10},
- {id:'magnet',icon:'🧲',ko:'팁 자석',en:'Tip magnet',cost:80,dk:'10분 동안 손님 팁을 저절로 모아요.',de:'Collects visitor tips by itself for 10 minutes.',boost:'magnet',min:10},
+ {id:'magnet',icon:'🧲',ko:'코인 자석',en:'Coin magnet',cost:80,dk:'10분 동안 바닥의 코인을 저절로 모아요.',de:'Collects the coins on the floor by itself for 10 minutes.',boost:'magnet',min:10},
  {id:'soap',icon:'✨',ko:'반짝 세제',en:'Sparkle soap',cost:50,dk:'화장실이 한 번에 반짝반짝해져요.',de:'Cleans the toilets in one go.'},
  {id:'food',icon:'🍤',ko:'고급 먹이',en:'Deluxe food',cost:45,dk:'모든 수조에 먹이를 주고 10분 동안 인기 +20%.',de:'Feeds every tank and +20% popularity for 10 minutes.',boost:'food',min:10},
  {id:'turbo',icon:'⚡',ko:'터보',en:'Turbo',cost:60,dk:'다음 운전에서 방패 +2.',de:'+2 shields on your next drive.'},
@@ -13079,6 +13167,32 @@ const incomePerMin=(g,i)=>{const v=visitorsPerMin(g,i);let c=ticketPrice(g,i);fo
 function chainPerMin(){let t=0;for(let g=1;g<=6;g++)GL[g].forEach((id,i)=>{const a=peekAq(id);if(a&&a.done&&!(g===S.at.g&&i===S.at.i))t+=.5*ticketPrice(g,i)*(2+a.best)});return t}
 const dirtPerVisitor=()=>.4*(1-.12*skl('clean'))*(1-.06*(S.fac.toilet-1))/(1+.3*staffPower('janitor'));
 
+// ---------------------------------------------------------------- coins on the hall's floor (walk.js draws them; walking over one picks it up)
+// Visitors who enjoy the aquarium leave coins: by the ticket booth after paying, by a tank (three times as often by one fed in
+// the last 3 minutes), at the snack bar, gift shop and mart, and 1 in 7 tucked behind a plant or a decoration, or at the ends
+// of the tunnel, to find. They take the place of the old tips (13% of visitors left one worth 3 tickets, tapped in the lobby
+// or walked over in the hall), so the floor gets the same value a minute, 0.39 × ticket price × visitors a minute, in coins of
+// half a ticket price (at most 10 coins a minute: past that each coin is worth more). Coins drop while the game is open, at
+// half that pace while the child is away, and wait on the floor (S.walk.fl, kept in the save) until picked up. At most
+// FLOOR_MAX wait at once; then none drops until one is picked up. A coin's amount is fixed when it drops (nothing left to
+// chance), and nothing on the floor goes away by itself. With the coin magnet on, coins that drop while the child is
+// elsewhere in the game go straight to the purse, and in the hall they roll to the director. Litter (walk.js) is unchanged.
+const FLOOR_MAX=20;
+// b: coin value a minute; n: coins a minute; v: each coin's value
+const floorRate=(g,i)=>{const tk=ticketPrice(g,i),b=.39*tk*visitorsPerMin(g,i),lo=Math.max(1,Math.round(tk/2)),n=Math.min(10,b/lo);return {b,n,v:n>0?Math.max(lo,Math.round(b/n)):lo}};
+// the coins waiting on the floor: [{v, s (ticket, tank0–4, snack, gift, mart, hide), x, y, h (hidden)}]; walk.js gives x and y
+const floorCoins=()=>{const w=S.walk;if(!Array.isArray(w.fl))w.fl=[];if(w.fl.some(c=>!c||typeof c!=='object'||!(c.v>0)||typeof c.s!=='string'))w.fl=w.fl.filter(c=>c&&typeof c==='object'&&c.v>0&&typeof c.s==='string');return w.fl};
+function floorSrc(a){if(Math.random()<1/7)return 'hide';const w=[['ticket',2]];for(let k=0;k<Math.min(5,a.open);k++)w.push(['tank'+k,now()-(a.fed[k]||0)<180000?3:1]);
+ for(const f of ['snack','gift','mart'])if(S.fac[f])w.push([f,1]);let t=Math.random()*w.reduce((s,x)=>s+x[1],0);for(const [s,x] of w)if((t-=x)<0)return s;return 'ticket'}
+// mins of time pass (the clock each second, or the time away): coins drop, up to FLOOR_MAX waiting; returns how many dropped
+function floorTick(mins,away){const {g,i,a}=here();if(!a.open)return 0;const w=S.walk,fl=floorCoins(),{n,v}=floorRate(g,i),inHall=typeof Walk!=='undefined'&&Walk.on();
+ w.acc=Math.min((+w.acc||0)+n*mins*(away?.5:1),FLOOR_MAX+1);let made=0;
+ while(w.acc>=1){if(boostOn('magnet')&&!inHall&&!away){w.acc--;S.coins+=v;S.stats.earned+=v;continue}
+  if(fl.length>=FLOOR_MAX){w.acc=Math.min(w.acc,1);break}
+  // coins earned while away: the first one lies by the ticket booth, so one shines right at the entrance
+  w.acc--;const c={v,s:away&&!fl.some(x=>x.s==='ticket')?'ticket':floorSrc(a)};fl.push(c);made++;if(inHall)try{Walk.drop(c)}catch(e){console.warn(e)}}
+ return made}
+
 // one visitor arrives: pays, maybe shops, maybe uses the toilet
 function visitorArrives(){const {g,i,a}=here();let c=ticketPrice(g,i);const bought=[];
  for(const k of ['snack','gift','mart'])if(Math.random()<shopChance(k)){c+=shopPrice(k,g,i)*(k==='gift'&&boostOn('balloon')?2:1);bought.push(k)}
@@ -13089,7 +13203,7 @@ function visitorArrives(){const {g,i,a}=here();let c=ticketPrice(g,i);const boug
 function catchUp(){const gone=now()-(S.last||now());if(gone<60000)return null;const {g,i,a}=here();
  const hrs=Math.min(gone/36e5,2+skl('idle')),mins=hrs*60;const inc=Math.round((incomePerMin(g,i)*.5+chainPerMin())*mins);
  if(a.open&&UNLOCK.toilet())a.dirt=Math.min(80,a.dirt+visitorsPerMin(g,i)*mins*.45*dirtPerVisitor()*2.2*.3);
- staffWork();if(inc>0){S.coins+=inc;S.stats.earned+=inc}return {inc,mins:Math.round(gone/60000)}}
+ staffWork();if(inc>0){S.coins+=inc;S.stats.earned+=inc}const fl=floorTick(mins,true);return {inc,fl,mins:Math.round(gone/60000)}}
 function staffWork(){const {a}=here();if(staffPower('janitor')>=2&&a.dirt>80){a.dirt=10;return 'clean'}if(staffPower('keeper')>=2){for(let k=0;k<a.open;k++)if(hungry(a,k)){a.fed[k]=now();return 'feed'}}return null}
 
 // ---------------------------------------------------------------- sea tickets: a free one every 15 minutes (5 at most), lessons, and every 8 right answers
@@ -13175,6 +13289,7 @@ function sfx(name){if(!S.opt.sound)return;const ac=audio();if(!ac)return;const t
  switch(name){
   case 'tap':tone(660,t,.06,'triangle',.08);break;
   case 'coin':tone(988,t,.08,'square',.06);tone(1319,t+.07,.16,'square',.06);break;
+  case 'cland':tone(1568,t,.05,'triangle',.05);tone(2093,t+.04,.09,'triangle',.04);break;   // a coin lands on the counter
   case 'good':[523,659,784].forEach((f,k)=>tone(f,t+k*.07,.18,'triangle',.14));break;
   case 'bad':tone(330,t,.18,'sine',.12,.7);tone(247,t+.14,.22,'sine',.1,.8);break;
   case 'splash':noise(t,.35,.18,500);tone(220,t,.2,'sine',.08,.5);break;
@@ -13217,8 +13332,16 @@ function speakable(t){t=String(t);const ko=LANG!=='en';
  if(ko){t=t.replace(/(\S+)\s*=\s*\?/g,(m,w)=>`${w}${josa(w,'은','는')} 얼마일까요?`).replace(/(\S+)\s*=\s*/g,(m,w)=>`${w}${josa(w,'은','는')} `).replace(/□/g,'네모')}
  else t=t.replace(/\s*=\s*\?/g,' equals what?').replace(/\s*=\s*/g,' equals ').replace(/□/g,'what number');
  return t.replace(/[()…·•]/g,' ').replace(/\s+/g,' ').replace(/\s+,/g,',').replace(/,(\s*,)+/g,',').trim()} // only commas: a spaced "?" is a blank the coach reads as "the box"
-// text from question HTML: pieces marked data-say are read their own way
-function speechOf(html){const box=document.createElement('div');box.innerHTML=html;box.querySelectorAll('svg,.vis,.noread').forEach(e=>e.remove());box.querySelectorAll('[data-say]').forEach(e=>{if(e.isConnected)e.replaceWith(document.createTextNode(' '+e.getAttribute('data-say')+' '))});box.querySelectorAll('br,p,div,li').forEach(e=>e.append(' '));return speakable(box.textContent)}
+// text from question HTML: pieces marked data-say are read their own way (box.contains, not isConnected: the box is never in
+// the page, so isConnected was always false and data-say never applied before 2026-12-07; a piece inside one already
+// replaced is skipped)
+function speechOf(html){const box=document.createElement('div');box.innerHTML=html;box.querySelectorAll('svg,.vis,.noread').forEach(e=>e.remove());box.querySelectorAll('[data-say]').forEach(e=>{if(box.contains(e))e.replaceWith(document.createTextNode(' '+e.getAttribute('data-say')+'\u0001'))});box.querySelectorAll('br,p,div,li').forEach(e=>e.append(' '));
+ // a Korean particle written right after the piece stays attached ("4분의 3은"); one space anywhere else, so units still read ("1 L")
+ // and a unit right after one is read too ("10분의 1 리터", "one sixth of a kilogram"; speakable reads units only after digits)
+ const ko=LANG!=='en',UW=ko?{kg:'킬로그램',g:'그램',L:'리터',mL:'밀리리터',m:'미터',cm:'센티미터',km:'킬로미터',mm:'밀리미터'}:{kg:'kilogram',g:'gram',L:'litre',mL:'millilitre',m:'metre',cm:'centimetre',km:'kilometre',mm:'millimetre'};
+ // (only text with such a piece changes: everything else is read exactly as before)
+ let t=box.textContent;if(t.includes('\u0001'))t=t.replace(/\u0001 ?(km|kg|mL|mm|cm|m|L|g)(?![a-zA-Z²³])/g,(x,u)=>ko?' '+UW[u]:' of a '+UW[u]).replace(/\u0001(?=[가-힣.?!,:;])/g,'').replace(/\u0001 */g,' ');
+ return speakable(t)}
 let pendingSay=null,saySeq=0;
 document.addEventListener('pointerdown',()=>{const p=pendingSay;pendingSay=null;if(p)setTimeout(()=>{if(p.seq===saySeq)say(p.t,p.o)},250)},{capture:true,once:true});
 function say(text,o={}){const end=o.onend||null;if(!S.opt.voice||!('speechSynthesis' in window)||!text){if(end)setTimeout(end,200);return}
@@ -13239,13 +13362,69 @@ const praise=k=>{let ls=PRAISE[k];if(k==='right'&&praiseBig())ls=ls.filter(x=>!P
 
 // ---------------------------------------------------------------- small UI services used everywhere
 function updateHud(){if(!$('hudCoins'))return;const t=titleOf(S.lvl);$('hudLvl').textContent=S.lvl;{const h=$('hudAv'),k=meKey(S.av)+S.av;if(h.dataset.k!==k){h.dataset.k=k;h.innerHTML=mePic()}}$('hudName').textContent=S.name;$('hudTitle').textContent=t.icon+' '+t.name;$('hudXp').style.width=Math.min(100,100*S.xp/xpNeed(S.lvl))+'%';
- $('hudCoins').textContent=short(S.coins);$('hudPearls').textContent=S.pearls;$('hudTickets').textContent=S.tickets;$('hudStreak').textContent=S.streak.n;$('hudStreakPill').classList.toggle('lit',S.streak.last===dayKey())}
+ $('hudCoins').textContent=short(coinsShown());$('hudPearls').textContent=S.pearls;$('hudTickets').textContent=S.tickets;$('hudStreak').textContent=S.streak.n;$('hudStreakPill').classList.toggle('lit',S.streak.last===dayKey())}
 // at most two toasts at a time; the rest wait their turn
 const TQ=[];let tOn=0;
 function toast(html,ms=2400){TQ.push([html,ms]);pumpToast()}
 function pumpToast(){while(tOn<2&&TQ.length){const [html,ms]=TQ.shift();tOn++;const t=document.createElement('div');t.className='toast';t.innerHTML=html;$('toasts').appendChild(t);setTimeout(()=>t.classList.add('out'),ms);setTimeout(()=>{t.remove();tOn--;pumpToast()},ms+400)}}
 function popAt(el,text){const fx=$('fx');if(!fx)return;let x=innerWidth/2,y=innerHeight*.35;if(el&&el.getBoundingClientRect){const r=el.getBoundingClientRect();x=r.left+r.width/2;y=r.top+r.height/3}else if(el&&el.x!=null){x=el.x;y=el.y}
  const p=document.createElement('i');p.className='pop';p.innerHTML=text;p.style.left=x+'px';p.style.top=y+'px';fx.appendChild(p);setTimeout(()=>p.remove(),1300)}
+// ---------------------------------------------------------------- coins earned fly to the coin counter
+// earn(c,{at}) sends a few painted coins from where they were earned (at: an element or a screen point; else the coin in the
+// reward line of the window that just opened, the newest toast with a coin, or the middle of the screen) to the coin counter
+// on screen: the hall's coin pill while walking inside, else the top bar's. When a window or a game screen hides it, a little
+// counter shows in its place (or at the top right) for a moment. The number counts up as each coin lands, the counter bounces
+// and "+N" shows under it. A flight takes under a second, never blocks a tap, and a tap anywhere but the hall's floor ends it
+// at once. With reduced motion nothing flies: the number changes, the counter glows and "+N" fades in and out.
+// CF.pend: coins on their way (counted in S.coins already, shown once they land); coinsShown() is what the counters show.
+const CF={pend:0,runs:new Set(),chip:null,chipT:0,snd:0,plus:null};
+const coinsShown=()=>Math.max(0,S.coins-CF.pend);
+const rmOn=()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}};
+function coinNum(){const t=short(coinsShown()),h=$('hudCoins');if(h&&h.textContent!==t)h.textContent=t;const w=document.querySelector('#stage #wkCoins');if(w){const s=`${COIN} ${t}`;if(w._h!==s){w._h=s;w.innerHTML=s}}
+ if(CF.chip){const b=CF.chip.querySelector('b');if(b.textContent!==t)b.textContent=t}}
+// the counter to fly to: {el, r (its box), chip (a stand-in)}
+function coinTarget(){const staged=document.body.classList.contains('staged'),real=staged?document.querySelector('#stage #wkCoins'):$('hudCoinPill');if(real)real.classList.remove('cbump');
+ const r=real?real.getBoundingClientRect():null,shown=!!(r&&r.width>0&&r.height>0);
+ if(shown&&!modalOpen())return {el:real,r};
+ let chip=CF.chip;if(!chip||!chip.isConnected){chip=CF.chip=document.createElement('div');chip.className='cfchip';chip.setAttribute('aria-hidden','true');chip.innerHTML=`${COIN}<b></b>`;$('fx').appendChild(chip)}
+ clearTimeout(CF.chipT);chip.classList.remove('out');chip.querySelector('b').textContent=short(coinsShown());
+ if(shown){chip.style.left=r.left+'px';chip.style.top=r.top+'px';chip.style.right='auto'}
+ else{const bar=staged?$('stage').firstElementChild:null,b=bar?bar.getBoundingClientRect():null,y=b&&b.height>0&&b.bottom<innerHeight*.3?Math.round(b.bottom)+6:8;
+  chip.style.left='auto';chip.style.right='10px';chip.style.top=b&&b.bottom<innerHeight*.3?y+'px':`calc(env(safe-area-inset-top) + ${y}px)`}
+ return {el:chip,r:chip.getBoundingClientRect(),chip:true}}
+// where the coins start (a screen point)
+function coinFrom(at){if(at&&at.getBoundingClientRect){if(at.isConnected){const r=at.getBoundingClientRect();if(r.width||r.height)return {x:r.left+r.width/2,y:r.top+Math.min(r.height/2,90)}}}
+ else if(at&&at.x!=null)return {x:at.x,y:at.y};
+ const seen=e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&r.bottom>0&&r.top<innerHeight};
+ const e=[...document.querySelectorAll('#modalRoot .rew img.cur,#stage .rew img.cur,#modalRoot .okmsg img.cur')].filter(seen).pop()||[...document.querySelectorAll('#toasts .toast img.cur')].filter(seen).pop();
+ if(e){const r=e.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}}return {x:innerWidth/2,y:innerHeight*.45}}
+// the counter bounces (glows with reduced motion); "+N" under it (quick ones add up into one)
+function coinHit(tg,rm){const el=tg&&tg.el;if(!el||!el.isConnected)return;el.classList.remove('cbump');void el.offsetWidth;el.classList.add('cbump')}
+function coinPlus(tg,v){const fx=$('fx');if(!fx||!tg||!tg.el||!tg.el.isConnected)return;const r=tg.el.getBoundingClientRect(),p=CF.plus;
+ if(p&&p.e.isConnected&&now()-p.t<600){p.v+=v;p.t=now();p.e.textContent=`+${short(p.v)}`;p.e.style.animation='none';void p.e.offsetWidth;p.e.style.animation='';return}
+ const e=document.createElement('i');e.className='cfplus';e.textContent=`+${short(v)}`;e.style.left=(r.left+r.width/2)+'px';e.style.top=(r.bottom+2)+'px';fx.appendChild(e);CF.plus={e,v,t:now()};setTimeout(()=>e.remove(),950)}
+function coinChipOut(){if(!CF.chip||CF.runs.size)return;clearTimeout(CF.chipT);CF.chipT=setTimeout(()=>{if(CF.chip&&!CF.runs.size){const c=CF.chip;c.classList.add('out');setTimeout(()=>{if(c.classList.contains('out')){c.remove();if(CF.chip===c)CF.chip=null}},320)}},650)}
+function coinFx(c,at){const fx=$('fx');
+ if(!fx||document.hidden||rmOn()){if(fx&&!document.hidden){const tg=coinTarget();coinNum();coinHit(tg,true);coinPlus(tg,c);coinChipOut()}return}
+ CF.pend+=c;const run={c,left:c,sp:[],done:false,tg:null};CF.runs.add(run);run.safe=setTimeout(()=>coinSettle(run),1500);
+ // two frames later, so a window that opens with the reward is on screen to start from
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{if(run.done)return;if(document.hidden){coinSettle(run);return}
+  const tg=run.tg=coinTarget(),from=coinFrom(at),busy=[...CF.runs].reduce((t,r)=>t+r.sp.length,0);if(busy>36){coinSettle(run);return}
+  const k=busy>20||c<=1?1:Math.min(7,1+Math.floor(Math.log2(c))),tx=tg.r.left+Math.min(18,tg.r.width/2),ty=tg.r.top+tg.r.height/2;
+  for(let j=0;j<k;j++){const v=Math.floor(c/k)+(j<c%k?1:0),e=document.createElement('i');e.className='cfc';e.setAttribute('aria-hidden','true');e.innerHTML=COIN;fx.appendChild(e);
+   const x0=from.x+(k>1?(Math.random()-.5)*46:0),y0=from.y+(k>1?(Math.random()-.5)*22:0),sp={e,v,an:null};run.sp.push(sp);
+   try{sp.an=e.animate([{transform:`translate(${x0}px,${y0}px) scale(.5)`,opacity:0},{transform:`translate(${x0+(Math.random()-.5)*34}px,${y0-44}px) scale(1.15)`,opacity:1,offset:.28},{transform:`translate(${tx}px,${ty}px) scale(.7)`,opacity:1}],{duration:500+j*50,easing:'cubic-bezier(.5,0,.7,1)',fill:'forwards'});
+    sp.an.onfinish=()=>coinLand(run,sp)}catch(err){coinLand(run,sp)}}}))}
+// one coin lands: the number goes up by its share
+function coinLand(run,sp){if(run.done||!run.sp.includes(sp))return;sp.e.remove();run.sp=run.sp.filter(x=>x!==sp);run.left-=sp.v;CF.pend=Math.max(0,CF.pend-sp.v);coinNum();coinHit(run.tg);
+ if(now()-CF.snd>80){CF.snd=now();sfx('cland')}if(!run.sp.length)coinSettle(run)}
+// the flight is over (or skipped): whatever is still on its way is counted now
+function coinSettle(run){if(run.done)return;run.done=true;clearTimeout(run.safe);for(const sp of run.sp){try{sp.an&&sp.an.cancel()}catch(e){}sp.e.remove()}run.sp=[];CF.pend=Math.max(0,CF.pend-run.left);run.left=0;CF.runs.delete(run);
+ if(!CF.runs.size)CF.pend=0;coinNum();if(run.tg){coinHit(run.tg);coinPlus(run.tg,run.c)}coinChipOut()}
+const coinSkip=()=>{for(const r of [...CF.runs])coinSettle(r)};
+// a tap ends the flights at once (a tap on the hall's floor is walking, so the coins keep flying)
+document.addEventListener('pointerdown',e=>{if(CF.runs.size&&!(e.target&&e.target.closest&&e.target.closest('.wk-cv')))coinSkip()},true);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)coinSkip()});
 function celebrate(kind='confetti',n=36){const fx=$('fx'),em=kind==='stars'?['⭐','🌟','✨']:kind==='fish'?['🐟','🐠','🫧','✨']:['🎉','🎊','⭐','💖','🌈','🐠','🫧'];for(let i=0;i<n;i++){const s=document.createElement('i');s.className='conf';s.textContent=pick(em);s.style.left=(Math.random()*100)+'vw';s.style.animationDelay=(Math.random()*.6)+'s';s.style.fontSize=(18+Math.random()*22)+'px';fx.appendChild(s);setTimeout(()=>s.remove(),3300)}}
 let MQ=[],CUR=null,MFOCUS=null;
 function modal(html,o={}){MQ.push({html,...o});if(!CUR)nextModal()}
@@ -13562,7 +13741,7 @@ function facCardHTML(k){const f=FAC[k],lv=S.fac[k],{a}=here();if(!totalTanks()&&
  if(!lv)return `<button type="button" class="fac build" data-a="fac" data-f="${k}"><span class="fic">${artPic(f.icon)}</span><b>${L(f.ko,f.en)}</b><small>${L('짓기','Build')} ${COIN}${short(facCost(k,0))}</small></button>`;
  return `<button type="button" class="fac" data-a="fac" data-f="${k}" id="fac-${k}"><span class="fic">${artPic(f.icon)}</span><b>${L(f.ko,f.en)}</b><small>Lv.${lv}</small></button>`}
 function renderHome(){const {g,i,d,a}=here(),el=$('v-home');const stars=a.done?'⭐'.repeat(a.best):'';
- el.innerHTML=`<div class="aqhead"><div class="bldwrap" data-a="walk" role="button" aria-label="${esc(L('아쿠아리움 안으로 들어가기','Walk inside the aquarium'))}">${buildingSVG(d)}<span class="walkin">🚶 ${L('안으로 들어가기','Walk inside')}</span></div><div class="aqname"><span class="flag">${REGIONS[g].flag}</span><b>${esc(d.name)}</b><small>${L(`${g}학년 · ${REGIONS[g].ko} · ${i+1}/20`,`Grade ${g} · ${REGIONS[g].en} · ${i+1}/${gradeLen(g)}`)}${OPT[skillId(g,i)]?`<span class="optb">${esc(optTag(skillId(g,i)))}</span>`:''}${plusBadge(g,i,'hb')}</small>${stars?`<span class="aqstars">${stars}</span>`:''}</div></div>
+ el.innerHTML=`<div class="aqhead"><div class="bldwrap" data-a="walk" role="button" aria-label="${esc(L('아쿠아리움 안으로 들어가기','Walk inside the aquarium'))}">${buildingSVG(d)}<span class="walkin">🚶 ${L('안으로 들어가기','Walk inside')}${walkBadge()}</span></div><div class="aqname"><span class="flag">${REGIONS[g].flag}</span><b>${esc(d.name)}</b><small>${L(`${g}학년 · ${REGIONS[g].ko} · ${i+1}/20`,`Grade ${g} · ${REGIONS[g].en} · ${i+1}/${gradeLen(g)}`)}${OPT[skillId(g,i)]?`<span class="optb">${esc(optTag(skillId(g,i)))}</span>`:''}${plusBadge(g,i,'hb')}</small>${stars?`<span class="aqstars">${stars}</span>`:''}</div></div>
  <div class="chips" id="homeChips"></div>
  ${ctaHTML()}${OPS.homeCard()}
  <div class="tanks">${[0,1,2,3,4].map(k=>tankHTML(g,i,k)).join('')}</div>${OPS.madeHTML()}
@@ -13570,12 +13749,12 @@ function renderHome(){const {g,i,d,a}=here(),el=$('v-home');const stars=a.done?'
  <div class="facs">${['ticket','toilet','snack','gift','mart'].map(facCardHTML).join('')}${clawCardHTML()}</div>
  <div id="dailyMini"></div>
  ${COPYRIGHT()}`;
- updateChips();renderDailyMini();if(REQ)showReqBubble();sizeScene()}
+ updateChips();renderDailyMini();if(REQ)showReqBubble();sizeScene();updateWalkBadge()}
 // swimming and walking move with transforms, which need the tank and lobby widths in pixels
 function sizeScene(root=document){root.querySelectorAll('.water').forEach(w=>w.style.setProperty('--tw',w.clientWidth+'px'));const lob=root.querySelector?root.querySelector('#lobby'):null;if(lob)lob.style.setProperty('--lw',lob.clientWidth+'px')}
 // a turned or resized screen: new widths on the very next frame, so no fish swims past its tank's new edge
 let sizeT=0;window.addEventListener('resize',()=>{cancelAnimationFrame(sizeT);sizeT=requestAnimationFrame(()=>sizeScene())});
-function updateChips(){const el=$('homeChips');if(!el)return;const {g,i,a}=here();if(!a.open){el.innerHTML=`<span>🐟 ${L('첫 수조를 열면 손님이 와요!','Visitors come once the first tank is open!')}</span>`;return}
+function updateChips(){updateWalkBadge();const el=$('homeChips');if(!el)return;const {g,i,a}=here();if(!a.open){el.innerHTML=`<span>🐟 ${L('첫 수조를 열면 손님이 와요!','Visitors come once the first tank is open!')}</span>`;return}
  const vpm=visitorsPerMin(g,i),ipm=incomePerMin(g,i)+chainPerMin(),h=Math.round(100*happiness(a)*(Array.from({length:a.open}).some((_,k)=>hungry(a,k))?.9:1));
  el.innerHTML=`<span title="${L('손님/분','visitors/min')}">👥 ${vpm.toFixed(1)}${L('명/분','/min')}</span><span>😊 ${h}%</span><span>${COIN} +${short(ipm)}${L('/분','/min')}</span>${Object.keys(S.boosts).filter(boostOn).map(k=>`<span class="boost">${(it=>it?itemPic(it):'✨')(ITEMS.find(x=>x.boost===k))} ${Math.ceil((S.boosts[k]-now())/60000)}${L('분','m')}</span>`).join('')}`}
 function flashTank(k){const t=document.querySelector(`.tank[data-k="${k}"]`);if(!t)return;t.scrollIntoView({behavior:'smooth',block:'center'});t.classList.add('flash');setTimeout(()=>t.classList.remove('flash'),2200)}
@@ -13587,9 +13766,11 @@ const PAIRS={'👨‍👧':['👨','👧'],'👩‍👦':['👩','👦']};
 function walkVisitor(v){if(typeof Walk!=='undefined'&&Walk.on()){Walk.visitor(v);return}const lob=$('lobby');if(!lob||VIEW!=='home'||document.hidden||document.body.classList.contains('staged')||modalOpen())return;if(lob.querySelectorAll('.vis-p').length>9)return;
  const p=document.createElement('span');p.className='vis-p';p.style.setProperty('--dur',(9+Math.random()*5)+'s');p.style.bottom=(6+Math.random()*16)+'px';const shop=v.bought.length?artPic({snack:'🍦',gift:'🧸',mart:'🛍️'}[pick(v.bought)],'',true):'';
  const who=pick(PEOPLE);p.innerHTML=`<i class="${who==='🧑‍🦽'?'roll':''}">${(PAIRS[who]||[who]).map(e=>visPic(e)).join('')}</i>${shop?`<b>${shop}</b>`:''}`;lob.appendChild(p);p.addEventListener('animationend',()=>p.remove());
- if(Math.random()<.13){const tip=document.createElement('button');tip.type='button';tip.className='tip';tip.innerHTML=COIN;p.appendChild(tip);const val=Math.round(ticketPrice(S.at.g,S.at.i)*3);
-  const grab=()=>{if(tip.dataset.got)return;tip.dataset.got=1;earn(val,{at:tip});sfx('coin');tip.remove()};tip.addEventListener('pointerdown',e=>{e.stopPropagation();grab()});if(boostOn('magnet'))setTimeout(grab,1500)}
+ // the tips visitors leave are coins on the hall's floor now (floorTick in core.js); the walk-in button shows how many wait
  if(Math.random()<.35)popAt(lob,`+${short(v.c)}`)}
+// the walk-in button's coin badge: how many coins wait on the hall's floor (hidden ones too)
+const walkBadge=()=>{const n=floorCoins().length;return n?` <b class="wcoin" data-n="${n}">${COIN}${n}</b>`:''};
+function updateWalkBadge(){const w=document.querySelector('#v-home .walkin');if(!w)return;const n=floorCoins().length,b=w.querySelector('.wcoin');if((b?+b.dataset.n:0)===n)return;if(b)b.remove();if(n)w.insertAdjacentHTML('beforeend',walkBadge())}
 
 // ---------------------------------------------------------------- visitor questions (math at the counter)
 let REQ=null;
@@ -13683,7 +13864,7 @@ function walkAct(kind,v){const {g,i,a}=here();
    a.fed[v]=now();S.stats.feeds++;mission('feed');sfx('bubble');say(T(pick([['냠냠! 물고기들이 신났어요!','Yum! The fish are so happy!'],['맛있게 먹어요!','They love it!']])),{raw:true});save(true);return true}
   case 'look':{const w=S.walk;if(w.today.day!==dayKey())w.today={day:dayKey(),ids:[]};if(!w.today.ids.includes(v)){w.today.ids.push(v);mission('look')}
    const first=!w.seen[v];if(first){w.seen[v]=1;addXP(2);toast(`🔍 ${esc(fishName(v))} ${L('처음 관찰! +2 XP','— first look! +2 XP')}`);checkAch()}save(true);say(fishName(v)+'. '+fishFact(v));return first}
-  case 'tip':earn(v.val,{at:v.at});sfx('coin');return;
+  case 'coin':earn(v.val,{at:v.at,pop:false});sfx('coin');S.stats.floor=(S.stats.floor||0)+1;save(true);return;
   case 'trash':{S.stats.litter=(S.stats.litter||0)+1;earn(Math.max(1,Math.round(ticketPrice(g,i)*2)),{at:v.at});sfx('coin');if(S.stats.litter%5===0)say(T(pick([['깨끗한 아쿠아리움, 최고예요!','A tidy aquarium is the best!'],['쓰레기를 주워 줘서 고마워요!','Thanks for picking up!']])),{raw:true});return}
   case 'tour':S.pearls++;sfx('level');celebrate('stars',16);toast(`🚶 ${L('아쿠아리움 한 바퀴 산책 완료!','You walked around the whole aquarium!')} <b>+1 ${PEARL}</b>`);say(L('아쿠아리움을 한 바퀴 다 돌았어요! 진주를 하나 줄게요.','You toured the whole aquarium! Here is a pearl.'),{raw:true});save(true);updateHud();return;
   case 'photo':walkPhoto();return;
@@ -14444,7 +14625,7 @@ function mkTask(ctx,t){const R=ctx.rnd,P=ctx.pick,lv=ctx.level,m=lv.m,easy=ctx.l
   intro:L2(`이 친구들은 모두 숟가락의 ${frSay(n,D)}만큼 먹고 싶어요. 숟가락 조각을 눌러 채워요.`,`These friends want ${enFrac(n,D)} of a scoop in all. Tap parts of the scoop to fill them.`),done:`${fr(n,D)} = ${L2(`${D}조각 중 ${n}조각`,`${n} of ${D} equal parts`)}`};break}
  case 'fadd':{const D=P([3,4,5,6,8,10]),a=R(1,D-1),b=R(1,D-1),s=a+b;const G=two(a,b,v=>fr(v,D));x={kind:'frac',D,scoops:s>D?2:1,need:s,groups:G,split:a,order:`<span class="fd-ab"><i class="a">${fr(a,D)}</i> + <i class="b">${fr(b,D)}</i></span>`,
   intro:twoSay(G,v=>`숟가락의 ${frSay(v,D)}만큼`,v=>`${enFrac(v,D)} of a scoop`,['모두 얼마만큼 담을까요?','How much altogether?']).replace('만큼이 먹고','만큼 먹고'),done:`${fr(a,D)} + ${fr(b,D)} = ${fr(s,D)}${s>=D||gcd(s,D)>1?' = '+frH(s,D):''}`};break}
- case 'fadd2':{const [d1,d2]=P([[2,4],[2,6],[3,6],[4,8],[2,8],[2,3],[3,4],[2,5],[4,6],[3,9]]),D=lcm(d1,d2);let a,b;do{a=R(1,d1-1);b=R(1,d2-1)}while(a*D/d1+b*D/d2>D);
+ case 'fadd2':{const [d1,d2]=P([[2,4],[2,6],[3,6],[4,8],[2,8],[2,3],[3,4],[2,5],[4,6],[3,9]]),D=lcm(d1,d2);let a=1,b=1;for(let n=0;n<40;n++){a=R(1,d1-1);b=R(1,d2-1);if(a*D/d1+b*D/d2<=D)break}if(a*D/d1+b*D/d2>D){a=1;b=1}
   const A1=a*D/d1,B1=b*D/d2,s=A1+B1;x={kind:'frac',D,scoops:1,need:s,groups:[{fish:R(1,3),want:A1,lab:fr(a,d1),c:'a',all:1},{fish:R(1,3),want:B1,lab:fr(b,d2),c:'b',all:1}],split:A1,order:`<span class="fd-ab"><i class="a">${fr(a,d1)}</i> + <i class="b">${fr(b,d2)}</i></span>`,
    intro:L2(`왼쪽 친구들은 모두 숟가락의 ${frSay(a,d1)}, 오른쪽 친구들은 모두 ${frSay(b,d2)}만큼 먹고 싶어요. 숟가락은 ${D}조각이에요. 몇 조각을 채울까요?`,`The friends on the left want ${enFrac(a,d1)} of a scoop in all, and the friends on the right ${enFrac(b,d2)}. The scoop has ${D} parts. How many parts altogether?`),
    done:`${fr(a,d1)} + ${fr(b,d2)} = ${fr(A1,D)} + ${fr(B1,D)} = ${frH(s,D)}`};break}
@@ -14456,7 +14637,7 @@ function mkTask(ctx,t){const R=ctx.rnd,P=ctx.pick,lv=ctx.level,m=lv.m,easy=ctx.l
   intro:twoSay(G,v=>kgS(v/100),v=>kgS(v/100),['저울에 모두 몇 kg을 담을까요?','How many kilograms altogether?']),done:`${kgS(a/100)} + ${kgS(b/100)} = ${kgS(s/100)}`};break}
  case 'ratio':{const sp=R(1,3),w=R(2,5),k=easy?2:R(2,5),W=k*w,n=k*sp;x={kind:'scoop',tools:['spoon'],need:n,ratio:{sp,w,W,k},groups:[{fish:R(2,3),want:n,lab:'?',all:1}],order:`🥄 ${sp} : 💧 ${w} L · ${L2('수조','tank')} ${W} L`,
   intro:L2(`먹이는 물 ${w} L마다 ${sp}숟가락이에요. 이 수조의 물은 ${W} L예요. 몇 숟가락을 넣을까요?`,`The rule: ${sp} spoon${sp>1?'s':''} of food for every ${w} L of water. This tank holds ${W} L. How many spoons?`),done:`${W} ÷ ${w} = ${k}, ${k} × ${sp} = ${n} · ${sp} : ${w} = ${n} : ${W}`};break}
- case 'pct':{let B,p;do{B=P([200,300,400,500,600,800,1000]);p=P(easy?[10,50]:[10,20,25,30,40,50,75])}while(B*p%1000);const g=B*p/100;x={kind:'scale',tools:['g100','g10'],fmt:v=>gS(v*10),max:Math.ceil(B/100)*10,read:1,always:1,need:g/10,groups:[{fish:R(2,3),want:g/10,lab:'?',all:1}],order:`👜 ${gS(B)} · <b>${p}%</b>`,
+ case 'pct':{let B=200,p=50;for(let n=0;n<40;n++){B=P([200,300,400,500,600,800,1000]);p=P(easy?[10,50]:[10,20,25,30,40,50,75]);if(!(B*p%1000))break}if(B*p%1000){B=200;p=50}const g=B*p/100;x={kind:'scale',tools:['g100','g10'],fmt:v=>gS(v*10),max:Math.ceil(B/100)*10,read:1,always:1,need:g/10,groups:[{fish:R(2,3),want:g/10,lab:'?',all:1}],order:`👜 ${gS(B)} · <b>${p}%</b>`,
   intro:L2(`먹이 봉지는 ${gS(B)}이에요. 오늘은 봉지의 ${p}%만 줘요. 몇 g을 달까요?`,`The food bag holds ${gS(B)}. Today the fish get ${p}% of the bag. How many grams?`),done:`${gS(B)} × ${p}/100 = ${gS(g)}`};break}}
  x.m=m;return x}
 
@@ -14469,7 +14650,7 @@ function run(host,ctx,demo){let t=-1,tk=null,H=0,ui=null,fed=[];const tanks=tank
  const next=()=>{t++;if(!demo&&t>=ctx.n){ctx.end({tasks:t,right:0});finish();return}
   if(demo&&t>0){finish();return}
   const k=tanks[t%tanks.length];tk=demo?demoTask(ctx):mkTask(ctx,t);tk.k=k;tk.fish=OPS._fishes(Math.min(9,tk.groups.reduce((s,g)=>s+g.fish,0)),k);H=ctx.help('new');
-  ui=build(host,ctx,tk,H,()=>pour(),()=>ctx.say(tk.kind==='frac'?L2('다시 담았어요. 남는 조각을 눌러 빼고 다시 주기를 눌러요.','Back in the scoop. Tap the extra parts to empty them, then tap Feed again.'):L2('다시 담았어요. ↩로 남는 만큼 빼고 다시 주기를 눌러요.','Back in the feeder. Take out the extra with ↩, then tap Feed again.')));ctx.onHelp=s=>{H=s;ui.help(H)};
+  ui=build(host,ctx,tk,H,()=>pour(),()=>ctx.say(tk.kind==='frac'?L2('다시 담았어요. 남는 조각을 눌러 빼고 다시 주기를 눌러요.','Back in the scoop. Tap the extra parts to empty them, then tap Feed again.'):L2('다시 담았어요. 하나 빼기 버튼으로 남는 만큼 빼고, 다시 주기를 눌러요.','Back in the feeder. Tap Take one back to remove the extra, then tap Feed again.')));ctx.onHelp=s=>{H=s;ui.help(H)};
   ctx.say(`${tankLab(k)}${tk.intro}`);
   ctx.api={plan:()=>plan(tk,ui),tk,ui};
   if(demo)demoPlay();};
@@ -14494,7 +14675,7 @@ function run(host,ctx,demo){let t=-1,tk=null,H=0,ui=null,fed=[];const tanks=tank
 // the tanks to feed: the one asked for, then hungry ones, then the rest (all open)
 function tankOrder(ctx){let a;try{a=here().a}catch(e){return [0]}const open=[...Array(Math.max(1,Math.min(5,a.open))).keys()],first=ctx.opt.k!=null&&open.includes(+ctx.opt.k)?[+ctx.opt.k]:[];
  const hung=open.filter(k=>!first.includes(k)&&hungry(a,k)),rest=open.filter(k=>!first.includes(k)&&!hung.includes(k));return [...first,...hung,...rest]}
-const tankLab=k=>`<span class="fd-tk">${L2(`${k+1}번 수조`,`Tank ${k+1}`)}</span> `;
+const tankLab=k=>`<span class="fd-tk" data-say="${esc(L2(`${k+1}번 수조.`,`Tank ${k+1}.`))}">${L2(`${k+1}번 수조`,`Tank ${k+1}`)}</span> `;
 // Mooni's demo: the level's kind of task with small numbers
 function demoTask(ctx){const c=Object.assign({},ctx,{learning:true,rnd:(a,b)=>a==null?.5:Math.round((a+b)/2),pick:a=>a[Math.min(1,a.length-1)]});return mkTask(c,0)}
 
@@ -14628,19 +14809,25 @@ const coinTag=(v,attr='',cls='')=>`<button type="button" class="${isB(v)?'bn':'c
 const greedy=(v,den)=>{const out=[];for(const d of den.slice().sort((a,b)=>b-a))while(v>=d&&out.length<40){out.push(d);v-=d}return v?null:out};
 // a subset of hand that adds up to v (hand is small), as indexes
 function subset(hand,v){const n=hand.length,best=new Map([[0,[]]]);for(let i=0;i<n;i++){for(const [s,l] of [...best]){const t=s+hand[i];if(t<=v&&!best.has(t))best.set(t,[...l,i])}}return best.get(v)||null}
-const ITEMS={ticket:[['🎫','입장권','ticket']],snack:[['🍦','아이스크림','ice cream'],['🌭','핫도그','hot dog'],['🍿','팝콘','popcorn'],['🍪','쿠키','cookie'],['🧃','주스','juice box']],
- gift:[['🧸','곰 인형','teddy bear'],['🔑','열쇠고리','key ring'],['🖍️','크레파스','crayon set'],['🧢','모자','cap'],['🎈','풍선','balloon']],mart:[['💧','생수','water'],['🍙','주먹밥','rice ball'],['🥛','우유','milk'],['🍌','바나나','banana'],['🍞','빵','bread']]};
+// [emoji, ko, en, en plural]
+const ITEMS={ticket:[['🎫','입장권','ticket','tickets']],snack:[['🍦','아이스크림','ice cream','ice creams'],['🌭','핫도그','hot dog','hot dogs'],['🍿','팝콘','bag of popcorn','bags of popcorn'],['🍪','쿠키','cookie','cookies'],['🧃','주스','juice box','juice boxes']],
+ gift:[['🧸','곰 인형','teddy bear','teddy bears'],['🔑','열쇠고리','key ring','key rings'],['🖍️','크레파스','crayon set','crayon sets'],['🧢','모자','cap','caps'],['🎈','풍선','balloon','balloons']],mart:[['💧','생수','bottle of water','bottles of water'],['🍙','주먹밥','rice ball','rice balls'],['🥛','우유','carton of milk','cartons of milk'],['🍌','바나나','banana','bananas'],['🍞','빵','loaf of bread','loaves of bread']]};
 const PEOPLE_=['👩','👨','👵','👴','🧑','👩‍🦰','👨‍🦱','🧕','🧍','👱‍♀️','🧔','🧑‍🦽'];
 // ---------------------------------------------------------------- a visitor: what they want, what they owe, how they pay
 function mkTask(ctx,t){const R=ctx.rnd,P=ctx.pick,m=ctx.level.m,k=K(),easy=ctx.learning&&t===0,shop=ctx.opt.shop&&ctx.opt.shop!=='ticket'?ctx.opt.shop:'',it=P(ITEMS[shop||'ticket']),
- nm=L2(it[1],it[2]),ic=artPic(it[0],'',true),who=P(PEOPLE_),tk={m,who,ic,nm,shop};
- const kn=(n,c)=>n<=4?`${['','한','두','세','네'][n]} ${c}`:`${n}${c}`,one=n=>shop?L2(`${nm} ${kn(n,'개')} 주세요!`,n===1?`One ${nm}, please!`:`${n} ${nm}s, please!`):L2(`입장권 ${kn(n,'장')} 주세요!`,n===1?'One ticket, please!':`${n} tickets, please!`);
+ nm=L2(it[1],it[2]),pl=L2(it[1],it[3]),ic=artPic(it[0],'',true),who=P(PEOPLE_),tk={m,who,ic,nm,shop};
+ // a coin's name in English sentences: "10-cent coins" (read that way, shown as 10¢)
+ const coinW=c=>k==='krw'?money(c):c<100?sayAs(money(c),`${c}-cent`):sayAs(money(c),`${c/100}-dollar`);
+ const kn=(n,c)=>n<=4?`${['','한','두','세','네'][n]} ${c}`:`${n}${c}`,one=n=>shop?L2(`${nm} ${kn(n,'개')} 주세요!`,n===1?`One ${nm}, please!`:`${n} ${pl}, please!`):L2(`입장권 ${kn(n,'장')} 주세요!`,n===1?'One ticket, please!':`${n} tickets, please!`);
  const step=STEP(),ok=v=>v>0&&v%step===0;
  switch(m){
  case 'one':{const [c,n]=k==='krw'?P(easy?[[10,R(2,4)]]:[[10,R(2,9)],[100,R(2,5)],[50,R(2,4)]]):k==='usd'?P(easy?[[1,R(2,4)],[10,R(2,4)]]:[[1,R(2,9)],[5,R(2,9)],[10,R(2,9)],[25,R(2,3)]]):P(easy?[[10,R(2,4)]]:[[5,R(2,9)],[10,R(2,9)],[25,R(2,3)]]);
-  Object.assign(tk,{mode:'pay',due:c*n,hand:Array(n+R(2,3)).fill(c),board:`${ic} ${money(c*n)}`,ask:one(1),intro:L2(`${nm}${josa(nm,'은','는')} ${ye(c*n)}. 손님 손에서 ${money(c)}짜리를 세어 ${money(c*n)}만큼 쟁반에 담아요.`,`${shop?'The '+nm:'A ticket'} costs ${money(c*n)}. Take ${money(c)} coins from the visitor’s hand until the tray has ${money(c*n)}.`),
+  Object.assign(tk,{mode:'pay',due:c*n,hand:Array(n+R(2,3)).fill(c),board:`${ic} ${money(c*n)}`,ask:one(1),intro:L2(`${nm}${josa(nm,'은','는')} ${ye(c*n)}. 손님 손에서 ${money(c)}짜리를 세어 ${money(c*n)}만큼 쟁반에 담아요.`,`${shop?'The '+nm:'A ticket'} costs ${money(c*n)}. Take ${coinW(c)} coins from the visitor’s hand until the tray has ${money(c*n)}.`),
    done:`${Array.from({length:n},(_,j)=>money((j+1)*c)).join(', ')}`});break}
- case 'mix':{const den=k==='krw'?[10,50,100,500,1000]:k==='usd'?[1,5,10,25,100]:[5,10,25,100,200];let due,used;do{used=Array.from({length:easy?2:R(2,5)},()=>P(den));due=used.reduce((a,b)=>a+b,0)}while(due<(k==='krw'?150:40)||due>(k==='krw'?2500:400));
+ case 'mix':{const den=k==='krw'?[10,50,100,500,1000]:k==='usd'?[1,5,10,25,100]:[5,10,25,100,200];const lo=k==='krw'?150:40,hi=k==='krw'?2500:400;let due=0,used=[];
+  // a few draws; Mooni's demo (fixed picks) or bad luck falls back to a sure mix (150원, or 40¢ as 25¢ + 10¢ + 5¢)
+  for(let n=0;n<40;n++){used=Array.from({length:easy?2:R(2,5)},()=>P(den));due=used.reduce((a,b)=>a+b,0);if(due>=lo&&due<=hi)break}
+  if(due<lo||due>hi){used=k==='krw'?[100,50]:[25,10,5];due=used.reduce((a,b)=>a+b,0)}
   const hand=greedy(due,DEN[k].filter(v=>v<=due))||used;for(let j=0;j<R(2,3);j++)hand.push(P(den));
   Object.assign(tk,{mode:'pay',due,hand,board:`${ic} ${money(due)}`,ask:one(1),intro:L2(`${nm}${josa(nm,'은','는')} ${ye(due)}. 손님 돈에서 딱 ${money(due)}만큼 쟁반에 담아요.`,`${shop?'The '+nm:'A ticket'} costs ${money(due)}. Put exactly ${money(due)} from the visitor’s money on the tray.`),done:''});break}
  case 'multi':{const n=easy?2:P([2,3,4,5,6]),p=k==='krw'?P(easy?[100,200]:[100,200,300,400,500,1000]):k==='usd'?P(easy?[10,25]:[10,25,50,100]):P(easy?[25,50]:[25,50,75,100,200]),due=n*p;
@@ -14651,24 +14838,39 @@ function mkTask(ctx,t){const R=ctx.rnd,P=ctx.pick,m=ctx.level.m,k=K(),easy=ctx.l
   Object.assign(tk,{mode:'change',due,paid,change:paid-due,board:`${ic} ${money(due)}`,ask:L2(`${shop?nm+' 하나':'입장권 한 장'} 주세요. 여기 ${yo(paid)}!`,`One ${shop?nm:'ticket'}, please. Here’s ${money(paid)}.`),
    intro:L2(`${money(paid)}${josa(money(paid),'을','를')} 받았어요. ${nm}${josa(nm,'은','는')} ${ye(due)}. 거스름돈을 쟁반에 담아요. ${money(due)}에서부터 세어 올라가요.`,`You got ${money(paid)}. ${shop?'The '+nm:'A ticket'} is ${money(due)}. Put the change on the tray: count up from ${money(due)}.`),
    h1:`${money(due)} → … → ${money(paid)}`,done:`${money(paid)} − ${money(due)} = ${money(paid-due)}`});break}
- case 'family':{const a=easy?1:R(1,3),c=easy?1:R(1,4),A=k==='krw'?P([3000,4000,5000,6000]):k==='usd'?P([499,575,650,725,849]):P([450,575,650,725,800]),C=k==='krw'?P([1000,1500,2000,2500]):k==='usd'?P([249,299,325,375]):P([225,300,350,375]),due=a*A+c*C,u=k==='krw'?10000:1000,paid=(Math.floor(due/u)+1)*u;
-  Object.assign(tk,{mode:'change',due,paid,change:paid-due,board:`🧑 ${money(A)} · 🧒 ${money(C)}`,ask:L2(`어른 ${a}명, 어린이 ${c}명이요. 여기 ${yo(paid)}!`,`${a} adult${a>1?'s':''} and ${c} ${c>1?'children':'child'}, please. Here’s ${money(paid)}.`),
-   intro:L2(`어른 ${a}명과 어린이 ${c}명의 입장료를 계산하고, ${money(paid)}에서 거스름돈을 쟁반에 담아요.`,`Work out the tickets for ${a} adult${a>1?'s':''} and ${c} ${c>1?'children':'child'}, then put the change from ${money(paid)} on the tray.`),
+ case 'family':{const a=easy?1:R(1,3),c=easy?1:R(1,4);let A,C;
+  // a shop: two of its goods (cheaper than tickets); the ticket booth: adults' and children's tickets
+  if(shop){A=k==='krw'?P([2000,2500,3000,3500]):k==='usd'?P([275,349,425,499]):P([275,350,425,450]);C=k==='krw'?P([500,1000,1500]):k==='usd'?P([125,149,199,225]):P([125,150,200,225])}
+  else{A=k==='krw'?P([3000,4000,5000,6000]):k==='usd'?P([499,575,650,725,849]):P([450,575,650,725,800]);C=k==='krw'?P([1000,1500,2000,2500]):k==='usd'?P([249,299,325,375]):P([225,300,350,375])}
+  const due=a*A+c*C,u=k==='krw'?(shop&&due<5000?5000:10000):(shop&&due<1000?500:1000),paid=(Math.floor(due/u)+1)*u,it2=ITEMS[shop||'ticket'].find(x=>x!==it)||it,nm2=L2(it2[1],it2[2]),pl1=L2(it[1],a>1?it[3]:it[2]),pl2=L2(it2[1],c>1?it2[3]:it2[2]);
+  Object.assign(tk,{mode:'change',due,paid,change:paid-due,
+   board:shop?`${ic} ${money(A)} · ${artPic(it2[0],'',true)} ${money(C)}`:`🧑 ${money(A)} · 🧒 ${money(C)}`,
+   ask:shop?L2(`${nm} ${a}개, ${nm2} ${c}개 주세요. 여기 ${yo(paid)}!`,`${a} ${pl1} and ${c} ${pl2}, please. Here’s ${money(paid)}.`):L2(`어른 ${a}명, 어린이 ${c}명이요. 여기 ${yo(paid)}!`,`${a} adult${a>1?'s':''} and ${c} ${c>1?'children':'child'}, please. Here’s ${money(paid)}.`),
+   intro:shop?L2(`${nm} ${a}개와 ${nm2} ${c}개의 값을 계산하고, ${money(paid)}에서 거스름돈을 쟁반에 담아요.`,`Work out the price of ${a} ${pl1} and ${c} ${pl2}, then put the change from ${money(paid)} on the tray.`)
+    :L2(`어른 ${a}명과 어린이 ${c}명의 입장료를 계산하고, ${money(paid)}에서 거스름돈을 쟁반에 담아요.`,`Work out the tickets for ${a} adult${a>1?'s':''} and ${c} ${c>1?'children':'child'}, then put the change from ${money(paid)} on the tray.`),
    h1:`${money(A)} × ${a} + ${money(C)} × ${c} = ?`,hide:1,done:`${money(A)} × ${a} + ${money(C)} × ${c} = ${money(due)} · ${money(paid)} − ${money(due)} = ${money(paid-due)}`});break}
- case 'sale':{let p,d,due;do{p=k==='krw'?P([2000,3000,4000,5000,6000,8000,10000]):P([400,500,600,800,1000,1200,1500,2000]);d=P(easy?[{f:[1,2]}]:[{f:[1,2]},{f:[1,4]},{q:10},{q:20},{q:25},{q:50}]);due=d.f?p-p*d.f[0]/d.f[1]:p*(100-d.q)/100}while(!ok(due)||!Number.isInteger(due));
+ case 'sale':{let p=k==='krw'?2000:400,d={f:[1,2]},due=p/2;const PS=shop?(k==='krw'?[1000,2000,3000,4000,5000]:[200,300,400,500,600,800]):(k==='krw'?[2000,3000,4000,5000,6000,8000,10000]:[400,500,600,800,1000,1200,1500,2000]);
+  for(let n=0;n<40;n++){p=P(PS);d=P(easy?[{f:[1,2]}]:[{f:[1,2]},{f:[1,4]},{q:10},{q:20},{q:25},{q:50}]);due=d.f?p-p*d.f[0]/d.f[1]:p*(100-d.q)/100;if(ok(due)&&Number.isInteger(due))break}
+  if(!ok(due)||!Number.isInteger(due)){p=k==='krw'?2000:400;d={f:[1,2]};due=p/2}
   const off=d.f?(d.f[1]===2?L2('반값','half price'):L2(`${frSay(d.f[0],d.f[1])} 할인`,`${enFrac(d.f[0],d.f[1])} off`)):L2(`${d.q}% 할인`,`${d.q}% off`),offS=d.f?(d.f[1]===2?L2('½ 할인','½ off'):`${fr(d.f[0],d.f[1])} ${L2('할인','off')}`):`${d.q}% ${L2('할인','off')}`;
   const hand=greedy(due,DEN[k].filter(v=>v<=due))||[];hand.push(P(DEN[k].slice(1,5)),P(DEN[k].slice(0,4)));
   Object.assign(tk,{mode:'pay',due,hand,board:`${ic} <s>${money(p)}</s> <b class="tb-off">${offS}</b>`,ask:one(1),intro:L2(`오늘은 ${off}이에요! 원래 ${money(p)}인 ${nm}의 할인된 값을 계산해서 손님 돈에서 받아요.`,`Today it’s ${off}! ${shop?'The '+nm:'A ticket'} is usually ${money(p)}. Work out the sale price and take it from the visitor’s money.`),
    h1:d.f?`${money(p)} × ${d.f[0]}/${d.f[1]} = ${money(p*d.f[0]/d.f[1])}`:`${money(p)} × ${d.q}% = ${money(p*d.q/100)}`,done:`${money(p)} − ${money(p-due)} = ${money(due)}`});break}
- case 'deal':{const [g,pp]=P(easy?[[2,1]]:[[3,2],[4,3],[5,4],[6,5]]),kk=easy?1:R(1,3),n=g*kk,p=k==='krw'?P([1000,2000,3000]):P([200,300,400,500]),due=pp*kk*p;
+ case 'deal':{const [g,pp]=P(easy?[[2,1]]:[[3,2],[4,3],[5,4],[6,5]]),kk=easy?1:R(1,3),n=g*kk,p=shop?(k==='krw'?P([500,1000,1500,2000]):P([100,150,200,250])):(k==='krw'?P([1000,2000,3000]):P([200,300,400,500])),due=pp*kk*p;
   const hand=greedy(due,DEN[k].filter(v=>v<=due))||[];hand.push(P(DEN[k].slice(2,6)),P(DEN[k].slice(1,5)));
-  Object.assign(tk,{mode:'pay',due,hand,board:`${ic} ${money(p)} · <b class="tb-off">${L2(`${g}장 = ${pp}장 값`,`${g} for the price of ${pp}`)}</b>`,ask:L2(`우리는 ${n}명이에요!`,`There are ${n} of us!`),
-   intro:L2(`${g}장을 사면 ${pp}장 값만 내요. ${n}명은 몇 장 값을 내는지 생각해서 손님 돈에서 받아요.`,`${g} tickets cost the same as ${pp}. Work out how many tickets ${n} people pay for, then take it from their money.`),
+  Object.assign(tk,{mode:'pay',due,hand,board:`${ic} ${money(p)} · <b class="tb-off">${shop?L2(`${g}개 = ${pp}개 값`,`${g} for the price of ${pp}`):L2(`${g}장 = ${pp}장 값`,`${g} for the price of ${pp}`)}</b>`,
+   ask:shop?L2(`${nm} ${n}개 주세요!`,`${n} ${pl}, please!`):L2(`우리는 ${n}명이에요!`,`There are ${n} of us!`),
+   intro:shop?L2(`${nm}${josa(nm,'은','는')} ${g}개를 사면 ${pp}개 값만 내요. ${n}개는 몇 개 값을 내는지 생각해서 손님 돈에서 받아요.`,`${g} ${pl} cost the same as ${pp}. Work out how many the visitor pays for when buying ${n}, then take it from their money.`)
+    :L2(`${g}장을 사면 ${pp}장 값만 내요. ${n}명은 몇 장 값을 내는지 생각해서 손님 돈에서 받아요.`,`${g} tickets cost the same as ${pp}. Work out how many tickets ${n} people pay for, then take it from their money.`),
    h1:`${g} : ${pp} = ${n} : ?`,done:`${g} : ${pp} = ${n} : ${pp*kk} · ${money(p)} × ${pp*kk} = ${money(due)}`});break}
- case 'group':{let n,p,q,due;do{n=R(easy?5:4,easy?5:12);p=k==='krw'?P([1000,2000,3000,4000]):P([200,250,300,400,500]);q=P(easy?[10,50]:[10,20,25,30,40,50]);due=n*p*(100-q)/100}while(!ok(due)||!Number.isInteger(due));
+ case 'group':{const PS=shop?(k==='krw'?[500,1000,1500,2000]:[100,150,200,250]):(k==='krw'?[1000,2000,3000,4000]:[200,250,300,400,500]);let n=10,p=PS[1],q=10,due=n*p*.9;
+  for(let j=0;j<40;j++){n=R(easy?5:4,easy?5:12);p=P(PS);q=P(easy?[10,50]:[10,20,25,30,40,50]);due=n*p*(100-q)/100;if(ok(due)&&Number.isInteger(due))break}
+  if(!ok(due)||!Number.isInteger(due)){n=10;p=PS[1];q=10;due=n*p*(100-q)/100}
   const hand=greedy(due,DEN[k].filter(v=>v<=due))||[];hand.push(P(DEN[k].slice(2,6)),P(DEN[k].slice(1,5)));
-  Object.assign(tk,{mode:'pay',due,hand,board:`${ic} ${money(p)} · <b class="tb-off">${L2(`단체 ${q}% 할인`,`groups ${q}% off`)}</b>`,ask:L2(`단체 손님 ${n}명이에요!`,`A group of ${n}, please!`),
-   intro:L2(`${n}명의 입장료에서 ${q}%를 할인해요. 얼마인지 계산해서 손님 돈에서 받아요.`,`Take ${q}% off the tickets for ${n} people. Work out the total and take it from their money.`),
+  Object.assign(tk,{mode:'pay',due,hand,board:`${ic} ${money(p)} · <b class="tb-off">${shop?L2(`많이 사면 ${q}% 할인`,`${q}% off big orders`):L2(`단체 ${q}% 할인`,`groups ${q}% off`)}</b>`,
+   ask:shop?L2(`${nm} ${n}개 주세요!`,`${n} ${pl}, please!`):L2(`단체 손님 ${n}명이에요!`,`A group of ${n}, please!`),
+   intro:shop?L2(`${nm} ${n}개 값에서 ${q}%를 할인해요. 얼마인지 계산해서 손님 돈에서 받아요.`,`Take ${q}% off the price of ${n} ${pl}. Work out the total and take it from their money.`)
+    :L2(`${n}명의 입장료에서 ${q}%를 할인해요. 얼마인지 계산해서 손님 돈에서 받아요.`,`Take ${q}% off the tickets for ${n} people. Work out the total and take it from their money.`),
    h1:`${money(p)} × ${n} = ${money(n*p)} · ${money(n*p)} × ${q}% = ${money(n*p*q/100)}`,done:`${money(n*p)} − ${money(n*p*q/100)} = ${money(due)}`});break}}
  if(tk.hand)tk.hand.sort((a,b)=>b-a);
  if(tk.mode==='change')tk.till=DEN[k].filter(v=>v<tk.paid&&(v<=tk.change||!isB(v))).slice(0,8);
@@ -14953,7 +15155,9 @@ async function submit(run){if(run.busy||!run.alive())return;run.busy=true;run.dr
  if(!r.soft){run.miss++;const was=run.H;try{run.H=run.demo?2:Math.max(run.H,run.ctx.help?run.ctx.help('miss'):(run.miss>=4?2:run.miss>=2?1:0))}catch(e){}if(run.H>was&&run.kind.helpTip)extra=run.kind.helpTip(run.H)||''}
  run.emo=r.fish||(r.soft?'':'🤔');snd(r.soft?'tap':'bubble');run.say(r.msg+(extra?' '+extra:''));
  if(run.kind.after)run.kind.after(r);redraw(run)}
-async function win(run,r){if(run.miss===0)run.right++;(run.made=run.made||[]).push({fish:run.o.fish?run.o.fish.id:'',lv:run.lv,tries:run.miss+1});run.emo=r.fish||'😄';snd('good');run.say(r.msg);run.drawTop();
+async function win(run,r){if(run.miss===0)run.right++;run.made=run.made||[];
+ // only a tank that was built becomes a tank in the aquarium (the schedule's animals are the show, not new tanks)
+ if(run.st&&run.st.id==='build'&&run.o.fish)run.made.push({fish:run.o.fish.id,lv:run.lv,tries:run.miss+1});run.emo=r.fish||'😄';snd('good');run.say(r.msg);run.drawTop();
  const cr=run.topEl()&&run.topEl().querySelector('.opb-crab');if(cr)cr.classList.add('work');
  if(!run.demo)try{run.ctx.reward&&run.ctx.reward({coins:1,xp:3,happy:1})}catch(e){}
  await run.sleep(r.wait||1300);if(!run.alive())return;
@@ -15198,7 +15402,7 @@ function kRect(run){
    else{N=t===0?run.rng.pk([6,8,10,12]):run.rng.pk([15,16,18,20,24,28]);const fs=fits(N).filter(x=>x[0]>1&&x[1]>1);ans=fs.length?run.rng.pk(fs):fits(N)[0]}
    return {fish:f,want:(fixW?T(`🧱 ${N} ${M2} · 가로 ${fixW} m`,`🧱 ${N} ${M2} · ${fixW} m long`):`🧱 ${N} ${M2}`)+`<small>${T(`타일 한 장 = 1 ${M2}`,`1 tile = 1 ${M2}`)}</small>`,
     say:fixW?T(`${fK(f)}의 수조는 벽에 맞게 가로가 ${fixW} m예요. 넓이가 ${N} ${M2}가 되게 세로를 정해 주세요!`,`The ${f.en}’s tank is ${fixW} m long to fit the wall. Choose the width so the area is ${N} ${M2}!`)
-     :T(`${eun(fK(f))} 넓이가 ${N} ${M2}인 직사각형 바닥이 필요해요!${t===0?' 손잡이를 끌거나 − + 를 눌러요.':''}`,`${FE(f)} needs a rectangle floor with an area of ${N} ${M2}!${t===0?' Drag the handle or use − and +.':''}`)}},
+     :T(`${eun(fK(f))} 넓이가 ${N} ${M2}인 직사각형 바닥이 필요해요!${t===0?' 손잡이를 끌거나, 빼기와 더하기 버튼을 눌러요.':''}`,`${FE(f)} needs a rectangle floor with an area of ${N} ${M2}!${t===0?' Drag the handle, or tap the minus and plus buttons.':''}`)}},
   info:()=>({N,w,h,fixW,ans}),
   ctl:()=>stepHTML('w',T('가로','length'),w,!!fixW)+stepHTML('h',T('세로','width'),h),
   on(o,b){const k=b.dataset.k;if(o==='inc'||o==='dec'){const d=o==='inc'?1:-1;if(k==='w'&&!fixW)w=Math.max(1,Math.min(Wg,w+d));if(k==='h')h=Math.max(1,Math.min(Hg,h+d));return true}return false},
@@ -15307,7 +15511,7 @@ function kPerim(run){
    for(let i=0;i<4;i++){lit=i;snd('tap');run.draw();await run.sleep(360)}const p=sum();
    if(p===P)return {ok:true,msg:T(`${terms()} = ${P} m! 딱 맞아요!`,`${terms()} = ${P} m. Just right!`)};
    lit=-1;return {ok:false,fish:p<P?T('😣 작아요!','😣 Too small!'):T('😮 너무 커요!','😮 Too big!'),msg:T(`둘레가 ${terms()} = ${p} m예요. ${eun(fK(f))} ${P} m가 필요해요!`,`The perimeter is ${terms()} = ${p} m. ${FE(f)} needs ${P} m!`)}},
-  helpTip(s){if(mode==='poly')return s===1?T('정다각형은 변의 길이가 모두 같아요. 변마다 길이를 적어 두었어요.','All the sides of a regular shape are the same length. Each side shows its length now.'):T(`${s0} m짜리 변이 ${n}개예요. ${s0} × ${n}을 계산해요.`,`There are ${n} sides of ${s0} m. Work out ${s0} × ${n}.`);
+  helpTip(s){if(mode==='poly')return s===1?T('정다각형은 변의 길이가 모두 같아요. 변마다 길이를 적어 두었어요.','All the sides of a regular shape are the same length. Each side shows its length now.'):T(`${s0} m짜리 변이 ${n}개예요. ${s0} × ${eul(n)} 계산해요.`,`There are ${n} sides of ${s0} m. Work out ${s0} × ${n}.`);
    return s===1?T('네 변을 모두 더한 값을 보여 줄게요.','Here is the sum of all four sides.'):T(`가로 + 세로가 둘레의 절반인 ${P/2} m가 되게 해 보세요.`,`Make length + width equal half the perimeter: ${P/2} m.`)},
   yay(){return {pic:yayTank(run,f),title:T(`둘레 ${P} m 수조 완성!`,`A tank with a perimeter of ${P} m!`)}}};
  return K}
@@ -15348,7 +15552,7 @@ function kSlant(run){
    run.later(()=>{if(!run.busy){ph=0;mv=0;run.draw()}},2400);
    return {ok:false,fish:a<N?T('😣 좁아요!','😣 Too small!'):T('😮 너무 넓어요!','😮 Too big!'),msg:T(`이 바닥은 ${f1(a)} ${M2}예요. ${eun(fK(f))} ${N} ${M2}가 필요해요!`,`This floor is ${f1(a)} ${M2}. ${FE(f)} needs ${N} ${M2}!`)}},
   helpTip(s){return s===1?(tri?T('삼각형의 넓이 = 밑변 × 높이 ÷ 2예요. 높이는 빨간 점선이에요.','Area of a triangle = base × height ÷ 2. The height is the red dotted line.'):T('평행사변형의 넓이 = 밑변 × 높이예요. 높이는 빨간 점선이에요.','Area of a parallelogram = base × height. The height is the red dotted line.'))
-   :T(`밑변 ${ans[0]}, 높이 ${ans[1]}로 해 보세요.`,`Try base ${ans[0]} and height ${ans[1]}.`)},
+   :T(`밑변 ${ans[0]}, 높이 ${ro(ans[1])} 해 보세요.`,`Try base ${ans[0]} and height ${ans[1]}.`)},
   yay(){return {pic:yayTank(run,f),title:T(`${tri?'삼각형':'평행사변형'} 바닥 ${N} ${M2} 완성!`,`A ${tri?'triangle':'parallelogram'} floor of ${N} ${M2}!`)}}};
  return K}
 
@@ -15382,7 +15586,7 @@ function kCubes(run,vol){
    else{const c=run.rng.pk(t===0?VOL1:VOL2);V=c[0];ans=c[1];l=2;w=2;h=1}
    const say=!vol?T(`${fK(f)}의 수조를 물 큐브로 가득 채워요! 큐브가 몇 개 필요할까요?${t===0?' 한 층에 몇 개, 몇 층인지 세어 봐요.':''}`,`Let’s fill the ${f.en}’s tank to the top with water cubes! How many cubes do we need?${t===0?' Count one layer, then count the layers.':''}`)
     :fixF?T(`${fK(f)}의 수조 바닥은 가로 ${l} m, 세로 ${w} m예요. 부피가 ${V} ${M3}가 되게 높이를 정해 주세요!`,`The floor of the ${f.en}’s tank is ${l} m by ${w} m. Choose the height so the volume is ${V} ${M3}!`)
-    :T(`${eun(fK(f))} 부피가 ${V} ${M3}인 수조가 필요해요!${t===0?' − + 로 가로, 세로, 높이를 정해요.':''}`,`${FE(f)} needs a tank with a volume of ${V} ${M3}!${t===0?' Use − and + for length, width and height.':''}`);
+    :T(`${eun(fK(f))} 부피가 ${V} ${M3}인 수조가 필요해요!${t===0?' 빼기와 더하기 버튼으로 가로, 세로, 높이를 정해요.':''}`,`${FE(f)} needs a tank with a volume of ${V} ${M3}!${t===0?' Use the minus and plus buttons for length, width and height.':''}`);
    return {fish:f,want:(vol?`🧊 ${V} ${M3}`:T('🧊 물 큐브 몇 개?','🧊 How many cubes?'))+(vol?`<small>${T(`큐브 한 개 = 1 ${M3}`,`1 cube = 1 ${M3}`)}</small>`:''),say}},
   info:()=>({vol,l,w,h,V,ans,fixF}),
   sideCard:false,
@@ -15409,7 +15613,7 @@ function kCubes(run,vol){
    run.later(()=>{if(!run.busy){n=0;over=0;run.draw()}},2400);
    return {ok:false,fish:full<V?T('😣 작아요!','😣 Too small!'):T('😮 너무 커요!','😮 Too big!'),msg:T(`이 수조는 ${l} × ${w} × ${h} = ${full} ${M3}예요. ${eun(fK(f))} ${V} ${M3}가 필요해요!`,`This tank is ${l} × ${w} × ${h} = ${full} ${M3}. ${FE(f)} needs ${V} ${M3}!`)}},
   helpTip(s){if(!vol)return s===1?T('한 층에 몇 개인지와 층 번호를 보여 줄게요.','Here is how many cubes are in one layer, and the layer numbers.'):T('층마다 모두 몇 개인지 차례로 적어 두었어요.','The running totals for each layer are written down now.');
-   return s===1?T('직육면체의 부피 = 가로 × 세로 × 높이예요.','Volume of a rectangular prism = length × width × height.'):T(`가로 ${ans[0]}, 세로 ${ans[1]}, 높이 ${ans[2]}로 해 보세요.`,`Try ${ans[0]} by ${ans[1]} by ${ans[2]}.`)},
+   return s===1?T('직육면체의 부피 = 가로 × 세로 × 높이예요.','Volume of a rectangular prism = length × width × height.'):T(`가로 ${ans[0]}, 세로 ${ans[1]}, 높이 ${ro(ans[2])} 해 보세요.`,`Try ${ans[0]} by ${ans[1]} by ${ans[2]}.`)},
   yay(){return {pic:yayTank(run,f),title:vol?T(`부피 ${V} ${M3} 수조 완성!`,`A tank of ${V} ${M3}!`):T(`물 큐브 ${l*w*h}개, 가득 찼어요!`,`${l*w*h} water cubes. It’s full!`)}}};
  return K}
 
@@ -15470,7 +15674,7 @@ function kClock(run){
   round(r){open=false;from=null;pm=null;wantPM=null;lockH=false;dm=0;mode='set';step=lv===1?30:lv===4?1:5;ev=run.rng.pk(EV);const D=run.demo;
    if(lv===1||lv===2){if(r<2||D){mode='set';target=lv===1?pickT(60)+(r===1?30:0):pickT(5);if(lv===2&&mm(target)===0)target+=run.rng.pk([15,25,40,50]);
      if(D){target=lv===1?180:180+15;setT(lv===1?120:180)}else{setT(target+run.rng.pk([-180,-120,120,180,240]));if(lv===1)setT(Math.round(t/60)*60)}}
-    else{mode='read';do target=lv===1?pickT(60)+run.rng.pk([0,30]):pickT(5);while(md(target)<60);setT(target);lockH=true;dg={h:12,m:0}}}
+    else{mode='read';{let n_=0;do target=lv===1?pickT(60)+run.rng.pk([0,30]):pickT(5);while(md(target)<60&&++n_<40);if(md(target)<60)target=3*60}setT(target);lockH=true;dg={h:12,m:0}}}
    else if(lv===3){if(r===0||D){mode='fwd';from=D?190:pickT(5);dur=D?10:run.rng.pk([10,15,20,25,30,35,40]);if(mm(from)+dur>=60)from=md(from-mm(from)+run.rng.pk([0,5,10]));target=from+dur;setT(from)}
     else if(r===1){mode='dur';from=pickT(5);dur=run.rng.pk([15,20,25,30,35,40,45]);if(mm(from)+dur>=60)from=md(from-mm(from)+run.rng.pk([0,5,10]));target=from+dur;setT(from);dm=0}
     else{mode='ampm';ctxW=run.rng.pk([{ko:'아침',en:'in the morning',pm:false,h:[8,11]},{ko:'낮',en:'in the afternoon',pm:true,h:[1,4]},{ko:'저녁',en:'in the evening',pm:true,h:[5,7]}]);target=run.rng.ri(ctxW.h[0],ctxW.h[1])*60+run.rng.ri(0,11)*5;wantPM=ctxW.pm;setT(target+180)}}
@@ -15534,7 +15738,7 @@ function kClock(run){
   async check(){
    if(mode==='read'){const v=(dg.h%12)*60+dg.m;if(md(v)===md(target))return {ok:true,cheer:1,msg:T(`맞아요, ${tKo(target)}! 손님들이 시간표를 보고 모였어요!`,`Yes, ${tEn(target)}! The visitors read the board and came along!`)};
     const hw=h12(target)!==dg.h,mw=mm(target)!==dg.m;return {ok:false,msg:T(`시간표에 ${(x=>x+jo(x,'이라고','라고'))(dg.m?`${dg.h}시 ${dg.m}분`:`${dg.h}시`)} 썼어요.${hw?' 짧은바늘을 다시 볼까요? 짧은바늘은 시를 나타내요.':''}${mw?' 긴바늘을 다시 볼까요? 긴바늘은 분을 나타내요.':''}`,`The board says ${dg.h}:${pad2(dg.m)}.${hw?' Look at the short hand again. It shows the hour.':''}${mw?' Look at the long hand again. It shows the minutes.':''}`)}}
-   if(mode==='dur'){if(!dm)return {ok:false,soft:true,msg:T('− + 로 몇 분인지 먼저 정해요.','Use − and + to choose the minutes first.')};for(let i=1;i<=12;i++){raw=from+Math.round(dm*i/12);t=md(raw);run.draw();await run.sleep(60)}
+   if(mode==='dur'){if(!dm)return {ok:false,soft:true,msg:T('빼기와 더하기 버튼으로 몇 분인지 먼저 정해요.','Use the minus and plus buttons to choose the minutes first.')};for(let i=1;i<=12;i++){raw=from+Math.round(dm*i/12);t=md(raw);run.draw();await run.sleep(60)}
     if(dm===dur)return {ok:true,cheer:1,msg:T(`${tKo(from)}에서 ${dur}분 뒤는 ${tKo(target)}! ${dur}분 남았어요.`,`${dur} minutes after ${tEn(from)} is ${tEn(target)}. ${dur} minutes to go!`)};
     run.later(()=>{if(!run.busy){raw=from;t=md(from);run.draw()}},2600);
     return {ok:false,msg:T(`${tKo(from)}에서 ${dm}분 뒤는 ${ye(tKo(from+dm))}. ${eun(evN(ev))} ${tKo(target)}에 시작해요!`,`${dm} minutes after ${tEn(from)} is ${tEn(from+dm)}. ${cap(ev.en)} starts at ${tEn(target)}!`)}}
@@ -15551,7 +15755,7 @@ function kClock(run){
    return {ok:false,msg:wrongT()}},
   helpTip(s){if(mode==='read')return s===1?T('시계 둘레에 분을 적었어요. 긴바늘이 가리키는 곳을 읽어요.','The minutes are written around the clock now. Read where the long hand points.'):T('위에 시각을 적었어요. 시간표를 똑같이 맞춰요.','The time is written at the top now. Make the board match.');
    if(mode==='dur')return s===1?T('시계를 앞으로 돌려 보세요. 몇 분 지났는지 숫자로 보여 줄게요.','Turn the clock forward. It shows how many minutes have passed.'):T(`${dur}분이에요. ${dur}분으로 맞춰 보세요.`,`It’s ${dur} minutes. Set ${dur} minutes.`);
-   if(mode==='ampm')return s===1?T('낮 12시 전은 오전, 낮 12시 뒤는 오후예요.','Before noon is a.m.; after noon is p.m.'):T(`보라색 바늘처럼 맞추고 ${wantPM?'오후':'오전'}를 골라요.`,`Match the purple hands and choose ${wantPM?'p.m.':'a.m.'}`);
+   if(mode==='ampm')return s===1?T('낮 12시 전은 오전, 낮 12시 뒤는 오후예요.','Before noon is a.m.; after noon is p.m.'):T(`보라색 바늘처럼 맞추고 ${eul(wantPM?'오후':'오전')} 골라요.`,`Match the purple hands and choose ${wantPM?'p.m.':'a.m.'}`);
    return s===1?(lv===1?T('노란 숫자에 짧은바늘을 맞춰요. 정각이면 긴바늘은 12, 30분이면 6이에요.','Put the short hand by the yellow number. On the hour, the long hand is on 12; at half past, on 6.'):mode==='set'?T('시계 둘레에 분을 적었어요. 긴바늘을 그 분에 맞춰요.','The minutes are written around the clock now. Turn the long hand to the minutes.'):T('시계 둘레에 분을 적었어요. 주황색 부분이 지나간 시간이에요.','The minutes are written around the clock now. The orange part is the time that has passed.'))
     :T('보라색 바늘과 똑같이 맞춰 보세요.','Make the hands match the purple ones.')},
   yay:()=>null};
@@ -15700,8 +15904,8 @@ function welcome(){const sk=skillOf(1,0),hello=L(`안녕! 나는 무니예요. �
 // isn't stopped by a window every 20 seconds (the clock asks every 20 s while the aquarium screen is idle)
 let TIP_AT=0;
 function tips(){const t=S.tut;if(now()-TIP_AT<150000)return;const tip=(k,ko,en)=>{if(t[k])return false;t[k]=1;TIP_AT=now();save(true);modal(`<div class="big">${mooniBig()}</div><p>${L(ko,en)}</p><button class="btn wide" data-act="close">${L('알겠어요!','OK!')}</button>`,{onOpen:()=>say(L(ko,en).replace(/<[^>]+>/g,''),{raw:false})});return true};
- if(UNLOCK.toilet()&&tip('t1',`물고기가 이사 왔어요! 이제 손님이 와서 입장료를 내요. 손님 머리 위 <b>${COIN} 코인</b>을 누르면 팁을 받아요. <b>🚻 화장실</b>은 더러워지면 청소해 주세요.`,`Fish moved in! Visitors now come and pay for tickets. Tap the <b>${COIN} coin</b> above visitors for tips. Clean the <b>🚻 restrooms</b> when they get dirty.`))return;
- if(UNLOCK.toilet()&&here().a.open&&tip('t6','아쿠아리움 <b>건물 그림</b>을 누르면 안으로 들어가서 걸어 다닐 수 있어요! 물고기를 가까이 보고, 손님과 직원도 만나 봐요. 🚶','Tap the <b>aquarium building</b> to go inside and walk around! See the fish up close and meet visitors and staff. 🚶'))return;
+ if(UNLOCK.toilet()&&tip('t1',`물고기가 이사 왔어요! 이제 손님이 와서 입장료를 내요. 손님들이 두고 간 <b>${COIN} 코인</b>은 아쿠아리움 안 바닥에 있어요. 걸어가서 주워요. <b>🚻 화장실</b>은 더러워지면 청소해 주세요.`,`Fish moved in! Visitors now come and pay for tickets. They leave <b>${COIN} coins</b> on the floor inside the aquarium: walk over them to pick them up. Clean the <b>🚻 restrooms</b> when they get dirty.`))return;
+ if(UNLOCK.toilet()&&here().a.open&&tip('t6','아쿠아리움 <b>건물 그림</b>을 누르면 안으로 들어가서 걸어 다닐 수 있어요! 바닥의 코인을 줍고, 물고기를 가까이 보고, 손님과 직원도 만나 봐요. 🚶','Tap the <b>aquarium building</b> to go inside and walk around! Pick up coins from the floor, see the fish up close and meet visitors and staff. 🚶'))return;
  if(UNLOCK.snack()&&tip('t2','<b>🍦 매점</b>을 지을 수 있어요! 그리고 손님이 <b>🙋❓</b> 질문을 하면 눌러서 계산을 도와주세요. 팁을 많이 줘요.','You can build a <b>🍦 snack bar</b>! When a visitor shows <b>🙋❓</b>, tap it and help with the math for a big tip.'))return;
  if(UNLOCK.sea()&&tip('t3','이제 <b>🌊 바다</b>에 나갈 수 있어요! 낚시나 다이빙으로 새 친구를 데려와요. 바다 티켓은 수업을 끝낼 때마다 받아요.','You can go out to <b>🌊 sea</b> now! Fish or dive to bring back new friends. You get a sea ticket for every lesson.'))return;
  if(UNLOCK.staff()&&tip('t4','<b>🏢 본부</b>에서 직원을 뽑을 수 있어요! 청소 담당, 사육 담당이 일을 도와줘요.','Hire staff at <b>🏢 headquarters</b>! Cleaners and keepers help you out.'))return;
@@ -15760,7 +15964,7 @@ let visAcc=0,chainAcc=0,tickN=0;
 function tick(){if(document.hidden)return;tickN++;const {g,i,a}=here();
  const tk1=refillTickets(),tk2=rightTickets();if(tk1&&UNLOCK.sea())toast(`${TICKET} ${L('무료 바다 티켓이 생겼어요!','A free sea ticket arrived!')} <b>+${tk1}</b>`);if(tk2)toast(`🧮 ${L(`정답 ${TK_RIGHT*tk2}개! 바다 티켓`,`${TK_RIGHT*tk2} right answers! Sea ticket`)} <b>+${tk2} ${TICKET}</b>`);
  if((tk1||tk2)&&VIEW==='sea'&&!modalOpen())renderSea();else if(VIEW==='sea'){const c=$('tkClock');if(c)c.textContent=tkLine()}
- if(a.open){visAcc+=visitorsPerMin(g,i)/60;while(visAcc>=1){visAcc--;const v=visitorArrives();walkVisitor(v)}}
+ if(a.open){visAcc+=visitorsPerMin(g,i)/60;while(visAcc>=1){visAcc--;const v=visitorArrives();walkVisitor(v)}floorTick(1/60)}
  chainAcc+=chainPerMin()/60;if(chainAcc>=1){const c=Math.floor(chainAcc);chainAcc-=c;S.coins+=c;S.stats.earned+=c}
  if(tickN%30===0){const w=staffWork();if(w==='clean'&&VIEW==='home'){toast(`${artPic('🧹')} ${L('청소 담당이 화장실을 청소했어요!','Your cleaner cleaned the restrooms!')}`);renderHome()}if(w==='feed'&&VIEW==='home'){toast(L('🐟 사육 담당이 먹이를 줬어요!','🐟 Your keeper fed the fish!'));renderHome()}}
  maybeRequest();if(REQ&&REQ.until<now()){REQ=null;document.querySelectorAll('.reqb').forEach(x=>x.remove())}
@@ -15810,7 +16014,7 @@ function boot(){applyLang();$('homeBtn').href=`index.html?lang=${LANG}`;wire();i
  if(!S.grade){if(GO_ID&&goTask(true))return;go('home');welcome();return}
  plusSpot();go('home');if(GO_ID)setTimeout(()=>goTask(false),300);
  if(ONT&&!S.tut.on){S.tut.on=1;save(true);modal(`<div class="big">${mooniBig()}</div><h2>📚 ${L('','Grades now follow Ontario')}</h2><p>${L('','In English, each grade now follows the order of Ontario’s math curriculum (2020). Some aquariums moved to another grade. Everything you finished is still finished!')}</p><p class="muted">${L('','⭐ Challenge aquariums after Grade 6 have Grade 7–8 topics. They are optional. Grades are only a guide: if school teaches something differently, follow your teacher.')}</p><button class="btn wide" data-act="close">${L('','OK!')}</button>`)}
- if(back&&back.inc>0){TIP_AT=now()-120000;modal(`<div class="big">🐠</div><h2>${L('다시 와 줘서 고마워요!','Welcome back!')}</h2><p>${L(`관장님이 없는 동안 아쿠아리움이 ${COIN} <b>${short(back.inc)}</b> 코인을 벌었어요.`,`While you were away, the aquarium earned ${COIN} <b>${short(back.inc)}</b> coins.`)}</p>${here().a.dirt>50?`<p>🚻 ${L('화장실 청소가 필요해요!','The restrooms need cleaning!')}</p>`:''}<button class="btn wide" data-act="close">${L('좋아요!','Great!')}</button>`,{onOpen:()=>say(L('다시 와 줘서 고마워요! 물고기들이 기다렸어요.','Welcome back! The fish missed you.'),{raw:true})})}
+ if(back&&back.inc>0){TIP_AT=now()-120000;modal(`<div class="big">🐠</div><h2>${L('다시 와 줘서 고마워요!','Welcome back!')}</h2><p>${L(`관장님이 없는 동안 아쿠아리움이 ${COIN} <b>${short(back.inc)}</b> 코인을 벌었어요.`,`While you were away, the aquarium earned ${COIN} <b>${short(back.inc)}</b> coins.`)}</p>${back.fl?`<p>${COIN} ${L('손님들이 두고 간 코인이 아쿠아리움 안 바닥에서 기다려요.','Visitors left coins on the floor inside the aquarium.')}</p>`:''}${here().a.dirt>50?`<p>🚻 ${L('화장실 청소가 필요해요!','The restrooms need cleaning!')}</p>`:''}<button class="btn wide" data-act="close">${L('좋아요!','Great!')}</button>`,{onOpen:box=>{say(L('다시 와 줘서 고마워요! 물고기들이 기다렸어요.','Welcome back! The fish missed you.'),{raw:true});coinFx(back.inc,box.querySelector('p b'))}})}
  setTimeout(tips,1500)}
 // ---------------------------------------------------------------- the parents' learning report (report.html reads it; rules in _src/report/SPEC.md)
 // Coach Moon's LR stores this summary of the save. One skill = one aquarium; mastered = the aquarium is finished

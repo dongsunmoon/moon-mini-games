@@ -999,7 +999,7 @@ main{width:min(980px,100%);margin:0 auto;padding:14px max(12px,env(safe-area-ins
 .pk{position:absolute;top:0;border:0;padding:0;display:flex;align-items:flex-end;justify-content:center;touch-action:none}
 .pk.w{height:100%;background:linear-gradient(180deg,#fff 70%,#eef0f7);border:1.5px solid #9aa5c2;border-radius:0 0 10px 10px;box-shadow:inset 0 -6px 0 #dfe3ee;z-index:1}
 .pk.b{height:60%;background:linear-gradient(180deg,#3a4466,#1d2238);border-radius:0 0 7px 7px;z-index:2;box-shadow:0 3px 0 #0b0e1a}
-.pk span{font-weight:900;font-size:clamp(12px,2.6vw,16px);color:#5f6b8f;margin-bottom:10px;pointer-events:none}
+.pk span{font-weight:900;font-size:clamp(12px,2.6vw,16px);color:#5f6b8f;margin-bottom:10px;pointer-events:none} .pk .pk-kb{position:absolute;top:6px;left:0;right:0;text-align:center;font:800 11px/1 system-ui,sans-serif;font-style:normal;color:rgba(70,80,120,.55);pointer-events:none} .pk.b .pk-kb{color:rgba(255,255,255,.75);top:4px}
 .pk.b span{color:#fff;font-size:12px;letter-spacing:-.6px;white-space:nowrap;margin-bottom:6px}
 .pk.w.rb{box-shadow:inset 0 -14px 0 var(--nc)}
 .pk.w.gd{background:linear-gradient(180deg,#fffbe6 60%,#ffe08a)}
@@ -2559,7 +2559,10 @@ const makeClock=useAC=>useAC?(perf=performance.now())=>heardTime(perf):(perf=per
 // when the first sound of a game plays: a moment from now, but never already past on the audio clock (slow wireless speakers)
 const startAt=(clk,ok,lead)=>ok&&AC?Math.max(clk()+lead,AC.currentTime+.1):clk()+lead;
 // keys that count as a tap in the beat and rhythm games
-const isTapKey=e=>!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&e.key!=='Escape'&&e.key!=='Tab'&&(e.key.length===1||e.key==='Enter');
+const isTapKey=e=>!e.repeat&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&e.key!=='Escape'&&e.key!=='Tab'&&(e.key.length===1||e.key==='Enter'||e.key==='Process'||/^(Key[A-Z]|Digit\d|Numpad\d|Space|Enter|NumpadEnter)$/.test(e.code||''));
+// the key's place on the keyboard as a plain letter, whatever the input language: with the Korean layout on, J gives “ㅓ”
+// in e.key, so F J K and the piano letters are read from e.code (KeyJ → j); other keys fall back to e.key
+const keyChar=e=>{const c=e.code||'';if(/^Key[A-Z]$/.test(c))return c.slice(3).toLowerCase();if(/^Digit\d$/.test(c))return c.slice(5);if(/^Numpad\d$/.test(c))return c.slice(6);return ({Semicolon:';',Quote:"'",Space:' '})[c]||String(e.key||'').toLowerCase()};
 function bubble(host,txt,cls=''){const b=host.querySelector('.tbub');if(!b)return;b.textContent=T(txt);b.className='tbub show '+cls;clearTimeout(b._t);b._t=setTimeout(()=>b.classList.remove('show'),1600)}
 const tface=t=>`<span class="tface" style="background:${TEACHERS[t].bg}">${pic(TEACHERS[t].img,TEACHERS[t].icon)}</span>`;
 function countdownHTML(){return `<div class="cdown hidden"></div>`}
@@ -2801,16 +2804,17 @@ function runHighway(spec,host,opt){
   ${both?'<canvas class="hw-staff"></canvas>':''}
   <div class="hw-road"><canvas class="hw-cv"></canvas><div class="hw-judge"></div></div>
   <div class="hw-input ${kind}"></div>
-  <div class="hw-hint sub center">${step?T('빛나는 건반을 눌러요. 천천히 해도 돼요!|Press the glowing key. Take your time!'):kind==='drum'?T('노란 줄에 닿을 때 패드를 눌러요 · 키보드 F J K|Tap when notes reach the line · keys F J K'):kind==='chordplay'?T('노란 줄에 닿을 때 화음 버튼을 눌러요|Press the chord button when it reaches the line'):T('음표가 노란 줄에 닿을 때 건반을 눌러요|Press the key when the note reaches the line')}</div></div>`;
+  <div class="hw-hint sub center">${step?T('빛나는 건반을 눌러요. 천천히 해도 돼요!|Press the glowing key. Take your time!'):kind==='drum'?T('노란 줄에 닿을 때 패드를 눌러요 · 키보드 F J K|Tap when notes reach the line · keys F J K'):kind==='chordplay'?T('노란 줄에 닿을 때 화음 버튼을 눌러요|Press the chord button when it reaches the line'):T('음표가 노란 줄에 닿을 때 건반을 눌러요 · 키보드 A S D F G H J K|Press the key when the note reaches the line · keys A S D F G H J K')}</div></div>`;
  const $q=s=>host.querySelector(s),cv=$q('.hw-cv'),ctx=cv.getContext('2d'),stCv=$q('.hw-staff'),stCtx=stCv?stCv.getContext('2d'):null,inp=$q('.hw-input'),jEl=$q('.hw-judge');
  // contest rivals fill in before the road is measured, so the road does not shrink under the notes once the song starts
  if(opt.tick)opt.tick(0,0,0,host);
  // ---- input surface
  let keys=null,laneGeo=[];
- if(kind==='song'){keys=buildKeys(inp,{from:lo,to:hi,labels:true,onDown:(m,e)=>press(m,e.timeStamp)})}
+ if(kind==='song'){keys=buildKeys(inp,{from:lo,to:hi,labels:true,onDown:(m,e)=>press(m,e.timeStamp)});
+  try{if(matchMedia('(hover:hover) and (pointer:fine)').matches){const base=lo-(((lo%12)+12)%12);keyMap.forEach((ch,i)=>{const el=keys.keyEl(base+i);if(el)el.insertAdjacentHTML('beforeend',`<i class="pk-kb" aria-hidden="true">${esc(ch.toUpperCase())}</i>`)})}}catch(e){}}
  else{inp.innerHTML=lanes.map((l,i)=>{const d=kind==='drum'?DRUM_LANES[l]:null;return `<button class="pad" data-l="${i}" type="button" style="--c:${d?d.col:['#ff6b4a','#3ec46d','#2a8df4','#a25cff'][i]}">${d?`<span class="pi">${d.icon}</span><b>${T(d.name)}</b><small>${T(d.sub)}</small><kbd>${d.key}</kbd>`:`<b class="cn">${esc(l)}</b><small>${esc(T((TRIADS[l]||{n:''}).n))}</small><kbd>${i+1}</kbd>`}</button>`}).join('');
   inp.addEventListener('pointerdown',e=>{const b=e.target.closest('.pad');if(!b)return;e.preventDefault();b.classList.add('down');setTimeout(()=>b.classList.remove('down'),120);press(+b.dataset.l,e.timeStamp)})}
- const onKey=e=>{if(e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;const k=e.key.toLowerCase();
+ const onKey=e=>{if(e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;const k=keyChar(e);
   if(kind==='song'){const i=keyMap.indexOf(k);if(i<0)return;const base=lo-(((lo%12)+12)%12),m=base+i;if(m<lo||m>hi)return;e.preventDefault();const el=keys.keyEl(m);if(el){el.classList.add('down');setTimeout(()=>el.classList.remove('down'),120)}press(m,e.timeStamp)}
   else{let li=-1;if(kind==='drum')li=lanes.findIndex(l=>DRUM_LANES[l].key.toLowerCase()===k);if(li<0&&/^[1-4]$/.test(k))li=+k-1;if(li<0&&kind==='drum'&&k===' ')li=0;if(li<0||li>=lanes.length)return;e.preventDefault();const b=inp.querySelector(`.pad[data-l="${li}"]`);if(b){b.classList.add('down');setTimeout(()=>b.classList.remove('down'),120)}press(li,e.timeStamp)}};
  window.addEventListener('keydown',onKey);

@@ -11141,8 +11141,9 @@ function coinPlace(c){
  // a coin inside a tunnel that can't be entered here (an aquarium with no tank open yet) waits in the hall instead
  if(c.t&&!canTun()){delete c.t;delete c.x;delete c.y}
  if(c.x!=null&&c.y!=null&&isFinite(c.x)&&isFinite(c.y)){if(c.t){c.x=cl(c.x,TWK0-160,tunXMax()-20);c.y=cl(c.y,Y0,Y1);return}c.x=cl(c.x,40,W.len-40);if(!c.h)c.y=cl(c.y,Y0,Y1);return}
- // 2 in 5 coins from the tanks wait inside the undersea tunnel, when it can be entered (the same coins: only the spot differs)
- if(/^tank\d$/.test(c.s)&&canTun()&&Math.random()<.4){c.t=1;delete c.h;const others=W.fc.map(f=>f.c).filter(o=>o!==c&&o.t&&o.x!=null);let best=null;
+ // 2 in 5 coins from the tanks wait inside the undersea tunnel, when it can be entered (the same coins: only the spot differs).
+ // At most TUN_COINS wait there at once, so a child who never goes in still finds new coins in the hall (FLOOR_MAX is shared)
+ if(/^tank\d$/.test(c.s)&&canTun()&&Math.random()<.4&&((S.walk&&S.walk.fl)||[]).filter(o=>o!==c&&o.t).length<TUN_COINS){c.t=1;delete c.h;const others=W.fc.map(f=>f.c).filter(o=>o!==c&&o.t&&o.x!=null);let best=null;
   for(let t=0;t<10;t++){const x=rnd(TWK0-160,tunXMax()-80),y=rnd(Y0+10,Y1-14);let d=1e9;for(const o of others)d=Math.min(d,Math.hypot(o.x-x,(o.y-y)*1.6));if(!best||d>best.d)best={x,y,d};if(d>90)break}
   c.x=Math.round(best.x);c.y=Math.round(best.y);return}
  const others=W.fc.map(f=>f.c).filter(o=>o!==c&&o.x!=null);
@@ -11780,6 +11781,7 @@ function markers(c){const id=W.placing.id,on=hallOf(W.a).at,pulse=W.rm?.8:.6+.4*
 // its kind as spotted for this aquarium (walkAct 'tunspot', the strip on the card). Coins from the tanks can wait in here
 // (coinPlace: c.t), and the fish census station (census.js) has its board here.
 const TUN_MIN_OPEN=1;
+const TUN_COINS=Math.round((typeof FLOOR_MAX==='number'?FLOOR_MAX:20)*.4);   // coins waiting inside the tunnel at most (8 of 20)
 const TL=2700,TDOOR=1650,TENT=110,TWK0=520,TWK1=2150,TCEN=1160,TPHOTO=2290,TEXIT=TL-110,RIDE=85,TRIB=340;
 const BIG={1:['finless','spottedseal'],2:['lakesturgeon','paintedturtle'],3:['greenturtle','stingray','sunfish'],4:['whitesturgeon','harbourseal','seaotter'],5:['namsaengi','eurasianotter'],6:['beluga','narwhal','harpseal']};
 const MO_TUN=[['위를 봐요! 물고기가 머리 위로 지나가요.','Look up! Fish are swimming over our heads.'],['무빙워크에 서 있으면 저절로 앞으로 가요.','Stand on the moving walkway and it carries you along.'],['물고기를 눌러 보면 이야기를 들려줘요.','Tap a fish to hear its story.'],['꼭 바닷속을 걷는 것 같아요!','It’s like walking on the sea floor!']];

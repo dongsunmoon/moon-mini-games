@@ -729,7 +729,7 @@ h3{margin:14px 0 8px;font-size:17px;font-weight:900}
 .pill.bump{animation:bump .35s}.pill .ei{width:26px;height:26px}
 .gear{flex:0 0 auto;width:44px;height:44px;border-radius:14px;border:0;background:rgba(255,255,255,.14);font-size:20px}
 @keyframes bump{40%{transform:scale(1.18)}}
-@media (max-width:380px){.pill{padding:0 8px 0 6px;font-size:14px}.lvl .name small{display:none}}
+@media (max-width:380px){.pill{padding:0 8px 0 6px;font-size:14px}.lvl .name small{display:none}}/* sub-screens keep 🏠 and add ← after it (§1.1): on a phone the player chip shrinks to its picture and level */@media (max-width:430px){.hud.sub{gap:4px}.hud.sub .pill{padding:0 7px 0 5px}.hud.sub .lvl{min-width:50px}.hud.sub .lvl .info{display:none}}@media (max-width:376px){.hud.sub .pill.streak{display:none}}
 
 /* ---------------------------------------------------------------- layout and buttons */
 main{width:min(980px,100%);margin:0 auto;padding:14px max(12px,env(safe-area-inset-right)) 40px max(12px,env(safe-area-inset-left))}
@@ -1285,7 +1285,7 @@ button.setrow{flex-wrap:nowrap}
 .mestats span{background:#f6f2ff;border-radius:99px;padding:4px 10px;font-weight:900;font-size:14px}
 .mecard .pnote{text-align:center}
 .calpad{width:140px;height:140px;margin:10px auto;display:grid;font-size:48px}
-.welcome{text-align:center}
+.welcome{text-align:center}.welcome .wsay{width:44px;height:44px;border-radius:50%;border:0;background:#f1edff;font-size:18px;vertical-align:middle;margin-left:4px;cursor:pointer}.daysw .week{margin:14px 0 8px}
 .tparade{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 .tparade .tface{animation:float 2s infinite}
 .tparade .tface:nth-child(2n){animation-delay:.4s}
@@ -1585,7 +1585,7 @@ button.setrow{flex-wrap:nowrap}
 .mrc.poor small{color:#9aa1b8}
 .mrbig{position:relative;width:120px;height:120px;margin:0 auto 4px}.mrbig>img,.mrbig>svg{width:100%;height:100%;object-fit:contain;display:block}
 .mrbig.lk>:first-child{filter:grayscale(1);opacity:.5}.mrbig.lk i{position:absolute;right:0;bottom:0;font-size:34px;font-style:normal}
-.mrsum{font-size:22px;font-weight:900;margin:6px 0}
+.mrsum{font-size:22px;font-weight:900;margin:6px 0}.mrbuy{--mg-accent:#7b5cff;--mg-accent-dk:#5636d6}.mg-buy .mrbig{display:block;width:96px;height:96px;margin:0}
 .mrfam{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0 2px}
 .mrfam>span{display:flex;flex-direction:column;align-items:center;width:66px;opacity:.45}.mrfam>span.on{opacity:1}
 .mrfam .ib{width:44px;height:44px;display:block;font-size:30px}.mrfam .ib .iimg,.mrfam .ib .isvg{width:44px;height:44px}
@@ -1692,8 +1692,8 @@ button.setrow{flex-wrap:nowrap}
 </head>
 <body>
 <header class="hud">
- <button class="back hidden" id="backBtn" type="button" aria-label="뒤로" data-en-aria-label="Back">←</button>
  <a class="back" id="homeLink" href="index.html" aria-label="게임 목록" data-en-aria-label="All games">🏠</a>
+ <button class="back hidden" id="backBtn" type="button" aria-label="뒤로" data-en-aria-label="Back">←</button>
  <button class="lvl" id="lvlBtn" type="button"><span class="badge"><span id="avaBtn">🧒</span><b id="lvlNum">1</b></span><span class="info"><span class="name" id="lvlName"></span><span class="xpbar"><i id="xpFill"></i></span></span></button>
  <button class="pill streak" id="streakPill" type="button" aria-label="연습한 날" data-en-aria-label="Days of practice">📅<span id="streakNum">0</span></button>
  <button class="pill" id="coinPill" type="button" aria-label="코인 · 상점" data-en-aria-label="Coins · Shop"><img class="ei" src="images/coin.webp" data-emoji="🪙" alt="" draggable="false"><span id="coinNum">0</span></button>
@@ -3926,7 +3926,7 @@ const stopVoice=()=>{saySeq++;try{speechSynthesis.cancel()}catch(e){}};
 function updateHud(){const t=titleOf(S.lvl);$('lvlNum').textContent=S.lvl;$('lvlName').innerHTML=`${esc(S.name)} <small>${t.icon} ${esc(t.name)}</small>`;$('xpFill').style.width=Math.min(100,100*S.xp/xpNeed(S.lvl))+'%';
  $('coinNum').textContent=num(S.coins);$('streakNum').textContent=S.streak.days||0;$('streakPill').classList.toggle('lit',S.streak.last===dayKey());$('avaBtn').innerHTML=coachMe(S.av);
  $('lvlBtn').setAttribute('aria-label',L(`${S.name} · 레벨 ${S.lvl} · 내 정보`,`${S.name} · Level ${S.lvl} · My info`))}
-function toast(html){const t=document.createElement('div');t.className='toast';t.innerHTML=html;$('toasts').appendChild(t);setTimeout(()=>t.classList.add('out'),2300);setTimeout(()=>t.remove(),2700)}
+function toast(html,ms){return mgToast(html,{ms})} // one toast for every game (coach block ux.js, §1.5): 2 at once, the rest queue
 let MQ=[],CUR=null,MFOCUS=null;
 function modal(html,o={}){MQ.push({html,...o});if(!CUR)nextModal()}
 // closable modals close with ✕, a tap outside or Escape; the ones that must be answered (closable:false) only close from their own buttons
@@ -3992,7 +3992,7 @@ function checkTrophies(into){ACH.forEach(a=>{if(!S.ach.includes(a.id)&&a.test())
 // ---------------------------------------------------------------- views and navigation
 let VIEW='home',NAV=[];
 function go(v,push=true){stopActivity();stopVoice();micOff&&micOff();mrStop();if(push&&VIEW!==v)NAV.push(VIEW);VIEW=v;
- document.querySelectorAll('.view').forEach(x=>x.classList.toggle('hidden',x.id!=='v-'+v));const top=v==='home'||v==='who';$('backBtn').classList.toggle('hidden',top);$('homeLink').classList.toggle('hidden',!top);
+ document.querySelectorAll('.view').forEach(x=>x.classList.toggle('hidden',x.id!=='v-'+v));const top=v==='home'||v==='who';$('backBtn').classList.toggle('hidden',top);document.querySelector('.hud').classList.toggle('sub',!top);
  window.scrollTo(0,0);const r=RENDER[v];if(r)r();updateHud()}
 const popNav=()=>{let v=NAV.pop();while(v&&(v==='play'||v===VIEW))v=NAV.pop();return v||'home'};
 // an unfinished activity, or a contest that has not reached its ceremony, would be lost by leaving
@@ -4001,7 +4001,7 @@ const leaveGuard=f=>{if(busy())askQuit(f);else f()};
 const goMain=()=>leaveGuard(()=>{stopActivity();stopVoice();location.href=homeHref()});
 const switchPlayer=()=>leaveGuard(()=>go('who'));
 function back(){if(busy()){askQuit();return}go(popNav(),false)}
-function askQuit(then){const nr=!!document.querySelector('#host .nr');modal(`<div class="center"><div class="big">🤔</div><h2>${L('그만할까요?','Stop now?')}</h2><p>${nr?L('그만해도 괜찮아요! 지금까지 만난 음표 친구들은 그대로 기억해요.','It’s fine to stop! Your note friends remember everything you did so far.'):L('지금 그만두면 이번 연습은 기록되지 않아요.','If you stop now, this try won’t be saved.')}</p></div><div class="row"><button class="btn ghost" data-act="close" type="button">${L('계속할래요','Keep going')}</button><button class="btn red" data-act="quit" type="button">${L('그만할래요','Stop')}</button></div>`,{acts:{quit:()=>()=>{stopActivity();if(then)then();else go(popNav(),false)}}})}
+function askQuit(then){const nr=!!document.querySelector('#host .nr');modal(`<div class="center"><div class="big">🤔</div><h2>${mgW('stopQ')}</h2><p>${nr?L('그만해도 괜찮아요! 지금까지 만난 음표 친구들은 그대로 기억해요.','It’s fine to stop! Your note friends remember everything you did so far.'):L('지금 그만두면 이번 연습은 기록되지 않아요.','If you stop now, this try won’t be saved.')}</p></div><div class="row"><button class="btn ghost" data-act="close" type="button">${mgW('keepGoing')}</button><button class="btn red" data-act="quit" type="button">${mgW('leave')}</button></div>`,{acts:{quit:()=>()=>{stopActivity();if(then)then();else go(popNav(),false)}}})}
 const RENDER={};
 
 // ---------------------------------------------------------------- home
@@ -4655,14 +4655,14 @@ function mrPanel(){const p=$('mrPanel');if(!p)return;p.innerHTML=mrPanelHTML()}
 function mrPanelHTML(){const head=`<b class="mrh2">🎨 ${L('우리 음악실','My music room')}</b>`;return head+mrPanelBody()}
 function mrPanelBody(){const R=mrSt(),st=mrStore(),sel=MR.sel&&ROOM_BY[MR.sel],cur=!sel&&MR.cur&&ROOM_BY[MR.cur];
  if(sel){return `<div class="mr-say pick" aria-live="polite"><span class="mr-mini">${mrPic(sel.id)}</span><span>${esc(L(`${mrNm(sel)}${josaKo(mrNm(sel),'을','를')} 놓을 반짝이는 자리를 눌러요`,`Tap a glowing spot for the ${mrEn(sel)}`))}</span></div>
-  <div class="mr-btns">${mrSpotOf(sel.id)?`<button class="btn ghost small" type="button" data-mr="away" data-id="${sel.id}">📦 ${L('보관함에 넣기','Put away')}</button>`:''}<button class="btn ghost small" type="button" data-mr="cancel">✖ ${L('그만','Cancel')}</button></div>`}
+  <div class="mr-btns">${mrSpotOf(sel.id)?`<button class="btn ghost small" type="button" data-mr="away" data-id="${sel.id}">📦 ${L('보관함에 넣기','Put away')}</button>`:''}<button class="btn ghost small" type="button" data-mr="cancel">${mgW('stop')}</button></div>`}
  const cheap=!R.own.length&&ROOM.some(x=>mrOpen(x)&&S.coins>=x.price),fam=cur&&cur.inst?FAM[INSTR_BY[cur.id][3]]:null;
  return `${cur?`<div class="mr-info" aria-live="polite"><span class="mr-mini">${mrPic(cur.id)}</span><div><b>${esc(mrNm(cur))}</b>${fam?`<small>${fam.ic} ${esc(T(fam.n))} · ${esc(T(fam.how))}</small>`:cur.tap?`<small>${esc(T(cur.tap))}</small>`:''}</div></div>
    <div class="mr-btns"><button class="btn ghost small" type="button" data-mr="move" data-id="${cur.id}">↔ ${L('옮기기','Move')}</button><button class="btn ghost small" type="button" data-mr="away" data-id="${cur.id}">📦 ${L('보관함에 넣기','Put away')}</button></div>`
    :`<div class="mr-say" aria-live="polite">${esc(MR.line||(Object.keys(R.at).length?L('놓은 물건을 누르면 소리가 나요!','Tap a placed thing to hear it!'):L('🛍️ 꾸밀 물건을 골라 음악실을 꾸며요!','Choose things in 🛍️ to decorate your room!')))}</div>`}
   <div class="mr-btns"><button class="btn gold${cheap?' glow':''}" type="button" data-mr="shop">🛍️ ${L('꾸밀 물건','Things to add')}${mrNew().length?' <i class="mr-new">✨</i>':''}</button><button class="btn green" type="button" data-mr="concert">${MRC?`⏹ ${L('연주 그만','Stop the music')}`:`🎶 ${L('작은 연주회','Little concert')}`}</button></div>
   <div class="mr-store"><b>📦 ${L('보관함','Storeroom')} <small>${st.length}</small></b>${st.length?`<div class="mr-strip">${st.map(id=>`<button type="button" class="mr-sb" data-mr="pick" data-id="${id}">${mrPic(id)}<small>${esc(mrNm(ROOM_BY[id]))}</small></button>`).join('')}</div>`
-   :`<p class="sub">${R.own.length?L('보관함이 비어 있어요. 모두 음악실에 놓았어요!','The storeroom is empty. Everything is in the room!'):L('산 물건은 여기서 기다려요.','Things you get wait here.')}</p>`}</div>`}
+   :`<p class="sub">${R.own.length?mgW.bare('allPlaced'):mgW.bare('emptyStore')}</p>`}</div>`}
 // choose a thing to place (or null to stop): the spots it fits glow
 function mrSelect(id){MR.sel=id&&ROOM_BY[id]?id:null;MR.cur=null;const r=mrRoomEl();if(!r)return;const x=MR.sel&&ROOM_BY[MR.sel],R=mrSt();
  r.classList.toggle('picking',!!x);r.querySelectorAll('[data-spot]').forEach(e=>{const sp=e.dataset.spot,mine=!!x&&R.at[sp]===x.id;e.classList.toggle('can',!!x&&sp[0]===x.p&&!mine);e.classList.toggle('sel',mine)});
@@ -4702,16 +4702,16 @@ function mrShop(spot){const R=mrSt(),place=spot?spot[0]:null;
   const st=own?(on?`✓ ${L('놓여 있어요','Placed')}`:`📦 ${L('보관함','In storeroom')}`):!open?esc(mrLockShort(x)):`${COIN} ${x.price}`;
   return `<button type="button" class="sitem mrc ${own?'own':!open?'lock':poor?'buy poor':'buy'}" data-act="it" data-id="${x.id}"><span class="mrc-pic">${mrPic(x.id)}${!open?'<i class="mrc-lk" aria-hidden="true">🔒</i>':''}${nw?'<i class="mrc-new" aria-hidden="true">✨</i>':''}</span><b>${esc(mrNm(x))}</b><small>${st}</small></button>`};
  const kinds=MR_KIND.filter(k=>!place||k[2].includes(place));
- modal(`<h2>${spot?`➕ ${L('이 자리에 무엇을 놓을까요?','What goes here?')}`:`🛍️ ${L('꾸밀 물건','Things for the room')}`}</h2><p class="sub">${L('한 번 사면 계속 내 거예요. 언제든 옮기거나 보관함에 넣을 수 있어요.','Once you get something, it’s yours to keep. Move it or put it away any time.')}</p>
+ modal(`<h2>${spot?`➕ ${L('이 자리에 무엇을 놓을까요?','What goes here?')}`:mgW('thingsToAdd')}</h2><p class="sub">${L('한 번 사면 계속 내 거예요. 언제든 옮기거나 보관함에 넣을 수 있어요.','Once you get something, it’s yours to keep. Move it or put it away any time.')}</p>
   ${kinds.map(k=>`<h3 class="mrk">${k[0]} ${esc(T(k[1]))}${spot?` · ${esc(T(MR_PLACE[place]))}`:''}</h3><div class="shopgrid mrgrid">${ROOM.filter(x=>k[2].includes(x.p)&&(!place||x.p===place)).map(card).join('')}</div>`).join('')}`,
   {cls:'mrshop',onOpen:()=>{let ch=0;ROOM.forEach(x=>{if(x.lock&&mrOpen(x)&&!R.seen.includes(x.id)){R.seen.push(x.id);ch=1}});if(ch)save()},
    acts:{it:b=>{const x=ROOM_BY[b.dataset.id];if(!x)return false;
     if(!mrOpen(x))return ()=>mrLockInfo(x);
     if(R.own.includes(x.id))return ()=>{if(spot&&!mrSt().at[spot])mrPlace(x.id,spot);else mrSelect(x.id)};
-    if(S.coins<x.price){SFX.pop();toast(`${COIN} ${L(`코인이 ${x.price-S.coins}개 더 있으면 살 수 있어요. 연습하면 모을 수 있어요!`,`You need ${x.price-S.coins} more coins. Practice to earn them!`)}`);return false}
+    if(S.coins<x.price){SFX.pop();toast(`${COIN} ${esc(mgW.bare('notEnough',x.price-S.coins))}<br><small>${L('연습하면 코인이 모여요!','Practice to earn coins!')}</small>`);return false}
     return ()=>mrBuyAsk(x,spot)}}})}
-function mrBuyAsk(x,spot){modal(`<div class="center"><div class="mrbig">${mrPic(x.id)}</div><h2>${esc(mrNm(x))}</h2><p class="mrsum">${COIN} ${num(S.coins)} − ${num(x.price)} = ${num(S.coins-x.price)}</p><p class="sub">${L('한 번 사면 계속 내 거예요.','Once you get it, it’s yours to keep.')}</p></div><div class="row"><button class="btn ghost" data-act="close" type="button">${L('아니요','No')}</button><button class="btn gold" data-act="buy" type="button">${L('살래요!','Buy it!')}</button></div>`,
- {acts:{buy:()=>{if(!mrBuy(x.id))return false;SFX.coin();toast(`📦 ${esc(L(`${mrIga(x)} 보관함에 들어왔어요!`,`The ${mrEn(x)} is in your storeroom!`))}`);
+function mrBuyAsk(x,spot){modal(mgBuyAsk({pic:`<span class="mrbig">${mrPic(x.id)}</span>`,name:mrNm(x),have:S.coins,price:x.price,icon:'images/coin.webp'}),
+ {cls:'mrbuy',acts:{buy:()=>{if(!mrBuy(x.id))return false;SFX.coin();toast(`📦 ${esc(L(`${mrIga(x)} 보관함에 들어왔어요!`,`The ${mrEn(x)} is in your storeroom!`))}`);
   return ()=>{if(VIEW!=='room')go('room');if(spot&&!mrSt().at[spot])mrPlace(x.id,spot);else mrSelect(x.id)}}}})}
 function mrLockInfo(x){const k=MR_LOCK[x.lock],line=k.t(x),fam=k.fam?mrFam(k.fam):null,h=mrSt().heard;
  modal(`<div class="center"><div class="mrbig lk">${mrPic(x.id)}<i aria-hidden="true">🔒</i></div><h2>${esc(mrNm(x))}</h2><p>${esc(line)}</p>
@@ -4745,7 +4745,7 @@ function mrConcert(){if(MRC){mrStop();mrPanel();return}
  return true}
 // the home screen's way in
 function mrBanner(){const R=mrSt(),n=Object.keys(R.at).length,st=mrStore().length,nw=mrNew().length;
- return `<button class="nrban mrban" id="roomBan" type="button"><span class="ic">${pic('images/mus-tile-room.webp','🎨')}</span>${nw?'<i class="mr-new" aria-hidden="true">✨</i>':''}<span class="ct"><b>${L('우리 음악실','My music room')}</b><small>${n?L(`놓은 물건 ${n}개`,`${n} thing${n>1?'s':''} placed`)+(st?' · '+L(`📦 ${st}개 기다려요`,`📦 ${st} waiting`):''):nw?L('✨ 새 물건이 열렸어요!','✨ Something new opened!'):L('악기와 장식으로 나만의 음악실을 꾸며요!','Decorate your own music room with instruments!')}</small></span><span class="go">▶</span></button>`}
+ return `<button class="nrban mrban" id="roomBan" type="button"><span class="ic">${pic('images/mus-tile-room.webp','🎨')}</span>${nw?'<i class="mr-new" aria-hidden="true">✨</i>':''}<span class="ct"><b>${mgW.bare('decorateMy',['음악실','music room'])}</b><small>${n?L(`놓은 물건 ${n}개`,`${n} thing${n>1?'s':''} placed`)+(st?' · '+L(`📦 ${st}개 기다려요`,`📦 ${st} waiting`):''):nw?L('✨ 새 물건이 열렸어요!','✨ Something new opened!'):L('악기와 장식으로 나만의 음악실을 꾸며요!','Decorate your own music room with instruments!')}</small></span><span class="go">▶</span></button>`}
 
 // ---------------------------------------------------------------- contests: rivals race you live, medals for the top three
 let CT=null;
@@ -4848,12 +4848,12 @@ function openMe(){const t=titleOf(S.lvl),need=xpNeed(S.lvl),nx=TITLES.find(x=>x[
   ${nx?`<p class="sub">${L('다음 칭호','Next title')}: ${nx[1]} ${esc(T(nx[2]))} · Lv.${nx[0]}</p>`:''}
   <div class="mestats"><span>📅 ${L(`연습한 날 ${S.streak.days||0}일`,`Days of practice: ${S.streak.days||0}`)}</span><span>🎓 ${doneCount()}/${LESSONS.length}</span><span>⭐ ${starTotal()}</span><span>📒 ${S.stickers.length}</span></div>
   <p class="pnote">${MGP.me?'👥 '+L('플레이어는 첫 화면에서 바꿔요.','Switch players on the main page.'):'👨‍👩‍👧 '+L('형제자매도 각자 기록을 따로 가질 수 있어요.','Brothers and sisters can each keep their own progress.')}</p></div>
-  <div class="row">${MGP.me?'':`<button class="btn ghost" data-act="who" type="button">👨‍👩‍👧 ${L('친구 바꾸기','Switch player')}</button>`}<button class="btn ghost" data-act="main" type="button">🏠 ${L('첫 화면으로','Main page')}</button><button class="btn gold" data-act="close" type="button">👍 ${L('좋아요','OK')}</button></div>`,
+  <div class="row">${MGP.me?'':`<button class="btn ghost" data-act="who" type="button">👨‍👩‍👧 ${L('친구 바꾸기','Switch player')}</button>`}<button class="btn ghost" data-act="main" type="button">${mgW('home')}</button><button class="btn gold" data-act="close" type="button">👍 ${L('좋아요','OK')}</button></div>`,
  {acts:{who:()=>()=>switchPlayer(),main:()=>()=>goMain()}})}
 function openSettings(){const o=ROOT.opt;let renamed=false;
- const onoff=v=>v?L('켜짐','On'):L('꺼짐','Off');
- const sw=(act,on,ic,label,sub)=>`<button type="button" class="setrow swrow" role="switch" aria-checked="${on}" aria-label="${esc(label)}" data-act="${act}"><span class="sl">${ic} ${esc(label)}<small>${esc(sub)}</small></span><span class="swv"><b>${onoff(on)}</b><span class="sw ${on?'on':''}"></span></span></button>`;
- const flip=(b,on)=>{b.setAttribute('aria-checked',on);b.querySelector('.sw').classList.toggle('on',on);b.querySelector('.swv b').textContent=onoff(on)};
+ // the switch alone shows on/off (§1.2: no "켜짐/On" words beside it); the row's words are its label
+ const sw=(act,on,ic,label,sub)=>`<button type="button" class="setrow swrow" role="switch" aria-checked="${on}" aria-label="${esc(label)}" data-act="${act}"><span class="sl">${ic} ${esc(label)}<small>${esc(sub)}</small></span><span class="swv"><span class="sw ${on?'on':''}"></span></span></button>`;
+ const flip=(b,on)=>{b.setAttribute('aria-checked',on);b.querySelector('.sw').classList.toggle('on',on)};
  const seg=(act,label,items,cur)=>`<span class="seg mini" role="group" aria-label="${esc(label)}">${items.map(([v,n,lg])=>`<button type="button" data-act="${act}" data-v="${v}"${lg?` lang="${lg}"`:''} class="${cur===v?'on':''}" aria-pressed="${cur===v}">${n}</button>`).join('')}</span>`;
  const pickSeg=b=>b.parentNode.querySelectorAll('button').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)});
  modal(`<h2>⚙️ ${L('설정','Settings')}</h2><div class="sets">
@@ -4892,9 +4892,9 @@ function calibrate(){let taps=[],clk=null,t0=0,b=null,spb=60/90,N=12;
 // starts the first lesson (Ms. Hop's steady beat); home keeps "Continue learning" first for every later visit.
 function welcome(){const t=TEACHERS.hop; // one picture: the teacher of the first lesson
  modal(`<div class="welcome" data-coach-noread><div class="center"><span class="tface huge" style="background:${t.bg}">${pic(t.img,t.icon)}</span></div><h2>${L('꼬마 음악 아카데미에 온 걸 환영해요!','Welcome to Little Music Academy!')}</h2>
-  <p>${L('오늘은 일정한 박자 맞추기를 배워요!','Today we learn to keep a steady beat!')}</p></div>
+  <p>${L('오늘은 일정한 박자 맞추기를 배워요!','Today we learn to keep a steady beat!')} <button type="button" class="wsay" data-act="say" aria-label="${esc(L('다시 듣기','Hear again'))}">🔊</button></p></div>
   <div class="row"><button class="btn green cta" data-act="go" type="button">🎵 ${L('시작하기','Let’s start')}</button></div>`,{closable:false,onOpen:()=>{SFX.open();speak(L('꼬마 음악 아카데미에 온 걸 환영해요! 오늘은 일정한 박자 맞추기를 배워요!','Welcome to Little Music Academy! Today we learn to keep a steady beat!'))},
-  acts:{go:()=>()=>{S.intro=true;save();if(!S.faceSet){playerForm(false);return}const nl=nextLesson();if(nl&&!doneCount()&&uFree(nl.u))openLesson(nl.id);else RENDER.home()}}})}
+  acts:{say:()=>{speak(L('꼬마 음악 아카데미에 온 걸 환영해요! 오늘은 일정한 박자 맞추기를 배워요!','Welcome to Little Music Academy! Today we learn to keep a steady beat!'),{force:true});return false},go:()=>()=>{S.intro=true;save();if(!S.faceSet){playerForm(false);return}const nl=nextLesson();if(nl&&!doneCount()&&uFree(nl.u))openLesson(nl.id);else RENDER.home()}}})}
 
 // nx (panel PLAN contract): the hub's next step for this child, a ?go=<unit> whose next lesson opens now (free or unlocked
 // by Plus, the same choice as home's Continue button), or null when only locked lessons are left
@@ -5026,8 +5026,8 @@ function learnSummary(){const N=LESSONS.length,rec=id=>S.lessons[id]||null,mast=
 function returnGreeting(){const gap=daysSince(S.streak.last);if(S.intro&&S.streak.last&&gap>=3){const t=TEACHERS[pick(Object.keys(TEACHERS))];
  modal(`<div class="center"><span class="tface huge" style="background:${t.bg}">${pic(t.img,t.icon)}</span><h2>${L('보고 싶었어요!','We missed you!')}</h2><p>${L('오늘은 가볍게 “오늘의 연습” 하나만 해 볼까요? 1분이면 돼요!','How about just one quick task today? It only takes a minute!')}</p></div><div class="row"><button class="btn green" data-act="close" type="button">${L('좋아요!','Okay!')}</button></div>`,{onOpen:()=>speak(L('보고 싶었어요! 오늘은 가볍게 하나만 해 볼까요?','We missed you! Just one quick task today?'))})}}
 $('backBtn').addEventListener('click',()=>{SFX.click();back()});
-$('gearBtn').addEventListener('click',openSettings);$('coinPill').addEventListener('click',()=>leaveGuard(()=>go('shop')));$('streakPill').addEventListener('click',()=>{const n=S.streak.days||0;toast(`📅 ${L(`연습한 날 ${n}일`,`Days of practice: ${n}`)}`)});
-$('lvlBtn').addEventListener('click',()=>{SFX.click();openMe()});$('homeLink').href=homeHref();
+$('gearBtn').addEventListener('click',openSettings);$('coinPill').addEventListener('click',()=>leaveGuard(()=>go('shop')));$('streakPill').addEventListener('click',()=>{SFX.click();const n=S.streak.days||0,wk=[];for(let i=6;i>=0;i--){const dt=new Date();dt.setDate(dt.getDate()-i);const k=dayKey(dt);wk.push({on:!!S.days[k],today:!i,lab:dt.toLocaleDateString(LANG==='en'?'en-US':'ko-KR',{weekday:'narrow'})})}const w=wk.filter(x=>x.on).length;modal(`<div class="center daysw"><div class="big">📅</div><h2>${L(`연습한 날 ${n}일`,`${n} ${n===1?'day':'days'} of practice`)}</h2><p>${L('레슨이나 연습을 하나 마치면 그날은 연습한 날이 돼요. 쉬는 날이 있어도 줄어들지 않아요.','Finish a lesson or a practice and that day counts. Days off never take any away.')}</p><div class="week">${wk.map(x=>`<span class="${x.on?'on':''} ${x.today?'today':''}"><i>${x.on?'🎵':''}</i><small>${esc(x.lab)}</small></span>`).join('')}</div><p class="sub">${L(`이번 주에 ${w}일 연습했어요`,`${w} ${w===1?'day':'days'} of practice this week`)}</p></div><div class="row"><button class="btn gold" data-act="close" type="button">${L('좋아요','OK')}</button></div>`)});
+$('lvlBtn').addEventListener('click',()=>{SFX.click();openMe()});$('homeLink').href=homeHref();$('homeLink').addEventListener('click',e=>{if(busy()){e.preventDefault();goMain()}});
 // with more than one player, always ask who is practicing first so progress never mixes
 // ?shot=town: Note Town for a child who has met seven note friends (four read on their own), units 1–2 done
 // ?shot=room: the music room with every thing bought and most of them placed (units 1–2 done, a contest medal)

@@ -3058,10 +3058,14 @@ function buildKeys(el,{from,to,labels=true,blackLabels=false,onDown}){
  return {whites,keyEl:m=>el.querySelector(`.pk[data-m="${m}"]`),all:()=>[...el.querySelectorAll('.pk')]}}
 
 // ================================================================ 4. question cards: theory quizzes and listening questions
-function artHTML(a){if(!a)return '';if(typeof a==='string')return `<div class="qart">${esc(a)}</div>`;
+// a picture's name label would give the answer away when the question asks for that instrument's name (the answer or a
+// choice is its name): then only the picture shows (2026-12-10: “우리 악기” showed 가야금 under the picture it asked about)
+function artNamesAnswer(q){const a=q&&q.art;if(!a||!a.instr||!INSTR_BY[a.instr])return false;const nm=String(INSTR_BY[a.instr][2]).split('|').map(x=>x.trim().toLowerCase());
+ return [q.a,...(q.o||[])].some(x=>String(x||'').split('|').some(p=>nm.includes(p.trim().toLowerCase())))}
+function artHTML(a,noName){if(!a)return '';if(typeof a==='string')return `<div class="qart">${esc(a)}</div>`;
  if(a.sym)return `<div class="qart sym">${symbolSVG(a.sym,{size:96})}</div>`;
  if(a.staff)return `<div class="qart staffart">${staffSVG(a.staff.notes||[],{w:300,labels:a.staff.labels})}</div>`;
- if(a.instr){const it=INSTR_BY[a.instr];return `<div class="qart instr"><span class="ib">${instrPic(a.instr)}</span><b>${esc(T(it[2]))}</b></div>`}
+ if(a.instr){const it=INSTR_BY[a.instr];return `<div class="qart instr"><span class="ib">${instrPic(a.instr)}</span>${noName?'':`<b>${esc(T(it[2]))}</b>`}</div>`}
  if(a.kbd)return `<div class="qart kbdart">${keyboardSVG({...a.kbd,w:300})}</div>`;
  if(a.emoji)return `<div class="qart">${esc(a.emoji)}</div>`;return ''}
 // an instrument's own little tune (INSTR_DEMO); returns how long it lasts
@@ -3138,7 +3142,7 @@ function runQuiz(spec,host,opt){
   let q,tries=0;do{q=gen();tries++}while(seen.has(q.q+q.a)&&tries<12);seen.add(q.q+q.a);
   const opts=q.order?q.order.slice():shuffle([q.a,...shuffle(q.o.slice()).slice(0,3)]);dots[k].classList.add('cur');
   const clip=q.clip||q.listen,my=k;let miss=0,shown=false,first=null,over=false;
-  card.innerHTML=`<div class="qq">${esc(T(q.q))}</div>${artHTML(q.art)}${clip?`<button class="btn ghost small hear" type="button">🔊 ${T('다시 듣기|Play again')}</button>`:''}
+  card.innerHTML=`<div class="qq">${esc(T(q.q))}</div>${artHTML(q.art,artNamesAnswer(q))}${clip?`<button class="btn ghost small hear" type="button">🔊 ${T('다시 듣기|Play again')}</button>`:''}
    <div class="opts n${opts.length}">${opts.map((o,i)=>`<button class="opt" type="button" data-i="${i}">${esc(T(o))}</button>`).join('')}</div><div class="qfb" aria-live="polite"></div>
    <div class="qhelp"><button class="btn ghost small" type="button" data-show>🤔 ${T('모르겠어요 · 알려 줘요|Not sure? Show me')}</button></div>`;
   card.classList.remove('in');void card.offsetWidth;card.classList.add('in');

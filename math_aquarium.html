@@ -11095,8 +11095,13 @@ function update(dt){const me=W.me,x0=me.x,tun=W.mode==='tun',LEN=lenNow();
  W.lead=0;const dz=W.vw*(me.run?.12:.18),mid=W.cam+W.vw*.5;let want=W.cam;if(me.x>mid+dz)want=me.x-dz-W.vw*.5;else if(me.x<mid-dz)want=me.x+dz-W.vw*.5;
  want=W.vw>=LEN?(LEN-W.vw)/2:cl(want,0,LEN-W.vw);W.cam+=(want-W.cam)*Math.min(1,dt*CAMR*1.6);if(Math.abs(want-W.cam)<.05)W.cam=want;
  // Mooni trots along a step behind
- const mo=W.mo,fx=cl(me.x-me.dir*72,30,LEN-30),fy=cl(me.y+14,Y0,Y1),ddx=fx-mo.x,ddy=fy-mo.y,dd=Math.hypot(ddx,ddy);
- if(dd>8){const v=Math.min(dd,(110+dd*2.4)*dt);mo.x+=ddx/dd*v;mo.y+=ddy/dd*v;mo.moving=true;mo.ph+=dt*12;if(Math.abs(ddx)>3)mo.dir=ddx>0?1:-1}else mo.moving=false;
+ // On the moving walkway she rides along too: the belt (85) is slower than her slowest trot (110), so following on foot she
+ // kept catching up, stopping and falling behind every frame and shook (2026-12-10). A little give between starting and
+ // stopping (12 / 4 units) keeps a slow walk from flickering between walking and standing as well.
+ const mo=W.mo,fx=cl(me.x-me.dir*72,30,LEN-30),fy=cl(W.riding?Math.min(me.y+14,Y0+46):me.y+14,Y0,Y1);
+ if(W.riding&&mo.x>=TWK0-6&&mo.x<tunWk1())mo.x+=RIDE*dt;
+ const ddx=fx-mo.x,ddy=fy-mo.y,dd=Math.hypot(ddx,ddy);
+ if(dd>(mo.moving?4:12)){const v=Math.min(dd,(110+dd*2.4)*dt);mo.x+=ddx/dd*v;mo.y+=ddy/dd*v;mo.moving=true;mo.ph+=dt*12;if(Math.abs(ddx)>3)mo.dir=ddx>0?1:-1}else mo.moving=false;
  if(!tun){const sec=W.secs.find(s=>me.x>=s.x0&&me.x<s.x1)||W.secs[0];if(sec!==W.cur){W.cur=sec;hideFact();enter(sec)}
   for(const p of W.people)walker(p,dt);W.people=W.people.filter(p=>!p.gone);
   for(const p of W.staff)if(!p.bust&&!p.swim)walker(p,dt);
@@ -12078,6 +12083,7 @@ const board=()=>{const im=intImg('photo');return im?{ar:im.naturalWidth/im.natur
 return {start,stop,on:()=>!!W,visitor:v=>{if(W)spawn(v,false)},drop,place,icon,intState,board,fed:k=>{if(W&&W.a.open>k)dropFood(k)},
  _coins:()=>W?W.fc.map(f=>({x:Math.round(f.c.x),y:Math.round(f.c.y),v:f.c.v,s:f.c.s,h:!!f.c.h,t:!!f.c.t,falling:!!f.a})):null,
  _me:()=>W&&{x:+W.me.x.toFixed(1),y:+W.me.y.toFixed(1),tx:W.me.tx,ty:W.me.ty,run:!!W.me.run,moving:!!W.me.moving,dir:W.me.dir,cam:+W.cam.toFixed(1),lead:+W.lead.toFixed(1),vw:Math.round(W.vw),hold:W.hold},
+ _mo:()=>W&&{x:+W.mo.x.toFixed(2),y:+W.mo.y.toFixed(2),moving:!!W.mo.moving,ph:+(W.mo.ph||0).toFixed(3),dir:W.mo.dir,cam:+W.cam.toFixed(2),meX:+W.me.x.toFixed(2),ride:!!W.riding},
  _hides:()=>W&&hideSpots(),_litter:(x,y)=>{if(W)W.items.push({kind:'trash',x,y,e:'🥤',born:W.t})},_go:(wx,wy)=>{if(W)floorTo(wx,wy,false)},
  _state:()=>W&&{x:Math.round(W.me.x),y:Math.round(W.me.y),cam:Math.round(W.cam),k:+W.k.toFixed(3),dpr:+W.dpr.toFixed(2),vw:Math.round(W.vw),len:W.len,sec:W.cur&&W.cur.kind,people:W.people.length,staff:W.staff.length,items:W.items.length,ask:!!W.people.find(p=>p.ask),fish:W.tanks.map(T=>T.fish.length),panel:W.el.card.textContent,
   deco:W.deco.map(d=>d.id+'@'+d.slot),placing:W.placing&&W.placing.id,pics:Object.keys(INTIM).filter(n=>intState(n)==='ok'),cached:[...W.cache.keys()],parts:W.parts.length,playing:W.people.filter(p=>p.play).map(p=>p.play.d.id),toys:W.people.filter(p=>p.stops.some(st=>st.play&&st.play!=='sink')).length,fx:W.deco.filter(d=>d.fx>0&&W.t-d.fx<2.5).map(d=>d.id),jelly:(decoAt('jellylamp')||{}).col,win:W.secs.filter(s=>s.kind==='tank').map(s=>Math.round(s.win.w)),rest:W.a.dirt>25?Math.min(4,1+Math.floor((W.a.dirt-25)/16)):0,smell:W.a.dirt>60,sparkle:W.a.dirt<15,dirt:Math.round(W.a.dirt),rm:W.rm,wallOn:!!W.wallOn},

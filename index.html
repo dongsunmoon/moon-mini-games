@@ -871,6 +871,8 @@ function coachSay(pose,text,act){if(me()&&!me().name)text=text.replace(/^, /,'')
  const f=$('coFirst');if(f)f.addEventListener('click',()=>firstOffer(me()))}
 function coachRec(st){const d=String(st.day||today()).replace(/-/g,'')|0,open=st.open||{},list=CREC.filter(f=>nxOf(f)!==null);if(!list.length)return 'marble_rush_3d.html';
  return list.map((f,i)=>[f,open[f]||'',(i+d)%list.length]).sort((a,b)=>a[1]<b[1]?-1:a[1]>b[1]?1:a[2]-b[2])[0][0]}
+const MEMK=['mathAquarium.learn','scienceGuardians.learn','musicAcademy.learn','chessKnights.learn','little-detective-learn','marbleRush.learn','pythonIsland.learn'];
+function memTotal(pid){let n=0;for(const k of MEMK){const r=getJ(k+'@'+pid,null);n+=r&&r.mem&&r.mem.st|0||0}return n}
 function renderCoach(){const m=me();rtmBtn();
  if(!m||coachWait){CN=null;coachSay('hi',PROF.list.length?L('안녕하세요! 저는 문 코치예요. 누가 놀지 골라 주세요.','Hi! I’m Coach Moon. Pick who’s playing.'):L('안녕하세요! 저는 문 코치예요. ➕ 버튼을 눌러 시작해요.','Hi! I’m Coach Moon. Tap the ➕ button to start.'));return}
  const done=CDONE[m.id+'|'+m.name];if(done){CN=getJ(CKEY+'@'+m.id,{});coachSay(...done);coachStamps(CN,0);return}
@@ -884,6 +886,8 @@ function renderCoach(){const m=me();rtmBtn();
   if(big)ev.push([3,'medal',P.bigMsg(big)]);
   else if(b.lv>a.lv)ev.push([b.lv%5===0?3:2,b.lv%5===0?'medal':'clap',L(`${gname(f)} 레벨 ${b.lv} 달성!`,`Level ${b.lv} in ${gname(f)}!`)]);
   else if(b.n>a.n)ev.push([1,'clap',P.more(b.n-a.n,b.n)])}
+ // remembered: things learned before and answered right again a day or more later, in any game (LR mem, coach.js)
+ const ms=memTotal(m.id);if(!first&&st.ms!=null&&ms>st.ms){const d=ms-st.ms;ev.push([d>=5?2:1,'clap',L(`지난번 이후, 전에 배운 것 ${d}개를 다시 떠올려 기억했어요! 🧠`,`Since last time, you remembered ${d} thing${d>1?'s':''} you learned before! 🧠`)])}st.ms=ms;
  ev.sort((x,y)=>y[0]-x[0]);
  // praise stamps: every day a game was played earns one, seven make a Coach Moon medal (missed days never cost anything)
  const nd=(st.played||[]).filter(d=>d>(st.stampLast||'')).sort();let fresh=0;if(nd.length){fresh=nd.length;st.stamps=(st.stamps|0)+fresh;st.stampLast=nd[nd.length-1]}

@@ -34,6 +34,13 @@ const L=(ko,en)=>LANG==='en'?en:ko;
 //   how many misses, and how many right answers in a row since the last miss (so the report can say "fixed now").
 // · ls: the mini lessons (MiniLesson, in lesson.js) the child watched to the end, with the first day.
 // · ct: certificates (LR.cert), dn: units finished from a ?go= link or the daily course (LR.done).
+// · ld: the last day each skill was answered. mem: memory checks. The first answer on a skill the child has got right
+//   before, on a later day than its last answer, shows whether it was remembered: mem.b counts them by how long ago
+//   (1: 1–2 days, 3: 3–6, 7: 7–20, 21: 21 and more) as [right, wrong], mem.w per week (12 weeks), mem.lg keeps the
+//   latest 150 as [day, skill, days since, 1|0, 'g' in the game | 'p' on paper], mem.st counts the ones remembered.
+//   LR.ans returns {gap, ok} for a memory check and shows "remembered after n days" (coachMemo; not for paper),
+//   so games that call LR.ans directly show it too. LR.mem() reads the counts. LR.seen(skill, day) seeds ld from a game's
+//   own record (the math game does at start-up).
 // A game's reset must call LR.forget() so the report forgets only that game; LR.resume() starts a fresh record.
 // · ?shot=<scene> (store screenshots, debug only): while it is in the address, nothing is saved (localStorage writes go
 //   to memory for this page view only) and profile nicknames read back blank, so a scene never writes a save or shows a name.
@@ -50,27 +57,34 @@ if(MG_SHOT&&!window.__mgShotShim){window.__mgShotShim=1;try{const P=Storage.prot
  P.clear=function(){if(this!==ls)return c.call(this);for(let i=0;i<ls.length;i++)mem.set(ls.key(i),null);[...mem.keys()].forEach(k=>mem.set(k,null))}}catch(e){}}
 const LR=(()=>{const f=(location.pathname.split('/').pop()||'').replace(/\.html$/,'');
  const KEY={math_aquarium:'mathAquarium.learn',science_guardians:'scienceGuardians.learn',music_academy:'musicAcademy.learn',chess_knights:'chessKnights.learn',detective_game:'little-detective-learn',marble_rush_3d:'marbleRush.learn',coding_island:'pythonIsland.learn',python_island:'pythonIsland.learn'}[f];
- const day=()=>new Date().toLocaleDateString('en-CA'),week=(n=0)=>{const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7-7*n);return d.toLocaleDateString('en-CA')};
+ const day=()=>new Date().toLocaleDateString('en-CA'),dnum=d=>Math.round(Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10))/864e5),week=(n=0)=>{const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7-7*n);return d.toLocaleDateString('en-CA')};
  const two=x=>Array.isArray(x)?x.slice(0,2).map(v=>String(v==null?'':v).slice(0,140)):undefined;let R=null,fn=null,off=!KEY||!!MG_SHOT,dirty=false,last=0;
  const load=()=>{if(R)return R;try{R=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}if(!R||R.v!==1)R={v:1,days:{},when:{}};return R};
  const today=()=>{const r=load(),d=day();return r.days[d]||(r.days[d]={s:0,r:0,w:0})};
  const save=()=>{if(off)return;const r=load();
   if(fn){try{const s=fn();if(s){const first=!r.sum,d=day();r.sum=s;(s.areas||[]).forEach(a=>(a.skills||[]).forEach(k=>{if(k.st===2&&r.when[k.id]==null)r.when[k.id]=first?'':d}))}}catch(e){}}
   const ks=Object.keys(r.days).sort();ks.slice(0,Math.max(0,ks.length-120)).forEach(k=>delete r.days[k]);
-  const old=week(12);for(const k in r.skw||{}){for(const w in r.skw[k])if(w<old)delete r.skw[k][w];if(!Object.keys(r.skw[k]).length)delete r.skw[k]}
+  const old=week(12);if(r.mem&&r.mem.w)for(const w in r.mem.w)if(w<old)delete r.mem.w[w];for(const k in r.skw||{}){for(const w in r.skw[k])if(w<old)delete r.skw[k][w];if(!Object.keys(r.skw[k]).length)delete r.skw[k]}
   r.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(r))}catch(e){}dirty=false};
  ['pointerdown','keydown','touchstart','wheel'].forEach(e=>addEventListener(e,()=>{last=Date.now()},{passive:true,capture:true}));
  setInterval(()=>{if(off||document.hidden||Date.now()-last>120000)return;today().s+=10;dirty=true},10000);
  setInterval(()=>{if(dirty)save()},30000);
  addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden&&dirty)save()});
  return {
-  ans(ok,skill,item){if(off)return;const t=today(),r=load(),i=ok?0:1;ok?t.r++:t.w++;
-   if(skill!=null){const sk=r.sk||(r.sk={});(sk[skill]||(sk[skill]=[0,0]))[i]++;const sw=r.skw||(r.skw={}),o=sw[skill]||(sw[skill]={}),w=week();(o[w]||(o[w]=[0,0]))[i]++}
+  ans(ok,skill,item,src){if(off)return null;const t=today(),r=load(),i=ok?0:1;ok?t.r++:t.w++;let chk=null;
+   if(skill!=null){const d=day(),ld=r.ld||(r.ld={}),prev=ld[skill],had=(r.sk&&r.sk[skill]?r.sk[skill][0]:0)||(r.kn&&r.kn[skill]?1:0);
+    if(prev&&prev<d&&had>0){const gap=dnum(d)-dnum(prev),m=r.mem||(r.mem={b:{},w:{},lg:[],st:0}),b=gap<=2?1:gap<=6?3:gap<=20?7:21,w=week();
+     (m.b[b]||(m.b[b]=[0,0]))[i]++;(m.w[w]||(m.w[w]=[0,0]))[i]++;if(ok)m.st++;m.lg.push([d,String(skill).slice(0,40),gap,ok?1:0,src==='p'?'p':'g']);if(m.lg.length>150)m.lg.splice(0,m.lg.length-150);chk={gap,ok:!!ok}}
+    ld[skill]=d;const sk=r.sk||(r.sk={});(sk[skill]||(sk[skill]=[0,0]))[i]++;const sw=r.skw||(r.skw={}),o=sw[skill]||(sw[skill]={}),w=week();(o[w]||(o[w]=[0,0]))[i]++}
    if(item&&item.id!=null){const mx=r.mx||(r.mx={}),id=String(item.id).slice(0,80);let e=mx[id];
     if(!ok){if(!e)e=mx[id]={s:skill,n:0,ok:0,f:day()};e.n++;e.k=0;e.l=day();e.q=two(item.q);e.a=two(item.a);e.g=two(item.g);e.tip=two(item.tip)||e.tip;
      const ids=Object.keys(mx);if(ids.length>40)ids.sort((a,b)=>mx[a].l!==mx[b].l?(mx[a].l<mx[b].l?-1:1):mx[a].n-mx[b].n).slice(0,ids.length-40).forEach(x=>delete mx[x])}
     else if(e){e.ok++;e.k=(e.k||0)+1}}
-   dirty=true},
+   dirty=true;if(chk&&chk.ok&&src!=='p')try{coachMemo(chk.gap)}catch(e){}return chk},
+  mem(){const m=load().mem;return {st:m&&m.st||0,b:m&&m.b||{}}},
+  // a game that keeps its own "last practised" day per skill tells LR once at start-up, so skills learned before LR kept ld
+  // are measured from the first answer (kn: known right before)
+  seen(skill,d){if(off||skill==null||!/^\d{4}-\d\d-\d\d$/.test(d||''))return;const r=load(),ld=r.ld||(r.ld={});if(ld[skill])return;ld[skill]=d;(r.kn||(r.kn={}))[skill]=1;dirty=true},
   set(f){fn=f;setTimeout(save,1500)},save,
   stat(id){const x=(load().sk||{})[id];return x?{r:x[0],w:x[1]}:null},
   // mini lessons watched to the end (MiniLesson): lesson id → the first day; les() returns them all
@@ -123,6 +137,14 @@ function coachPop(pose,ko,en,o={}){if(MG_SHOT)return false;const now=Date.now();
 function coachAnswer(ok,skill,item){try{LR.ans(ok,skill,item)}catch(e){}
  if(ok){coachRun++;coachMiss=0;if(![3,5,10,15,20,30].includes(coachRun))return;const n=coachRun,t=coachPick([[`${n}번 연속 성공! 집중력이 대단해요 🌙`,`${n} in a row! Amazing focus 🌙`],[`와, ${n}번 연속이에요! 문 코치가 박수 쳐요 👏`,`Wow, ${n} in a row! Coach Moon is clapping 👏`],[`${n}번 연속! 오늘 머리가 반짝반짝해요 ✨`,`${n} straight! Your brain is sparkling today ✨`]]);coachPop('clap',t[0],t[1],{gap:20000});return}
  coachRun=0;coachMiss++;if(coachMiss!==2)return;const nm=coachEsc(coachNm()),t=coachPick([['괜찮아요! 틀리면서 배우는 거예요. 천천히 다시 봐요 🌙','That’s okay! Mistakes help us learn. Take another look 🌙'],[nm?`${nm}, 할 수 있어요! 문 코치가 응원해요 🌙`:'할 수 있어요! 문 코치가 응원해요 🌙',nm?`You can do it, ${nm}! Coach Moon is cheering 🌙`:'You can do it! Coach Moon is cheering 🌙'],['실수는 배움의 친구예요. 한 번 더 해 봐요!','Mistakes are friends of learning. One more try!']]);coachPop('go',t[0],t[1],{gap:30000})}
+// A memory check answered right (see LR): "🧠 Remembered after 5 days!" at the top, over any window, for 2.8 s. It never takes
+// a tap and the voice stays with the game; a week or more earns the bigger line. Wrong ones say nothing: the game's own
+// spaced review brings that skill back soon.
+function coachMemo(gap){if(MG_SHOT||!(gap>=1))return;let el=document.getElementById('coachMemo');if(!el){el=document.createElement('div');el.id='coachMemo';el.setAttribute('role','status');el.setAttribute('aria-live','polite');document.body.appendChild(el)}
+ const t=gap===1?['어제 배운 걸 오늘도 기억했어요!','You remembered it from yesterday!']:gap>=7?[`${gap}일이나 지났는데 기억했어요! 오래가는 기억이에요`,`${gap} days later and you still remember! That’s long-term memory`]:[`${gap}일 만에 다시 풀었는데 기억했어요!`,`You remembered it after ${gap} days!`];
+ el.className=gap>=7?'long':'';el.innerHTML=`<span aria-hidden="true">🧠${gap>=7?'✨':''}</span> ${coachEsc(L(t[0],t[1]))}`;// a popover sits in the top layer, so even a <dialog> opened with showModal() can't cover it (older browsers: z-index)
+ clearTimeout(el._t);clearTimeout(el._h);el.classList.remove('show');if(el.showPopover){if(!el.popover)el.popover='manual';try{if(el.matches(':popover-open'))el.hidePopover();el.showPopover()}catch(e){}}
+ void el.offsetWidth;el.classList.add('show');el._t=setTimeout(()=>{el.classList.remove('show');el._h=setTimeout(()=>{try{if(el.hidePopover&&el.matches(':popover-open'))el.hidePopover()}catch(e){}},400)},2800)}
 // Once a day per game he says hello, a few minutes in he shares a tip, and after 20 minutes he suggests a little rest.
 // Each day a game is opened is noted for the main page's praise-stamp board.
 function coachStart(hello,tips){const game=(location.pathname.split('/').pop()||'index').replace(/\.html$/,''),k='moonGames.coach'+(MGP.me?'@'+MGP.me.id:''),d=new Date().toLocaleDateString('en-CA');
@@ -1747,6 +1769,10 @@ button.duorow{min-height:54px;cursor:pointer;flex-wrap:nowrap}button.duorow>span
 .mcoach b{display:block;font-size:12px;font-weight:900;color:#5b6cff}
 #coachPop{position:fixed;left:max(8px,env(safe-area-inset-left));top:calc(var(--coach-top,62px) + env(safe-area-inset-top));z-index:2147483000;display:flex;align-items:flex-start;gap:4px;max-width:min(320px,calc(100vw - 16px));pointer-events:none;opacity:0;transform:translateY(-14px) scale(.92);transform-origin:0 0;transition:opacity .25s ease,transform .4s cubic-bezier(.2,1.5,.4,1);font-family:system-ui,-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;text-align:left}
 #coachPop.show{opacity:1;transform:none}
+#coachMemo{position:fixed;inset:auto;margin:0;overflow:visible;width:max-content;height:auto;word-break:keep-all;left:50%;top:calc(var(--coach-top,62px) + env(safe-area-inset-top));z-index:2147483001;max-width:min(360px,calc(100vw - 24px));pointer-events:none;opacity:0;transform:translate(-50%,-10px);transition:opacity .25s ease,transform .35s cubic-bezier(.2,1.5,.4,1);background:#fff;border:2px solid #b9a6ff;border-radius:999px;padding:6px 14px;font:800 14px/1.35 system-ui,-apple-system,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;color:#3b2a7a;box-shadow:0 8px 20px rgba(40,20,90,.24);text-align:center}
+#coachMemo.show{opacity:1;transform:translate(-50%,0)}
+#coachMemo.long{background:linear-gradient(90deg,#fff6d8,#f2eaff);border-color:#e9b949}
+@media (prefers-reduced-motion:reduce){#coachMemo{transition:opacity .2s}#coachMemo,#coachMemo.show{transform:translate(-50%,0)}}
 #coachPop img{width:54px;height:64px;flex:0 0 54px;object-fit:contain;object-position:50% 0;filter:drop-shadow(0 4px 8px rgba(0,0,0,.28))}
 #coachPop p{margin:8px 0 0;background:#fff;border:2px solid #c9d4ff;border-radius:4px 16px 16px 16px;padding:6px 11px;font-size:13.5px;font-weight:700;line-height:1.38;color:#2a3470;box-shadow:0 8px 20px rgba(20,30,80,.22)}
 #coachPop b{display:block;font-size:12px;font-weight:900;color:#5b6cff}

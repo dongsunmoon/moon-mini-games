@@ -1696,6 +1696,8 @@ button.cs-row{cursor:pointer;box-shadow:0 3px 0 #dbe5f5}
 .rf-c.s1 .rf-co{transform:scale(.45);filter:saturate(.55) brightness(1.08)}
 .rf-c.s2 .rf-co{transform:scale(.7)}
 .rf-c.s3 .rf-co,.rf-c.s4 .rf-co{transform:scale(.96)}
+/* the reef's own stage pictures: a sprout, a young coral and a big coral, each drawn to fill its picture */
+.rf-c.s1 .rf-co.art{transform:scale(.62);filter:none}.rf-c.s2 .rf-co.art{transform:scale(.82)}
 .rf-pe{position:absolute;right:-3px;bottom:-3px;width:58%;height:58%;object-fit:contain;pointer-events:none}
 .rf-c.cur{background:#fff;box-shadow:0 0 0 3px #ff6b9a}
 .rf-c.pop .rf-co{animation:rfPop .7s ease}
@@ -17216,7 +17218,11 @@ const GAP=[1,1,2,4,9];   // days until a coral of each stage is due again
 const NEWDAY=8;          // new facts taught a day, at most
 const kk=(a,b)=>Math.min(a,b)+'x'+Math.max(a,b);
 const rowName=t=>L2(`${t}단`,`${t}s`);
-const CORAL='images/aq-deco-coral.webp',PEARL_PIC='images/aq-pearl.webp';
+const CORAL='images/aq-deco-coral.webp',PEARL_PIC='images/aq-pearl.webp',SIGN='images/aq-ops-reef.webp';
+// The reef's own coral pictures (sprout, young coral, big coral; PROMPTS step 46). Looked for once; until all three are in
+// images/ every stage shows the tank coral at a smaller size, as before.
+const STAGE_PIC=s=>`images/aq-reef-${Math.min(s,3)}.webp`;let ART=0;
+if(typeof Image!=='undefined'){let n=0;for(const s of [1,2,3]){const im=new Image();im.onload=()=>{if(++n===3)ART=1};im.src=STAGE_PIC(s)}}
 
 // ---------------------------------------------------------------- the save
 function RS(){let r=S.reef;if(!r||typeof r!=='object')r=S.reef={};if(!r.f||typeof r.f!=='object')r.f={};if(!r.res||typeof r.res!=='object')r.res={};
@@ -17279,7 +17285,7 @@ const factSay=q=>q.op==='×'&&!EN()?sayAs(`${q.t} × ${q.n} = ${q.t*q.n}`,chant(
 const way=q=>q.op==='×'?MULWAY(q.t,q.n,16):DIVWAY(q.t*q.n,q.t);
 
 // ---------------------------------------------------------------- the board
-const coral=s=>s?`<img class="rf-co" src="${CORAL}" alt="" draggable="false">${s>=4?`<img class="rf-pe" src="${PEARL_PIC}" alt="" draggable="false">`:''}`:'';
+const coral=s=>s?`<img class="rf-co${ART?' art':''}" src="${ART?STAGE_PIC(s):CORAL}" alt="" draggable="false">${s>=4?`<img class="rf-pe" src="${PEARL_PIC}" alt="" draggable="false">`:''}`:'';
 function boardHTML(rows){const R=RS(),c=COLS();let h=`<span class="rf-h">×</span>${c.map(n=>`<span class="rf-h" data-c="${n}">${n}</span>`).join('')}<span class="rf-h"></span>`;
  for(const t of ROWS()){const on=rows.includes(t),pearl=c.every(n=>st(kk(t,n))>=4);
   h+=`<span class="rf-rl${on?'':' off'}" data-row="${t}">${t}</span>${c.map(n=>{const k=kk(t,n),s=st(k);return `<span class="rf-c s${s}" data-k="${k}">${coral(s)}</span>`}).join('')}`+
@@ -17374,7 +17380,7 @@ function run(host,ctx,demo){
  else home();
  return over}
 
-const st_={id:'reef',icon:'🪸',pic:CORAL,name:['구구단 산호초','Times Table Reef'],verb:['구구단 산호초','Times Table Reef'],spot:'play',levels:LV,
+const st_={id:'reef',icon:'🪸',pic:SIGN,alt:CORAL,name:['구구단 산호초','Times Table Reef'],verb:['구구단 산호초','Times Table Reef'],spot:'play',levels:LV,
  job:['산호초가 구구단을 기다려요','The reef is waiting for your times tables'],
  start(host,ctx){run(host,ctx,false)},
  demo(host,ctx){return run(host,ctx,true)},
@@ -17385,7 +17391,7 @@ OPS.add(st_);
 function card(){try{const lv=reach();if(!lv||typeof totalTanks!=='function'||!totalTanks())return '';grow();const R=RS(),T=dayKey(),rows=openRows(lv),inP=inPlay(rows);
  const n1=inP.filter(k=>st(k)>=1).length,n4=inP.filter(k=>st(k)>=4).length,g=R.seen!==T?R.grown.length:0;
  const line=g?L2(`✨ 밤사이 산호 ${g}개가 자랐어요! 보러 가요.`,`✨ ${g} coral${g>1?'s':''} grew overnight! Go and see.`):n1?L2(`산호 ${n1}/${inP.length} · 진주 ${n4}`,`Corals ${n1}/${inP.length} · Pearls ${n4}`):L2('곱셈구구로 산호초를 키워요!','Grow a reef with your times tables!');
- return `<button type="button" class="rfcard card${g?' new':''}" data-a="reef"><img class="rfc-pic" src="${CORAL}" alt="" draggable="false"><span class="rfc-t"><b>${esc(L2('구구단 산호초','Times Table Reef'))}</b><small>${esc(line)}</small></span><span class="rfc-go" aria-hidden="true">▶</span></button>`}catch(e){console.warn(e);return ''}}
+ return `<button type="button" class="rfcard card${g?' new':''}" data-a="reef"><img class="rfc-pic" src="${SIGN}" alt="" draggable="false" onerror="this.onerror=null;this.src='${CORAL}'"><span class="rfc-t"><b>${esc(L2('구구단 산호초','Times Table Reef'))}</b><small>${esc(line)}</small></span><span class="rfc-go" aria-hidden="true">▶</span></button>`}catch(e){console.warn(e);return ''}}
 function openReef(){if(!OPS.open('reef',{from:'home',n:3}))toast(L2('이 일은 조금 더 배우면 열려요.','This opens after a little more learning.'))}
 window.REEF={card,open:openReef,reach,_chant:chant};
 })();

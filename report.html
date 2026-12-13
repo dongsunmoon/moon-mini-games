@@ -488,6 +488,29 @@ a{color:inherit}
 .skills b{font-size:14.5px;font-weight:800}
 .skills small{grid-column:2/3;font-size:12.5px;color:var(--muted);font-weight:700}
 .skills .acc{font-size:12.5px;font-weight:900;color:var(--ink2);text-align:right;white-space:nowrap}
+/* the skill check: filter chips, one more line per skill (last practice, memory check, speed, ahead of grade),
+   the open mistakes and a one-skill worksheet */
+.skbox{display:grid;gap:10px}
+.skf button .num{opacity:.7;margin-left:2px}
+.sk-x{grid-column:2/4;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;font-weight:700;color:var(--ink2)}
+.sk-x .bad{color:#b4530f}
+.sk-y{grid-column:2/4;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;margin-top:2px}
+.sk-mx{flex:1 1 100%;min-width:0}
+.sk-mx summary{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:12px;background:#fff4e5;color:#9a3d06;font-weight:800;font-size:13.5px;cursor:pointer;list-style:none}
+.sk-mx summary::-webkit-details-marker{display:none}
+.sk-mx .mxl{margin-top:8px}
+.sk-pp{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;background:var(--soft);color:var(--navy2);font-weight:800;font-size:13.5px;text-decoration:none}
+.skills li.sk-ref b{color:#9a3d06}
+.area.opt{border-style:dashed}
+.flu{display:grid;gap:8px;padding:14px;border-radius:16px;background:var(--soft)}
+.flu .sec-t{margin:0}
+.fl-sw{display:flex;flex-wrap:wrap;gap:8px}.fl-sw .hidesw{background:#fff}
+.fl-sw input:disabled+*{opacity:.5}
+.fl-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.fl-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;background:#fff;border-radius:12px;padding:8px 12px}
+.fl-list b{font-size:14px}.fl-list .num{grid-column:1/2;font-size:12.5px;color:var(--muted);font-weight:700}
+.fl-sp{grid-row:1/3;grid-column:2/3;display:flex;align-items:flex-end;gap:2px;height:30px;width:74px}
+.fl-sp i{flex:1;background:color-mix(in srgb,var(--c) 55%,#fff);border-radius:2px 2px 0 0;min-height:3px}
 .sw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 @media (max-width:640px){.sw{grid-template-columns:minmax(0,1fr)}.mini{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .box{border-radius:16px;padding:14px 16px;background:var(--soft)}
@@ -512,6 +535,7 @@ a{color:inherit}
 .s-wait{padding:0 20px 20px}
 .s-wait .empty{text-align:left}
 .go{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:14px;background:var(--navy);color:#fff;text-decoration:none;font-weight:900;font-size:14.5px}
+.go.ghost{background:#fff;color:var(--navy);border:1px solid var(--line)}
 /* timeline */
 .tl{list-style:none;margin:0;padding:0;display:grid;gap:0}
 .tl li{display:grid;grid-template-columns:76px 14px minmax(0,1fr);gap:10px;align-items:start;padding:6px 0}
@@ -756,7 +780,8 @@ function records(){if(DEMO)return demoRecords();const m=me(),sfx=m?'@'+m.id:'';c
  return out}
 // period totals from the per-day log
 function span(days,n,off=0){const t={s:0,r:0,w:0,on:0,daily:[]};for(let i=n-1+off;i>=off;i--){const k=dkey(daysAgo(i)),x=days&&days[k];const s=x?x.s:0;t.daily.push(s);if(x){t.s+=x.s;t.r+=x.r;t.w+=x.w;if(x.s>=30||x.r+x.w>0)t.on++}}return t}
-function allSkills(sum){const out=[];(sum&&sum.areas||[]).forEach(a=>(a.skills||[]).forEach(k=>out.push({...k,area:a})));return out}
+// an optional area (opt:1, the math thinking puzzles) is listed in its subject card but kept out of progress, counts and the analysis
+function allSkills(sum,all){const out=[];(sum&&sum.areas||[]).forEach(a=>{if(a.opt&&!all)return;(a.skills||[]).forEach(k=>out.push({...k,area:a}))});return out}
 // ---------------------------------------------------------------- charts (plain SVG)
 function ringSVG(p,c){const R=30,C=2*Math.PI*R,v=Math.max(0,Math.min(1,p));return `<svg viewBox="0 0 76 76" role="img" aria-label="${pct(v)}%"><circle cx="38" cy="38" r="${R}" fill="none" stroke="#eef1f9" stroke-width="9"/><circle cx="38" cy="38" r="${R}" fill="none" stroke="${c}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${(C*v).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 38 38)"/><text x="38" y="43" text-anchor="middle" font-size="16" font-weight="900" fill="#17224d" class="num">${pct(v)}%</text></svg>`}
 function sparkSVG(vals,c){const w=220,h=40,max=Math.max(60,...vals),n=vals.length;if(!n)return '';const x=i=>(i/(Math.max(1,n-1)))*(w-4)+2,y=v=>h-4-(v/max)*(h-10);
@@ -817,7 +842,7 @@ function analyze(R,played,P,Prev,n){const cutoff=PER>=9999?'':dkey(daysAgo(n-1))
   for(const k of allSkills(rec.sum)){const lr=rec.sk&&rec.sk[k.id],r=lr?lr[0]:k.r||0,w=lr?lr[1]:k.w||0;let rR=0,wR=0,rE=0,wE=0;const wk=(rec.skw||{})[k.id]||{};
    for(const d in wk){if(d>=w2){rR+=wk[d][0];wR+=wk[d][1]}else if(d>=w8){rE+=wk[d][0];wE+=wk[d][1]}}
    const att=r+w,nR=rR+wR,nE=rE+wE;skills.push({g,k,att,r,w,acc:att?r/att:null,nR,accR:nR?rR/nR:null,nE,accE:nE?rE/nE:null,when:k.st===2&&rec.when?rec.when[k.id]:null,trend:nR>=5&&nE>=5?rR/nR-rE/nE:null})}}
- const mist=[];for(const g of played){const mx=R[g.id].r.mx||{},by={};allSkills(R[g.id].r.sum).forEach(k=>by[k.id]=k);
+ const mist=[];for(const g of played){const mx=R[g.id].r.mx||{},by={};allSkills(R[g.id].r.sum,1).forEach(k=>by[k.id]=k);
   for(const id in mx){const e=mx[id];if(e&&Array.isArray(e.q)&&Array.isArray(e.a))mist.push({g,id,e,skill:by[e.s],fixed:(e.k||0)>=2})}}
  mist.forEach(x=>x.often=!x.fixed&&x.e.n>=2);mist.sort((a,b)=>(a.fixed-b.fixed)||(b.e.n-a.e.n)||((b.e.l||'')>(a.e.l||'')?1:-1));
  const recentAcc=s=>s.nR>=4?s.accR:s.acc,recentN=s=>s.nR>=4?s.nR:s.att;
@@ -955,7 +980,7 @@ const MEMB=[[1,['다음 날','Next day']],[3,['3~6일 뒤','3–6 days']],[7,['1
 // "배운 지 ___ 지나 다시 풀어도" / "___ later": the gap as a phrase (from: everything from 3 days on)
 const memPh=h=>h.from?['3일 넘게','3 or more days']:({1:['하루가','A day'],3:['3~6일이','3–6 days'],7:['1~3주가','1–3 weeks'],21:['3주 넘게','3+ weeks']})[h.k];
 function memStats(R,played){const b={},by={},lg=[];let n=0,r=0,paper=0;const wk=[[0,0],[0,0]];
- for(const g of played){const rec=R[g.id].r,m=rec&&rec.mem;if(!m)continue;const names={};allSkills(rec.sum).forEach(k=>{names[k.id]=k.name});
+ for(const g of played){const rec=R[g.id].r,m=rec&&rec.mem;if(!m)continue;const names={};allSkills(rec.sum,1).forEach(k=>{names[k.id]=k.name});
   for(const k in m.b||{}){const x=m.b[k];(b[k]||(b[k]=[0,0]));b[k][0]+=x[0];b[k][1]+=x[1]}
   const s=by[g.id]={r:0,n:0};for(const k in m.b||{}){s.r+=m.b[k][0];s.n+=m.b[k][0]+m.b[k][1]}n+=s.n;r+=s.r;
   for(const w in m.w||{}){const x=m.w[w],i=w>=week(3)?0:w>=week(7)?1:-1;if(i>=0){wk[i][0]+=x[0];wk[i][1]+=x[1]}}
@@ -1000,11 +1025,7 @@ function subjectCard(g,rec,p,a,A){const S=rec.sum,sk=allSkills(S),prog=sk.length
  const stat=k=>{const s=info[k.id];return s&&s.att>=3?{r:s.r,w:s.w,a:s.acc}:null};
  const strong=a.str.length?a.str:sk.filter(k=>k.st===2).map(k=>({s:info[k.id],why:'old'})).filter(o=>o.s).sort((x,y)=>(y.s.k.g||0)-(x.s.k.g||0)||((y.s.acc||0)-(x.s.acc||0))).slice(0,3);
  let next=a.weak.map(s=>s.k);for(const k of sk.filter(k=>k.st===1).sort((x,y)=>(+x.p||0)-(+y.p||0)))if(next.length<3&&!next.includes(k))next.push(k);
- const areas=(S.areas||[]).map(ar=>{const ks=ar.skills||[],m=ks.filter(k=>k.st===2).length,pr=ks.filter(k=>k.st===1).length,z=ks.length-m-pr,av=ks.length?ks.reduce((t,k)=>t+(+k.p||0),0)/ks.length:0;
-  return `<details class="area"><summary><span class="a-ic">${esc(ar.icon||'•')}</span><span class="a-nm">${esc(T(ar.name))}</span><span class="a-pc num">${pct(av)}%</span>
-   <span class="a-bar" aria-hidden="true"><i style="width:${m/ks.length*100}%;background:var(--c)"></i><i style="width:${pr/ks.length*100}%;background:color-mix(in srgb,var(--c) 38%,#fff)"></i></span>
-   <span class="a-sub"><u>${L(`익힘 ${m} · 연습 중 ${pr} · 아직 ${z}`,`Mastered ${m} · Practising ${pr} · Not yet ${z}`)}</u>${ar.school&&T(ar.school)!==T(ar.name)?`<span>📚 ${esc(T(ar.school))}</span>`:''}</span></summary>
-   <ul class="skills">${ks.map(k=>{const s=stat(k),w=k.st===2&&rec.when?rec.when[k.id]:null,tr=info[k.id]&&info[k.id].trend;return `<li><span class="st" aria-label="${esc(k.st===2?L('익힘','Mastered'):k.st===1?L('연습 중','Practising'):L('아직','Not yet'))}">${k.st===2?'✅':k.st===1?'🟡':'⚪'}</span><b>${esc(T(k.name))}</b><span class="acc num">${s?`${pct(s.a)}% (${s.r}/${s.r+s.w})`:k.st===1?pct(+k.p||0)+'%':''}${tr!=null&&Math.abs(tr)>=.1?(tr>0?` <em class="up">▲${pct(tr)}</em>`:` <em class="dn">▼${pct(-tr)}</em>`):''}</span>${k.school||k.g||w?`<small>${[k.g?L(`${k.g}학년`,`Grade ${k.g}`):'',k.school?T(k.school):'',k.st===2&&w?L(`${ago(w)} 익힘`,`mastered ${ago(w)}`):''].filter(Boolean).map(esc).join(' · ')}</small>`:''}</li>`}).join('')}</ul></details>`}).join('');
+ SKC[g.id]={g,rec,info,stat,si:skillInfo(rec,a)};
  // the analysis box: what is going well, what grew, what to practise
  const an=[];
  a.str.slice(0,2).forEach(o=>an.push(['good','🌟',L('강점','Strength'),T(o.s.k.name),o.why==='new'?L(`${ago(o.s.when)} 새로 익혔어요`,`newly mastered ${ago(o.s.when)}`):L(`${o.s.att}번 중 ${o.s.r}번 (${pct(o.s.acc)}%)`,`${o.s.r} of ${o.s.att} right (${pct(o.s.acc)}%)`)]));
@@ -1024,7 +1045,7 @@ function subjectCard(g,rec,p,a,A){const S=rec.sum,sk=allSkills(S),prog=sk.length
    <div class="mini"><div><b class="num">${fmtMin(p.s)}</b><span>${L('이 기간 학습','This period')}</span></div><div><b class="num">${(p.r+p.w).toLocaleString()}</b><span>${esc(S.unit?L(`${S.unit[0]} 수`,S.unit[1][0].toUpperCase()+S.unit[1].slice(1)):L('답한 수','Answers'))}</span></div><div><b class="num">${acc==null?'–':pct(acc)+'%'}</b><span>${L('정답률','Accuracy')} ${PER<9999?arrow(acc,a.accP):''}</span></div></div>
    <div class="anal"><h4 class="sec-t">🔬 ${L('분석','What the record shows')}</h4>${an.length?an.map(x=>`<div class="an an-${x[0]}"><span class="an-k">${icOf(x[1])} ${esc(x[2])}</span><b>${esc(x[3])}</b><span class="an-v num">${esc(x[4])}</span></div>`).join(''):`<p class="empty">${L('아직 분석할 답이 부족해요. 몇 번 더 풀면 강점과 연습할 것을 찾아 드려요.','Not enough answers yet. After a few more, strengths and things to practise will show up here.')}</p>`}</div>
    ${mxp.length?`<div><h4 class="sec-t">🔁 ${L('자주 틀리는 문제','Often missed')}</h4><div class="mxl">${mxp.map(x=>mxCard(x,false)).join('')}</div>${a.open.length>2?`<button type="button" class="more" data-go="mistakes:${g.id}">${L(`틀린 문제 ${a.open.length}개 모두 보기 →`,`See all ${a.open.length} →`)}</button>`:''}</div>`:''}
-   <div><h4 class="sec-t">${L('배우는 영역','What it covers')}</h4><div class="areas">${areas}</div><p class="note">${L('영역을 누르면 기술마다 정답률과 최근 변화(▲▼)를 볼 수 있어요.','Tap an area to see each skill’s accuracy and recent change (▲▼).')}</p></div>
+   <div><h4 class="sec-t">📋 ${L('기술별 점검','Skill check')}</h4><div class="skbox" id="skbox-${g.id}">${skillBox(g.id)}</div></div>${fluBox(g,S)}
    ${strong.length||next.length?`<div class="sw"><div class="box good"><h4>👏 ${L('잘하고 있어요','Doing well')}</h4><ul>${strong.length?strong.map(o=>`<li>✅ <span>${esc(T(o.s.k.name))}<small>${o.s.att>=3?L(`정답률 ${pct(o.s.acc)}%`,`${pct(o.s.acc)}% right`):''}${o.s.when?(o.s.att>=3?' · ':'')+esc(L(`${ago(o.s.when)} 익힘`,`mastered ${ago(o.s.when)}`)):''}</small></span></li>`).join(''):`<li>🌱 <span>${L('첫 기술을 익히는 중이에요. 곧 여기에 보여요!','Working on a first skill. It’ll show up here soon!')}</span></li>`}</ul></div>
     <div class="box next"><h4>🎯 ${L('다음 목표','Next goals')}</h4><ul>${next.length?next.map(k=>{const s=stat(k);return `<li>🎯 <span>${esc(T(k.name))}${s?`<small>${L(`정답률 ${pct(s.a)}%`,`${pct(s.a)}% right`)}</small>`:k.school?`<small>📚 ${esc(T(k.school))}</small>`:''}</span></li>`}).join(''):(S.next||[]).map(t=>`<li>🎯 <span>${esc(T(t))}</span></li>`).join('')||`<li>🌟 <span>${L('지금 단계를 모두 익혔어요. 다음 단계에 도전할 때예요!','Everything at this stage is mastered. Time for the next stage!')}</span></li>`}</ul></div></div>`:''}
    ${fx?`<div><h4 class="sec-t">${L('게임 속 성과','In-game achievements')}</h4><div class="facts">${fx}</div></div>`:''}
@@ -1032,6 +1053,60 @@ function subjectCard(g,rec,p,a,A){const S=rec.sum,sk=allSkills(S),prog=sk.length
    ${home?`<div><h4 class="sec-t">${L('집에서 함께 해 보기','Try it together at home')}</h4><ul class="home">${home}</ul></div>`:''}
    <p style="margin:0"><a class="go" href="${esc(g.file)}?lang=${LANG}">▶ ${esc(T(g.game))} ${L('하러 가기','— play')}</a></p>
   </div></section>`}
+// ---- the skill check (every game that lists skills): what the child can do now, what is worth a refresh, what is still
+// being learned. Each row adds: last practised (rec.ld), the latest memory check (rec.mem.lg), open mistakes (rec.mx, with
+// the child's answer and the tip), the speed record (math sum.fl), "ahead of grade" (math sum.gr), and for math a one-skill
+// worksheet. can: mastered, the latest memory check not a miss, no often-missed question; refresh: mastered but the latest
+// memory check was a miss or a question is often missed; learning / not yet: from the summary.
+const SKF={},SKC={};
+const SKF_L=[['all','📋',['전체','All']],['can','✅',['지금 할 수 있어요','Can do now']],['ref','🔁',['다시 볼 때예요','Worth a refresh']],['lrn','🟡',['배우는 중','Learning']],['not','⚪',['아직','Not yet']],['mis','❗',['틀린 문제 있음','Has mistakes']]];
+const fmtSec=x=>{x=Math.max(0,Math.round(+x||0));const m=Math.floor(x/60),r=x%60;return LANG==='en'?(m?`${m} min ${r} s`:`${r} s`):(m?`${m}분 ${r}초`:`${r}초`)};
+function skillInfo(rec,a){const S=rec.sum||{},lg=(rec.mem&&rec.mem.lg)||[],ld=rec.ld||{},fl={},mem={},mis={},out={};
+ (S.fl||[]).forEach(f=>{if(f&&f.sk)(fl[f.sk]||(fl[f.sk]=[])).push(f)});
+ lg.forEach(e=>{if(Array.isArray(e)&&e[1]&&(!mem[e[1]]||mem[e[1]].d<=e[0]))mem[e[1]]={d:e[0],gap:+e[2]||0,ok:!!e[3],p:e[4]==='p'}});
+ ((a&&a.mist)||[]).forEach(x=>{if(!x.fixed&&x.e&&x.e.s)(mis[x.e.s]||(mis[x.e.s]=[])).push(x)});
+ allSkills(S,1).forEach(k=>{const m=mem[k.id],mx=mis[k.id]||[],f=k.st===2?((m&&!m.ok)||mx.some(x=>x.often)?'ref':'can'):k.st===1?'lrn':'not';
+  out[k.id]={k,f,m,mx,ld:ld[k.id]||'',fl:fl[k.id]||[],ahead:!!(S.gr&&k.g&&!k.area.opt&&k.g>S.gr)}});return out}
+const skHit=(x,f)=>f==='all'||(f==='mis'?x.mx.length>0:x.f===f);
+function skRow(c,k){const {g,rec,info,stat,si}=c,x=si[k.id]||{f:'not',mx:[],fl:[]},s=stat(k),w=k.st===2&&rec.when?rec.when[k.id]:null,tr=info[k.id]&&info[k.id].trend;
+ const bits=[];
+ if(x.ld)bits.push(`🗓 ${L(`최근 연습 ${ago(x.ld)}`,`practised ${ago(x.ld)}`)}`);
+ if(x.m&&x.m.gap>=1)bits.push(x.m.ok?`🧠 ${L(`${x.m.gap}일 만에 다시 풀어도 맞힘`,`right again after ${x.m.gap} day${x.m.gap>1?'s':''}`)}${x.m.p?L(' (종이)',' (paper)'):''}`:`<span class="bad">🧠 ${L(`${x.m.gap}일 만에 다시 풀 때 틀림`,`missed when it came back after ${x.m.gap} day${x.m.gap>1?'s':''}`)}${x.m.p?L(' (종이)',' (paper)'):''}</span>`);
+ x.fl.forEach(f=>{const l=f.last||{};if(!l.n)return;bits.push(`⏱ ${esc(T(f.name||['','']))}: ${L(`${l.n}문제 ${fmtSec(l.s)}`,`${l.n} facts in ${fmtSec(l.s)}`)}${f.best&&f.best<l.s?L(` (최고 ${fmtSec(f.best)})`,` (best ${fmtSec(f.best)})`):''}`)});
+ if(x.ahead)bits.push(`🚀 ${L('학년보다 앞서 배웠어요','ahead of grade')}`);
+ const sheet=g.id==='math'&&!DEMO&&k.st===2&&!(k.area&&k.area.opt)&&(x.f==='ref'||x.mx.length)?`<a class="sk-pp" href="${esc(`math_aquarium.html?paper=1&kind=skill&sk=${encodeURIComponent(k.id)}&lang=${LANG}${me()?'&p='+encodeURIComponent(me().id):''}`)}">📝 ${L('이 기술 연습지','Worksheet for this skill')}</a>`:'';
+ const mx=x.mx.length?`<details class="sk-mx"><summary>❗ ${L(`틀린 문제 ${x.mx.length}가지 보기`,`See ${x.mx.length} missed question${x.mx.length>1?'s':''}`)}</summary><div class="mxl">${x.mx.slice(0,3).map(m=>mxCard(m,false)).join('')}</div></details>`:'';
+ const lab=x.f==='can'?['✅',L('지금 할 수 있어요','Can do now')]:x.f==='ref'?['🔁',L('다시 볼 때예요','Worth a refresh')]:x.f==='lrn'?['🟡',L('배우는 중','Learning')]:['⚪',L('아직','Not yet')];
+ const sub=[k.g?L(`${k.g}학년`,`Grade ${k.g}`):'',k.tier?L(`${k.tier}단계까지 열림`,`level ${k.tier} open`):'',k.school?T(k.school):'',k.st===2&&w?L(`${ago(w)} 익힘`,`mastered ${ago(w)}`):''].filter(Boolean);
+ return `<li class="sk-${x.f}"><span class="st" role="img" aria-label="${esc(lab[1])}">${lab[0]}</span><b>${esc(T(k.name))}</b><span class="acc num">${s?`${pct(s.a)}% (${s.r}/${s.r+s.w})`:k.st===1?pct(+k.p||0)+'%':''}${tr!=null&&Math.abs(tr)>=.1?(tr>0?` <em class="up">▲${pct(tr)}</em>`:` <em class="dn">▼${pct(-tr)}</em>`):''}</span>${sub.length?`<small>${sub.map(esc).join(' · ')}</small>`:''}${bits.length?`<div class="sk-x">${bits.map(b=>`<span>${b}</span>`).join('')}</div>`:''}${mx||sheet?`<div class="sk-y">${mx}${sheet}</div>`:''}</li>`}
+function skillBox(gid){const c=SKC[gid];if(!c)return '';const {rec,si}=c,S=rec.sum||{},all=Object.values(si),cnt={all:all.length,can:0,ref:0,lrn:0,not:0,mis:0};
+ all.forEach(x=>{cnt[x.f]++;if(x.mx.length)cnt.mis++});
+ let f=SKF[gid]||'all';if(!cnt[f])f='all';
+ const chips=`<div class="seg2 scr skf" role="group" aria-label="${esc(L('기술 골라 보기','Show skills'))}">${SKF_L.filter(([id])=>id==='all'||cnt[id]).map(([id,ic,nm])=>`<button type="button" data-skf="${gid}|${id}" aria-pressed="${f===id}">${ic} ${esc(L(nm[0],nm[1]))} <span class="num">${cnt[id]}</span></button>`).join('')}</div>`;
+ const areas=(S.areas||[]).map(ar=>{const ks=ar.skills||[],show=ks.filter(k=>si[k.id]&&skHit(si[k.id],f));if(!show.length)return '';
+  const m=ks.filter(k=>k.st===2).length,pr=ks.filter(k=>k.st===1).length,z=ks.length-m-pr,av=ks.length?ks.reduce((t,k)=>t+(+k.p||0),0)/ks.length:0;
+  return `<details class="area${ar.opt?' opt':''}"${f!=='all'?' open':''}><summary><span class="a-ic">${esc(ar.icon||'•')}</span><span class="a-nm">${esc(T(ar.name))}</span><span class="a-pc num">${pct(av)}%</span>
+   <span class="a-bar" aria-hidden="true"><i style="width:${m/ks.length*100}%;background:var(--c)"></i><i style="width:${pr/ks.length*100}%;background:color-mix(in srgb,var(--c) 38%,#fff)"></i></span>
+   <span class="a-sub"><u>${f!=='all'?L(`${show.length}개 기술`,`${show.length} skill${show.length>1?'s':''}`)+' · ':''}${L(`익힘 ${m} · 연습 중 ${pr} · 아직 ${z}`,`Mastered ${m} · Practising ${pr} · Not yet ${z}`)}</u>${ar.school&&T(ar.school)!==T(ar.name)?`<span>📚 ${esc(T(ar.school))}</span>`:''}</span></summary>
+   <ul class="skills">${show.map(k=>skRow(c,{...k,area:ar})).join('')}</ul></details>`}).join('');
+ const how={all:L('영역을 누르면 기술마다 정답률, 최근 변화(▲▼), 최근 연습, 기억 확인을 볼 수 있어요.','Tap an area to see each skill’s accuracy, recent change (▲▼), last practice and memory check.'),
+  can:L('익힌 기술 가운데, 며칠 지나 다시 풀 때도 맞혔고 자주 틀리는 문제가 없는 것이에요.','Mastered skills that were right again days later, with no often-missed question.'),
+  ref:L('익혔지만 며칠 지나 다시 풀 때 틀렸거나, 자주 틀리는 문제가 있는 기술이에요. 게임이 곧 다시 물어봐요.','Mastered, but missed when it came back days later, or a question in it is often missed. The game will bring it back soon.'),
+  lrn:L('지금 연습하고 있는 기술이에요. 퍼센트는 익히기까지 얼마나 왔는지예요.','Skills being practised now. The percent is how close each one is to mastered.'),
+  not:L('아직 시작하지 않은 기술이에요. 게임은 순서대로 열어 줘요.','Skills not started yet. The game opens them in order.'),
+  mis:L('틀린 문제가 남아 있는 기술이에요. 눌러서 아이의 답과 정답, 도움말을 함께 보세요.','Skills with a missed question still open. Tap to see your child’s answer, the right one and a tip.')}[f];
+ return `${chips}<div class="areas">${areas||`<p class="empty">${L('해당하는 기술이 없어요.','No skills here.')}</p>`}</div><p class="note">${how}</p>`}
+// ⏱ the math speed check: off by default, a grown-up turns it on here (the report is behind the grown-up gate).
+// Stored as mathAquarium.parent@<profile> = {fl:1, clock:1|0}; the game reads it (flu.js). Only self-comparison is shown.
+const fluKey=()=>'mathAquarium.parent'+(me()?'@'+me().id:'');
+function fluBox(g,S){if(g.id!=='math')return '';const pf=DEMO?{fl:1,clock:1}:getJ(fluKey())||{},on=!!pf.fl,clock=pf.clock!==0,list=(S&&S.fl)||[];
+ const hist=f=>{const h=(f.hist||[]).slice(-10);if(h.length<2)return '';const mx=Math.max(...h),mn=Math.min(...h);return `<span class="fl-sp" aria-hidden="true">${h.map(v=>`<i style="height:${Math.round(25+75*(mx>mn?(v-mn)/(mx-mn):.5))}%"></i>`).join('')}</span>`};
+ return `<div class="flu"><h4 class="sec-t">⏱ ${L('빠르기 확인 (보호자가 켜는 기능)','Speed check (a grown-up turns it on)')}</h4>
+  <p class="note">${L('기본은 꺼져 있어요. 켜면 게임 첫 화면에 ‘빠르기 확인’이 생겨요. 아이가 이미 배운 연산 20문제를 풀고, 걸린 시간은 <b>아이 자신의 지난 기록과만</b> 비교해요. 다른 아이와 비교하거나 시간을 줄여 가는 압박은 없어요. 시간 때문에 불안해하는 아이라면 꺼 두거나 시계를 숨겨 주세요.','Off by default. When on, the game’s home screen shows a Speed check: 20 facts your child has already learned, and the time is compared <b>only with your child’s own earlier times</b>. No comparing with other children, no countdown. If timing makes your child anxious, leave it off or hide the clock.')}</p>
+  <div class="fl-sw"><label class="hidesw"><input type="checkbox" data-flu="fl"${on?' checked':''}${DEMO?' disabled':''}> ${L('빠르기 확인 켜기','Turn on the speed check')}</label>
+  <label class="hidesw"><input type="checkbox" data-flu="clock"${clock?' checked':''}${DEMO||!on?' disabled':''}> ${L('푸는 동안 아이에게 시계 보이기','Show the clock while my child plays')}</label></div>
+  ${DEMO?`<p class="note">${L('예시 리포트에서는 바꿀 수 없어요.','Can’t be changed in the sample report.')}</p>`:''}
+  ${list.length?`<ul class="fl-list">${list.map(f=>{const l=f.last||{};return `<li><b>${esc(T(f.name||['','']))}</b><span class="num">${l.p?L(`최근: 종이 ${l.n||0}문제 ${fmtSec(l.s)} · 맞힘 ${l.ok||0}`,`last: ${l.n||0} on paper in ${fmtSec(l.s)} · ${l.ok||0} right`):L(`최근: ${l.n||0}문제 ${fmtSec(l.s)} · 처음에 맞힘 ${l.ok||0}`,`last: ${l.n||0} facts in ${fmtSec(l.s)} · ${l.ok||0} right first try`)}${f.best?L(` · 최고 ${fmtSec(f.best)}`,` · best ${fmtSec(f.best)}`):''} · ${L(`기록 ${f.n}번`,`${f.n} run${f.n>1?'s':''}`)}</span>${hist(f)}</li>`}).join('')}</ul>${list.some(f=>(f.hist||[]).length>=2)?`<p class="note">${L('막대는 게임에서 한 기록마다 한 문제에 걸린 시간이에요(낮을수록 빨라요).','Bars show seconds per fact in each game run (lower is faster).')}</p>`:''}`:on?`<p class="note">${L('아직 기록이 없어요. 아이가 빠르기 확인을 하면 여기에 보여요.','No runs yet. They will show here after your child tries the speed check.')}</p>`:''}</div>`}
 // one missed kind of question; with answers hidden, a tap shows them (for redoing it together)
 function mxCard(x,hide){const e=x.e;return `<article class="mx${hide?' hid':''}" style="--c:${x.g.c}"><header><span>${gIc(x.g,'sm')} ${esc(subjName(x.g))}${x.skill?' · '+esc(T(x.skill.name)):''}</span>${x.fixed?`<span class="mx-st ok">✓ ${L('이제 맞혀요','Got it now')}</span>`:x.often?`<span class="mx-st">${L('자주 틀려요','Often missed')}</span>`:`<span class="mx-st once">${L('한 번 틀림','Missed once')}</span>`}</header>
  <p class="mx-q">${esc(T(e.q))}</p>
@@ -1080,10 +1155,16 @@ function reachCard(){if(DEMO||!window.mgPlus||mgPlus.mode==='open'||mgPlus.has()
 function paperCard(R,played){const P=[['math','math_aquarium','🐠',['수학','Math']],['science','science_guardians','🔬',['과학','Science']]].filter(x=>played.some(g=>g.id===x[0]));if(!P.length)return '';
  const ps=P.reduce((a,[id])=>a+(R[id]&&R[id].r&&R[id].r.mem?(R[id].r.mem.lg||[]).filter(e=>e[4]==='p').length:0),0);
  const href=f=>`${f}.html?paper=1&lang=${LANG}${!DEMO&&PROF.cur?'&p='+encodeURIComponent(PROF.cur):''}`;
- return `<section class="card" id="paperCard"><div class="h2"><h2>📝 ${L('종이 연습지','Paper worksheet')}</h2><span>${L('10문제 · 10~15분','10 questions · 10–15 min')}</span></div>
+ return `<section class="card" id="paperCard"><div class="h2"><h2>📝 ${L('종이 연습지','Paper worksheet')}</h2><span>${L('10~20문제 · 10~25분','10–20 questions · 10–25 min')}</span></div>
   <p class="focus">${L('게임에서 배우고 맞힌 것 가운데 다시 볼 때가 된 것으로 연습지를 만들어요. 연필로 손으로 써서 풀면 기억이 더 단단해져요. 정답지도 함께 나와요.','Made from what your child has learned and got right in the game, starting with what is due for review. Writing answers by hand helps memory stick. An answer key comes with it.')}</p>
   <ol class="note" style="margin:8px 0 10px;padding-left:20px;line-height:1.6"><li>${L('연습지를 열어 인쇄해요.','Open the sheet and print it.')}</li><li>${L('아이가 연필로 풀어요. 시간 제한은 없어요.','Your child solves it with a pencil, with no time limit.')}</li><li>${L('<b>채점하기</b>에서 틀린 문제만 표시하면 게임이 그 문제를 곧 다시 연습시키고, 위의 기억 기록에도 들어가요.','In <b>Mark it</b>, tap only the wrong ones: the game practises them again soon, and they count in the memory record.')}</li></ol>
-  ${DEMO?`<p class="note">${L('예시 리포트에서는 열리지 않아요.','Not available in the sample report.')}</p>`:`<div class="pp-go" style="display:flex;flex-wrap:wrap;gap:8px">${P.map(([id,f,ic,nm])=>`<a class="go" href="${esc(href(f))}">${ic} ${L(`${nm[0]} 연습지 만들기`,`Make a ${nm[1].toLowerCase()} worksheet`)}</a>`).join('')}</div>`}${ps?`<p class="note">${L(`지금까지 종이로 채점한 문제 ${ps}개`,`${ps} answers marked on paper so far`)}</p>`:''}</section>`}
+  ${DEMO?`<p class="note">${L('예시 리포트에서는 열리지 않아요.','Not available in the sample report.')}</p>`:`<div class="pp-go" style="display:flex;flex-wrap:wrap;gap:8px">${P.map(([id,f,ic,nm])=>`<a class="go" href="${esc(href(f))}">${ic} ${L(`${nm[0]} 연습지 만들기`,`Make a ${nm[1].toLowerCase()} worksheet`)}</a>`).join('')}</div>${mathKinds(R,href)}`}${ps?`<p class="note">${L(`지금까지 종이로 채점한 문제 ${ps}개`,`${ps} answers marked on paper so far`)}</p>`:''}</section>`}
+// the other math sheets (paper.js kinds): one skill (from a skill row), a fact sheet, thinking puzzles. The sheet page has the
+// same chooser; a link is shown only when the record says the child has something for it.
+function mathKinds(R,href){const r=R.math&&R.math.r,S=r&&r.sum;if(!S)return '';const sk=allSkills(S,1),FS=['g1-04','g1-05','g1-17','g1-18','g2-10','g2-11','g2-12','g3-06'];
+ const fact=(S.gr||0)>=2||sk.some(k=>FS.includes(k.id)&&k.st===2),pz=(S.areas||[]).some(a=>a.opt&&(a.skills||[]).length),one=sk.some(k=>k.st===2&&!k.area.opt);
+ const ks=[one&&['skill','🎯',['한 가지 기술','One skill']],fact&&['fact','⏱',['연산 시트 30·60문제','Fact sheet, 30 or 60']],pz&&['pz','🧩',['생각 깊은 문제','Thinking puzzles']]].filter(Boolean);if(!ks.length)return '';
+ return `<p class="note" style="margin:10px 0 6px">${L('수학은 이런 연습지도 만들 수 있어요:','Math can also make:')}</p><div style="display:flex;flex-wrap:wrap;gap:8px">${ks.map(([k,ic,nm])=>`<a class="go ghost" href="${esc(href('math_aquarium')+'&kind='+k)}">${ic} ${esc(L(nm[0],nm[1]))}</a>`).join('')}</div>`}
 function homeHTML(A,R,played,dayAll){const wk=week(0),pl=getS('moonGames.reportPlan')||{};const done=pl.w===wk?pl.d||{}:{};
  const items=planItems(A,R,played),nd=items.filter(i=>done[i.id]).length;
  const goal=getS('moonGames.reportGoal')||{days:4,mins:15};const dl=[];for(let i=0;i<7;i++){const d=new Date(wk+'T12:00:00');d.setDate(d.getDate()+i);dl.push(d)}
@@ -1214,12 +1295,14 @@ function bindCommon(){bindCal();const app=$('app');
   if(b=q('[data-go]')){goTo(b.dataset.go);return}
   if(b=q('[data-subj]')){showSubj(b.dataset.subj);return}
   if(b=q('[data-mxf]')){MXF=b.dataset.mxf;MXALL=false;$('mxBox').innerHTML=mistakesHTML(LASTA);const f=document.querySelector(`[data-mxf="${MXF}"]`);if(f)f.focus();return}
+  if(b=q('[data-skf]')){const [gid,f]=b.dataset.skf.split('|');SKF[gid]=f;const box=$('skbox-'+gid);if(box){box.innerHTML=skillBox(gid);const n=box.querySelector(`[data-skf="${CSS.escape(b.dataset.skf)}"]`);if(n)n.focus()}return}
   if(b=q('[data-mxg]')){MXG=b.dataset.mxg;$('mxBox').innerHTML=mistakesHTML(LASTA);const f=document.querySelector(`[data-mxg="${MXG}"]`);if(f)f.focus();return}
   if(b=q('[data-mxall]')){MXALL=true;$('mxBox').innerHTML=mistakesHTML(LASTA);return}
   if(b=q('[data-reveal]')){b.closest('.mx').classList.remove('hid');b.remove();return}
   if(b=q('[data-plan]')){const wk=week(0),cur=getS('moonGames.reportPlan')||{},d=cur.w===wk?cur.d||{}:{},id=b.dataset.plan;d[id]=!d[id];setS('moonGames.reportPlan',{w:wk,d});rerender(`[data-plan="${CSS.escape(id)}"]`);return}
   if(b=q('[data-goal]')){const [k,v]=b.dataset.goal.split(':'),g=getS('moonGames.reportGoal')||{days:4,mins:15};g[k]=Math.max(k==='days'?1:5,Math.min(k==='days'?7:60,g[k]+(+v)));setS('moonGames.reportGoal',g);rerender(`[data-goal="${b.dataset.goal}"]`);return}};
- app.onchange=e=>{if(e.target.id==='mxHide'){MXHIDE=e.target.checked;$('mxBox').innerHTML=mistakesHTML(LASTA);const c=$('mxHide');if(c)c.focus()}};
+ app.onchange=e=>{const fl=e.target.dataset&&e.target.dataset.flu;if(fl&&!DEMO){const k=fluKey(),pf=getJ(k)||{};if(fl==='fl'){pf.fl=e.target.checked?1:0;if(pf.clock==null)pf.clock=1}else pf.clock=e.target.checked?1:0;try{localStorage.setItem(k,JSON.stringify(pf))}catch(x){}rerender(`[data-flu="${fl}"]`);return}
+  if(e.target.id==='mxHide'){MXHIDE=e.target.checked;$('mxBox').innerHTML=mistakesHTML(LASTA);const c=$('mxHide');if(c)c.focus()}};
  const tl=document.querySelector('.tabs');if(tl)tl.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;const ts=[...tl.querySelectorAll('[data-tab]')],i=ts.findIndex(x=>x.dataset.tab===TAB);
   const j=e.key==='Home'?0:e.key==='End'?ts.length-1:(i+(e.key==='ArrowRight'?1:-1)+ts.length)%ts.length;e.preventDefault();showTab(ts[j].dataset.tab,true)}}
 // ---------------------------------------------------------------- the sample report (?demo=1): a made-up child, clearly labelled
@@ -1235,7 +1318,8 @@ function demoRecords(){const out={};let seed=7;const rnd=()=>(seed=(seed*16807)%
    for(let j=0;j<(k.st===2?4:2);j++){const gap=GAPS[Math.floor(rnd()*GAPS.length)],ago=Math.floor(rnd()*55),ok=rnd()<m-gap*.004?1:0,b=gap<=2?1:gap<=6?3:gap<=20?7:21,d=dkey(daysAgo(ago)),wk=week(Math.floor(ago/7));
     (mem.b[b]||(mem.b[b]=[0,0]))[ok?0:1]++;if(ago<84)(mem.w[wk]||(mem.w[wk]=[0,0]))[ok?0:1]++;if(ok)mem.st++;mem.lg.push([d,k.id,gap,ok,sum.id==='math'&&j===3?'p':'g'])}});
   mem.lg.sort((a,b)=>a[0]<b[0]?-1:1);
-  return {v:1,days,sum,when,at:Date.now(),sk,skw,mx,ls,mem}};
+  const ld={};mem.lg.forEach(e=>{ld[e[1]]=e[0]}); // last practised: the latest memory check (no extra random draws)
+  return {v:1,days,sum,when,at:Date.now(),sk,skw,mx,ls,mem,ld}};
  for(const g of GAMES){const s=DEMO_SUM[g.id];if(s){s.id=g.id;out[g.id]={r:mk(s,g.id==='math'?14:g.id==='music'?8:g.id==='science'?7:g.id==='coding'?6:3,g.id==='chess'?.74:.86,g.id==='math'?.25:g.id==='marble'?.8:.55),saved:true}}else out[g.id]={r:null,saved:false}}
  return out}
 const mxe=(id,s,qk,qe,ak,ae,gk,ge,n,k,ok,tk,te,ago)=>({id,s,q:[qk,qe],a:[ak,ae],g:gk?[gk,ge]:undefined,n,k,ok,tip:tk?[tk,te]:undefined,ago});
@@ -1257,7 +1341,9 @@ const DEMO_SUM={
   areas:[{id:'num',name:['수와 계산','Numbers and operations'],icon:'🔢',school:['2022 개정 교육과정 · 수와 연산 영역','Ontario: Number'],skills:[sk('m1','세 자리 수의 덧셈','Adding 3-digit numbers',2,1,{g:3,r:46,w:4}),sk('m2','세 자리 수의 뺄셈','Subtracting 3-digit numbers',2,1,{g:3,r:38,w:6}),sk('m3','곱셈구구 활용','Using times tables',1,.6,{g:3,r:22,w:7}),sk('m4','나눗셈의 뜻','What division means',1,.3,{g:3,r:9,w:5}),sk('m5','분수로 나타내기','Writing fractions',0,0,{g:3})]},
    {id:'geo',name:['도형과 측정','Geometry and measurement'],icon:'📐',school:['2022 개정 교육과정 · 도형과 측정 영역','Ontario: Spatial Sense'],skills:[sk('m6','평면도형 알아보기','Flat shapes',2,1,{g:3,r:30,w:3}),sk('m7','길이 재기 (mm, km)','Measuring length (mm, km)',1,.5,{g:3,r:12,w:5}),sk('m8','시각과 시간','Telling time',2,1,{g:3,r:27,w:2})]},
    {id:'pat',name:['규칙과 관계','Patterns and relationships'],icon:'🔁',school:['2022 개정 교육과정 · 변화와 관계 영역','Ontario: Algebra'],skills:[sk('m9','규칙 찾기','Finding patterns',2,1,{g:3,r:18,w:1}),sk('m10','□ 구하기','Finding the missing number',1,.4,{g:3,r:8,w:4})]},
-   {id:'dat',name:['자료와 가능성','Data and probability'],icon:'📊',school:['2022 개정 교육과정 · 자료와 가능성 영역','Ontario: Data'],skills:[sk('m11','그림그래프','Pictographs',0,0,{g:3})]}],
+   {id:'dat',name:['자료와 가능성','Data and probability'],icon:'📊',school:['2022 개정 교육과정 · 자료와 가능성 영역','Ontario: Data'],skills:[sk('m11','그림그래프','Pictographs',0,0,{g:3})]},
+   {id:'pz',opt:1,name:['생각 깊은 문제 (선택 도전)','Thinking puzzles (optional challenge)'],icon:'🧩',school:['교과서 밖 사고력 문제 · 학년 진도와 따로','Beyond the curriculum · separate from grade progress'],skills:[sk('pz-order','순서 논리','Order logic',2,1,{r:11,w:2,tier:3}),sk('pz-seq','수 규칙 찾기','Number patterns',1,.56,{r:6,w:3,tier:2}),sk('pz-back','거꾸로 풀기','Working backwards',1,.22,{r:2,w:1,tier:1})]}],
+  gr:3,fl:[{id:'add20',sk:'m1',name:['받아올림 덧셈 (20까지)','Adding to 20'],n:6,last:{d:'',s:74,n:20,ok:19,p:0},best:71,hist:[5.6,5.1,4.6,4.2,3.6,3.7]},{id:'mulA',sk:'m3',name:['곱셈구구 ×2, 5, 3, 6','Times tables ×2, 5, 3, 6'],n:3,last:{d:'',s:118,n:20,ok:17,p:0},best:118,hist:[7.9,6.8,5.9]}],
   total:{r:612,w:88},facts:[['🐠','수조 14곳 오픈','14 tanks opened'],['👨‍👩‍👧','손님 1,240명','1,240 visitors'],['🎓','2학년 마스터','Grade 2 mastered']],
   talk:[['234 + 158을 어떻게 계산했는지 설명해 줄래?','How did you work out 234 + 158?','일의 자리부터 더하고, 10이 넘으면 받아올림해요 (392).','Add the ones first and regroup when it’s 10 or more (392).'],['한 시간은 몇 분이야?','How many minutes are in an hour?','60분이에요.','60 minutes.']],
   home:[['장 볼 때 두 물건의 가격을 더해 보게 해 주세요.','At the store, have your child add the prices of two items.'],['시계를 보고 “10분 뒤는 몇 시야?” 물어봐 주세요.','Look at a clock and ask, “What time will it be in 10 minutes?”']]},

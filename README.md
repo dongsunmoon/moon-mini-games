@@ -13,7 +13,7 @@ Mini games for kids that run right in the browser on phones, tablets and PCs.
 | 💻 꼬마 코딩 섬 · Little Coding Island | `coding_island.html` | 파이의 로봇 버거 가게: 내 캐릭터로 걸어 다니며 장사하고, 진짜 파이썬으로 로봇을 가르쳐 가게 키우기 · 코딩 학교 미션 84개 · 주민 부탁 · 보스전 13 · 미니게임 4(진짜 낚시 포함) |
 | ♞ 꼬마 체스 기사단 · Little Chess Knights | `chess_knights.html` | 체스 퍼즐 모험 6지역 · 보스 AI 대결 · 번개 퍼즐 · 레벨업과 상점 |
 | 🕵️ 꼬마 탐정단 · Little Sleuths | `detective_game.html` | 목격자 단서로 범인 찾기, 순찰 미니게임 7종 |
-| 🪁 꼬마 한국 마을 · Little Korea Village | `korea_village.html` | 윷놀이·제기차기·투호·자치기·구슬치기(2~4팀), 태권도 띠, 설날·추석, 존댓말 심부름, 한국 요리, 한국 여행 10곳, 부모님·한글학교 선생님 안내 |
+| 🪁 안녕, 한국! · Annyeong, Korea! | `korea_village.html` | 할머니네 마을에서 보내는 날들: 댓돌에 신발 벗기, 두부 심부름(높임말), 제기차기, 김밥 싸기, 한강 소풍, 태권도, 경복궁, 할아버지 생신, 가족 윷놀이, 그림일기 |
 | 🔮 꼬마 구슬 레이스 · Little Marble Rally | `marble_rush_3d.html` | 진짜 물리로 튕기는 마블런 레이스, 내 구슬 응원 · 리그 5경기 · 나만의 코스 만들기 · 구슬 실험실 · 배지와 꾸미기 |
 | 📊 학부모 학습 리포트 · Learning report | `report.html` | 아이가 게임마다 무엇을 배웠는지 학교 교과와 연결해 보여 주는 학부모용 화면 · 학습 시간·정답률·익힌 기술·학습 달력·과목별 진도 · 아이에게 물어볼 질문과 집에서 해 볼 활동 · 예시 리포트(`report.html?demo=1`) |
 

@@ -1321,6 +1321,10 @@ body.hasboard #app{padding-bottom:84px}
 .guide details.plan summary{font-weight:900;cursor:pointer;min-height:40px;display:flex;align-items:center}
 .guide details.plan li{margin:6px 0;line-height:1.5}
 .guide .link{border:0;background:#fff3d4;border-radius:10px;min-width:40px;min-height:34px;font-weight:900;cursor:pointer}
+.hcard.done{animation:kvPop .5s}
+@media (prefers-reduced-motion:reduce){.hcard.done{animation:none}}
+/* the child's own profile picture (coachMe) shown as a team icon: size it like the emoji it replaces */
+img.te{width:1.15em;height:1.15em;object-fit:contain;display:inline-block;vertical-align:middle;flex:none;max-width:none}
 
 /*COACH:BEGIN*/
 /* Coach Moon: one line inside result windows (.mcoach) and a corner bubble at good moments (#coachPop, never takes taps) */
@@ -1452,25 +1456,30 @@ const yutOf=flat=>YUT.find(y=>y.flat===flat);
 const NAT_U=['','하나','둘','셋','넷','다섯','여섯','일곱','여덟','아홉'],NAT_UR=['','hana','dul','set','net','daseot','yeoseot','ilgop','yeodeol','ahop'];
 const NAT_T=['','열','스물','서른','마흔','쉰','예순','일흔','여든','아흔'],NAT_TR=['','yeol','seumul','seoreun','maheun','swin','yesun','ilheun','yeodeun','aheun'];
 const natKo=n=>n>=100?'백':NAT_T[Math.floor(n/10)%10]+NAT_U[n%10];
-const natRom=n=>n>=100?'baek':NAT_TR[Math.floor(n/10)%10]+NAT_UR[n%10];
+// Revised Romanization follows the sound where tens and ones meet: 열넷 yeollet, 열여섯 yeollyeoseot, 열일곱 yeorilgop,
+// 열아홉 yeorahop, 서른여섯 seoreunnyeoseot (ㄹ+ㄴ → ll, ㄴ added before 여, ㄹ before a vowel → r). ㅎ is kept: 열하나 yeolhana.
+const romJoin=(t,u)=>{if(!t||!u)return t+u;const l=/l$/.test(t),n=/n$/.test(t);
+ if(l&&/^[ai]/.test(u))return t.slice(0,-1)+'r'+u;if(l&&/^n/.test(u))return t+'l'+u.slice(1);if(l&&/^y/.test(u))return t+'l'+u;if(n&&/^y/.test(u))return t+'n'+u;return t+u};
+const natRom=n=>n>=100?'baek':romJoin(NAT_TR[Math.floor(n/10)%10],NAT_UR[n%10]);
 // counting things with 자 (an old length unit): 한 자, 두 자, 세 자, 네 자, 다섯 자 …
 // order words (first, second…) for the marble holes
 const ORD=[['첫째','cheotjjae','1st','first'],['둘째','duljjae','2nd','second'],['셋째','setjjae','3rd','third']];
 const CNT_U=['','한','두','세','네','다섯','여섯','일곱','여덟','아홉'],CNT_UR=['','han','du','se','ne','daseot','yeoseot','ilgop','yeodeol','ahop'];
-const cntKo=n=>n<10?CNT_U[n]:(n<20?'열'+CNT_U[n-10]:natKo(n));
-const cntRom=n=>n<10?CNT_UR[n]:(n<20?'yeol'+CNT_UR[n-10]:natRom(n));
+// before a counter word: 한 번, 스무 번, 스물한 번 (20 alone is 스무)
+const cntKo=n=>n>=100?String(n):n===20?'스무':NAT_T[Math.floor(n/10)%10]+CNT_U[n%10];
+const cntRom=n=>n>=100?String(n):n===20?'seumu':romJoin(NAT_TR[Math.floor(n/10)%10],CNT_UR[n%10]);
 // ---- culture cards: [id, emoji, ko name, en name, rom, fact ko, fact en, where it comes from (ko, en)]
 const CARDS=[
  ['seollal','🎊','설날','Seollal (Korean New Year)','Seollal','음력으로 새해 첫날인 큰 명절이에요. 가족이 모여 떡국을 먹고 어른께 세배를 해요.','The first day of the lunar new year, a big holiday. Families get together, eat rice cake soup and bow to their elders.',['설날 이야기','the Seollal story']],
  ['sebae','🙇','세배','Sebae (New Year’s bow)','sebae','설날 아침 어른께 큰절을 드려요. 흔히 “새해 복 많이 받으세요!” 하고 인사해요.','On New Year’s morning, children bow deeply to their elders. People often say “Saehae bok mani badeuseyo!”, which means “Have lots of luck in the new year!”',['설날 이야기','the Seollal story']],
  ['sebaetdon','✉️','세뱃돈','Sebaetdon (New Year money)','sebaetdon','세배를 하면 어른들이 좋은 말씀(덕담)과 함께 용돈을 주시기도 해요.','After the bow, elders often give kind wishes and a little New Year money.',['설날 이야기','the Seollal story']],
  ['tteokguk','🍲','떡국','Tteokguk (rice cake soup)','tteokguk','얇게 썬 떡을 넣어 끓인 국이에요. 설날에 떡국을 먹으면 한 살 더 먹는다고 해요.','Soup with thin slices of rice cake. People say that eating it on New Year’s Day makes you one year older.',['설날 이야기','the Seollal story']],
- ['bokjumeoni','👛','복주머니','Bokjumeoni (lucky pouch)','bokjumeoni','“복이 들어오라”는 뜻을 담은 예쁜 주머니예요. 한복을 입을 때 들기도 해요.','A pretty pouch that wishes for good luck (bok). People carry it when they wear hanbok.',['설날 이야기','the Seollal story']],
+ ['bokjumeoni','👛','복주머니','Bokjumeoni (lucky pouch)','bokjumeoni','“복이 들어오라”는 뜻을 담은 예쁜 주머니예요. 한복을 입을 때 허리에 차거나 손에 들기도 해요.','A pretty pouch that wishes for good luck (bok). Some people tie one at the waist or carry it with hanbok.',['설날 이야기','the Seollal story']],
  ['hanbok','👗','한복','Hanbok (Korean clothes)','hanbok','한국의 전통 옷이에요. 요즘은 명절이나 결혼식 같은 특별한 날에 많이 입어요.','Traditional Korean clothes. Today people wear them on holidays and special days such as weddings.',['설날 이야기','the Seollal story']],
  ['ondol','🔥','온돌','Ondol (warm floor)','ondol','방바닥 밑으로 따뜻한 열이 지나가 바닥을 데워요. 따뜻한 바닥에 앉고 눕기 때문에 집 안에서는 신발을 벗어요.','Heat runs under the floor and warms the room. People sit and sleep on the warm floor, so shoes come off indoors.',['설날 이야기','the Seollal story']],
  ['insa','🙂','인사','Insa (greeting)','insa','어른께는 허리를 숙이며 “안녕하세요!” 하고 인사해요.','Greet elders with a little bow and “Annyeonghaseyo!”',['설날 이야기','the Seollal story']],
  ['twohands','🙌','두 손으로','With two hands','du son-euro','어른께 물건을 드리거나 받을 때는 두 손으로 해요. 공손하다는 뜻이에요.','Give things to elders and take things from them with two hands. It shows respect.',['설날 · 추석 이야기','the holiday stories']],
- ['sujeo','🥢','수저','Sujeo (spoon and chopsticks)','sujeo','숟가락과 젓가락을 함께 수저라고 해요. 한국에서는 밥과 국을 숟가락으로 먹고, 납작한 쇠젓가락을 많이 써요. 밥그릇은 들지 않고 식탁에 놓고 먹어요. 어른이 먼저 수저를 드시면 함께 먹기 시작해요.','A spoon and chopsticks together are called sujeo. Rice and soup are eaten with the spoon. The meal starts once the eldest picks up their spoon.',['설날 이야기','the Seollal story']],
+ ['sujeo','🥢','수저','Sujeo (spoon and chopsticks)','sujeo','숟가락과 젓가락을 함께 수저라고 해요. 한국에서는 밥과 국을 숟가락으로 먹고, 납작한 쇠젓가락을 많이 써요. 밥그릇은 들지 않고 식탁에 놓고 먹어요. 어른이 먼저 수저를 드시면 함께 먹기 시작해요.','A spoon and chopsticks together are called sujeo. Rice and soup are eaten with the spoon, and flat metal chopsticks are common. The rice bowl stays on the table instead of being lifted. The meal starts once the eldest picks up their spoon.',['설날 이야기','the Seollal story']],
  ['jondaenmal','💬','존댓말','Jondaenmal (polite speech)','jondaenmal','어른이나 처음 만난 사람에게는 “-요”, “-습니다”로 끝나는 존댓말을 써요. 친한 친구나 동생에게는 편한 말(반말)을 써도 돼요.','With elders and people you’ve just met, Koreans use polite speech that ends in -yo or -seumnida. With close friends and younger kids, casual speech (banmal) is fine.',['두부 심부름','the tofu errand']],
  ['deom','🎁','덤','Deom (a little extra)','deom','가게나 시장에서 사장님이 고마운 손님에게 조금 더 얹어 주는 것을 “덤”이라고 해요. 정을 나누는 한국 시장의 인심이에요.','At Korean shops and markets, the owner may add a little extra for a friendly customer. It’s called deom, a small way of sharing warmth.',['두부 심부름','the tofu errand']],
  ['jinji','🍚','높임말 단어','Honorific words','nopimmal','할머니께는 밥 대신 “진지”, 자다 대신 “주무시다”처럼 높이는 말을 써요.','For grandparents, some words change: rice (bap) becomes jinji, and sleep (jada) becomes jumusida.',['할아버지 생신 잔치','Grandpa’s birthday party']],
@@ -1479,7 +1488,7 @@ const CARDS=[
  ['boreumdal','🌕','보름달 소원','Full-moon wish','boreumdal','추석 밤에는 크고 둥근 보름달을 보며 소원을 빌어요.','On Chuseok night, people look at the big round full moon and make a wish.',['추석 이야기','the Chuseok story']],
  ['ganggang','💃','강강술래','Ganggangsullae (circle dance)','ganggangsullae','보름달 아래 여럿이 손을 잡고 둥글게 돌며 노래하는 춤이에요. 유네스코 인류무형문화유산이에요.','A dance where many people hold hands and sing in a circle under the full moon. It is on UNESCO’s Intangible Cultural Heritage list.',['추석 이야기','the Chuseok story']],
  ['yunnori','🪵','윷놀이','Yut nori','yunnori','윷가락 4개를 던져 나온 대로 말을 옮겨요. 도·개·걸·윷·모는 돼지·개·양·소·말을 뜻한다고 해요.','Throw four yut sticks and move your pieces. People say do, gae, geol, yut and mo stand for a pig, a dog, a sheep, a cow and a horse.',['윷놀이','Yut nori']],
- ['yutmath','📊','윷 경우의 수','Counting yut throws','gyeong-u-ui su','윷가락 4개가 떨어지는 모양을 모두 세면 16가지예요. 그중 개(2개 뒤집힘)가 6가지로 가장 많아요.','There are 16 ways four sticks can land. Gae (two flat sides up) has the most: 6 ways.',['윷을 30번 던지기','30 yut throws']],
+ ['yutmath','📊','윷 경우의 수','Counting yut throws','gyeong-u-ui su','윷가락 4개가 떨어지는 모양을 모두 세면 16가지예요. 윷가락이 앞뒤로 반반씩 떨어진다면 개(평평한 면 2개)가 6가지로 가장 많아요. 진짜 윷은 둥근 등 때문에 조금 다를 수 있어요.','There are 16 ways four sticks can land. If each stick lands either way equally, gae (two flat sides up) has the most: 6 ways. Real sticks, with their rounded backs, can come out a little differently.',['윷을 30번 던지기','30 yut throws']],
  ['jegichagi','🪶','제기차기','Jegichagi (jegi kicking)','jegichagi','엽전을 종이나 천으로 싸서 만든 제기를 발로 차며 땅에 떨어뜨리지 않는 놀이예요.','Keep the jegi in the air with your foot. A jegi was made by wrapping a coin in paper or cloth.',['제기차기','Jegi kick']],
  ['tuho','🏺','투호','Tuho (arrow toss)','tuho','항아리에 화살을 던져 넣는 놀이예요. 옛날 궁궐과 양반집에서 즐겼고 지금도 명절에 해요.','Toss arrows into a jar. Long ago it was played in palaces and noble homes, and families still play it on holidays.',['투호','Tuho']],
  ['jachigi','🏏','자치기','Jachigi (stick game)','jachigi','긴 막대(채)로 짧은 막대(알)를 쳐서 멀리 보내고, 채의 길이로 거리를 재요. “자”는 옛날 길이 단위로 약 30cm예요.','Hit a short stick (al) far with a long stick (chae), then measure with the long stick. Ja is an old unit of length, about 30 cm.',['자치기','Jachigi']],
@@ -1488,15 +1497,15 @@ const CARDS=[
  ['hangeul','ㄱ','한글','Hangeul (Korean alphabet)','hangeul','세종대왕이 누구나 쉽게 읽고 쓰도록 만든 글자예요. 1446년에 백성에게 알렸어요. 10월 9일은 한글을 기념하는 한글날이에요.','King Sejong created Hangeul so everyone could learn to read and write easily. He shared it with the people in 1446. October 9 is Hangeul Day.',['학교 가는 날','A school day']],
  ['kkachi','🐦','까치','Kkachi (magpie)','kkachi','까치가 울면 반가운 손님이 온다는 옛말이 있어요.','An old saying goes: when a magpie calls, a welcome guest is coming.',['까치 팀으로 이기기','winning as the Magpie Team']],
  ['horangi','🐯','호랑이 옛이야기','Tiger folk tales','horangi','호랑이는 한국 옛이야기에 자주 나와요. 「해와 달이 된 오누이」, 「호랑이와 곶감」 같은 이야기가 있어요.','Tigers appear in many old Korean folk tales, such as “The Sun and the Moon” and “The Tiger and the Dried Persimmon”.',['호랑이 팀으로 이기기','winning as the Tiger Team']],
- ['hanok','🏠','한옥','Hanok (Korean house)','hanok','한국의 전통 집이에요. 나무와 흙, 기와로 짓고 마당이 있어요.','A traditional Korean house made of wood, earth and clay roof tiles, with a courtyard.',['마을에 처음 오기','your first visit']],
+ ['hanok','🏠','한옥','Hanok (Korean house)','hanok','한국의 전통 집이에요. 나무와 흙, 돌로 짓고 지붕은 기와나 짚으로 덮어요. 마당이 있어요.','A traditional Korean house built of wood, earth and stone, with a tiled or thatched roof and a courtyard.',['마을에 처음 오기','your first visit']],
  ['taekwondo','🥋','태권도','Taekwondo','taekwondo','한국에서 시작된 무술이에요. 2000년부터 올림픽 정식 종목이고, 세계 여러 도장에서 “차렷, 경례!”처럼 한국어로 구령해요.','A martial art that began in Korea. It has been an Olympic sport since 2000, and dojangs around the world give commands in Korean, like “charyeot, gyeongnye!”',['태권도 도장','the taekwondo dojang']],
  ['gimbap','🥢','김밥','Gimbap','gimbap','김에 밥과 여러 재료를 올려 돌돌 말고 동그랗게 썬 음식이에요. 소풍 갈 때 많이 싸 가요.','Rice and fillings rolled up in seaweed (gim) and sliced into rounds. A favourite picnic food.',['할머니 부엌','Grandma’s kitchen']],
  ['hotteok','🥞','호떡','Hotteok','hotteok','반죽 속에 흑설탕과 견과류를 넣고 납작하게 구운 겨울 길거리 간식이에요. 속이 뜨거우니 호호 불어 먹어요.','A winter street snack: dough filled with brown sugar and nuts, pressed flat and fried. The filling is hot, so blow before you bite.',['할머니 부엌','Grandma’s kitchen']],
  ['bulgogi','🥩','불고기','Bulgogi','bulgogi','얇게 썬 고기를 간장 양념에 재웠다가 구운 음식이에요. 이름은 “불에 구운 고기”라는 뜻이에요.','Thin slices of meat soaked in a soy-sauce marinade, then grilled. The name means “fire meat”.',['할머니 부엌','Grandma’s kitchen']],
  ['bibimbap','🍲','비빔밥','Bibimbap','bibimbap','밥 위에 여러 가지 나물과 달걀을 올리고 비벼 먹는 음식이에요. 전주 비빔밥이 유명해요.','Rice topped with seasoned vegetables and an egg, mixed together before eating. Jeonju bibimbap is famous.',['전주 여행','the Jeonju trip']],
  ['dalgona','🍬','달고나','Dalgona (sugar candy)','dalgona','설탕을 녹이고 소다를 조금 넣어 부풀린 뒤, 납작하게 눌러 모양을 찍은 옛날 간식이에요. 지역에 따라 뽑기, 쪽자라고도 불러요. 모양대로 떼어 내면 하나 더 주던 가게도 있었어요. 거품 낸 “달고나 커피”도 맛과 색이 닮아서 붙은 이름이에요.','An old-time Korean street candy: melted sugar puffed up with a pinch of baking soda, pressed flat and stamped with a shape. Some places call it ppopgi. Some sellers gave you another one if you got the shape out whole. Whipped “dalgona coffee” is named after it because it looks and tastes alike.',['할머니 부엌','Grandma’s kitchen']],
- ['gusul','🔵','구슬치기','Gusulchigi (marbles)','gusulchigi','유리구슬을 손가락으로 튕겨 구멍에 넣거나 다른 구슬을 맞히는 놀이예요. 골목과 학교 운동장에서 많이 했어요. 세계 여러 나라 아이들도 비슷한 구슬 놀이를 해요.','Flick glass marbles with your finger to drop them into holes or bump other marbles. Korean children played it in alleys and schoolyards, and children all over the world play marble games too.',['구슬치기','Marbles']],
- ['miyeokguk','🥣','미역국','Miyeokguk (seaweed soup)','miyeokguk','한국에서는 생일 아침에 미역국을 먹어요. 미역은 바다에서 자라는 해조류예요.','In Korea, people eat seaweed soup on the morning of their birthday. The seaweed grows in the sea.',['할아버지 생신 잔치','Grandpa’s birthday party']],
+ ['gusul','🔵','구슬치기','Guseulchigi (marbles)','guseulchigi','유리구슬을 손가락으로 튕겨 구멍에 넣거나 다른 구슬을 맞히는 놀이예요. 골목과 학교 운동장에서 많이 했어요. 세계 여러 나라 아이들도 비슷한 구슬 놀이를 해요.','Flick glass marbles with your finger to drop them into holes or bump other marbles. Korean children played it in alleys and schoolyards, and children all over the world play marble games too.',['구슬치기','Marbles']],
+ ['miyeokguk','🥣','미역국','Miyeokguk (seaweed soup)','miyeokguk','한국에는 생일에 미역국을 먹는 풍습이 있어요. 미역은 바다에서 자라는 해조류예요.','Many Koreans eat seaweed soup on their birthday. The seaweed grows in the sea.',['할아버지 생신 잔치','Grandpa’s birthday party']],
  ['tteokbokki','🌶️','떡볶이','Tteokbokki (spicy rice cakes)','tteokbokki','쫄깃한 떡을 빨간 고추장 양념에 끓인 분식이에요. 조금 매울 수 있어요!','Chewy rice cakes simmered in a red chili-paste sauce. It can be a little spicy!',['장터 간식 가게','the market snack stall']],
  ['bungeoppang','🐟','붕어빵','Bungeoppang (fish-shaped bread)','bungeoppang','붕어 모양 틀에 반죽과 달콤한 팥을 넣어 구운 겨울 간식이에요. 붕어 모양이지만 붕어는 안 들어 있어요!','A winter snack baked in a fish-shaped mould with sweet red bean inside. Fish-shaped, but there’s no fish in it!',['장터 간식 가게','the market snack stall']],
  ['gyeranppang','🥚','계란빵','Gyeranppang (egg bread)','gyeranppang','폭신한 빵 위에 달걀을 통째로 올려 구운 겨울 길거리 간식이에요.','Fluffy bread baked with a whole egg on top, a winter street snack.',['장터 간식 가게','the market snack stall']],
@@ -1505,7 +1514,7 @@ const CARDS=[
  ['yakgwa','🌼','약과','Yakgwa (honey cookie)','yakgwa','밀가루 반죽에 꿀을 넣어 튀긴 뒤 달콤한 시럽에 재운 옛날 과자예요. 꽃 모양으로 많이 만들어요.','An old-style honey cookie: the dough is fried, then soaked in sweet syrup. It is often shaped like a flower.',['장터 간식 가게','the market snack stall']],
  ['bingsu','🍧','빙수','Bingsu (shaved ice)','bingsu','곱게 간 얼음 위에 단팥, 과일, 떡을 올린 여름 간식이에요. 팥을 올리면 팥빙수라고 해요.','Finely shaved ice topped with sweet red beans, fruit and rice cake. A summer treat.',['장터 간식 가게','the market snack stall']],
  ['ireum','🏷️','한국 이름','Korean names','ireum','한국 이름은 성이 먼저, 이름이 뒤에 와요. “김하늘”이라면 성이 김이에요. 김, 이, 박 씨가 가장 많아요.','In Korean names, the family name comes first: in “Kim Haneul”, Kim is the family name. Kim, Lee and Park are the most common.',['학교 가는 날','A school day']],
- ['suse','🔢','두 가지 수 세기','Two ways to count','du gaji su','한국어에는 수를 세는 말이 두 가지예요. 물건을 셀 때는 하나, 둘, 셋을 쓰고, 날짜나 돈을 말할 때는 일, 이, 삼을 써요.','Korean has two sets of numbers. Hana, dul, set count things; il, i, sam are used for dates, money and phone numbers.',['제기차기','Jegi kick']],
+ ['suse','🔢','두 가지 수 세기','Two ways to count','du gaji su','한국어에는 수를 세는 말이 두 가지예요. 물건을 셀 때는 하나, 둘, 셋(한 개, 두 개)을 쓰고, 날짜나 돈, 전화번호를 말할 때는 일, 이, 삼을 써요.','Korean has two sets of numbers. Hana, dul, set count things (han gae, du gae: one, two); il, i, sam are used for dates, money and phone numbers.',['제기차기','Jegi kick']],
  ['gimjang','🥬','김장','Gimjang (kimchi making)','gimjang','겨울을 앞두고 가족과 이웃이 모여 김치를 많이 담가 나누는 일이에요. 김치만 넣는 김치 냉장고가 따로 있는 집도 많아요. 유네스코 인류무형문화유산이에요.','Before winter, families and neighbours make lots of kimchi together and share it. Many homes even have a separate fridge just for kimchi. It is on UNESCO’s Intangible Cultural Heritage list.',['장터에서 처음 사기','your first buy at the market']]];
 const CARD=Object.fromEntries(CARDS.map(c=>[c[0],{id:c[0],e:c[1],n:[c[2],c[3]],rom:c[4],f:[c[5],c[6]],from:c[7]}]));
 const CARD_GO={deom:'errand',seollal:'seollal',sebae:'seollal',sebaetdon:'seollal',tteokguk:'seollal',bokjumeoni:'seollal',hanbok:'seollal',ondol:'seollal',insa:'seollal',sujeo:'seollal',twohands:'chuseok',
@@ -1605,8 +1614,8 @@ const STORIES={
    {t:['💛 노란 저고리와 파란 바지','💛 Yellow top and blue trousers'],fb:['멋져요! 한복 윗옷은 저고리, 바지는 바지라고 해요.','Great! The hanbok top is called jeogori, and the trousers are baji.']},
    {t:['🌈 색동 저고리','🌈 A rainbow-striped top'],fb:['알록달록! 여러 색 줄무늬를 색동이라고 해요. 아이 한복에 많이 써요.','So colourful! These rainbow stripes are called saekdong. They’re popular on children’s hanbok.']}]},
   {id:'sebae',pic:['kv-sc-sebae','🙇‍♀️🙇'],say:['세배를 해 봐요! 순서대로 눌러요.','Let’s do sebae, the New Year’s bow! Tap the steps in order.'],kind:'order',card:'sebae',ph:'newyear',steps:[
-   ['🙏 두 손을 모아요','🙏 Put your hands together'],['🧎 무릎을 꿇고 앉아요','🧎 Kneel down'],['🙇 고개 숙여 절해요','🙇 Bow your head low'],['🧍 일어나서 “새해 복 많이 받으세요!”','🧍 Stand up: “Saehae bok mani badeuseyo!”']],
-   fb:['멋진 세배예요! 할머니가 “올해도 건강하게 잘 자라렴” 하고 덕담을 해 주세요.','A wonderful bow! Grandma gives a kind wish: “Grow up healthy and happy this year.”']},
+   ['🙌 두 손을 포개요 (공수)','🙌 Place one hand over the other'],['🧎 무릎을 꿇고 앉아요','🧎 Kneel down'],['🙇 고개 숙여 절해요','🙇 Bow your head low'],['🧍 일어나 공손히 앉아 덕담을 기다려요','🧍 Stand up, sit politely and wait for a kind wish']],
+   fb:['멋진 세배예요! 할머니가 “올해도 건강하게 잘 자라렴” 하고 덕담을 해 주세요. 덕담을 들은 뒤에 “새해 복 많이 받으세요!” 하고 인사해요.','A wonderful bow! Grandma gives a kind wish: “Grow up healthy and happy this year.” After her wish, say “Saehae bok mani badeuseyo!”']},
   {id:'money',pic:['kv-sc-money','👵✉️'],say:['할머니가 세뱃돈을 주세요. 어떻게 받을까요?','Grandma gives us New Year money. How do we take it?'],kind:'pick',card:'sebaetdon',cards:['twohands','bokjumeoni'],opts:[
    {t:['🙌 두 손으로 받고 “감사합니다!”','🙌 Take it with two hands: “Gamsahamnida!”'],ph:'thanks',ok:1,fb:['최고예요! 어른께 받을 때는 두 손으로 받고 감사 인사를 해요. 세뱃돈은 복주머니에 넣어요.','Perfect! Take things from elders with two hands and say thank you. The money goes in a lucky pouch.']},
    {t:['✋ 한 손으로 받고 “고마워!”','✋ One hand: “Gomawo!”'],ph:'thx',fb:['괜찮아요! 어른께 받을 때는 두 손으로 받고 “감사합니다!”라고 해요.','That’s okay! With elders, take it with two hands and say “Gamsahamnida!”']}]},
@@ -1622,14 +1631,14 @@ const STORIES={
    {t:['🙇 “할아버지, 안녕하세요!”','🙇 “Harabeoji, annyeonghaseyo!”'],ph:'hello',ok:1,fb:['좋아요! 할아버지께도 고개 숙여 존댓말로 인사해요.','Great! Bow a little and use polite words with Grandpa too.']},
    {t:['👋 “할아버지, 안녕!”','👋 “Harabeoji, annyeong!”'],ph:'hi',fb:['“안녕!”은 친구에게 해요. 할아버지께는 “안녕하세요!”라고 해요.','“Annyeong!” is for friends. With Grandpa, it’s “Annyeonghaseyo!”']}]},
   {id:'songpyeon',pic:['kv-sc-songpyeon','🥟🌲'],say:['송편을 빚어요! 소를 골라 넣고 반달 모양으로 꼭꼭 눌러요.','Let’s make songpyeon! Pick a filling, then press it into a half-moon.'],kind:'act',act:'songpyeon',card:'songpyeon'},
-  {id:'give',pic:['kv-sc-give','🥟👴'],say:['다 쪄진 송편을 할아버지께 드려요. 어떻게 드릴까요?','The songpyeon are steamed. Let’s give some to Grandpa. How?'],kind:'pick',card:'twohands',opts:[
+  {id:'give',pic:['kv-sc-give','🥟👴'],say:['다 찐 송편을 할아버지께 드려요. 어떻게 드릴까요?','The songpyeon are steamed. Let’s give some to Grandpa. How?'],kind:'pick',card:'twohands',opts:[
    {t:['🙌 두 손으로 “할아버지, 드세요!”','🙌 With two hands: “Harabeoji, deuseyo!”'],ph:'deuseyo',ok:1,fb:['멋져요! 어른께는 두 손으로 드리고 “드세요”라고 해요.','Wonderful! Give things to elders with two hands and say “deuseyo”.']},
    {t:['✋ 한 손으로 “먹어!”','✋ One hand: “Meogeo!”'],ph:'meogeo',fb:['괜찮아요! 어른께는 두 손으로 드리고 “먹어” 대신 “드세요”라고 해요.','That’s okay! With elders, use two hands and say “deuseyo” instead of “meogeo”.']}]},
   {id:'moon',pic:['kv-sc-moon','🌕🙏'],say:['밤이 되었어요. 둥근 보름달에 소원을 빌어요.','Night has come. Let’s make a wish on the round full moon.'],kind:'free',card:'boreumdal',opts:[
    {t:['🍀 가족 모두 건강하게!','🍀 That my family stays healthy!'],fb:['예쁜 소원이에요!','What a lovely wish!']},
    {t:['📚 새로운 것을 많이 배우게!','📚 That I learn lots of new things!'],fb:['멋진 소원이에요!','What a great wish!']},
    {t:['⚽ 친구들과 신나게 놀게!','⚽ That I have fun with my friends!'],fb:['신나는 소원이에요!','What a fun wish!']}]},
-  {id:'dance',pic:['kv-sc-dance','💃🌕'],say:['가족과 손을 잡고 강강술래! 북소리에 맞춰 눌러요.','Hold hands with the family for ganggangsullae! Tap with the drum.'],kind:'act',act:'dance',card:'ganggang'},
+  {id:'dance',pic:['kv-sc-dance','💃🌕'],say:['가족과 손을 잡고 강강술래! 한 사람이 노래를 메기면 모두 “강강술래~” 하고 받아요. 노래에 맞춰 눌러요.','Hold hands with the family for ganggangsullae! One person sings a line and everyone answers “ganggangsullae~”. Tap along with the song.'],kind:'act',act:'dance',card:'ganggang'},
   {id:'night',pic:['kv-sc-night','👵🌙'],say:['자러 갈 시간이에요. 할머니께 뭐라고 할까요?','Bedtime. What do we say to Grandma?'],kind:'pick',card:'jinji',opts:[
    {t:['“안녕히 주무세요!”','“Annyeonghi jumuseyo!”'],ph:'night',ok:1,fb:['정답! “자다”를 어른께는 “주무시다”라고 높여 말해요.','Yes! For elders, “sleep” (jada) becomes “jumusida”.']},
    {t:['“잘 자!”','“Jal ja!”'],ph:'nightc',fb:['“잘 자!”는 친구나 동생에게 해요. 할머니께는 “안녕히 주무세요!”예요.','“Jal ja!” is for friends and younger kids. For Grandma, it’s “Annyeonghi jumuseyo!”']}]}]}};
@@ -1668,33 +1677,33 @@ const PLACES=[
 const TRIPS=[
  {id:'gyeongbok',e:'👑',n:['경복궁','Gyeongbokgung Palace'],rom:'Gyeongbokgung',reg:['서울','Seoul'],bg:'#fde7d8',steps:[
    {t:'pick',say:['조선의 으뜸 궁궐, 경복궁에 왔어요! 매표소 앞이에요. 한복을 빌려 입을까요?','Here is Gyeongbokgung, the main palace of the Joseon kings! We’re at the ticket booth. Shall we rent hanbok?'],opts:[
-     [['👗 네, 한복을 입어요!','👗 Yes, let’s wear hanbok!'],1,['매표소: “한복을 입으셨네요! 한복을 입으면 무료로 들어가요.”','Ticket booth: “You’re wearing hanbok! Then you get in free.”']],
-     [['👕 그냥 들어갈래요','👕 Just go in as we are'],1,['매표소: “표를 사 주세요. 다음에는 한복을 입고 와 봐요. 무료로 들어갈 수 있어요!”','Ticket booth: “Here’s your ticket. Next time try hanbok: hanbok wearers get in free!”']]]},
+     [['👗 네, 한복을 입어요!','👗 Yes, let’s wear hanbok!'],1,['매표소: “한복을 입으셨네요! 지금은 한복을 입으면 어른도 무료로 들어가요. 어린이는 원래 무료예요!”','Ticket booth: “You’re wearing hanbok! Right now, grown-ups in hanbok get in free too. Kids are free anyway!”']],
+     [['👕 그냥 들어갈래요','👕 Just go in as we are'],1,['매표소: “어린이는 무료예요, 어서 들어가요! 다음에는 한복도 입어 봐요. 지금은 한복을 입으면 어른도 무료예요.”','Ticket booth: “Kids get in free, come on in! Next time try hanbok: right now, grown-ups in hanbok get in free too.”']]]},
    {t:'rhythm',n:8,ico:'🥁',walk:'🚶',say:['궁궐 문을 지키는 수문장 교대식이 시작돼요! 북소리에 맞춰 눌러요.','The royal gate guards are changing shifts! Tap with the drum.'],end:['수문장들이 멋지게 교대했어요! 1395년에 지은 궁궐이래요.','The guards switched perfectly! The palace was built in 1395.']}],
-  post:['한복을 입으면 무료로 들어가는 조선의 궁궐','A Joseon palace: free entry in hanbok'],cap:['경복궁에 한복을 입고 가면?','What happens if you visit Gyeongbokgung in hanbok?'],opts:[['무료로 들어가요','You get in free'],['선물을 받아요','You get a present'],['왕이 돼요','You become king']]},
- {id:'namsan',e:'🚡',n:['남산서울타워','Namsan Seoul Tower'],rom:'Namsan Seoul Tawo',reg:['서울','Seoul'],bg:'#e4f0ff',steps:[
+  post:['지금은 한복을 입으면 무료로 들어가는 조선의 궁궐','A Joseon palace: right now, free entry in hanbok'],cap:['경복궁에 한복을 입고 가면?','What happens if you visit Gyeongbokgung in hanbok?'],opts:[['무료로 들어가요','You get in free'],['선물을 받아요','You get a present'],['왕이 돼요','You become king']]},
+ {id:'namsan',e:'🚡',n:['N서울타워','N Seoul Tower'],rom:'en Seoul Tawo',reg:['서울','Seoul'],bg:'#e4f0ff',steps:[
    {t:'hold',mode:'up',ico:'🚡',goal:['꼭대기','the top'],say:['서울 한가운데 남산이에요. 케이블카를 꾹 눌러서 올라가요!','This is Namsan, in the middle of Seoul. Press and hold to ride the cable car up!'],end:['전망대 도착! 서울이 한눈에 보여요.','The observatory! You can see all of Seoul.']},
    {t:'find',say:['서울을 내려다봐요. 한강과 경복궁, 북한산을 찾아 눌러요!','Look down on Seoul. Find the Han River, Gyeongbokgung and the mountains!'],items:[['🌉',['한강','Han River']],['👑',['경복궁','Gyeongbokgung']],['⛰️',['북한산','Bukhansan']]],fill:['🏢','🏬','🏠','🌳','🚌','🏢','🏠','🌳','🏬'],end:['다 찾았어요! 높은 곳에서 보니 서울이 정말 넓어요.','Found them all! Seoul looks huge from up here.']}],
-  post:['남산 위에서 서울을 한눈에','All of Seoul from the top of Namsan'],cap:['남산서울타워에서는 무엇을 볼 수 있나요?','What can you see from Namsan Seoul Tower?'],opts:[['서울 전체 모습','All of Seoul'],['바닷속 물고기','Fish under the sea'],['사막','A desert']]},
+  post:['남산 위에서 서울을 한눈에','All of Seoul from the top of Namsan'],cap:['남산의 N서울타워에서는 무엇을 볼 수 있나요?','What can you see from N Seoul Tower on Namsan?'],opts:[['서울 전체 모습','All of Seoul'],['바닷속 물고기','Fish under the sea'],['사막','A desert']]},
  {id:'hangang',e:'🌉',n:['한강','Han River'],rom:'Hangang',reg:['서울','Seoul'],bg:'#dff3ff',steps:[
    {t:'hold',mode:'right',ico:'🚲',goal:['반포대교','Banpo Bridge'],say:['서울을 가로지르는 한강이에요. 꾹 눌러서 강가 자전거 길을 달려요!','The Han River runs right through Seoul. Hold to ride along the riverside bike path!'],end:['반포대교에 도착! 해가 지고 있어요.','We reached Banpo Bridge! The sun is setting.']},
-   {t:'collect',n:7,ico:['🔴','🟠','🟡','🟢','🔵','🟣','⚪'],order:1,dark:1,say:['밤이 되면 반포대교에서 무지개 분수가 뿜어져 나와요. 빨주노초파남보 순서로 불을 켜요!','At night, Banpo Bridge sprays a rainbow fountain. Light it up in rainbow order!'],end:['와, 다리에서 무지개 분수가 쏟아져요!','Wow, a rainbow fountain pours from the bridge!']}],
-  post:['밤에 무지개 분수가 뿜어져 나오는 반포대교','Banpo Bridge and its rainbow fountain at night'],cap:['반포대교에는 무엇이 있나요?','What does Banpo Bridge have?'],opts:[['무지개 분수','A rainbow fountain'],['놀이 기구','Roller coasters'],['동물원','A zoo']]},
+   {t:'collect',n:7,ico:['🔴','🟠','🟡','🟢','🔵','🟣','⚪'],order:1,dark:1,say:['봄부터 가을까지 저녁이 되면 반포대교에서 무지개 분수가 뿜어져 나와요. 빨주노초파남보 순서로 불을 켜요!','From spring to autumn, Banpo Bridge sprays a rainbow fountain in the evenings. Light it up in rainbow order!'],end:['와, 다리에서 무지개 분수가 쏟아져요!','Wow, a rainbow fountain pours from the bridge!']}],
+  post:['봄부터 가을까지 저녁마다 무지개 분수가 뿜어져 나오는 반포대교','Banpo Bridge and its rainbow fountain on spring-to-autumn evenings'],cap:['반포대교에는 무엇이 있나요?','What does Banpo Bridge have?'],opts:[['무지개 분수','A rainbow fountain'],['놀이 기구','Roller coasters'],['동물원','A zoo']]},
  {id:'hwaseong',e:'🧱',n:['수원 화성','Suwon Hwaseong Fortress'],rom:'Suwon Hwaseong',reg:['수원','Suwon'],bg:'#f6ecd8',steps:[
    {t:'lift',n:5,say:['정조 임금 때 쌓은 성, 수원 화성이에요. 거중기로 무거운 돌을 들어 성벽을 쌓아요!','Suwon Hwaseong was built under King Jeongjo. Lift heavy stones with the geojunggi crane to build the wall!'],end:['성벽 완성! 정약용이 고안한 거중기 덕분에 무거운 돌도 번쩍 들었어요. 1796년에 다 지었대요.','The wall is done! Jeong Yak-yong’s crane made heavy stones easy to lift. It was finished in 1796.']}],
   post:['거중기로 돌을 들어 쌓은 유네스코 세계유산 성','A UNESCO fortress built with a clever crane'],cap:['화성을 쌓을 때 무거운 돌은 무엇으로 들었나요?','What lifted the heavy stones for Hwaseong?'],opts:[['거중기','A crane (geojunggi)'],['코끼리','Elephants'],['풍선','Balloons']]},
  {id:'gyeongju',e:'🔭',n:['경주 첨성대','Cheomseongdae, Gyeongju'],rom:'Gyeongju Cheomseongdae',reg:['경주','Gyeongju'],bg:'#1b2450',steps:[
    {t:'collect',n:7,ico:['⭐'],dipper:1,dark:1,say:['약 천 년 동안 신라의 수도였던 경주예요. 첨성대 옆에서 밤하늘의 북두칠성 별 7개를 찾아 눌러요!','Gyeongju was the capital of Silla for about a thousand years. Next to Cheomseongdae, find the 7 stars of the Big Dipper!'],end:['북두칠성 완성! 첨성대는 별을 관측하던 곳으로 알려져 있어요.','The Big Dipper! Cheomseongdae is known as a place for watching the stars.']}],
-  post:['별을 관측하던 곳으로 알려진 신라의 돌탑','Silla’s stone tower for watching the stars'],cap:['첨성대는 무엇을 보던 곳으로 알려져 있나요?','What is Cheomseongdae known for watching?'],opts:[['별','Stars'],['물고기','Fish'],['기차','Trains']]},
+  post:['별을 관측하던 곳으로 알려진 신라의 돌탑','Silla’s stone tower, known as a place for watching the stars'],cap:['첨성대는 무엇을 보던 곳으로 알려져 있나요?','What is Cheomseongdae known for watching?'],opts:[['별','Stars'],['물고기','Fish'],['기차','Trains']]},
  {id:'jeonju',e:'🍲',n:['전주 한옥마을','Jeonju Hanok Village'],rom:'Jeonju Hanok Maeul',reg:['전주','Jeonju'],bg:'#fff1dc',steps:[
-   {t:'collect',n:6,ico:['🥕','food-cucumber|🥒','🍄','food-fern|🌿','🥚','🌶️'],names:[['당근','carrot'],['오이','cucumber'],['버섯','mushroom'],['고사리','fernbrake'],['달걀','egg'],['고추장','chili paste']],base:'food-rice|🍚',bowl:1,say:['한옥 수백 채가 모인 전주 한옥마을이에요. 전주는 비빔밥이 유명해요! 재료를 골고루 올려요.','Jeonju Hanok Village has hundreds of hanok houses, and Jeonju is famous for bibimbap! Add the toppings.'],end:['알록달록 예쁘게 올렸어요!','So colourful!']},
+   {t:'collect',n:6,ico:['🥕','food-cucumber|🥒','🍄','food-fern|🌿','🥚','🌶️'],names:[['당근','carrot'],['오이','cucumber'],['버섯','mushroom'],['고사리','bracken'],['달걀','egg'],['고추장','chili paste']],base:'food-rice|🍚',bowl:1,say:['한옥 수백 채가 모인 전주 한옥마을이에요. 전주는 비빔밥이 유명해요! 재료를 골고루 올려요.','Jeonju Hanok Village has hundreds of hanok houses, and Jeonju is famous for bibimbap! Add the toppings.'],end:['알록달록 예쁘게 올렸어요!','So colourful!']},
    {t:'taps',n:6,ico:'🥄',say:['이제 쓱쓱 비벼요! 그릇을 눌러요.','Now mix it up! Tap the bowl.'],end:['맛있는 전주 비빔밥 완성!','Delicious Jeonju bibimbap!']}],
   post:['한옥 골목과 비빔밥의 도시','Hanok lanes and bibimbap'],cap:['전주는 어떤 음식이 유명한가요?','Which food is Jeonju famous for?'],opts:[['비빔밥','Bibimbap'],['피자','Pizza'],['햄버거','Burgers']]},
  {id:'hahoe',e:'🎭',n:['안동 하회마을','Andong Hahoe Village'],rom:'Andong Hahoe Maeul',reg:['안동','Andong'],bg:'#f3eadb',steps:[
    {t:'pick',say:['강물이 마을을 휘돌아 흐르는 하회마을이에요. 탈놀이에 쓸 탈을 골라요!','In Hahoe Village, the river curls around the houses. Pick a mask for the mask dance!'],opts:[
-     [['😄 웃는 양반탈','😄 The smiling nobleman'],1,['허허 웃는 양반탈! 나무로 만든 하회탈은 국보예요.','The laughing nobleman! The wooden Hahoe masks are a National Treasure.']],
-     [['😊 수줍은 각시탈','😊 The shy bride'],1,['수줍은 각시탈! 나무로 만든 하회탈은 국보예요.','The shy bride! The wooden Hahoe masks are a National Treasure.']],
-     [['😜 장난꾸러기 초랭이탈','😜 The cheeky servant'],1,['장난꾸러기 초랭이탈! 나무로 만든 하회탈은 국보예요.','The cheeky servant! The wooden Hahoe masks are a National Treasure.']]]},
+     [['😄 웃는 양반탈','😄 The smiling nobleman'],1,['허허 웃는 양반탈! 옛날부터 전해 오는 하회탈은 국보예요.','The laughing nobleman! The old Hahoe masks handed down for centuries are a National Treasure.']],
+     [['😊 수줍은 각시탈','😊 The shy bride'],1,['수줍은 각시탈! 옛날부터 전해 오는 하회탈은 국보예요.','The shy bride! The old Hahoe masks handed down for centuries are a National Treasure.']],
+     [['😜 장난꾸러기 초랭이탈','😜 The cheeky servant'],1,['장난꾸러기 초랭이탈! 옛날부터 전해 오는 하회탈은 국보예요.','The cheeky servant! The old Hahoe masks handed down for centuries are a National Treasure.']]]},
    {t:'rhythm',n:8,ico:'🥁',walk:'🎭',say:['탈을 쓰고 덩실덩실! 장단에 맞춰 눌러요.','Mask on, let’s dance! Tap with the beat.'],end:['신나는 탈춤이었어요! 하회마을은 유네스코 세계유산이에요.','What a fun mask dance! Hahoe Village is a UNESCO World Heritage Site.']}],
   post:['국보 하회탈과 탈놀이의 마을','The village of the treasured Hahoe masks'],cap:['하회마을에서 유명한 것은?','What is Hahoe Village famous for?'],opts:[['나무 탈','Wooden masks'],['눈썰매장','A snow slide'],['기차역','A train station']]},
  {id:'seorak',e:'🍁',n:['설악산','Seoraksan Mountain'],rom:'Seoraksan',reg:['강원','Gangwon'],bg:'#fff0dc',steps:[
@@ -1707,7 +1716,7 @@ const TRIPS=[
    {t:'collect',n:8,ico:['🐚','🦀','⭐'],wave:1,say:['큰 항구가 있는 바닷가 도시, 부산의 해운대예요. 파도가 빠지면 조개껍데기를 주워요!','Haeundae Beach in Busan, a seaside city with a big port. Pick up shells when the wave goes out!'],end:['조개껍데기를 많이 주웠어요! 저 멀리 큰 배들이 항구로 들어와요.','A pocketful of shells! Big ships are sailing into the port.']}],
   post:['큰 항구가 있는 바닷가 도시','A seaside city with a big port'],cap:['부산은 어떤 도시인가요?','What kind of city is Busan?'],opts:[['바닷가 항구 도시','A seaside port city'],['사막 도시','A desert city'],['눈만 오는 도시','A city where it only snows']]},
  {id:'jeju',e:'🌋',n:['제주도','Jeju Island'],rom:'Jejudo',reg:['제주','Jeju'],bg:'#dff4ee',steps:[
-   {t:'hold',mode:'dive',ico:'🤿',goal:['바다 밑','the sea floor'],say:['화산이 만든 섬, 제주도예요. 해녀 할머니와 바다에 들어가요! 꾹 누르면 내려가고, 떼면 올라와요. 소라 3개를 따요!','Jeju is an island made by volcanoes. Dive with a haenyeo grandma! Hold to dive, let go to come up. Gather 3 conch shells!'],end:['물 위로 올라오며 “호오이~” 숨비소리! 해녀 문화는 유네스코 인류무형문화유산이에요.','Coming up, haenyeo whistle out their breath: “ho-oi!” Haenyeo culture is on UNESCO’s Intangible Cultural Heritage list.']},
+   {t:'hold',mode:'dive',ico:'🤿',goal:['바다 밑','the sea floor'],say:['화산이 만든 섬, 제주도예요. 해녀 할머니와 바다에 들어가요! 꾹 누르면 내려가고, 떼면 올라와요. 소라 3개를 따요!','Jeju is an island made by volcanoes. Dive with a haenyeo grandma! Hold to dive, let go to come up. Gather 3 turban shells (sora)!'],end:['물 위로 올라오며 “호오이~” 숨비소리! 해녀 문화는 유네스코 인류무형문화유산이에요.','Coming up, haenyeo whistle out their breath: “ho-oi!” Haenyeo culture is on UNESCO’s Intangible Cultural Heritage list.']},
    {t:'pick',say:['바닷가에 돌로 만든 할아버지 석상, 돌하르방이 있어요. 뒤로 보이는 높은 산은?','On the shore stands a dol hareubang, a “stone grandpa” statue. What’s that tall mountain behind it?'],opts:[
      [['🏔️ 한라산','🏔️ Hallasan'],1,['맞아요! 한라산은 남한에서 가장 높은 산이에요.','Yes! Hallasan is the highest mountain in South Korea.']],
      [['⛰️ 설악산','⛰️ Seoraksan'],0,['설악산은 강원도에 있어요. 제주도 한가운데 있는 높은 산은 한라산이에요. 남한에서 가장 높은 산이에요.','Seoraksan is in Gangwon, far to the north. The tall mountain in the middle of Jeju is Hallasan, the highest in South Korea.']]]}],
@@ -1729,6 +1738,7 @@ const TKD_TALK=[
  ['태권도는 2000년부터 올림픽 정식 종목이에요.','Taekwondo has been an Olympic sport since 2000.'],
  ['기합 “얍!”은 힘과 용기를 모으는 소리예요.','The kihap shout, “yap!”, gathers your strength and courage.'],
  ['띠 색깔과 순서는 도장마다 조금씩 달라요.','Belt colours and their order differ a little from dojang to dojang.'],
+ ['국기원에서는 15살이 안 된 어린이가 검은띠 대신 빨강과 검정이 반반인 품띠를 매요.','At Kukkiwon, children under 15 earn a poom belt, half red and half black, instead of a black belt.'],
  ['태권도에서는 인사와 예의를 가장 먼저 배워요.','In taekwondo, greetings and respect come first.']];
 // ---- Grandma's kitchen: each recipe is played step by step, then served to a new friend who asks “What is this?”
 const RECIPES=[
@@ -1787,8 +1797,8 @@ const HOME_TRY={
  trip:['오늘 여행한 곳을 가족과 함께 사진으로 찾아봐요. 언젠가 진짜로 가 보고 싶은 곳은 어디예요?','Look up photos of today’s place with your family. Which place would you most like to visit for real one day?']};
 // 👪 the grown-ups' page: what each place gives a child, roughly how long, and a direct link for a class or a busy evening
 const GUIDE=[
- ['seollal',10,['한복, 세배하는 법, 떡국, 세뱃돈 예절, 덕담','Hanbok, the New Year’s bow, rice cake soup, New Year money manners']],
- ['chuseok',10,['송편 빚기, 보름달, 강강술래, 윷 세 번','Songpyeon, the harvest moon, the ganggangsullae circle dance']],
+ ['seollal',10,['한복, 세배하는 법, 떡국, 세뱃돈 예절, 덕담, 윷 세 번','Hanbok, the New Year’s bow, rice cake soup, New Year money manners, kind wishes (deokdam), three yut throws']],
+ ['chuseok',10,['송편 빚기, 보름달, 강강술래','Songpyeon, the harvest moon, the ganggangsullae circle dance']],
  ['errand',10,['존댓말과 반말, 인사말, 두 손 예절, 한글 글자 짜기','Polite vs casual speech, greetings, two-handed giving, building Hangeul syllables']],
  ['kitchen',10,['김밥·호떡·불고기·달고나 만들기, 식사 인사','Making gimbap, hotteok, bulgogi and dalgona; mealtime words']],
  ['yut',15,['윷놀이 (2~4팀), 도·개·걸·윷·모, 말 전략','Yut nori for 2–4 teams: do, gae, geol, yut, mo and strategy']],
@@ -1892,7 +1902,7 @@ function noise(d=.05,v=.2,f=1500,at=0){const a=ac();if(!a)return;const t=a.curre
  const s=a.createBufferSource(),bp=a.createBiquadFilter(),g=a.createGain();s.buffer=b;bp.type='bandpass';bp.frequency.value=f;bp.Q.value=1.5;g.gain.value=v;s.connect(bp).connect(g).connect(a.destination);s.start(t)}
 const SFX={tap:()=>tone(700,.06,'triangle',.07),clack:()=>{noise(.05,.35,1900);noise(.04,.25,1400,.05)},step:()=>noise(.035,.2,1200),
  good:()=>{tone(660,.1,'triangle',.12);tone(880,.18,'triangle',.12,.1)},try:()=>tone(330,.2,'sine',.09),
- drum:()=>{tone(120,.3,'sine',.4,0,-50);noise(.03,.2,320)},rim:()=>noise(.04,.3,2600),kick:()=>{tone(170,.14,'sine',.35,0,-90);noise(.02,.15,600)},
+ drum:()=>{tone(120,.3,'sine',.4,0,-50);noise(.03,.2,320)},clap:()=>{noise(.05,.35,1800);noise(.03,.2,1200,.02)},rim:()=>noise(.04,.3,2600),kick:()=>{tone(170,.14,'sine',.35,0,-90);noise(.02,.15,600)},
  win:()=>[523,587,659,784,880,1047].forEach((f,i)=>tone(f,.18,'triangle',.1,i*.09)),coin:()=>{tone(1568,.08,'triangle',.06);tone(2093,.16,'triangle',.05,.07)},
  whoosh:()=>noise(.28,.14,800),pop:()=>tone(520,.07,'sine',.12,0,500),sizzle:()=>noise(.4,.08,5000),splash:()=>noise(.35,.2,900)};
 function sfx(k){if(!S.opt.sfx||MG_SHOT)return;try{SFX[k]&&SFX[k]()}catch(e){}}
@@ -1992,17 +2002,18 @@ function placeStat(id){const n=Object.keys(S.cards).length;switch(id){
  case 'trip':return `🎫 ${S.tickets||0} · 📮 ${Object.keys(S.trip).length}/${TRIPS.length}`;
  case 'album':return `${n}/${CARDS.length}`}return ''}
 // Grandma suggests one next thing, and why it follows from what the child has done (or [line, place] for a first visit)
-// the holidays in the solar calendar (Korea's official calendar; 2028 Chuseok is the expected date). In the three weeks
+// the holidays in the solar calendar (Korea's official calendar, KASI; the 2028 dates are expected until the official 2028 calendar comes out. Korea's
+// Seollal can fall a day after China's: 2027 Feb 7 vs Feb 6, 2028 Jan 27 vs Jan 26). In the three weeks
 // before one (and on the day), Grandma suggests that holiday's story first; a calendar fact, never a countdown.
-const HOLIDAYS=[['seollal','2027-02-07'],['chuseok','2027-09-15'],['seollal','2028-01-26'],['chuseok','2028-10-03'],['seollal','2029-02-13']];
+const HOLIDAYS=[['seollal','2027-02-07'],['chuseok','2027-09-15'],['seollal','2028-01-27'],['chuseok','2028-10-03'],['seollal','2029-02-13']];
 function holidayNear(){const d=new Date(today()+'T12:00:00');for(const [k,ds] of HOLIDAYS){const n=Math.round((new Date(ds+'T12:00:00')-d)/864e5);if(n>=0&&n<=21)return {k,n,ds}}return null}
 function grannyTip(){const nm=coachNm(),hi=nm?`${nm}, `:'',hiE=nm?`, ${nm}`:'',t=S.tickets||0,trips=Object.keys(S.trip).length,snack=SNACKS.find(([id,p])=>!S.cards[id]&&S.coins>=p);
  const tips=[],hn=holidayNear();
- if(hn)tips.push([hn.k==='seollal'?(hn.n?['설날이 다가오네! 할머니 댁에서 세배하는 법을 미리 연습해 볼까?','Seollal is coming soon! Shall we practise the New Year’s bow at Grandma’s house?']:['오늘은 설날이야! 새해 복 많이 받으렴!','Today is Seollal! Happy New Year, dear!'])
+ if(hn)tips.push([hn.k==='seollal'?(hn.n?['설날이 다가오네! 할머니 집에서 세배하는 법을 미리 연습해 볼까?','Seollal is coming soon! Shall we practise the New Year’s bow at Grandma’s house?']:['오늘은 설날이야! 새해 복 많이 받으렴!','Today is Seollal! Happy New Year, dear!'])
   :(hn.n?['추석이 다가오네! 송편 빚고 보름달 보러 갈까?','Chuseok is coming soon! Shall we make songpyeon and see the full moon?']:['오늘은 추석이야! 보름달에 소원 빌어 보렴.','Today is Chuseok! Make a wish on the full moon.']),hn.k]);
  if(!S.played.yut)tips.push([[`${hi}할머니랑 윷놀이 한 판 할래? 이기면 여행표도 받아!`,`Fancy a game of yut nori with Grandma${hiE}? Winning gets you a travel ticket!`],'yut']);
  if(t>0&&trips<TRIPS.length)tips.push([[`여행표가 ${t}장 있네! 한국 여행 가 볼래?`,`You have ${t} travel ticket${t>1?'s':''}! Off on a trip around Korea?`],'trip']);
- if(!(S.story.seollal&&S.story.seollal.done))tips.push([['설날엔 할머니 댁에 와서 세배하렴! 한복도 입어 보자.','Come to my house for Seollal and do the New Year’s bow! We’ll try on hanbok too.'],'seollal']);
+ if(!(S.story.seollal&&S.story.seollal.done))tips.push([['설날엔 할머니 집에 와서 세배하렴! 한복도 입어 보자.','Come to my house for Seollal and do the New Year’s bow! We’ll try on hanbok too.'],'seollal']);
  if(S.story.seollal&&S.story.seollal.done&&!S.trip.gyeongbok)tips.push([['설날에 입은 한복 입고 경복궁에 가면 무료로 들어간대!','Wear your Seollal hanbok to Gyeongbokgung and you get in free!'],'trip']);
  if(!ERRANDS.every(e=>S.errand[e.id]))tips.push([['할머니 심부름 좀 해 줄래? 가는 길에 만나는 분께 인사 잘하고!','Could you run an errand for me? Greet everyone nicely on the way!'],'errand']);
  if(snack&&S.errand.tofu)tips.push([[`엽전이 모였네! 장터에서 ${CARD[snack[0]].n[0]} 사 먹어 볼래? “주세요” 잊지 말고!`,`You’ve saved some coins! Try ${CARD[snack[0]].n[1].replace(/ \(.*\)$/,'')} at the market. Remember “juseyo”!`],'market']);
@@ -2137,14 +2148,14 @@ ACT.order=(st,A,done)=>{const n=st.steps.length,ord=shuffle(st.steps.map((x,k)=>
 ACT.rhythm=(st,A,done)=>{const n=st.n||8,bpm=st.bpm||84,gap=60000/bpm,lead=gap*2.2;let t0=0,raf=0,hit=0,idx=0,over=false;const beats=[];
  A.stage.innerHTML=`<div class="lane"><div class="hitring"></div><div class="walker" style="left:8%">${esc(st.walk||'🚶')}</div></div><div class="rcount">0 / ${n}</div>`;
  A.stage.classList.add('rstage');
- A.ctl.innerHTML=`<button type="button" class="drum" data-focus>${esc(st.ico||'🥁')}<br>${L('둥!','Dung!')}</button>`;
+ A.ctl.innerHTML=`<button type="button" class="drum" data-focus>${esc(st.ico||'🥁')}<br>${st.clap?L('짝!','Clap!'):L('둥!','Dung!')}</button>`;
  const lane=A.stage.querySelector('.lane'),walker=A.stage.querySelector('.walker'),cnt=A.stage.querySelector('.rcount'),drum=A.ctl.querySelector('.drum');
  const start=()=>{t0=performance.now()+1200;for(let k=0;k<n;k++){const el=document.createElement('i');el.className='bt';lane.appendChild(el);beats.push({t:t0+k*gap,el,done:0})}raf=requestAnimationFrame(loop)};
  const loop=now=>{for(const b of beats){const dx=(b.t-now)/lead;b.el.style.left=`calc(18% + ${Math.max(-.2,dx)*80}%)`;b.el.style.opacity=dx>1.05||b.done?0:1;if(!b.done&&now-b.t>260){b.done=2;b.el.classList.add('miss')}}
   if(!over&&now>beats[n-1].t+400){over=true;finish();return}raf=requestAnimationFrame(loop)};
  const tap=()=>{const now=performance.now();let best=null;for(const b of beats)if(!b.done&&Math.abs(now-b.t)<=230&&(!best||Math.abs(now-b.t)<Math.abs(now-best.t)))best=b;
   drum.classList.add('hit');setTimeout(()=>drum.classList.remove('hit'),90);
-  if(best){best.done=1;hit++;sfx('drum');cnt.textContent=`${hit} / ${n}`;walker.style.left=(8+hit*(80/n))+'%';walker.classList.remove('hop');void walker.offsetWidth;walker.classList.add('hop')}else sfx('rim')};
+  if(best){best.done=1;hit++;sfx(st.clap?'clap':'drum');cnt.textContent=`${hit} / ${n}`;walker.style.left=(8+hit*(80/n))+'%';walker.classList.remove('hop');void walker.offsetWidth;walker.classList.add('hop')}else sfx('rim')};
  const finish=()=>{cancelAnimationFrame(raf);drum.disabled=true;const good=hit>=Math.ceil(n/2);toast(good?`🥁 ${L(`${n}번 중 ${hit}번 맞췄어요!`,`${hit} of ${n} on the beat!`)}`:`🥁 ${L(`${hit}번 맞췄어요. 다음엔 더 잘할 거예요!`,`${hit} on the beat. You’ll get more next time!`)}`);done(good)};
  drum.onclick=tap;const key=e=>{if(e.key===' '||e.key==='Enter'){if(document.activeElement===drum)return;e.preventDefault();tap()}};addEventListener('keydown',key);
  A.on(()=>{cancelAnimationFrame(raf);removeEventListener('keydown',key)});setTimeout(start,300)};
@@ -2322,7 +2333,7 @@ function yRules(){openWin(`<h2>❓ ${L('윷놀이 규칙','How to play yut nori'
  <div class="rank">${YUT.slice(1).concat(YUT[0]).map(y=>`<div style="--tc:#e2d5bd"><span class="md">${y.ae}</span><b lang="ko">${y.n}</b>${romOn()?`<small>${y.rom}</small>`:''}<span>${L(`평평한 면 ${y.flat}개`,`${y.flat} flat`)}</span><span class="sc">${L(`${y.steps}칸`,`${y.steps} step${y.steps>1?'s':''}`)}${y.again?' + 🔁':''}</span></div>`).join('')}</div>
  <p>🔁 ${L('윷이나 모가 나오면 한 번 더 던져요. 다른 팀 말을 잡아도 한 번 더!','Yut or mo: throw again. Catch another team’s piece: throw again!')}</p>
  <p>🐎 ${L('내 말끼리 같은 칸에 서면 업어서 함께 가요.','Your pieces on the same spot stack and move together.')}</p>
- <p>↘️ ${L('모서리나 가운데에 딱 멈추면, 다음에는 지름길로 가요.','Stop exactly on a corner or the centre, and next time you take the shortcut.')}</p>
+ <p>↘️ ${L('첫째·둘째 모서리나 가운데에 딱 멈추면, 다음에는 지름길로 가요.','Stop exactly on the 1st or 2nd corner, or the centre, and next time you take the shortcut.')}</p>
  <p>🏁 ${L('출발한 곳을 지나가면 말이 나가요(났다!). 말이 모두 먼저 나가는 팀이 이겨요.','Pass the start corner to bring a piece home. The first team to bring all its pieces home wins.')}</p>`)}
 function yStart(teams,pieces){yutNew(teams,pieces);CUR.busy=false;const box=$('yutBox');
  box.innerHTML=`<div class="yut"><div class="board" id="yBoard"></div><div class="side"><div id="yTurn"></div><div class="say" id="ySay" aria-live="polite"></div>
@@ -2361,7 +2372,7 @@ async function yThrow(){if(!G||G.phase!=='throw'||G.busy)return;G.busy=true;CUR.
  const flats=[0,1,2,3].map(()=>Math.random()<.5),flat=flats.filter(Boolean).length,r=yutOf(flat);
  const sticks=[...$('ySticks').querySelectorAll('.stk')];sticks.forEach(s=>{s.classList.remove('round');s.classList.remove('fly');void s.offsetWidth;s.classList.add('fly')});sfx('whoosh');
  await sleep(760);sticks.forEach((s,i)=>{s.classList.remove('fly');s.classList.toggle('round',!flats[i])});sfx('clack');
- S.throws[r.k]=(S.throws[r.k]||0)+1;save();const tot=Object.values(S.throws).reduce((a,b)=>a+b,0);if(tot>=30&&giveCard('yutmath',true))toast(`📊 ${L('새 카드: 윷 경우의 수! 개가 가장 자주 나오는 이유가 있어요.','New card: Counting yut throws! There’s a reason gae comes up most.')}`);
+ S.throws[r.k]=(S.throws[r.k]||0)+1;save();const tot=Object.values(S.throws).reduce((a,b)=>a+b,0);if(tot>=30&&giveCard('yutmath',true))toast(`📊 ${L('새 카드: 윷 경우의 수! 개가 왜 자주 나올까요?','New card: Counting yut throws! Why does gae come up so often?')}`);
  if(yHuman(G.cur)&&S.opt.call!==false){G.calling=r;yDraw();yAskCall(r);return}
  yReveal(r)}
 function yAskCall(r){const box=$('yCall');ySay(['평평한 면이 몇 개예요? 결과를 맞혀 봐요!','How many flat sides are up? Call the result!']);
@@ -2424,7 +2435,7 @@ VIEWS.jegi=app=>{yardIntro(app,'jegi',`🪶 ${L('제기차기','Jegi Kick')}`,L(
  const st=()=>chooseTeams('jegi',jegiStart);$('gBox').querySelector('[data-k=start]').onclick=st;st()};
 function jegiStart(teams){turns(teams,(t,i,stage,done)=>jegiRun(t,stage,done),score=>{played('jegi');giveCard('jegichagi');const best=Math.max(...score);
  if(best>S.best.jegi){S.best.jegi=best;save()}earn(Math.min(20,3+best));giveTicket(1);
- results({teams,score,unit:L('번',''),title:`🪶 ${L('제기차기 끝!','Jegi kicking done!')}`,soloLine:L(`${natKo(score[0])}(${score[0]})번 찼어요!${score[0]>=S.best.jegi&&score[0]>0?' 🎉 최고 기록!':''}`,`${score[0]} kick${score[0]===1?'':'s'}: ${natRom(score[0])||'zero'}!${score[0]>=S.best.jegi&&score[0]>0?' 🎉 New best!':''}`),
+ results({teams,score,unit:L('번',''),title:`🪶 ${L('제기차기 끝!','Jegi kicking done!')}`,soloLine:L(`${score[0]===0?'한 번도 못 찼어요. 다시 해 봐요!':score[0]>=100?`${score[0]}번 찼어요!`:`${cntKo(score[0])} 번 찼어요! (${score[0]})`}${score[0]>=S.best.jegi&&score[0]>0?' 🎉 최고 기록!':''}`,`${score[0]} kick${score[0]===1?'':'s'}: ${natRom(score[0])||'zero'}!${score[0]>=S.best.jegi&&score[0]>0?' 🎉 New best!':''}`),
   big:best>=10,again:()=>chooseTeams('jegi',jegiStart)})})}
 function jegiRun(team,stage,done){const g=GOODS.find(x=>x.id===S.goods.use.jegi)||GOODS[0];stage.classList.add('jstage');
  stage.innerHTML=`<div class="bigcount" aria-live="polite"></div><div class="shadow"></div><div class="kid">${pic('kv-kid-jegi','🧒')}</div><div class="foot"></div><div class="ring" hidden></div>
@@ -2639,7 +2650,7 @@ function storySteps(sid){const sto=STORIES[sid];return sto.scenes.flatMap(sc=>{c
  if(sc.kind==='yut')return [{...base,t:'yutmini',n:3,end:['할머니: “잘했다! 다음엔 윷놀이 마당에서 한 판 하자!”','Grandma: “Well done! Let’s play a full game in the yut yard next time!”']}];
  if(sc.act==='songpyeon')return [{...base,t:'collect',bowl:1,base:'⚪',n:1,ico:['🟤','🫘','🌰'],names:[['깨','sesame'],['콩','beans'],['밤','chestnut']],end:['소를 쏙 넣었어요!','Filling in!'],card:null},
   {...base,t:'taps',n:3,ico:'🥟',press:1,say:['반달 모양으로 꼭꼭 눌러 빚어요!','Press it into a half-moon shape!'],end:['예쁜 송편 완성! 솔잎을 깔고 쪄요.','Lovely songpyeon! Now we steam them on pine needles.']}];
- if(sc.act==='dance')return [{...base,t:'rhythm',n:8,bpm:80,ico:'🥁',walk:'💃',end:['강강술래~! 보름달 아래 둥글게 둥글게 돌았어요.','Ganggangsullae! Round and round under the full moon.']}];
+ if(sc.act==='dance')return [{...base,t:'rhythm',n:8,bpm:80,ico:'👏',clap:1,walk:'💃',end:['강강술래~! 보름달 아래 둥글게 둥글게 돌았어요.','Ganggangsullae! Round and round under the full moon.']}];
  return []})}
 function storyView(sid){return app=>{const sto=STORIES[sid],done=S.story[sid]&&S.story[sid].done;
  app.innerHTML=ghead(`${sto.e} ${esc(T(sto.n))}`)+`<div class="spic" style="--bg:${sto.bg}">${pic(['kv-story-'+sid,sid==='seollal'?'food-tteokguk':'food-songpyeon'],sto.e)}</div><p class="ph" style="display:block;text-align:center">${esc(T(sto.sub))}</p>
@@ -2713,7 +2724,7 @@ ACT.hands=(st,A,done)=>{ER&&ER.at(st.at);A.stage.innerHTML=personHTML(st.who,st.
   const re=erReact(st,A,true,true);speak([[T(re),LANG],[T(st.fb),LANG]]);setTimeout(()=>done(true,{said:1}),700)})};
 const BUILD_STEP={t:'build',skill:'kv-hangeul',id:'hg-namu',say:['선생님이 칠판에 한글 놀이를 내셨어요! 자음과 모음을 합쳐 글자를 만들어요.','Your teacher has a Hangeul puzzle on the board! Put a consonant and a vowel together to build each letter block.'],
  words:[{e:'🌳',s:[['ㄴ','ㅏ'],['ㅁ','ㅜ']],m:['나무','tree'],r:'namu'},{e:'🌊',s:[['ㅂ','ㅏ'],['ㄷ','ㅏ']],m:['바다','sea'],r:'bada'},{e:'🦆',s:[['ㅇ','ㅗ'],['ㄹ','ㅣ']],m:['오리','duck'],r:'ori'}],
- end:['한글은 자음과 모음을 합쳐서 한 글자를 만들어요. 그래서 배우기 쉬워요!','In Hangeul, a consonant and a vowel join into one block. That’s why it’s easy to learn!']};
+ end:['한글은 자음과 모음을 합쳐서 한 글자를 만들어요. 글자 수가 적고 소리 나는 대로 써서 배우기 쉬워요!','In Hangeul, a consonant and a vowel join into one block. There are only a few letters and you write what you hear, so it’s easy to learn!']};
 VIEWS.errand=app=>{app.innerHTML=ghead(`🛒 ${L('심부름 가요','Errands')}`)+`<p class="small">${L('가는 길에 만나는 분들께 인사해요. 처음 듣는 말은 소리 내어 따라 하고, 아는 말은 골라 봐요. 어른께는 존댓말, 친한 친구에게는 편한 말! 말을 예쁘게 하면 모두 웃어요.','Greet everyone you meet on the way. Say new words out loud after the voice, and pick the ones you know. Polite words for grown-ups, casual words for close friends. Kind words make everyone smile!')}</p>
  <div class="dishes">${ERRANDS.map(e=>`<button type="button" class="dish" data-e="${e.id}">${pic(['kv-errand-'+e.id,e.pic],e.e,'pi')}<b>${esc(T(e.n))}</b><small>${esc(T(e.sub))}</small>${S.errand[e.id]?`<span class="st">✅ ${L('다녀왔어요','Done')}${S.erBonus&&S.erBonus[e.id]?' '+ER_BONUS[S.erBonus[e.id]].e:''}</span>`:''}</button>`).join('')}</div>`;
  wireHead(app);app.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{sfx('tap');errand(ERRANDS.find(e=>e.id===b.dataset.e))})};
@@ -2756,18 +2767,23 @@ function postcard(tr,fresh,coinN){const nc=fresh?takeNew():[],w=openWin(`<div cl
 // Turn two cards: a picture and its Hangeul word make a pair. Reading is the point, so a word card is not read aloud as it
 // turns; tapping a word card that is already face up reads it (help for anyone who needs it), and a pair is said aloud
 // when it is found. Teams: a pair = the same team goes again, a miss = the next team. Solo: the number of turns.
-// Decks: food (the food pictures) and the village (this game's own card pictures). 6 pairs on phones, 8 on wide screens.
+// Decks: easy words for new readers (short words, mostly no final consonant; pictures from the aquarium shop and the
+// Little Buddy's food), food, and the village (this game's own card pictures). 6 pairs on phones, 8 on wide screens.
 const HG_DECKS={
+ easy:{e:'🌱',n:['쉬운 낱말','Easy words'],w:[['aq-good-milk','우유','uyu','milk'],['aq-good-cap','모자','moja','cap'],['aq-good-bag','가방','gabang','bag'],['aq-good-banana','바나나','banana','banana'],
+  ['aq-good-apple','사과','sagwa','apple'],['aq-good-bread','빵','ppang','bread'],['aq-good-water','물','mul','water'],['aq-good-balloon','풍선','pungseon','balloon'],['food-strawberry','딸기','ttalgi','strawberry'],
+  ['food-watermelon','수박','subak','watermelon'],['food-grape','포도','podo','grapes'],['food-sweetpotato','고구마','goguma','sweet potato'],['food-cucumber','오이','oi','cucumber']]},
  food:{e:'🍚',n:['음식','Food'],w:[['food-rice','밥','bap','rice'],['food-gim','김','gim','seaweed'],['food-cucumber','오이','oi','cucumber'],['food-cabbage','배추','baechu','napa cabbage'],
   ['food-lettuce','상추','sangchu','lettuce'],['food-mandu','만두','mandu','dumplings'],['food-gimbap','김밥','gimbap','gimbap'],['food-hotteok','호떡','hotteok','sweet pancake'],
   ['food-bingsu','빙수','bingsu','shaved ice'],['food-yakgwa','약과','yakgwa','honey cookie'],['food-japchae','잡채','japchae','glass noodles'],['food-tteokguk','떡국','tteokguk','rice cake soup'],
   ['food-bulgogi','불고기','bulgogi','bulgogi'],['food-bibimbap','비빔밥','bibimbap','bibimbap'],['food-tteokbokki','떡볶이','tteokbokki','spicy rice cakes'],['food-songpyeon','송편','songpyeon','half-moon rice cakes'],
   ['food-miyeokguk','미역국','miyeokguk','seaweed soup'],['food-bungeoppang','붕어빵','bungeoppang','fish-shaped bun'],['food-fern','고사리','gosari','bracken']]},
  village:{e:'🏡',n:['마을','Village'],w:[['kv-card-hanbok','한복','hanbok','hanbok'],['kv-card-kkachi','까치','kkachi','magpie'],['kv-card-horangi','호랑이','horangi','tiger'],
-  ['kv-card-yeopjeon','엽전','yeopjeon','old coins'],['kv-card-sujeo','수저','sujeo','spoon and chopsticks'],['kv-card-hanok','한옥','hanok','Korean house'],['kv-card-jegichagi','제기','jegi','jegi'],
-  ['kv-card-yutmath','윷','yut','yut sticks'],['kv-card-tuho','투호','tuho','arrow-toss jar'],['kv-card-bokjumeoni','복주머니','bokjumeoni','lucky pouch'],['kv-card-taekwondo','도복','dobok','taekwondo uniform'],
+  ['kv-card-yeopjeon','엽전','yeopjeon','old coins'],['kv-card-sujeo','수저','sujeo','spoon and chopsticks'],['kv-card-hanok','한옥','hanok','Korean house'],['kv-card-jegichagi','제기','jegi','jegi (kick toy)'],
+  ['kv-card-yutmath','윷','yut','yut sticks'],['kv-card-tuho','투호','tuho','tuho (arrow toss)'],['kv-card-bokjumeoni','복주머니','bokjumeoni','lucky pouch'],['kv-card-taekwondo','도복','dobok','taekwondo uniform'],
   ['kv-card-gusul','구슬','guseul','marbles']]}};
-VIEWS.hangeul=app=>{const last=S.last.hangeul||{};let dk=last.deck||'food';
+Object.values(HG_DECKS).forEach(d=>d.w.forEach(w=>{if(!/^kv-/.test(w[0]))KV_ART.add(w[0])}));
+VIEWS.hangeul=app=>{const last=S.last.hangeul||{};let dk=last.deck||'easy';
  app.innerHTML=ghead(`ㄱ ${L('한글 짝 맞추기','Hangeul Match')}`)+`<div id="gBox"><div class="word"><div class="t">${L('카드를 두 장씩 뒤집어서 그림과 한글 낱말의 짝을 찾아요. 짝을 찾으면 한 번 더! 낱말 카드가 앞면일 때 한 번 더 누르면 읽어 줘요.','Turn two cards at a time and match each picture with its Hangeul word. Find a pair, go again! Tap a face-up word card to hear it.')}</div></div>
   <p class="lbl">${L('어떤 카드로 할까요?','Which cards?')}</p><div class="seg hgdeck">${Object.entries(HG_DECKS).map(([k,d])=>`<button type="button" data-d="${k}" class="${k===dk?'on':''}">${d.e} ${esc(T(d.n))}</button>`).join('')}</div>
   <button type="button" class="go big" data-k="start">${L('누가 같이 할까요?','Who’s playing?')}</button></div>`;
@@ -2813,13 +2829,15 @@ VIEWS.guide=app=>{
   return `<div class="grow" role="row"><span class="ge" aria-hidden="true">${p.e}</span><div class="gt" role="cell"><b>${esc(T(p.n))}</b> <small>${L(`약 ${min}분`,`about ${min} min`)}</small><p>${esc(T(what))}</p></div><div class="gb" role="cell"><button type="button" class="ghost" data-open="${id}">▶ ${L('열기','Open')}</button><button type="button" class="ghost" data-copy="${id}">🔗 ${L('링크 복사','Copy link')}</button></div></div>`}).join('')}</div>
  <h3>${L('언제 하면 좋을까요?','Good times of year')}</h3>
  <ul class="tips">
-  <li>🎊 <b>${L('설날','Seollal')}</b> ${L('음력 1월 1일. 양력으로는 보통 1월 말에서 2월 중순이에요.','Lunar 1/1, usually between late January and mid-February.')} <small>${L('2027년 2월 7일 · 2028년 1월 26일','Feb 7, 2027 · Jan 26, 2028')}</small></li>
+  <li>🎊 <b>${L('설날','Seollal')}</b> ${L('음력 1월 1일. 양력으로는 보통 1월 말에서 2월 중순이에요.','Lunar 1/1, usually between late January and mid-February.')} <small>${L('2027년 2월 7일 · 2028년 1월 27일(예정)','Feb 7, 2027 · Jan 27, 2028 (expected)')}</small></li>
   <li>🌕 <b>${L('추석','Chuseok')}</b> ${L('음력 8월 15일. 양력으로는 보통 9월에서 10월 초예요.','Lunar 8/15, usually in September or early October.')} <small>${L('2027년 9월 15일 · 2028년 10월 3일(예정)','Sep 15, 2027 · Oct 3, 2028 (expected)')}</small></li>
-  <li>🌏 <b>${L('5월','May')}</b> ${L('캐나다 아시아 문화유산의 달, 미국 아시아·태평양계 문화유산의 달이에요. 학교에서 한국 놀이를 소개하기 좋아요.','Asian Heritage Month in Canada and Asian American, Native Hawaiian and Pacific Islander Heritage Month in the US: a good time to share Korean games at school.')}</li>
+  <li>🌏 <b>${L('5월','May')}</b> ${L('캐나다 아시아 문화유산의 달, 미국 아시아·태평양계 문화유산의 달이에요. 학교에서 한국 놀이를 소개하기 좋아요.','Asian Heritage Month in Canada and Asian American and Pacific Islander (AAPI) Heritage Month in the US: a good time to share Korean games at school.')}</li>
   <li>ㄱ <b>${L('한글날','Hangeul Day')}</b> ${L('10월 9일. 심부름의 “학교 가는 날”에서 한글 글자를 짜 봐요.','October 9. Build Hangeul syllables in the “school day” errand.')}</li>
  </ul>
- <details class="plan"><summary>📅 ${L('한글학교 설날 수업 예시 (40분)','A 40-minute Seollal class plan')}</summary><ol><li><b>5${L('분',' min')}</b> ${L('문화 카드 “설날”을 화면에 띄우고 이야기 나누기','Show the “Seollal” culture card and talk about it')} <button type="button" class="link" data-open="album">▶</button></li><li><b>10${L('분',' min')}</b> ${L('설날 할머니 댁: 팀별로 돌아가며 답을 말하고, 맞히면 점수판 +1','Seollal at Grandma’s: teams take turns calling the answer, +1 on the scoreboard')} <button type="button" class="link" data-open="seollal">▶</button></li><li><b>5${L('분',' min')}</b> ${L('다 같이 일어나 세배 연습, “새해 복 많이 받으세요!” 함께 말하기','Everyone stands up to practise the bow and says “saehae bok mani badeuseyo!” together')}</li><li><b>15${L('분',' min')}</b> ${L('윷놀이 팀 대항: 화면으로 하거나, 종이 윷판과 막대 윷으로 모둠별로','Yut nori, team against team: on the screen, or in small groups with the paper board and popsicle sticks')} <button type="button" class="link" data-open="yut">▶</button></li><li><b>5${L('분',' min')}</b> ${L('“한글 따라 쓰기” 활동지를 숙제로, “집에서 해 보기”를 가정 통신문에','The tracing sheet as homework, and the “Try it at home” idea in the note to parents')} <button type="button" class="link" data-open="trace">▶</button></li></ol>
- <p class="small">${L('추석에는 같은 순서로 “추석 보름달 잔치”, 송편, 강강술래를 해요.','For Chuseok, use the same order with “Chuseok feast”, songpyeon and the circle dance.')}</p></details>
+ <details class="plan"><summary>📅 ${L('한글학교 설날 수업 예시 (40분)','A 40-minute Seollal class plan')}</summary><ol><li><b>5${L('분',' min')}</b> ${L('문화 카드 “설날”을 화면에 띄우고 이야기 나누기','Show the “Seollal” culture card and talk about it')} <button type="button" class="link" data-open="album">▶</button></li><li><b>10${L('분',' min')}</b> ${L('설날 할머니 댁: 팀별로 돌아가며 답을 말하고, 맞히면 점수판 +1','Seollal at Grandma’s: teams take turns calling the answer, +1 on the scoreboard')} <button type="button" class="link" data-open="seollal">▶</button></li><li><b>5${L('분',' min')}</b> ${L('다 같이 세배 연습: 조용히 절하고, 선생님의 덕담을 들은 뒤 “새해 복 많이 받으세요!” 함께 말하기','Everyone practises the bow: bow quietly, listen to the teacher’s kind wish, then say “saehae bok mani badeuseyo!” together')}</li><li><b>15${L('분',' min')}</b> ${L('윷놀이 팀 대항: 화면으로 하거나, 종이 윷판과 막대 윷으로 모둠별로','Yut nori, team against team: on the screen, or in small groups with the paper board and popsicle sticks')} <button type="button" class="link" data-open="yut">▶</button></li><li><b>5${L('분',' min')}</b> ${L('“한글 따라 쓰기” 활동지를 숙제로, “집에서 해 보기”를 가정 통신문에','The tracing sheet as homework, and the “Try it at home” idea in the note to parents')} <button type="button" class="link" data-open="trace">▶</button></li></ol>
+</details>
+ <details class="plan"><summary>🌕 ${L('한글학교 추석 수업 예시 (40분)','A 40-minute Chuseok class plan')}</summary><ol><li><b>5${L('분',' min')}</b> ${L('문화 카드 “추석”과 “송편”을 띄우고, 보름달에 무슨 소원을 빌지 이야기 나누기','Show the “Chuseok” and “Songpyeon” cards and talk about what to wish for under the full moon')} <button type="button" class="link" data-open="album">▶</button></li><li><b>10${L('분',' min')}</b> ${L('추석 보름달 잔치: 팀별로 돌아가며 답을 말하고, 맞히면 점수판 +1','Chuseok feast: teams take turns calling the answer, +1 on the scoreboard')} <button type="button" class="link" data-open="chuseok">▶</button></li><li><b>5${L('분',' min')}</b> ${L('강강술래: 손잡고 원을 만들어, 선생님이 노래를 메기면 모두 “강강술래~” 받기','Ganggangsullae: hold hands in a circle; the teacher sings a line and everyone answers “ganggangsullae~”')}</li><li><b>15${L('분',' min')}</b> ${L('한글 짝 맞추기 “음식” 카드로 팀 대항: 짝을 찾으면 음식 이름을 다 같이 소리 내어 읽기','Hangeul Match with the food deck, team against team: when a pair is found, everyone reads the food name aloud')} <button type="button" class="link" data-open="hangeul">▶</button></li><li><b>5${L('분',' min')}</b> ${L('“높임말 짝 잇기” 활동지를 숙제로: 명절에 만나는 어른께 써 볼 말','The polite-word sheet as homework: words to use with elders at the holiday')} <button type="button" class="link" data-open="match">▶</button></li></ol></details>
+ <details class="plan"><summary>ㄱ ${L('한글학교 한글날 수업 예시 (40분)','A 40-minute Hangeul Day class plan')}</summary><ol><li><b>5${L('분',' min')}</b> ${L('문화 카드 “한글”: 세종대왕이 백성을 위해 만들고 1446년에 널리 알렸어요','The “Hangeul” card: King Sejong made it for ordinary people and shared it in 1446')} <button type="button" class="link" data-open="album">▶</button></li><li><b>10${L('분',' min')}</b> ${L('한글 짝 맞추기 “쉬운 낱말” 팀 대항: 그림과 낱말을 짝지으며 소리 내어 읽기','Hangeul Match, easy words, team against team: read each word aloud as you pair it with its picture')} <button type="button" class="link" data-open="hangeul">▶</button></li><li><b>10${L('분',' min')}</b> ${L('심부름 “학교 가는 날”: 선생님께 인사하고 한글 글자를 짜 보기','The “school day” errand: greet the teacher and build Hangeul syllables')} <button type="button" class="link" data-open="errand">▶</button></li><li><b>10${L('분',' min')}</b> ${L('“한글 따라 쓰기” 활동지: 보고, 따라 쓰고, 혼자 쓰기','The tracing sheet: look, trace, then write alone')} <button type="button" class="link" data-open="trace">▶</button></li><li><b>5${L('분',' min')}</b> ${L('가정 통신문: 한국 마트에서 한글 이름표 하나 같이 읽어 보기','Note to parents: read one Hangeul label together at a Korean grocery store')}</li></ol></details>
  <h3>🏫 ${L('반 전체 모드','Whole-class mode')}</h3>
  <p class="small">${L('프로젝터로 반 전체가 할 때 켜요. 글씨가 커지고, 화면 아래에 팀 점수판이 생겨요. 팀이 맞히거나 소리 내어 잘 말하면 팀 버튼을 눌러 1점! ↩︎은 방금 준 점수를 되돌려요.','For a projector and a whole class. Text gets bigger and a team scoreboard appears at the bottom. When a team gets it right or says it out loud well, tap the team for a point. ↩︎ takes back the last point.')}</p>
  <div class="classctl"><button type="button" class="ghost" data-c="big">🔠 ${L('큰 글씨','Big text')}: <b>${S.opt.big?L('켜짐','on'):L('꺼짐','off')}</b></button><button type="button" class="ghost" data-c="board">🏆 ${L('점수판','Scoreboard')}: <b>${S.board.on?L('켜짐','on'):L('꺼짐','off')}</b></button>
@@ -2885,7 +2903,7 @@ VIEWS.board=app=>{const P=YB,big=new Set(['o5','o10','o15','o20','C']),pt=k=>P[k
  app.innerHTML=paperHead(`🪵 ${L('종이 윷판','Paper yut board')}`)+`<div class="paper board"><h1>${L('꼬마 한국 마을 · 종이 윷판','Little Korea Village · Paper yut board')}</h1>${svg}
  <h2>${L('막대 윷 만들기','Make yut sticks')}</h2><p>${L('아이스크림 막대 4개의 한쪽 면에만 색칠하거나 ✕ 표시를 해요. 던져서 표시가 없는 면(평평한 면)이 위로 온 개수를 세요.','Colour or mark ✕ on one side of 4 popsicle sticks. Throw them and count the unmarked (flat) sides facing up.')}</p>
  <table><thead><tr><th>${L('평평한 면','Flat sides up')}</th><th>${L('이름','Name')}</th><th>${L('가는 칸','Move')}</th></tr></thead><tbody>${rule.map(([ko,r,n])=>`<tr><td>${n===5?0:n}</td><td><b lang="ko">${ko}</b> ${esc(r)}</td><td>${L(`${n}칸`,`${n}`)}${n>=4?L(' + 한 번 더',' + throw again'):''}</td></tr>`).join('')}</tbody></table>
- <h2>${L('규칙','Rules')}</h2><ul class="check"><li>${L('팀마다 말 4개를 출발 칸 옆에 두고, 차례대로 윷을 던져요.','Each team puts 4 pieces by the start and takes turns throwing.')}</li><li>${L('큰 동그라미(모서리, 가운데)에 딱 멈추면 다음에 지름길로 갈 수 있어요.','Stop exactly on a big circle (a corner or the centre) to take the shortcut next time.')}</li><li>${L('상대 말이 있는 칸에 서면 그 말을 잡아 출발로 돌려보내고, 한 번 더 던져요.','Land on another team’s piece to catch it: it goes back to the start, and you throw again.')}</li><li>${L('우리 말끼리 만나면 업어서 함께 움직여요.','Your own pieces on one circle stack up and move together.')}</li><li>${L('말 4개가 모두 먼저 도착한 팀이 이겨요!','The first team to bring all 4 pieces home wins!')}</li></ul>
+ <h2>${L('규칙','Rules')}</h2><ul class="check"><li>${L('팀마다 말 4개를 출발 칸 옆에 두고, 차례대로 윷을 던져요.','Each team puts 4 pieces by the start and takes turns throwing.')}</li><li>${L('첫째·둘째 모서리나 가운데의 큰 동그라미에 딱 멈추면 다음에 지름길로 갈 수 있어요.','Stop exactly on the big circle at the 1st or 2nd corner, or the centre, to take the shortcut next time.')}</li><li>${L('상대 말이 있는 칸에 서면 그 말을 잡아 출발로 돌려보내고, 한 번 더 던져요.','Land on another team’s piece to catch it: it goes back to the start, and you throw again.')}</li><li>${L('우리 말끼리 만나면 업어서 함께 움직여요.','Your own pieces on one circle stack up and move together.')}</li><li>${L('말은 출발점을 지나가야 나요(도착). 말 4개가 모두 먼저 난 팀이 이겨요!','A piece is home once it passes the start. The first team to bring all 4 pieces home wins!')}</li></ul>
  <h2>${L('오려서 쓰는 말','Pieces to cut out')}</h2><div class="cuts">${TEAMS.slice(0,4).map(t=>`<div>${[1,2,3,4].map(()=>`<span style="border-color:${t.c}">${t.e}</span>`).join('')}</div>`).join('')}</div>
  ${paperFoot()}</div>`;paperWire(app)};
 // 🖨️ a sheet for the fridge or the classroom: the phrases the village uses, plus the try-at-home list as a checklist
@@ -2932,7 +2950,7 @@ const KVB_CFG={game:'korea',store:()=>S.buddy&&typeof S.buddy==='object'?S.buddy
  counts:()=>{const n=S.n||{};return {games:Object.values(S.played||{}).reduce((a,b)=>a+(b|0),0),cards:Object.keys(S.cards||{}).length,errand:n.errand|0,cook:n.cook|0,story:n.story|0,trip:n.trip|0,belt:S.belt|0}},
  pts:[['games',3,'🪁',['마당놀이 한 판','Play a yard game']],['cards',4,'📜',['새 문화 카드 얻기','Get a new culture card']],['errand',6,'🛒',['심부름 다녀오기','Run an errand']],
   ['cook',5,'🍳',['한국 음식 만들기','Cook a Korean dish']],['story',8,'🙇',['명절 이야기 마치기','Finish a holiday story']],['trip',5,'🧳',['한국 여행 다녀오기','Take a trip in Korea']],['belt',12,'🥋',['태권도 띠 따기','Earn a taekwondo belt']]],
- pic:kvbPic,play:['한국 놀이와 문화를 즐길수록','as you play and explore Korea'],hatchHint:['놀이, 심부름, 요리를 하나 마치면 깨어나요','Hatches after a game, an errand or a dish'],
+ pic:kvbPic,eggs:KVB_ART.has('eggs')?'images/kv-buddy-eggs.webp':undefined,play:['한국 놀이와 문화를 즐길수록','as you play and explore Korea'],hatchHint:['놀이, 심부름, 요리를 하나 마치면 깨어나요','Hatches after a game, an errand or a dish'],
  kinds:[
   {k:'magpie',e:'🐦',n:['까치','magpie'],fact:['까치는 높은 나무 위 둥지에 알을 낳아요. 한국에서는 반가운 소식을 전해 주는 새라고 해요.','Magpies lay their eggs in nests high up in trees. In Korea, they’re said to bring good news.'],
    hi:['깍깍! 반가운 소식을 가져왔어!','Kkak kkak! I bring good news!'],meals:[{e:'🐛',n:['애벌레','Grubs']},{e:'🌾',n:['곡식 알갱이','Grains']}],say:{tap:KVB_TAP('깍깍, 간지러워!','Kkak, that tickles!')}},

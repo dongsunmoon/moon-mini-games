@@ -696,6 +696,14 @@ em.up{color:var(--good);font-style:normal;font-weight:900}em.dn{color:#c2410c;fo
 .mb.off b{color:var(--muted)}
 .mem-tr{margin:8px 0 0;font-size:14px;font-weight:700;color:var(--ink2)}.mem-tr em{font-style:normal;color:var(--good);font-weight:900}
 .mem .slist{margin-top:10px}
+.pp-steps{margin:10px 0 0;padding-left:20px;display:grid;gap:2px;font-size:13.5px;font-weight:700;color:var(--ink2);line-height:1.55}
+.pp-wait,.pp-rec{margin-top:14px}.pp-wait{background:#fff8e6;border:1px solid #f1d38a;border-radius:16px;padding:12px 14px}
+.pp-wait h3,.pp-rec h3{margin:0 0 8px;font-size:14.5px}.pp-wait ul,.pp-rec ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.pp-wait li,.pp-rec li{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;font-size:14px}
+.pp-wait li>span,.pp-rec li>span:first-child{min-width:0}.pp-wait small,.pp-rec small{color:var(--muted);font-weight:700;margin-left:4px}
+.pp-sc{margin-left:auto;display:inline-flex;align-items:center;gap:8px}.pp-sc i{display:block;width:90px;height:8px;border-radius:4px;background:linear-gradient(90deg,#2f5fd0 var(--v),var(--soft) var(--v))}
+.pp-tag{font-size:12.5px;font-weight:800;color:var(--muted);border:1px dashed var(--line);border-radius:10px;padding:4px 8px}
+.pp-go{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .mem-ls{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px}
 .mem-ls h3{margin:0 0 6px;font-size:14px;color:var(--ink)}.mem-ls ul{margin:0;padding-left:0;list-style:none;display:grid;gap:6px}
 .mem-ls li{font-size:14px;font-weight:700;color:var(--ink2);display:flex;align-items:center;gap:6px;flex-wrap:wrap}.mem-ls small{color:var(--muted);font-weight:700}
@@ -1144,27 +1152,37 @@ function planItems(A,R,played){const items=[],used=new Set();
  items.push({id:'lesson',ic:'📖',t:L('미니 수업 하나 같이 보기','Watch one mini lesson together'),p:L('게임의 ‘개념 노트’에서 아이가 고른 수업을 같이 보고, 마지막 ‘핵심 정리’를 아이가 설명하게 해 보세요.','Open the game’s concept notebook, watch a lesson your child picks, then ask them to explain the “Remember” lines.'),d:L('5분','5 min')});
  items.push({id:'ask',ic:'💬',t:L('“어떻게 풀었어?” 물어보기','Ask “How did you solve it?”'),p:L('결과보다 생각한 과정을 물어보면 아이가 더 깊이 배워요.','Asking about the thinking, not the score, deepens learning.'),d:L('하루 1번','once a day')});
  return items.slice(0,5)}
-// 📝 the math and science worksheets (?paper=1: _src/aquarium/paper.js, _src/learn/paper-sci.js): made from what this child learned and got right,
-// the skills due for review first; a grown-up marks it in the game and the marks count in the memory card
 // 🚪 the next steps the child reached in the games that open with Plus (plus.js lock() notes them; the child is told nothing):
 // a grown-up place, so it may name Plus. Not in the sample, on the open web or with Plus on.
 function reachCard(){if(DEMO||!window.mgPlus||mgPlus.mode==='open'||mgPlus.has()||!mgPlus.reach)return '';const l=mgPlus.reach(PROF.cur).slice(0,4);if(!l.length)return '';
  const gn=f=>{const g=GAMES.find(x=>x.file===f+'.html');return g?T(g.subj):''};
  return `<section class="card" id="reachCard"><div class="h2"><h2>🚪 ${L('다음 단계까지 왔어요','Reached the next step')}</h2></div><p class="note">${L('아이가 게임에서 아직 열리지 않은 다음 단계에 도착했어요. 이 단계들은 문코치 Plus에서 열려요. 아이에게는 결제나 가격을 보여 주지 않아요.','Your child has reached these next steps in the games. They open with Coach Moon Plus. Your child is never shown prices or asked to buy.')}</p>
   <ul class="mem-ls">${l.map(x=>`<li>${esc(gn(x[0]))} · ${esc(x[1])}</li>`).join('')}</ul><button type="button" class="go" data-plus="1">⭐ ${L('Plus로 열리는 것 보기','See what Plus opens')}</button></section>`}
-function paperCard(R,played){const P=[['math','math_aquarium','🐠',['수학','Math']],['science','science_guardians','🔬',['과학','Science']]].filter(x=>played.some(g=>g.id===x[0]));if(!P.length)return '';
+// 📝 the worksheet studio (?paper=1 in the math and science games, _src/paper/kit.js): sheets made from what this child learned
+// and got right, saved as a PDF or printed, then scored in the studio. Its history (<game>.papers, per child) shows here:
+// the sheets waiting for a score (each with a link straight to its score page), the latest scores, and the way back in.
+const PAPER_KEYS=[['math','mathAquarium.papers','math_aquarium','🐠'],['science','scienceGuardians.papers','science_guardians','🔬']];
+function paperHist(){if(DEMO){const d=n=>Date.now()-n*864e5,dy=n=>dkey(daysAgo(n));
+  return [{id:'d1',g:'math',at:d(1),d:dy(1),ttl:['오늘의 수학 학습지','Today’s math worksheet'],n:15,pr:[d(1)]},
+   {id:'d2',g:'math',at:d(4),d:dy(4),ttl:['주말 수학 꾸러미','Weekend math pack'],n:58,pr:[d(4)],sc:{r:52,n:58,at:d(3),how:'item'}},
+   {id:'d3',g:'science',at:d(6),d:dy(6),ttl:['오늘의 과학 학습지','Today’s science worksheet'],n:15,pr:[d(6)],sc:{r:13,n:15,at:d(5),how:'item'}},
+   {id:'d4',g:'math',at:d(9),d:dy(9),ttl:['연산 시트','Fact sheet'],n:30,pr:[d(9)],sc:{r:27,n:30,at:d(8),how:'item'}}]}
+ const out=[];PAPER_KEYS.forEach(([g,k])=>{const l=getS(k);if(Array.isArray(l))l.forEach(e=>{if(e&&e.id&&e.v===2&&e.n)out.push(Object.assign({},e,{g}))})});return out.sort((a,b)=>b.at-a.at)}
+function paperCard(R,played){const P=PAPER_KEYS.filter(x=>played.some(g=>g.id===x[0]));if(!P.length)return '';
+ const H=paperHist(),wait=H.filter(e=>!e.sc),done=H.filter(e=>e.sc),m30=H.filter(e=>e.at>=Date.now()-30*864e5).length,rec=done.slice(0,5);
+ const avg=rec.length?pct(rec.reduce((t,e)=>t+e.sc.r,0)/rec.reduce((t,e)=>t+e.sc.n,0)):null;
  const ps=P.reduce((a,[id])=>a+(R[id]&&R[id].r&&R[id].r.mem?(R[id].r.mem.lg||[]).filter(e=>e[4]==='p').length:0),0);
- const href=f=>`${f}.html?paper=1&lang=${LANG}${!DEMO&&PROF.cur?'&p='+encodeURIComponent(PROF.cur):''}`;
- return `<section class="card" id="paperCard"><div class="h2"><h2>📝 ${L('종이 연습지','Paper worksheet')}</h2><span>${L('10~20문제 · 10~25분','10–20 questions · 10–25 min')}</span></div>
-  <p class="focus">${L('게임에서 배우고 맞힌 것 가운데 다시 볼 때가 된 것으로 연습지를 만들어요. 연필로 손으로 써서 풀면 기억이 더 단단해져요. 정답지도 함께 나와요.','Made from what your child has learned and got right in the game, starting with what is due for review. Writing answers by hand helps memory stick. An answer key comes with it.')}</p>
-  <ol class="note" style="margin:8px 0 10px;padding-left:20px;line-height:1.6"><li>${L('연습지를 열어 인쇄해요.','Open the sheet and print it.')}</li><li>${L('아이가 연필로 풀어요. 시간 제한은 없어요.','Your child solves it with a pencil, with no time limit.')}</li><li>${L('<b>채점하기</b>에서 틀린 문제만 표시하면 게임이 그 문제를 곧 다시 연습시키고, 위의 기억 기록에도 들어가요.','In <b>Mark it</b>, tap only the wrong ones: the game practises them again soon, and they count in the memory record.')}</li></ol>
-  ${DEMO?`<p class="note">${L('예시 리포트에서는 열리지 않아요.','Not available in the sample report.')}</p>`:`<div class="pp-go" style="display:flex;flex-wrap:wrap;gap:8px">${P.map(([id,f,ic,nm])=>`<a class="go" href="${esc(href(f))}">${ic} ${L(`${nm[0]} 연습지 만들기`,`Make a ${nm[1].toLowerCase()} worksheet`)}</a>`).join('')}</div>${mathKinds(R,href)}`}${ps?`<p class="note">${L(`지금까지 종이로 채점한 문제 ${ps}개`,`${ps} answers marked on paper so far`)}</p>`:''}</section>`}
-// the other math sheets (paper.js kinds): one skill (from a skill row), a fact sheet, thinking puzzles. The sheet page has the
-// same chooser; a link is shown only when the record says the child has something for it.
-function mathKinds(R,href){const r=R.math&&R.math.r,S=r&&r.sum;if(!S)return '';const sk=allSkills(S,1),FS=['g1-04','g1-05','g1-17','g1-18','g2-10','g2-11','g2-12','g3-06'];
- const fact=(S.gr||0)>=2||sk.some(k=>FS.includes(k.id)&&k.st===2),pz=(S.areas||[]).some(a=>a.opt&&(a.skills||[]).length),one=sk.some(k=>k.st===2&&!k.area.opt);
- const ks=[one&&['skill','🎯',['한 가지 기술','One skill']],fact&&['fact','⏱',['연산 시트 30·60문제','Fact sheet, 30 or 60']],pz&&['pz','🧩',['생각 깊은 문제','Thinking puzzles']]].filter(Boolean);if(!ks.length)return '';
- return `<p class="note" style="margin:10px 0 6px">${L('수학은 이런 연습지도 만들 수 있어요:','Math can also make:')}</p><div style="display:flex;flex-wrap:wrap;gap:8px">${ks.map(([k,ic,nm])=>`<a class="go ghost" href="${esc(href('math_aquarium')+'&kind='+k)}">${ic} ${esc(L(nm[0],nm[1]))}</a>`).join('')}</div>`}
+ const href=(f,x)=>`${f}.html?paper=1&lang=${LANG}${!DEMO&&PROF.cur?'&p='+encodeURIComponent(PROF.cur):''}${x||''}`;
+ const meta=g=>PAPER_KEYS.find(x=>x[0]===g)||PAPER_KEYS[0],ttl=e=>Array.isArray(e.ttl)?L(e.ttl[0],e.ttl[1]):L('학습지','Worksheet');
+ const day=d=>new Date(d+'T12:00:00').toLocaleDateString(LANG==='en'?'en-US':'ko-KR',{month:'short',day:'numeric',weekday:'short'});
+ const go=(e,x,label)=>DEMO?`<span class="pp-tag">${label}</span>`:`<a class="go" href="${esc(href(meta(e.g)[2],'&id='+encodeURIComponent(e.id)+x))}">${label}</a>`;
+ return `<section class="card" id="paperCard"><div class="h2"><h2>📝 ${L('종이 학습지','Paper worksheets')}</h2><span>${H.length?L(`최근 30일 ${m30}장${avg!=null?` · 최근 정답률 ${avg}%`:''}`,`${m30} in 30 days${avg!=null?` · recent score ${avg}%`:''}`):L('PDF 저장 · 인쇄','PDF · print')}</span></div>
+  <p class="focus">${L('게임에서 배우고 맞힌 것으로 학습지를 만들어 PDF로 저장하거나 인쇄해요. 복습할 때가 된 기술, 최근 틀린 기술, 연산 시트, 생각 깊은 문제를 골라 한 번에 묶을 수 있고, 보호자 안내와 풀이가 있는 정답이 함께 나와요.','Make a worksheet from what your child has learned and got right, then save it as a PDF or print it. Combine review that is due, recently missed skills, a fact sheet and thinking puzzles in one; a grown-up guide and answers with explanations come with it.')}</p>
+  <ol class="pp-steps"><li>${L('<b>만들기</b> · 추천 세트를 고르거나 직접 조합','<b>Make</b> · a ready-made set or your own mix')}</li><li>${L('<b>PDF 저장·인쇄</b> · 아이용 쪽만 따로도 돼요','<b>Save as PDF or print</b> · the child’s pages alone too')}</li><li>${L('<b>점수 입력</b> · 틀린 번호만 누르면 게임이 다시 연습시켜요','<b>Score it</b> · tap the wrong numbers and the game practises them again')}</li></ol>
+  ${wait.length?`<div class="pp-wait"><h3>✔ ${L(`점수 입력을 기다리는 학습지 ${wait.length}장`,`${wait.length} worksheet${wait.length>1?'s':''} waiting for a score`)}</h3><ul>${wait.slice(0,3).map(e=>`<li><span>${meta(e.g)[3]} <b>${esc(ttl(e))}</b> <small>${esc(day(e.d))} · ${L(`${e.n}문제`,`${e.n} problems`)}</small></span>${go(e,'&mark=1',L('점수 입력','Enter the score'))}</li>`).join('')}</ul></div>`:''}
+  ${done.length?`<div class="pp-rec"><h3>${L('최근 점수','Recent scores')}</h3><ul>${done.slice(0,4).map(e=>{const v=pct(e.sc.r/e.sc.n);return `<li><span>${meta(e.g)[3]} <b>${esc(ttl(e))}</b> <small>${esc(day(e.d))}</small></span><span class="pp-sc"><i style="--v:${v}%"></i><b class="num">${e.sc.r}/${e.sc.n}</b></span></li>`}).join('')}</ul><p class="note">${L('다른 아이와 비교하지 않아요. 아이의 지난 학습지하고만 비교해 보세요.','Never compared with other children; compare only with your child’s own earlier sheets.')}</p></div>`:''}
+  ${DEMO?`<p class="note">${L('예시 리포트에서는 열리지 않아요.','Not available in the sample report.')}</p>`:`<div class="pp-go">${P.map(([id,k,f,ic])=>`<a class="go" href="${esc(href(f))}">${ic} ${L(`${id==='math'?'수학':'과학'} 학습지 만들기`,`Make a ${id} worksheet`)}</a>`).join('')}${H.length?`<a class="go ghost" href="${esc(href(P[0][2],'&tab=hist'))}">🗂️ ${L(`기록 전체 (${H.length})`,`Full history (${H.length})`)}</a>`:''}</div>`}
+  ${ps?`<p class="note">${L(`지금까지 종이로 채점한 문제 ${ps}개는 위의 기억 기록에도 들어가 있어요.`,`${ps} answers marked on paper so far are in the memory record above too.`)}</p>`:''}</section>`}
 function homeHTML(A,R,played,dayAll){const wk=week(0),pl=getS('moonGames.reportPlan')||{};const done=pl.w===wk?pl.d||{}:{};
  const items=planItems(A,R,played),nd=items.filter(i=>done[i.id]).length;
  const goal=getS('moonGames.reportGoal')||{days:4,mins:15};const dl=[];for(let i=0;i<7;i++){const d=new Date(wk+'T12:00:00');d.setDate(d.getDate()+i);dl.push(d)}

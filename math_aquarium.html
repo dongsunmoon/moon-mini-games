@@ -125,7 +125,9 @@ const COACH={
  race:['clap',[['응원한 보람이 있어요! 정말 신나요!','Your cheering paid off! So exciting!'],['끝까지 응원한 게 최고예요!','Cheering to the very end was the best!'],['와, 우승이에요! 문 코치도 같이 응원했어요 🎉','A win! Coach Moon was cheering too 🎉']]]};
 // a result or level-up window is a natural break: once today's course is done, its line says "great place to stop"
 // (once a day per player); otherwise one of the kind's lines
-function coachLine(k){let [pose,ls]=COACH[k];let say=null;try{if(coachLimitDue()){pose='hi';say=L('오늘은 여기까지! 내일 또 만나요 🌙','That’s all for today! See you tomorrow 🌙');setTimeout(coachStopCard,60)}else if(coachStopDue()){coachStopSaid();pose='clap';say=L('오늘의 코스를 다 했어요! 여기서 멈추기 딱 좋아요. 내일 또 만나요 🌙','You finished today’s course! This is a great place to stop. See you tomorrow 🌙')}}catch(e){}
+// with the daily limit reached the window keeps its usual line and the calm card follows: only the card says "that's all
+// for today", so Read to me says it once (the window behind the card is inert and isn't read)
+function coachLine(k){let [pose,ls]=COACH[k];let say=null;try{if(coachLimitDue()){setTimeout(coachStopCard,60)}else if(coachStopDue()){coachStopSaid();pose='clap';say=L('오늘의 코스를 다 했어요! 여기서 멈추기 딱 좋아요. 내일 또 만나요 🌙','You finished today’s course! This is a great place to stop. See you tomorrow 🌙')}}catch(e){}
  return `<div class="mcoach"><img src="images/coach-moon-${pose}.webp" alt="" width="58" height="70" onerror="this.parentNode.remove()"><p><b>${L('문 코치','Coach Moon')}</b>${say||coachSay_(ls)}</p></div>`}
 let coachAt=0,coachRun=0,coachMiss=0;
 // true while a game window (dialog) is open, so the bubble never covers one
@@ -271,7 +273,7 @@ function coachRtmSay(text){if(!text||!('speechSynthesis' in window))return false
  coachRtmU=u;if(coachRtmN()>=3)coachChip(true);speechSynthesis.speak(u);setTimeout(()=>{if(coachRtmU===u&&!speechSynthesis.speaking&&!speechSynthesis.pending)end()},Math.min(20000,1500+text.length*120));return true}catch(e){return false}}
 // a new window: if the game hasn't spoken by 0.9 s after it opened, read its title and first sentence. Before the child's first tap a browser blocks speech, so the line waits for that tap (and is dropped if the window has closed by then).
 const coachSaid=t=>{if(!MG_LAST)return false;const k=x=>String(x||'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,''),a=k(t),b=k(MG_LAST.text);return !!a&&(a===b||b.includes(a))}; /* not when the game's last line already said it: the same letters and digits (case, spaces, punctuation and emoji aside: “체크! …” and “체크. …”), or a part of that line */
-function coachRtmTry(d){const t0=performance.now();let n=0;const go=()=>{if(!coachVis(d)||!coachRtmOn()||!coachVoiceOn()||coachHush()||!coachReadOK(d))return;
+function coachRtmTry(d){const t0=performance.now();let n=0;const go=()=>{if(!coachVis(d)||d.closest('[inert]')||!coachRtmOn()||!coachVoiceOn()||coachHush()||!coachReadOK(d))return;
  if(MG_SAID>=t0-400)return;let busy=false;try{busy=speechSynthesis.speaking||speechSynthesis.pending}catch(e){return}if(busy){if(++n<20)setTimeout(go,400);return} /* an earlier line is still playing: wait for it (≤8 s), then read */
  const text=coachReadable(d);if(!text)return;
  if(!window.__mgApp&&navigator.userActivation&&!navigator.userActivation.hasBeenActive){coachRtmPend={d,text};return}
@@ -286,7 +288,7 @@ let coachTick=0;
 // one tap anywhere stops what Read to me is saying (WCAG 1.4.2); a line waiting for the first tap is read after it
 document.addEventListener('pointerdown',e=>{const on=e.target&&e.target.closest&&e.target.closest('#mgRtmChip,#mgAgain');if(on)return;
  if(coachRtmU){coachRtmU=null;try{speechSynthesis.cancel()}catch(x){}coachChip(false)}
- const p=coachRtmPend;coachRtmPend=null;if(p){const t=performance.now();setTimeout(()=>{if(coachVis(p.d)&&MG_SAID<t&&coachRtmOn()&&!coachHush()&&!coachSaid(p.text))coachRtmSay(p.text);else coachChip(false)},750)}},{capture:true,passive:true});
+ const p=coachRtmPend;coachRtmPend=null;if(p){const t=performance.now();setTimeout(()=>{if(coachVis(p.d)&&!p.d.closest('[inert]')&&(p.force||MG_SAID<t)&&coachRtmOn()&&!coachHush()&&!coachSaid(p.text))coachRtmSay(p.text);else coachChip(false)},750)}},{capture:true,passive:true});
 // 🔊: the last line again (a typed tap, so it plays even with the game's voice off); with nothing said yet, the open window
 function mgAgain(){if(!('speechSynthesis' in window))return false;const l=MG_LAST;let text=l&&l.text;const d=coachTopDialog();
  if(!text&&d&&coachReadOK(d))text=coachReadable(d);text=coachUnnick(text);if(!text)return false;
@@ -337,10 +339,13 @@ function coachMoreTime(min){const pid=coachPid();if(!pid||MG_SHOT)return;const k
 // window stays readable first. Nothing is lost: the game has already saved, and the 🏠 just goes to the main page.
 let coachCardOn=false;
 function coachStopCard(){if(MG_SHOT||coachCardOn||!document.body)return;coachCardOn=true;try{speechSynthesis.cancel()}catch(e){}
- const w=document.createElement('div');w.id='mgStopCard';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');w.setAttribute('aria-labelledby','mgStopH');
+ const w=document.createElement('div');w.id='mgStopCard';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');w.setAttribute('aria-labelledby','mgStopH');w.setAttribute('data-coach-noread','');
  w.innerHTML=`<div class="mg-sc"><img src="images/coach-moon-bye.webp" alt="" width="112" height="136" onerror="if(this.dataset.f)this.remove();else{this.dataset.f=1;this.src='images/coach-moon-hi.webp'}"><h2 id="mgStopH" tabindex="-1">${L('오늘은 여기까지!','That’s all for today!')}</h2><p>${L('내일 또 만나요 🌙','See you tomorrow 🌙')}</p><p class="mg-sc-k">${L('모은 것은 모두 그대로 있어요.','Everything you made and earned is kept.')}</p>
  <a class="mg-sc-home" href="index.html?lang=${LANG}">🏠 ${L('게임 목록','All games')}</a><button type="button" class="mg-sc-more">👨‍👩‍👧 ${L('어른: 10분 더','Grown-up: 10 more minutes')}</button></div>`;
  const off=[...document.body.children].filter(e=>!e.inert&&e.id!=='toasts');off.forEach(e=>{e.inert=true});document.body.appendChild(w);setTimeout(()=>{try{w.querySelector('h2').focus({preventScroll:true})}catch(e){}},1300);
+ /* Read to me says the card once, itself (the card is marked noread so the window watcher doesn't read it a second time), after whatever the game is saying, even when the game just spoke its result */
+ const line=L('오늘은 여기까지! 내일 또 만나요.','That’s all for today! See you tomorrow.'),say=n=>{if(!w.isConnected||!coachRtmOn()||!coachVoiceOn())return;let busy=false;try{busy=speechSynthesis.speaking||speechSynthesis.pending}catch(e){return}if(busy&&n<25){setTimeout(()=>say(n+1),400);return}
+  if(!window.__mgApp&&navigator.userActivation&&!navigator.userActivation.hasBeenActive){coachRtmPend={d:w,text:line,force:1};return}coachRtmSay(line)};setTimeout(()=>say(0),1300);
  w.querySelector('.mg-sc-more').addEventListener('click',()=>{const g=window.mgPlus&&mgPlus.gate;if(!g)return;g(ok=>{if(!ok||!w.isConnected)return;coachMoreTime(10);w.remove();off.forEach(e=>{e.inert=false});coachCardOn=false;
   coachPop('clap','어른이 10분 더 하게 해 줬어요 🌙','A grown-up gave you 10 more minutes 🌙',{force:true,ms:4500})},'more')})}
 window.mgLimit={due:coachLimitDue,left:()=>{const x=coachLimit();return x?x.left:Infinity},check:()=>{if(coachLimitDue()){coachStopCard();return true}return false},card:coachStopCard,info:coachLimit};

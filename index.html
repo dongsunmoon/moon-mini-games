@@ -942,7 +942,7 @@ const CGO=[
 // the coach waits while "who's playing?" is open, and says one thing per player per page view
 let CMSG='',CN=null,CDONE={},CACT=null;
 // act: the ▶ under the line — a game file, {file,href} (today's step 1, maybe with ?go=), or {first:true} (the first exploration)
-function coachSay(pose,text,act){if(me()&&!me().name)text=text.replace(/^, /,'').replace(/^Hi ! /,'Hi! ').replace(/언제나  편이에요/g,'언제나 응원해요');CMSG=text;CACT=act||null;const pic=$('coPic'),img=$('coImg');img.src=`images/coach-moon-${pose}.webp`;pic.classList.remove('pop');void pic.offsetWidth;pic.classList.add('pop');
+function coachSay(pose,text,act){if(me()&&!me().name)text=text.replace(/^, /,'').replace(/^Hi ! /,'Hi! ').replace(/언제나  편이에요/g,'언제나 응원해요');CMSG=text;CACT=act||null;const pic=$('coPic'),img=$('coImg');img.onerror=pose==='hi'?null:()=>{img.onerror=null;img.src='images/coach-moon-hi.webp'};img.src=`images/coach-moon-${pose}.webp`;pic.classList.remove('pop');void pic.offsetWidth;pic.classList.add('pop');
  $('coMsg').textContent=text;const a=typeof act==='string'?{file:act,href:`${act}?lang=${LANG}`}:act;
  $('coActs').innerHTML=!a?'':a.first?`<button type="button" class="co-go" id="coFirst">▶ <img class="co-ic" src="images/sci-ico-compass.webp" alt="" data-e="🧭" onerror="this.replaceWith(document.createTextNode(this.dataset.e))"> ${esc(L('첫 수조 만들러 가기','Build your first tank'))}</button>`:`<a class="co-go" href="${esc(a.href)}">▶ ${esc(L(`${gname(a.file)} 하러 가기`,`Play ${gname(a.file)}`))}</a>`;
  const f=$('coFirst');if(f)f.addEventListener('click',()=>firstOffer(me()))}
@@ -957,7 +957,7 @@ function weekOf(pid){const d7=[];for(let i=0;i<7;i++){const d=new Date();d.setDa
 function memTotal(pid){let n=0;for(const k of MEMK){const r=getJ(k+'@'+pid,null);n+=r&&r.mem&&r.mem.st|0||0}return n}
 function renderCoach(){const m=me();rtmBtn();
  if(!m||coachWait){CN=null;coachSay('hi',PROF.list.length?L('안녕하세요! 저는 문 코치예요. 누가 놀지 골라 주세요.','Hi! I’m Coach Moon. Pick who’s playing.'):L('안녕하세요! 저는 문 코치예요. ➕ 버튼을 눌러 시작해요.','Hi! I’m Coach Moon. Tap the ➕ button to start.'));return}
- if(restNow()){CN=getJ(CKEY+'@'+m.id,{});coachSay('hi',L('오늘은 여기까지! 내일 또 놀아요 🌙','That’s all for today. Let’s play again tomorrow 🌙'),null);coachStamps(CN,0);return}
+ if(restNow()){CN=getJ(CKEY+'@'+m.id,{});coachSay('bye',L('오늘은 여기까지! 내일 또 놀아요 🌙','That’s all for today. Let’s play again tomorrow 🌙'),null);coachStamps(CN,0);return}
  const done=CDONE[m.id+'|'+m.name];if(done){CN=getJ(CKEY+'@'+m.id,{});coachSay(...done);coachStamps(CN,0);return}
  const say=(...a)=>{CDONE[m.id+'|'+m.name]=a;coachSay(...a)};
  const k=CKEY+'@'+m.id,st=getJ(k,{}),first=!st.snap,now={};st.open=st.open||{};
@@ -1163,7 +1163,7 @@ function moreTime(pid,min){const k='moonGames.daily@'+pid,d=getJ(k,{min:15,first
 function stopToday(ids){ids.forEach(id=>{const k='moonGames.daily@'+id,d=getJ(k,{min:15,first:true});d.stop=today();delete d.more;setJ(k,d)})}
 // the child's calm card on the main page: no countdown, nothing lost, one "Okay"; a grown-up can give 10 more minutes
 function restCard(){const line=L('오늘은 여기까지! 내일 또 놀아요.','That’s all for today. Let’s play again tomorrow.');
- openP(`${sayBtn()}<img src="images/coach-moon-hi.webp" alt="" width="112" height="136" onerror="this.remove()"><h2>🌙 ${L('오늘은 여기까지!','That’s all for today!')}</h2><p>${L('내일 또 놀아요. 모은 것은 모두 그대로 있어요.','Let’s play again tomorrow. Everything you earned is kept.')}</p>
+ openP(`${sayBtn()}<img src="images/coach-moon-bye.webp" alt="" width="112" height="136" style="object-fit:contain" onerror="if(this.dataset.f)this.remove();else{this.dataset.f=1;this.src='images/coach-moon-hi.webp'}"><h2>🌙 ${L('오늘은 여기까지!','That’s all for today!')}</h2><p>${L('내일 또 놀아요. 모은 것은 모두 그대로 있어요.','Let’s play again tomorrow. Everything you earned is kept.')}</p>
   <div class="prow3"><button type="button" class="pbtn big" data-pa="close">👍 ${L('알았어요','Okay')}</button></div><p class="movelink"><button type="button" class="tset" data-pa="more">👨‍👩‍👧 ${L('어른: 10분 더','Grown-up: 10 more minutes')}</button></p>`,
   box=>{bindSay(box,line,true);box.addEventListener('click',e=>{const b=e.target.closest('[data-pa]');if(!b)return;try{speechSynthesis.cancel()}catch(x){}if(b.dataset.pa==='close'){closeP();return}giveMore()})})}
 function giveMore(){mgPlus.gate(ok=>{if(!ok||!me())return;moreTime(me().id,10);closeP();renderAll();coachSay('clap',L('어른이 10분 더 하게 해 줬어요 🌙','A grown-up gave you 10 more minutes 🌙'),null)},'more')}
@@ -1177,7 +1177,7 @@ function corner(pid,msg){const kids=PROF.list;if(!kids.length){closeP();return}
  openP(`<h2>👨‍👩‍👧 ${L('어른 코너','Grown-ups corner')}</h2>
   ${kids.length>1?`<div class="gkids" role="group" aria-label="${esc(L('아이 고르기','Choose a child'))}">${kids.map(x=>`<button type="button" class="pchip ${x.id===p.id?'on':''}" data-gk="${x.id}" aria-pressed="${x.id===p.id}"><span class="pav">${avPic(x.av)}</span><b>${esc(x.name)}</b></button>`).join('')}</div>`:''}
   <section class="gsec"><h3><span class="pav">${avPic(p.av)}</span>${esc(p.name)}</h3>
-   <p class="gtoday">📊 ${L('오늘','Today')}: ${used?mins(used):L('아직 안 했어요','nothing yet')}${by.length?' · '+by.map(([f,m])=>`${L(...GSUBJ[f])} ${mins(m)}`).join(', '):''}${lim&&lim.cap?' · '+L(`제한 ${lim.cap}분`,`limit ${lim.cap} min`):''}</p><a class="tset" href="report.html?lang=${LANG}&p=${encodeURIComponent(p.id)}#today">📅 ${L('오늘 무엇을 했나요? (학습 리포트)','What did they do today? (learning report)')}</a>
+   <p class="gtoday">📊 ${L('오늘','Today')}: ${used?mins(used):L('아직 안 했어요','nothing yet')}${by.length?' · '+by.map(([f,m])=>`${L(...GSUBJ[f])} ${mins(m)}`).join(', '):''}${lim&&lim.cap?' · '+L(`제한 ${lim.cap}분`,`limit ${lim.cap} min`):''}</p><a class="tset" href="report.html?lang=${LANG}&p=${encodeURIComponent(p.id)}#today"><img src="images/rp-ic-today.webp" alt="" width="22" height="22" style="object-fit:contain;vertical-align:-5px;margin-right:5px" onerror="this.replaceWith('📅 ')">${L('오늘 무엇을 했나요? (학습 리포트)','What did they do today? (learning report)')}</a>
    <div class="grow"><b>⏸ ${L('오늘은 그만','Stop for today')}</b>${stopped?`<p class="phint">${L('오늘은 멈췄어요. 게임은 하던 판을 마친 뒤 결과 화면에서 멈추고, 자정이 지나면 저절로 다시 열려요.','Stopped for today. A game finishes the round in progress and stops at its result screen; everything opens again after midnight.')}</p><div class="gstop"><button type="button" class="pbtn ghost" data-g="unstop">▶ ${L('다시 열기','Open again')}</button></div>`
     :`<div class="gstop"><button type="button" class="pbtn" data-g="stop">⏸ ${L(`${esc(p.name)} 오늘은 그만`,`Stop ${esc(p.name)} for today`)}</button>${kids.length>1?`<button type="button" class="pbtn ghost" data-g="stopall">⏸ ${L('모든 아이 오늘은 그만','Stop every child for today')}</button>`:''}</div>`}</div>
    <div class="grow"><b>⏱️ ${L('하루 시간 제한 (모든 게임 합쳐서)','Daily time limit (all games together)')}</b>${opt('data-cap',[0,20,30,45,60],Math.max(0,+d.cap||0),v=>v?mins(v):L('끔','Off'),L('하루 시간 제한','Daily time limit'))}<p class="phint">${L('시간이 다 되면 풀던 문제는 끝까지 하고, 결과 화면에서 ‘오늘은 여기까지’ 카드가 나와요. 자정에 다시 시작해요.','When time is up, the question in progress is finished first; the “That’s all for today” card comes at the result screen. It starts again at midnight.')}</p></div>

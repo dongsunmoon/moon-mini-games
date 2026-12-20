@@ -332,13 +332,13 @@ function coachLimit(){if(MG_SHOT)return null;const d=coachDaily();if(!d)return n
 const coachLimitDue=()=>{const x=coachLimit();return !!(x&&x.due)};
 function coachMoreTime(min){const pid=coachPid();if(!pid||MG_SHOT)return;const k='moonGames.daily@'+pid;let d={};try{d=JSON.parse(localStorage.getItem(k)||'{}')||{}}catch(e){}
  const td=coachDay(),used=coachUsed(),base=d.more&&d.more.d===td?Math.max(+d.more.s||0,used):used;d.more={d:td,s:base+min*60};try{localStorage.setItem(k,JSON.stringify(d))}catch(e){}}
-// the calm card: Coach Moon, "That's all for today! See you tomorrow", 🏠 and a small "Grown-up: 10 more minutes" behind
+// the calm card: Coach Moon waving bye (coach-moon-bye, else -hi), "That's all for today! See you tomorrow", 🏠 and a small "Grown-up: 10 more minutes" behind
 // the grown-up check. The page behind is made inert (no taps, no keys) and the card fades in after a moment, so a result
 // window stays readable first. Nothing is lost: the game has already saved, and the 🏠 just goes to the main page.
 let coachCardOn=false;
 function coachStopCard(){if(MG_SHOT||coachCardOn||!document.body)return;coachCardOn=true;try{speechSynthesis.cancel()}catch(e){}
  const w=document.createElement('div');w.id='mgStopCard';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');w.setAttribute('aria-labelledby','mgStopH');
- w.innerHTML=`<div class="mg-sc"><img src="images/coach-moon-hi.webp" alt="" width="112" height="136" onerror="this.remove()"><h2 id="mgStopH" tabindex="-1">${L('오늘은 여기까지!','That’s all for today!')}</h2><p>${L('내일 또 만나요 🌙','See you tomorrow 🌙')}</p><p class="mg-sc-k">${L('모은 것은 모두 그대로 있어요.','Everything you made and earned is kept.')}</p>
+ w.innerHTML=`<div class="mg-sc"><img src="images/coach-moon-bye.webp" alt="" width="112" height="136" onerror="if(this.dataset.f)this.remove();else{this.dataset.f=1;this.src='images/coach-moon-hi.webp'}"><h2 id="mgStopH" tabindex="-1">${L('오늘은 여기까지!','That’s all for today!')}</h2><p>${L('내일 또 만나요 🌙','See you tomorrow 🌙')}</p><p class="mg-sc-k">${L('모은 것은 모두 그대로 있어요.','Everything you made and earned is kept.')}</p>
  <a class="mg-sc-home" href="index.html?lang=${LANG}">🏠 ${L('게임 목록','All games')}</a><button type="button" class="mg-sc-more">👨‍👩‍👧 ${L('어른: 10분 더','Grown-up: 10 more minutes')}</button></div>`;
  const off=[...document.body.children].filter(e=>!e.inert&&e.id!=='toasts');off.forEach(e=>{e.inert=true});document.body.appendChild(w);setTimeout(()=>{try{w.querySelector('h2').focus({preventScroll:true})}catch(e){}},1300);
  w.querySelector('.mg-sc-more').addEventListener('click',()=>{const g=window.mgPlus&&mgPlus.gate;if(!g)return;g(ok=>{if(!ok||!w.isConnected)return;coachMoreTime(10);w.remove();off.forEach(e=>{e.inert=false});coachCardOn=false;
@@ -2152,6 +2152,12 @@ html:lang(ko) .pz-teach,html:lang(ko) .pz-tip{word-break:keep-all;overflow-wrap:
 .kt-sl{fill:#ffe0a3;stroke:#b8742c;stroke-width:2.5;cursor:pointer;transition:fill .15s}
 .kt-sl.on{fill:#6fcf7e}.kt-sl.glow{fill:#fff3a0;animation:ktglow 1.1s ease-in-out infinite}.kt-sl.on.glow{fill:#6fcf7e;animation:none}
 @keyframes ktglow{50%{fill:#ffd84d}}
+/* the painted pie (aq-kt-pie) under the slices: the slices are see-through but still tappable (the fill is not 'none');
+   served pieces are a green wash, the pieces "Show me" points at pulse sky blue (yellow would vanish on the yellow pie) */
+.kt-sl.tex{fill:rgba(255,255,255,0);stroke:#9a5a1c;stroke-width:3}
+.kt-sl.tex.on{fill:rgba(64,190,96,.62)}
+.kt-sl.tex.glow{fill:rgba(60,150,255,.45);animation:ktglowt 1.1s ease-in-out infinite}.kt-sl.tex.on.glow{fill:rgba(64,190,96,.62);animation:none}
+@keyframes ktglowt{50%{fill:rgba(60,150,255,.78)}}
 .kt-pc{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:0;background:transparent;font-size:22px;line-height:44px;padding:0;cursor:pointer}
 .kt-pc:focus-visible{outline:3px solid #2b6fd6;outline-offset:1px}
 .kt-plate{font-size:18px;padding:4px 12px;border-radius:12px;background:#f2f7ff}
@@ -2162,7 +2168,7 @@ html:lang(ko) .pz-teach,html:lang(ko) .pz-tip{word-break:keep-all;overflow-wrap:
 .kt-b{min-width:52px;min-height:48px;font-size:24px;padding:0}
 .kt-n{min-width:36px;font-size:26px;text-align:center}
 .kt-serve{min-width:120px}
-@media (prefers-reduced-motion:reduce){.kt-sl.glow,.kt-who.yum{animation:none}}
+@media (prefers-reduced-motion:reduce){.kt-sl.glow,.kt-sl.tex.glow,.kt-who.yum{animation:none}}
 /* a sideways phone: the pies on the left and the knife and Serve on the right (like the other stations), smaller pies */
 @media (orientation:landscape) and (max-height:520px){
  .kt{flex-direction:row;gap:8px}
@@ -18962,8 +18968,10 @@ function checkEnd(all){const c=CK;if(!c)return;if(c.view){c.view.destroy();c.vie
 //  2 g3-15 Kinds of fractions: two pies, more than one pie (7/4, or 1 and 1/3)
 //  3 g4-10 Adding fractions: two orders on one ticket, a/d + b/d, served together on one plate
 //  4 g5-05 Equivalent fractions: the pie comes cut already (the kitchen knife is set), serve an equal amount (2/3 → 4/6)
-// Every finished task also counts as practice for the level's skill (S.sk, the report and its review: quickSk). Emoji and
-// CSS only for now; picture later: images/aq-ops-kitchen.webp, prompt in _src/reviews/r10/done-math.md.
+// Every finished task also counts as practice for the level's skill (S.sk, the report and its review: quickSk).
+// Pictures (art step 50): the station sign images/aq-ops-kitchen.webp (ops.js finds it by the id; aq-food stands in), and
+// the painted pie images/aq-kt-pie.webp under the slices (pieSVG). The pie picture is tried once; until it loads, or
+// without it, the drawn crust and cream slices show.
 (()=>{
 const KLV=[
  {lv:1,need:['g3-10'],ko:'먹이 파이를 똑같이 잘라 주문만큼 줄 수 있어요',en:'you can cut a food pie into equal pieces and serve an order'},
@@ -18971,6 +18979,9 @@ const KLV=[
  {lv:3,need:['g4-10'],ko:'두 주문을 더해서 한 접시에 담을 수 있어요',en:'you can add two orders and serve them on one plate'},
  {lv:4,need:['g5-05'],ko:'이미 잘린 파이로 크기가 같은 분수만큼 줄 수 있어요',en:'you can serve an equal fraction from a pie that is already cut'}];
 const MAXC=8,R0=78;
+// the painted pie: tried once; when it loads, the kitchen on screen draws again with it (ktLive)
+const KT_PIE='images/aq-kt-pie.webp';let ktTex=false,ktLive=null;
+try{const im=new Image();im.onload=()=>{ktTex=true;try{ktLive&&ktLive()}catch(e){}};im.src=KT_PIE}catch(e){}
 // the order for a task: n/d of a pie (n may be more than d at level 2); pies on the counter; cuts to start with; locked cuts
 function order(lv,ctx,demo){const r=ctx.rnd,pk=ctx.pick;
  if(demo)return lv===4?{n:1,d:2,pies:1,cuts:4,lock:true,show:fr(1,2)}:lv===2?{n:3,d:2,pies:2,cuts:1,show:fr(3,2)}:lv===3?{n:2,d:4,a:1,b:1,pies:1,cuts:1,show:`${fr(1,4)} + ${fr(1,4)}`}:{n:1,d:2,pies:1,cuts:1,show:fr(1,2)};
@@ -18982,15 +18993,15 @@ function order(lv,ctx,demo){const r=ctx.rnd,pk=ctx.pick;
  return {n:P[0],d:P[1],pies:1,cuts:P[2],lock:true,show:fr(P[0],P[1])}}
 // one pie as SVG: C equal slices from the top, clockwise; on: the slices on the plate (indexes)
 // each piece is also a round button at its middle (taps of 44 px, keys, Mooni's demo hand); the wedge itself is tappable too
-function pieSVG(p,C,on,glow){const cx=R0+6,cy=R0+6,W=2*R0+12;let s='',btn='';
+function pieSVG(p,C,on,glow){const cx=R0+6,cy=R0+6,W=2*R0+12,tx=ktTex?' tex':'';let s='',btn='';
  for(let j=0;j<Math.max(1,C);j++){const m=(j+.5)/Math.max(1,C)*2*Math.PI,rr=C<=1?0:R0*.62,x=(cx+rr*Math.sin(m))/W*100,y=(cy-rr*Math.cos(m))/W*100,k=`${p}:${j}`;
   btn+=`<button type="button" class="kt-pc${on.has(k)?' on':''}${glow.has(k)?' glow':''}" data-k="${k}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%" aria-pressed="${on.has(k)}" aria-label="${esc(L(`${p+1}번 파이 ${j+1}번째 조각`,`Pie ${p+1}, piece ${j+1}`))}">${on.has(k)?'🦐':''}</button>`}
- if(C<=1){const k=`${p}:0`;s+=`<circle class="kt-sl${on.has(k)?' on':''}${glow.has(k)?' glow':''}" data-k="${k}" cx="${cx}" cy="${cy}" r="${R0}"/>`}
+ if(C<=1){const k=`${p}:0`;s+=`<circle class="kt-sl${tx}${on.has(k)?' on':''}${glow.has(k)?' glow':''}" data-k="${k}" cx="${cx}" cy="${cy}" r="${R0}"/>`}
  else for(let j=0;j<C;j++){const a0=j/C*2*Math.PI,a1=(j+1)/C*2*Math.PI,x0=cx+R0*Math.sin(a0),y0=cy-R0*Math.cos(a0),x1=cx+R0*Math.sin(a1),y1=cy-R0*Math.cos(a1),k=`${p}:${j}`;
-  s+=`<path class="kt-sl${on.has(k)?' on':''}${glow.has(k)?' glow':''}" data-k="${k}" d="M${cx} ${cy}L${x0.toFixed(1)} ${y0.toFixed(1)}A${R0} ${R0} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}Z"/>`}
- return `<div class="kt-pw" role="group" aria-label="${esc(L(`${p+1}번 파이`,`Pie ${p+1}`))}"><svg class="kt-pie" viewBox="0 0 ${W} ${W}" aria-hidden="true"><circle cx="${cx}" cy="${cy}" r="${R0+4}" class="kt-crust"/>${s}</svg>${btn}</div>`}
+  s+=`<path class="kt-sl${tx}${on.has(k)?' on':''}${glow.has(k)?' glow':''}" data-k="${k}" d="M${cx} ${cy}L${x0.toFixed(1)} ${y0.toFixed(1)}A${R0} ${R0} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}Z"/>`}
+ return `<div class="kt-pw" role="group" aria-label="${esc(L(`${p+1}번 파이`,`Pie ${p+1}`))}"><svg class="kt-pie" viewBox="0 0 ${W} ${W}" aria-hidden="true"><circle cx="${cx}" cy="${cy}" r="${R0+4}" class="kt-crust"/>${ktTex?`<image href="${KT_PIE}" x="${cx-R0-4}" y="${cy-R0-4}" width="${2*R0+8}" height="${2*R0+8}" preserveAspectRatio="xMidYMid meet" pointer-events="none"/>`:''}${s}</svg>${btn}</div>`}
 function run(host,ctx,demo){const lv=ctx.lv,id=ctx.level.need[ctx.level.need.length-1];let task=0,right=0,o=null,cuts=1,on=new Set(),glow=new Set(),miss=0,busy=false,fish=null;
- const box=document.createElement('div');box.className='kt';host.appendChild(box);
+ const box=document.createElement('div');box.className='kt';host.appendChild(box);ktLive=()=>{if(box.isConnected&&o&&!busy)draw()};
  const served=()=>on.size,amount=()=>[served(),cuts];   // served/cuts of one pie
  const ok=()=>served()*o.d===o.n*cuts;
  const whole=w=>L(`${w}판`,`${w} whole ${w===1?'pie':'pies'}`);

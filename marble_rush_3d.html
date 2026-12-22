@@ -807,7 +807,8 @@ button,input,select{font:inherit}button{cursor:pointer;touch-action:manipulation
 .brand h1{margin:0;font-size:22px;line-height:1.15;letter-spacing:-.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.brand h1 span{color:#75e9ff}
 .brand p{color:var(--muted);margin:2px 0 0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .me-chip{flex:0 1 auto;min-width:0;max-width:42%;display:flex;align-items:center;gap:7px;height:44px;padding:0 14px 0 5px;border-radius:999px;background:#13223f;border:1px solid #3b5073;font-weight:900;font-size:15px}
-.me-chip .av{flex:0 0 34px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#ffe16b2e;font-size:21px;line-height:1}
+.me-chip .av{flex:0 0 34px;width:34px;height:34px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#d9efff;font-size:21px;line-height:1}.me-chip .av .me-pic{width:34px;height:34px}
+.me-in{display:inline-block;width:1.5em;height:1.5em;margin:-.25em 0;border-radius:50%;overflow:hidden;background:#d9efff;vertical-align:-.4em;text-align:center;line-height:1.5}
 .me-chip .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}button.me-chip{color:#fff;font-family:inherit;cursor:pointer;text-align:left}button.me-chip:hover,.coin-chip:hover{background:#1c2c49}button.me-chip:focus-visible,.coin-chip:focus-visible{outline:3px solid #ffd34d;outline-offset:2px}.coin-chip{flex:0 0 auto;margin-left:auto;display:flex;align-items:center;gap:5px;height:44px;padding:0 13px 0 9px;border-radius:999px;background:#13223f;border:1px solid #6b5a1e;color:#ffe08a;font-family:inherit;font-size:16px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums;cursor:pointer;box-shadow:0 3px 0 #050a16}.coin-chip .mr-pic{width:24px;height:24px;object-fit:contain}.coin-chip:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #050a16}.coin-chip:disabled{opacity:.7;cursor:default}
 /* page */
 .app{width:min(1560px,100%);margin:auto;padding:16px calc(18px + var(--sar)) calc(22px + var(--sab)) calc(18px + var(--sal))}
@@ -2053,6 +2054,9 @@ const ord=n=>n+(n%100>=11&&n%100<=13?'th':['th','st','nd','rd'][n%10]||'th');
 const TAU=Math.PI*2,R=Sim.R;
 // the player picked on the main page (null when no profile): their avatar marks "my marble" everywhere
 const ME=MGP.me&&!SHOT?{av:String(MGP.me.av||'⭐'),name:String(MGP.me.name||'').trim()||L('플레이어','Player')}:null,MY=ME?ME.av:'⭐';
+// the player's own character picture in running text (the emoji if it can't load), and the same picture for the canvas name tag
+const myPic=()=>ME?`<span class="me-in">${coachMe(ME.av)}</span>`:MY;
+const ME_IM=(()=>{const k=ME&&COACH_ME[ME.av.replace(/\ufe0f/g,'')];if(!k)return null;const i=new Image();i.src=`images/aq-me-${k}.webp`;return i})();
 const RM=(()=>{try{return matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){return false}})();
 const hex=h=>{const n=parseInt(h.slice(1),16);return [n>>16,n>>8&255,n&255]};
 const mix=(a,b,t)=>{const A=hex(a),B=hex(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')};
@@ -2760,7 +2764,8 @@ function drawMarkers(){
  const lead=Sim.ranking(st)[0];
  if(lead&&lead.id!==mine&&!lead.done){ctx.font=`${15*s}px system-ui`;ctx.fillText('👑',lead.x,lead.y-R-9*s)}
  if(me){const bob=RM?0:Math.sin(clock*5)*2*s,y=me.y-R-14*s+bob;ctx.strokeStyle='#ffe16b';ctx.lineWidth=2.5*s;ctx.beginPath();ctx.arc(me.x,me.y,R+4*s,0,TAU);ctx.stroke();
-  ctx.font=`900 ${12*s}px system-ui`;const label=`${MY} ${nameOf(mine)}`,w=ctx.measureText(label).width+12*s;ctx.fillStyle='rgba(20,16,0,.75)';rr(me.x-w/2,y-20*s,w,17*s,8*s);ctx.fill();ctx.fillStyle='#ffe16b';ctx.textBaseline='middle';ctx.fillText(label,me.x,y-11.5*s)}
+  ctx.font=`900 ${12*s}px system-ui`;const im=ME_IM&&ME_IM.complete&&ME_IM.naturalWidth?ME_IM:null,label=im?nameOf(mine):`${MY} ${nameOf(mine)}`,pw=im?19*s:0,w=ctx.measureText(label).width+12*s+pw,x0=me.x-w/2;ctx.fillStyle='rgba(20,16,0,.75)';rr(x0,y-20*s,w,17*s,8*s);ctx.fill();ctx.fillStyle='#ffe16b';ctx.textBaseline='middle';ctx.fillText(label,me.x+pw/2,y-11.5*s);
+  if(im){const d=17*s,cx=x0+d/2+1.5*s,cy=y-11.5*s,q=Math.min(im.naturalWidth,im.naturalHeight);ctx.save();ctx.beginPath();ctx.arc(cx,cy,d/2,0,TAU);ctx.fillStyle='#d9efff';ctx.fill();ctx.clip();ctx.drawImage(im,(im.naturalWidth-q)/2,(im.naturalHeight-q)*.18,q,q,cx-d/2,cy-d/2,d,d);ctx.restore()}}
  ctx.textAlign='left';
 }
 function stepEffects(dt){for(let i=sparks.length-1;i>=0;i--){const s=sparks[i];s.life-=dt;s.x+=s.vx*dt;s.y+=s.vy*dt;s.vy+=900*dt;if(s.life<=0)sparks.splice(i,1)}rings=rings.filter(r=>clock-r.t<.5)}
@@ -2787,7 +2792,7 @@ function updateHud(force){
  if(!force&&clock-lastHud<.25)return;lastHud=clock;
  if(course.lab){$('sectionChip').classList.add('hidden');return}
  const rank=Sim.ranking(st),n=rank.length,show=window.innerWidth<=520||window.innerHeight<=520?(window.innerHeight<=420?3:5):8;let rows='';
- const row=(m,i)=>`<div class="rk${m.id===mine?' mine':''}"><span class="no">${i<3&&(phase!=='ready'&&phase!=='countdown')?['🥇','🥈','🥉'][i]:i+1}</span><span class="dot" style="background:${PALETTE[m.id][1]}"></span><span class="nm">${esc(nameOf(m.id))}${isSteel(m.id)?' '+matDot('steel',1):''}${m.id===mine?' '+esc(MY):''}</span><span class="st">${m.done?'🏁':''}</span></div>`;
+ const row=(m,i)=>`<div class="rk${m.id===mine?' mine':''}"><span class="no">${i<3&&(phase!=='ready'&&phase!=='countdown')?['🥇','🥈','🥉'][i]:i+1}</span><span class="dot" style="background:${PALETTE[m.id][1]}"></span><span class="nm">${esc(nameOf(m.id))}${isSteel(m.id)?' '+matDot('steel',1):''}${m.id===mine?' '+myPic():''}</span><span class="st">${m.done?'🏁':''}</span></div>`;
  rank.slice(0,show).forEach((m,i)=>rows+=row(m,i));
  const mi=rank.findIndex(m=>m.id===mine);if(mi>=show){rows+=`<div class="rk gap">⋯</div>`+row(rank[mi],mi)}
  const title=phase==='ready'||phase==='countdown'?L('🚦 출발 순서','🚦 Lineup'):L('🏆 실시간 순위','🏆 Live ranking');
@@ -2823,8 +2828,8 @@ function setControls(){
  $('voiceSelect').disabled=!voiceOn||!langVoices().length;
  $('ballCount').value=numBalls;$('ballRange').value=numBalls;$('ballRange').style.setProperty('--p',((numBalls-2)/14*100).toFixed(1)+'%');
  const cb=$('cheerBtn');cb.classList.toggle('hidden',phase!=='running'||labMode||!!chalRun);cb.disabled=cheersLeft<=0||paused||!!st?.marbles[mine]?.done;cb.textContent=L(`📣 응원! ×${cheersLeft}`,`📣 Cheer! ×${cheersLeft}`);
- $('cameraBtn').textContent=[L('🎥 자동','🎥 Auto'),`${MY} ${L('내 구슬','Mine')}`,L('🗺️ 전체','🗺️ All')][cam.mode];
- $('cameraBtn').setAttribute('aria-label',L('카메라 바꾸기: ','Change camera: ')+$('cameraBtn').textContent);$('speedBtn').setAttribute('aria-label',L(`경기 속도 ${raceRate}배`,`Race speed ${raceRate}×`));
+ $('cameraBtn').innerHTML=[L('🎥 자동','🎥 Auto'),`${myPic()} ${L('내 구슬','Mine')}`,L('🗺️ 전체','🗺️ All')][cam.mode];
+ $('cameraBtn').setAttribute('aria-label',L('카메라 바꾸기: ','Change camera: ')+$('cameraBtn').textContent.trim());$('speedBtn').setAttribute('aria-label',L(`경기 속도 ${raceRate}배`,`Race speed ${raceRate}×`));
  $('speedBtn').textContent=`⚡ ${raceRate}×`;
  const lock=running||(mode==='league'&&league&&!league.done&&league.race>1);
  document.querySelectorAll('#minePicker button').forEach(b=>b.disabled=running);
@@ -2864,14 +2869,14 @@ function showResults(){mrWelClose();
  if(chalRun){chalShow(rank);return}
  $('resultOverlay').classList.add('race-ov');
  const fmt=t=>{const s=Math.max(0,t);return `${Math.floor(s/60)}:${(s%60).toFixed(1).padStart(4,'0')}`};
- let labTry=false,table='',actions='',coachHtml=won?coachLine('race'):theme.custom?coachHere('clap','내가 만든 코스가 멋지게 굴러갔어요! 고쳐 보고 또 달려 봐요. 그게 엔지니어의 방법이에요 🌙','Your own course rolled beautifully! Tweak it and race again: that is how engineers work 🌙'):Math.random()<.6?coachHere('go',...pick(LOSE_LINES)):'',title,leagueDone=false,hero=champ.id,heroText=L(`${nameOf(champ.id)} 우승!`,`${nameOf(champ.id)} wins!`),heroSub='',mineLine=won?L(`🎉 ${myKo} ${esc(nameOf(mine))}${jo(nameOf(mine),'이','가')} 우승했어요! 응원 대성공!`,`🎉 ${myEn}, ${esc(nameOf(mine))}, won! Great cheering!`):L(`${esc(MY)} ${myKo} ${esc(nameOf(mine))}${jo(nameOf(mine),'은','는')} ${myRank}등! 다음엔 1등 할 수 있어요!`,`${esc(MY)} ${myEn}, ${esc(nameOf(mine))}, came ${ord(myRank)}. It could win next time!`);
+ let labTry=false,table='',actions='',coachHtml=won?coachLine('race'):theme.custom?coachHere('clap','내가 만든 코스가 멋지게 굴러갔어요! 고쳐 보고 또 달려 봐요. 그게 엔지니어의 방법이에요 🌙','Your own course rolled beautifully! Tweak it and race again: that is how engineers work 🌙'):Math.random()<.6?coachHere('go',...pick(LOSE_LINES)):'',title,leagueDone=false,hero=champ.id,heroText=L(`${nameOf(champ.id)} 우승!`,`${nameOf(champ.id)} wins!`),heroSub='',mineLine=won?L(`🎉 ${myKo} ${esc(nameOf(mine))}${jo(nameOf(mine),'이','가')} 우승했어요! 응원 대성공!`,`🎉 ${myEn}, ${esc(nameOf(mine))}, won! Great cheering!`):L(`${myPic()} ${myKo} ${esc(nameOf(mine))}${jo(nameOf(mine),'은','는')} ${myRank}등! 다음엔 1등 할 수 있어요!`,`${myPic()} ${myEn}, ${esc(nameOf(mine))}, came ${ord(myRank)}. It could win next time!`);
  if(mode==='league'&&league&&!league.done){
   const pts=Array(numBalls).fill(0);rank.forEach((m,i)=>{pts[m.id]=POINTS[i]||0;league.total[m.id]+=POINTS[i]||0});league.last=pts;
   const k=league.race,order=[...Array(numBalls).keys()].sort((a,b)=>league.total[b]-league.total[a]||pts[b]-pts[a]);
   leagueDone=k>=LEAGUE_RACES;title=leagueDone?L('🏆 리그 최종 결과','🏆 Final league standings'):L(`리그 ${k}/${LEAGUE_RACES}경기 결과`,`League race ${k}/${LEAGUE_RACES}`);
-  table=`<table class="standings"><tr><th></th><th style="text-align:left">${L('구슬','Marble')}</th><th>${L('이번','Race')}</th><th>${L('합계','Total')}</th></tr>${order.map((id,i)=>`<tr class="${id===mine?'mine':''}"><td>${i<3?['🥇','🥈','🥉'][i]:i+1}</td><td class="nm"><span class="dot" style="background:${PALETTE[id][1]}"></span>${esc(nameOf(id))}${isSteel(id)?' '+matDot('steel',1):''}${id===mine?' '+esc(MY):''}</td><td class="pts">${pts[id]?'+'+pts[id]:'-'}</td><td class="tot">${league.total[id]}</td></tr>`).join('')}</table>`;
+  table=`<table class="standings"><tr><th></th><th style="text-align:left">${L('구슬','Marble')}</th><th>${L('이번','Race')}</th><th>${L('합계','Total')}</th></tr>${order.map((id,i)=>`<tr class="${id===mine?'mine':''}"><td>${i<3?['🥇','🥈','🥉'][i]:i+1}</td><td class="nm"><span class="dot" style="background:${PALETTE[id][1]}"></span>${esc(nameOf(id))}${isSteel(id)?' '+matDot('steel',1):''}${id===mine?' '+myPic():''}</td><td class="pts">${pts[id]?'+'+pts[id]:'-'}</td><td class="tot">${league.total[id]}</td></tr>`).join('')}</table>`;
   if(leagueDone){league.done=true;stats.leagues++;const lc=order[0],lr=order.indexOf(mine)+1;hero=lc;heroText=L(`${nameOf(lc)} 리그 챔피언!`,`${nameOf(lc)} is the league champion!`);heroSub=L(`리그 합계 ${league.total[lc]}점`,`${league.total[lc]} league points`);
-   mineLine=lc===mine?L(`👑 ${myKo} ${esc(nameOf(mine))}${jo(nameOf(mine),'이','가')} 리그 챔피언이에요!`,`👑 ${myEn}, ${esc(nameOf(mine))}, is the league champion!`):L(`${esc(MY)} ${myKo} ${esc(nameOf(mine))}${jo(nameOf(mine),'은','는')} 리그 ${lr}등 (${league.total[mine]}점)!`,`${esc(MY)} ${myEn}, ${esc(nameOf(mine))}, finished the league ${ord(lr)} (${league.total[mine]} points)!`);if(lc===mine)coachHtml=coachLine('big');setTimeout(()=>speakN(T.champ,lc,true),2600);
+   mineLine=lc===mine?L(`👑 ${myKo} ${esc(nameOf(mine))}${jo(nameOf(mine),'이','가')} 리그 챔피언이에요!`,`👑 ${myEn}, ${esc(nameOf(mine))}, is the league champion!`):L(`${myPic()} ${myKo} ${esc(nameOf(mine))}${jo(nameOf(mine),'은','는')} 리그 ${lr}등 (${league.total[mine]}점)!`,`${myPic()} ${myEn}, ${esc(nameOf(mine))}, finished the league ${ord(lr)} (${league.total[mine]} points)!`);if(lc===mine)coachHtml=coachLine('big');setTimeout(()=>speakN(T.champ,lc,true),2600);
    // a child who cannot read the card yet hears where their own marble finished the league (no names, only the place)
    if(lc!==mine)setTimeout(()=>{if(phase==='finished')speak(L(`내 구슬은 리그 ${lr}등이에요. 다섯 경기를 끝까지 잘 달렸어요!`,`Your marble came ${ord(lr)} in the league. It raced all five races. Great job!`))},5600);
    actions=`<div class="result-actions one"><button class="primary" type="button" data-act="newLeague">${L('🔁 새 리그 시작','🔁 New league')}</button></div>`}
@@ -2882,13 +2887,13 @@ function showResults(){mrWelClose();
   title=L('오늘의 우승자!',"Today's winner!");labTry=!theme.custom&&!labMode&&!Object.keys(stats.labs||{}).length&&mineStats.races>=2;
   // the winner line already said "that is your marble" when it won; otherwise say where it came (spoken, for children who cannot read yet)
   if(!won)setTimeout(()=>{if(phase==='finished'&&!chalRun)speak(L(`내 구슬은 ${myRank}등이에요. 다음 레이스도 같이 응원해요!`,`Your marble came ${ord(myRank)}. Let’s cheer again next race!`))},1300);
-  table=`<table class="standings">${rank.slice(0,3).map((m,i)=>`<tr class="${m.id===mine?'mine':''}"><td>${['🥇','🥈','🥉'][i]}</td><td class="nm"><span class="dot" style="background:${PALETTE[m.id][1]}"></span>${esc(nameOf(m.id))}${isSteel(m.id)?' '+matDot('steel',1):''}${m.id===mine?' '+esc(MY):''}</td><td>${m.done?fmt(m.finishTime-st.raceT0):L('추격 중','racing')}</td></tr>`).join('')}</table>`;
+  table=`<table class="standings">${rank.slice(0,3).map((m,i)=>`<tr class="${m.id===mine?'mine':''}"><td>${['🥇','🥈','🥉'][i]}</td><td class="nm"><span class="dot" style="background:${PALETTE[m.id][1]}"></span>${esc(nameOf(m.id))}${isSteel(m.id)?' '+matDot('steel',1):''}${m.id===mine?' '+myPic():''}</td><td>${m.done?fmt(m.finishTime-st.raceT0):L('추격 중','racing')}</td></tr>`).join('')}</table>`;
   actions=theme.custom?`<div class="result-actions"><button class="control" type="button" data-act="again">${L('🔁 다시 대결','🔁 Race again')}</button><button class="primary" type="button" data-act="edit">${L('🛠️ 코스 고치기','🛠️ Improve my course')}</button></div>`:`<div class="result-actions"><button class="control" type="button" data-act="again">${L('🔁 다시 대결','🔁 Race again')}</button><button class="primary" type="button" data-act="nextWorld">${nxw===(worldIdx+1)%WORLDS.length?L('🌍 다음 월드','🌍 Next world'):esc(L(`🌍 다음: ${WORLDS[nxw].name}`,`🌍 Next: ${WORLDS[nxw].name}`))}</button></div>`;
  }
  const ew=engPick&&engCourse()?engWhy():'',engHtml=ew?`<p class="eng-why">${matDot(engPick)} <b>${esc(engName(engPick))}</b> ${esc(ew)}</p>`:'';if(ew)sayLater(ew,2400);
  $('resultCard').innerHTML=`<div class="trophy">${mrPic('mr-trophy','🏆')}</div><h2>${title}</h2>${photo?`<span class="photo">📸 ${L('사진 판정','Photo finish')}</span>`:''}<div class="champ" style="background:${PALETTE[hero][1]};--c:${PALETTE[hero][1]}">${hero+1}</div>
   <div class="win-text" style="color:${PALETTE[hero][1]}">${esc(heroText)}</div><p class="win-sub">${heroSub?esc(heroSub)+' · ':''}${esc(theme.name)} · ${fmt((champ.finishTime||st.t)-st.raceT0)} · ${L(`역전 ${leadChanges}회`,`${leadChanges} lead change${leadChanges===1?'':'s'}`)}</p>
-  <p class="mine-result">${mineLine}<span class="mine-stats">${ME?esc(MY)+' ':''}${L(`응원한 구슬 우승 ${mineStats.wins}번 / ${mineStats.races}경기`,`${myEn} won ${mineStats.wins} of ${mineStats.races} race${mineStats.races===1?'':'s'}`)}</span></p>${engHtml}${mrbSay(won?'win':'race')}${coachHtml}${table}${rec.length>20?`<button class="small-btn replay-btn" type="button" data-act="replay">📺 ${L('결승 장면 다시 보기 (슬로모션)','Watch the finish again (slow motion)')}</button>`:''}${labTry?actions.replace('<div class="result-actions">',`<div class="result-actions"><button class="control lab-try" type="button" data-act="tryLab">🔬 ${L('무거운 구슬이 더 빠를까요? 실험실에서 알아봐요!','Is a heavy marble faster? Find out in the lab!')}</button>`):actions}`;
+  <p class="mine-result">${mineLine}<span class="mine-stats">${ME?myPic()+' ':''}${L(`응원한 구슬 우승 ${mineStats.wins}번 / ${mineStats.races}경기`,`${myEn} won ${mineStats.wins} of ${mineStats.races} race${mineStats.races===1?'':'s'}`)}</span></p>${engHtml}${mrbSay(won?'win':'race')}${coachHtml}${table}${rec.length>20?`<button class="small-btn replay-btn" type="button" data-act="replay">📺 ${L('결승 장면 다시 보기 (슬로모션)','Watch the finish again (slow motion)')}</button>`:''}${labTry?actions.replace('<div class="result-actions">',`<div class="result-actions"><button class="control lab-try" type="button" data-act="tryLab">🔬 ${L('무거운 구슬이 더 빠를까요? 실험실에서 알아봐요!','Is a heavy marble faster? Find out in the lab!')}</button>`):actions}`;
  // the races are mostly luck; the learning is in the lab. After the second race, a child who never opened the lab gets one
  // way in from the result card (heard once per visit, after the place line and any badge line)
  if(labTry&&!mrLabTold){mrLabTold=true;setTimeout(()=>{if(phase==='finished'&&!$('resultOverlay').classList.contains('hidden'))speak(L('무거운 구슬이 더 빠를까요? 실험실에서 알아봐요!','Is a heavy marble faster? Find out in the lab!'))},7600)}
@@ -3757,7 +3762,7 @@ function openSkins(opener){renderSkins();openModal('skinModal',opener||$('skinBt
 function renderSkins(){
  const grid=(k,list)=>list.map(([id,ic,n])=>{const ok=unlocked(k,id),b=badgeFor(k,id),on=(k==='pat'?skin.pat:skin.trail)===id;
   return `<button type="button" class="opt${on?' on':''}" data-look="${k}" data-id="${id}" ${ok?'':'aria-disabled="true"'} aria-pressed="${on}"><span class="oi">${ok?ic:'🔒'}</span><b>${esc(n)}</b>${ok?'':`<small>${b?badgePic(b)+' '+esc(b.n):id==='gold'?'📅 '+esc(L(`오늘의 도전 ${MR_GOLD}번`,`${MR_GOLD} daily challenges`)):''}</small>`}</button>`}).join('');
- $('skinBody').innerHTML=`<div class="skin-top"><canvas id="skinPreview" width="300" height="180" aria-label="${L('내 구슬 미리 보기','Preview of my marble')}"></canvas><p>${esc(MY)} ${esc(nameOf(mine))} · ${L('배지를 모으면 새 구슬 모양이 열려요!','Collect badges to open new looks!')}</p></div>
+ $('skinBody').innerHTML=`<div class="skin-top"><canvas id="skinPreview" width="300" height="180" aria-label="${L('내 구슬 미리 보기','Preview of my marble')}"></canvas><p>${myPic()} ${esc(nameOf(mine))} · ${L('배지를 모으면 새 구슬 모양이 열려요!','Collect badges to open new looks!')}</p></div>
   <h3>🎨 ${L('무늬','Pattern')}</h3><div class="opts">${grid('pat',PATTERNS)}</div><h3>💫 ${L('꼬리','Trail')}</h3><div class="opts">${grid('trail',TRAILS)}</div>`}
 function renderBadges(){
  const n=badges.length;
@@ -4261,7 +4266,7 @@ $('resetDataBtn').addEventListener('click',e=>{const op=e.currentTarget,ask=()=>
  text:L(`${ME?ME.name+'의 ':''}구슬 레이스 기록(응원 기록, 구슬 이름, 리그 점수, 내 코스, 설계 도전, 배지, 실험 노트, 설정)만 지워져요. 다른 게임${ME?'과 다른 플레이어':''} 기록은 그대로예요. 되돌릴 수 없어요.`,`Only ${ME?ME.name+"'s ":''}Marble Rally records (cheering record, marble names, league points, courses, design challenges, badges, lab notebook, settings) are erased. Other games${ME?' and other players':''} keep theirs. This cannot be undone.`),
  no:L('아니요','No'),yes:L('지울래요','Erase'),opener:op,onYes:resetGame});
  if(window.mgPlus&&typeof mgPlus.gate==='function')mgPlus.gate(ok=>{if(ok)ask()},'erase');else ask()});
-if(ME){$('meAv').textContent=ME.av;$('meName').textContent=ME.name;$('meChip').title=L(`플레이어: ${ME.name}`,`Player: ${ME.name}`);$('meChip').setAttribute('aria-label',L(`${ME.name} · 배지 수첩`,`${ME.name} · Badge book`));$('meChip').classList.remove('hidden');$('mineLabel').textContent=L(`${ME.av} 응원할 내 구슬`,`${ME.av} Pick your marble`)}
+if(ME){$('meAv').innerHTML=coachMe(ME.av);$('meName').textContent=ME.name;$('meChip').title=L(`플레이어: ${ME.name}`,`Player: ${ME.name}`);$('meChip').setAttribute('aria-label',L(`${ME.name} · 배지 수첩`,`${ME.name} · Badge book`));$('meChip').classList.remove('hidden');$('mineLabel').innerHTML=`${myPic()} ${L('응원할 내 구슬','Pick your marble')}`}
 window.addEventListener('keydown',e=>{if(mrWelOn||gOn||modalStack.length||MiniLesson.on||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;if(e.code==='Space'){e.preventDefault();togglePause()}else if(e.code==='KeyC')cheer();else if(e.code==='KeyV'){cam.mode=(cam.mode+1)%3;setControls()}});
 window.addEventListener('resize',()=>{resize();if(gOn){gTopFit();gPaint()}});
 // the race view can change size without a window resize (rotation settling, split screen, the address bar), so watch it too

@@ -14,6 +14,7 @@ Mini games for kids that run right in the browser on phones, tablets and PCs.
 | ♞ 꼬마 체스 기사단 · Little Chess Knights | `chess_knights.html` | 체스 퍼즐 모험 6지역 · 보스 AI 대결 · 번개 퍼즐 · 레벨업과 상점 |
 | 🕵️ 꼬마 탐정단 · Little Sleuths | `detective_game.html` | 목격자 단서로 범인 찾기, 순찰 미니게임 7종 |
 | 🔮 꼬마 구슬 레이스 · Little Marble Rally | `marble_rush_3d.html` | 진짜 물리로 튕기는 마블런 레이스, 내 구슬 응원 · 리그 5경기 · 나만의 코스 만들기 · 구슬 실험실 · 배지와 꾸미기 |
+| 🏡 꼬마 친구 마을 · Buddy Village | `buddies.html` | 일곱 게임에서 키운 꼬마 친구를 한곳에 모아 만나는 화면 · 인사하기 · 모두 모이기 · 다 같이 춤추기 · 단체 사진 · 장소 5곳 · 37종 친구 책 |
 | 📊 학부모 학습 리포트 · Learning report | `report.html` | 아이가 게임마다 무엇을 배웠는지 학교 교과와 연결해 보여 주는 학부모용 화면 · 학습 시간·정답률·익힌 기술·학습 달력·과목별 진도 · 아이에게 물어볼 질문과 집에서 해 볼 활동 · 예시 리포트(`report.html?demo=1`) |
 
 ## 저작권 · 사용 제한 (Copyright)

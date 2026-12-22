@@ -1227,6 +1227,11 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid 
 @media (max-height:540px){.wk-x{flex-basis:44px;width:44px;height:44px}.wk-pill{padding:7px 10px}.wk-title small{display:none}.wk-map{margin-top:5px;height:28px}.wk-map button{width:24px;height:24px;margin-left:-12px;font-size:13px}.wk-map button img{width:22px}
  .wk-pad button{width:48px;height:48px;font-size:18px}.wk-card{min-height:48px;padding:5px 8px}.wk-ci{font-size:24px}.wk-ci img{width:36px}.wk-ct small{display:none}.wk-cb button{min-height:44px;padding:8px 10px;font-size:13px}.wk-fact{top:calc(78px + env(safe-area-inset-top))}}
 @media (max-width:420px){.wk-pad button{width:50px;height:54px}.wk-cb button{padding:9px 10px;font-size:13px}}
+/* narrow phones (2026-12-21): the card's buttons sit two to a row, a long label breaking between words inside its button,
+   so the card stays low and the floor and the people on it stay in sight; a smaller picture leaves the text more room */
+@media (max-width:480px){.wk-cb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;margin-left:0}
+ .wk-cb button{white-space:normal;word-break:keep-all;line-height:1.15;padding:7px 8px;font-size:13px}
+ .wk-ci{font-size:26px}.wk-ci img,.wk-ci img.wk-ipic{width:38px;height:38px}.wk-ci img.api{width:auto;height:34px}}
 .photo{position:relative;margin:6px auto 10px;width:min(320px,100%);aspect-ratio:4/3;border-radius:18px;overflow:hidden;background:linear-gradient(180deg,var(--s1) 0%,#fff 46%,var(--w1) 47%,var(--w2) 100%);border:8px solid #ffd45a;box-shadow:0 0 0 3px #d99a1f,var(--shadow)}
 .photo .pfish{position:absolute;left:8%;top:30%;width:56%}.photo .pme{position:absolute;right:20%;bottom:16%;font-size:58px;line-height:1}
 .photo .mav{position:absolute;right:4%;bottom:12%;width:54px;height:54px;font-size:42px;display:grid;place-items:center}
@@ -1793,6 +1798,10 @@ button.cs-row{cursor:pointer;box-shadow:0 3px 0 #dbe5f5}
  .cs-ti{width:48px}.cs-tn{font-size:15px}.cs-c{font-size:20px}.cs-cells i{max-width:46px;font-size:22px}.cs-row{min-height:58px}.cs-gp{flex-basis:56px}
  .cs-pad button{height:54px;font-size:22px}.cs-pad{max-width:480px}
 }
+/* narrow phones: the tunnel card drops its big 🌊 (the title has it), keeps the friends strip on one line and, on the
+   narrowest, leaves "tap a fish" to Mooni's spoken hello */
+@media (max-width:480px){.wk.tun .wk-ci{display:none}.wk-spot{flex-wrap:nowrap}.wk-spot img{flex:0 1 24px;min-width:12px;width:24px;height:16px}}
+@media (max-width:400px){.wk-hint{display:none}}
 /* ---------------------------------------------------------------- 🪸 the Times Table Reef (reef.js) */
 .rf{gap:8px}
 .rf-board{background:linear-gradient(180deg,#c9eeff,#86cdf2 72%,#ecdcae);border-radius:18px;padding:8px 6px 6px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.6)}
@@ -11577,7 +11586,7 @@ function start(host,o){stop();const h=here();
 function shotScene(){const pl=W.secs.find(s=>s.kind==='play');W.me.x=pl.x0+240;W.me.y=Y0+54;W.me.dir=1;W.mo.x=pl.x0+322;W.mo.y=Y0+66;W.mo.dir=-1;W.cam=cl(pl.x0+245-W.vw*.5,0,Math.max(0,W.len-W.vw));W.been.add(pl.i);
  for(const [id,head,lag] of [['slide','👧',1.2],['turtle','🧒',0],['touchpool','👦',.6]]){const d=decoAt(id);if(!d)continue;const p=spawn(null,false);if(!p)continue;Object.assign(p,{head,vk:VIS_KEY[head]||'',s:.82});
   const st=playStop(d);st.wait=1e9;p.x=st.x;p.y=st.y;p.stops=[st];p.si=0;p.wait=1e9;p.play={d,t0:-lag,dur:PLAY[id].dur,loop:true}}}
-function stop(){if(!W)return;cancelAnimationFrame(W.raf);clearTimeout(W.factT);for(const [t,ev,fn,o] of W.on)t.removeEventListener(ev,fn,o);W.cache.clear();W=null}
+function stop(){if(!W)return;cancelAnimationFrame(W.raf);clearTimeout(W.factT);clearTimeout(W.roT);if(W.ro)W.ro.disconnect();for(const [t,ev,fn,o] of W.on)t.removeEventListener(ev,fn,o);W.cache.clear();W=null}
 
 function dom(){const d=W.d,R_=W.R;
  W.host.innerHTML=`<div class="wk"><canvas class="wk-cv"></canvas><div class="wk-flash"></div>
@@ -11589,9 +11598,12 @@ function dom(){const d=W.d,R_=W.R;
  W.cv=q('.wk-cv');W.ctx=W.cv.getContext('2d')}
 function secIcon(s){if(s.kind==='gallery')return '🧱';if(s.kind==='tank')return `<img src="${fishURL(W.d.tanks[s.k])}" alt="">`;if(s.kind==='entry')return TICKET;const e={toilet:'🚻',snack:'🍦',gift:'🎁',claw:'🕹️',mart:'🛒',tunnel:'🌊',photo:'📸',play:'🧸'}[s.kind];return FAC_PIC[s.kind]?artTag(FAC_PIC[s.kind],e):e}
 
-// the scene keeps signs-to-feet (design y 56…596) between the top bar and the bottom card; wider screens see more of the hall
+// the scene keeps signs-to-feet (design y 56…596) between the top bar and the bottom card; wider screens see more of the hall.
+// The card is measured at its tallest since the last window resize: when it grows (more buttons, the tunnel's fish strip,
+// pictures and fonts arriving) the scene refits, and when it shrinks again the scene stays put instead of zooming back.
+function botNow(){return W.host.getBoundingClientRect().bottom-W.el.bot.getBoundingClientRect().top}
 function resize(){if(!W)return;const r=W.host.getBoundingClientRect(),cw=Math.max(1,r.width),ch=Math.max(1,r.height);
- const top=W.el.head.getBoundingClientRect().bottom-r.top,bot=r.bottom-W.el.bot.getBoundingClientRect().top,avail=Math.max(100,ch-top-bot);
+ W.botH=Math.max(W.botH||0,botNow());const top=W.el.head.getBoundingClientRect().bottom-r.top,bot=W.botH,avail=Math.max(100,ch-top-bot);
  W.k=Math.min(avail/540,cw/430);W.oy=top+(avail-540*W.k)/2-56*W.k;W.cw=cw;W.ch=ch;W.vw=cw/W.k;W.yTop=-W.oy/W.k;W.yBot=(ch-W.oy)/W.k;W.topY=(top-W.oy)/W.k;
  let dpr=Math.min(window.devicePixelRatio||1,2)*W.q;if(cw*ch*dpr*dpr>2.8e6)dpr=Math.sqrt(2.8e6/(cw*ch));W.dpr=Math.max(.6,dpr);
  W.cv.width=Math.round(cw*W.dpr);W.cv.height=Math.round(ch*W.dpr);W.spr.clear();W.mapW=W.el.map.clientWidth;W.mePx=-1;W.cache.clear();W.wallT=null;W.caus=null;W.floorT=null;palette()}
@@ -11909,7 +11921,8 @@ function listen(){const cv=W.cv,on=(t,ev,fn,o)=>{t.addEventListener(ev,fn,o);W.o
  const key=e=>{if(!W||modalOpen())return;const down=e.type==='keydown',m={ArrowLeft:'l',a:'l',A:'l',ArrowRight:'r',d:'r',D:'r',ArrowUp:'u',w:'u',W:'u',ArrowDown:'d',s:'d',S:'d'}[e.key];
   if(e.key==='Shift'){W.keys.sh=down;return}if(m){W.keys[m]=down;e.preventDefault();return}if(!down)return;if(e.key==='Enter'||e.key===' '){e.preventDefault();primary()}else if(e.key==='Escape'){if(W.placing)endPlacing();else if(W.mode==='tun')tunOut(false);else if(!W.tr)W.o.exit()}};
  on(window,'keydown',key);on(window,'keyup',key);on(window,'blur',()=>{if(W){W.keys={};W.hold=0}});
- let rt=0;on(window,'resize',()=>{clearTimeout(rt);rt=setTimeout(resize,120)})}
+ let rt=0;on(window,'resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(W){W.botH=0;resize()}},120)});
+ if(window.ResizeObserver){W.ro=new ResizeObserver(()=>{if(W&&botNow()>(W.botH||0)+4){clearTimeout(W.roT);W.roT=setTimeout(resize,60)}});W.ro.observe(W.el.bot)}}
 function floorTo(wx,wy,drag){const me=W.me;if(W.tr){if(W.tr.k!=='walk')return;W.tr=null}me.tx=cl(wx,40,xMaxNow());me.ty=cl(wy,Y0,Y1);
  // a finger held near a screen edge is a joystick: run that way (the still camera keeps such a target close to the director)
  const edge=drag&&(wx-W.cam<W.vw*.2||wx-W.cam>W.vw*.8);me.run=edge||Math.abs(me.tx-me.x)>(drag?DRAGRUN:TAPRUN);if(!drag)W.ripple={x:me.tx,y:me.ty,t:0}}
@@ -12574,7 +12587,7 @@ function tunSpot(id,f){const TU=W.tu;if(!TU.kinds||!TU.kinds.includes(id))return
 function tunPanel(){const a=W.a,TU=W.tu,me=W.me,x=me.x,full=tunFull(),bt=[];const B=(k,v,label,cls='')=>bt.push(`<button type="button" class="${cls}" data-w="act" data-k="${k}" data-v="${v}">${label}</button>`);
  const seen=tunSeen(),n=TU.kinds.filter(id=>seen.includes(id)).length,m=TU.kinds.length;
  const strip=`<span class="wk-spot" role="img" aria-label="${esc(L(`터널 친구 ${m}종 중 ${n}종을 찾았어요`,`Tunnel friends: ${n} of ${m} spotted`))}">${TU.kinds.map(id=>`<img src="${fishURL(id)}" alt="" class="${seen.includes(id)?'on':''}">`).join('')}</span>`;
- const ti=`🌊 ${L('해저 터널 안','Inside the undersea tunnel')}`,st=`🔍 ${L(`터널 친구 ${n}/${m}`,`Tunnel friends ${n}/${m}`)}${n<m?` · ${L('물고기를 눌러 보세요','tap a fish')}`:' ✨'}${strip}`;
+ const ti=`🌊 ${L('해저 터널 안','Inside the undersea tunnel')}`,st=`🔍 ${L(`터널 친구 ${n}/${m}`,`Tunnel friends ${n}/${m}`)}${n<m?`<span class="wk-hint"> · ${L('물고기를 눌러 보세요','tap a fish')}</span>`:' ✨'}${strip}`;
  if(x<TENT+260)B('tunout','',`🚪 ${L('홀로 나가기','Back to the hall')}`);
  if(full&&x>TEXIT-320)B('tunout','end',`🚪 ${L('홀로 나가기','Back to the hall')}`);
  if(onWalkway())B('stepoff','',`⬇️ ${L('내리기','Step off')}`);else if(x<tunWk1()-140)B('ride','',`🛗 ${L('무빙워크 타기','Ride the walkway')}`,x>TENT+200&&x<TWK0+260?'main':'');

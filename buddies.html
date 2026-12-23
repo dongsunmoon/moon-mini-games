@@ -398,7 +398,7 @@ a:focus-visible,button:focus-visible{outline:3px solid #5b47e0;outline-offset:2p
 .bv-props>i{position:absolute;display:block;font-style:normal;line-height:1;transform:translate(-50%,-100%);filter:drop-shadow(0 5px 4px rgba(20,40,60,.22))}
 .bv-props>i>img{display:block;width:100%;height:100%;object-fit:contain}
 .bv-field{z-index:2}
-.bv-nite .bv-scene::after{content:'';position:absolute;inset:0;z-index:1;background:linear-gradient(rgba(24,26,84,.5),rgba(24,30,84,.28));pointer-events:none}
+.bv-nite .bv-scene::after{content:'';position:absolute;inset:0;z-index:1;background:linear-gradient(#7f88da,#a9b6ee);mix-blend-mode:multiply;pointer-events:none}
 .bv-b{position:absolute;left:0;top:0;width:var(--sz);height:var(--sz);margin:0;padding:0;border:0;background:none;cursor:pointer;will-change:transform;--pz:var(--sz)}
 .bv-b::before{content:'';position:absolute;left:18%;right:18%;bottom:-3%;height:12%;border-radius:50%;background:rgba(20,40,40,.2)}
 .bv-b>.bv-in{position:absolute;inset:0;display:grid;place-items:center;transform-origin:50% 100%}
@@ -414,6 +414,7 @@ a:focus-visible,button:focus-visible{outline:3px solid #5b47e0;outline-offset:2p
 .bv-dance>.bv-in{animation:bvDance 1.09s ease-in-out infinite;animation-delay:var(--dl)}
 @keyframes bvDance{0%,100%{transform:none}25%{transform:translate(-7%,-9%) rotate(-10deg)}50%{transform:scale(1.05,.95)}75%{transform:translate(7%,-9%) rotate(10deg)}}
 .bv-em{position:absolute;z-index:3000;font-style:normal;font-size:24px;line-height:1;pointer-events:none;animation:bvEm 1.7s ease-out forwards}
+.bv-nite .bv-em,.bv-moon .bv-em{filter:brightness(1.7) drop-shadow(0 0 2px #fff)}
 @keyframes bvEm{0%{opacity:0;transform:translate(-50%,0) scale(.4)}20%{opacity:1;transform:translate(-50%,-10px) scale(1.1)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-40px)}}
 .bv-ball{position:absolute;font-style:normal;font-size:30px;line-height:1;pointer-events:none;animation:bvBall 1s cubic-bezier(.3,.6,.5,1)}
 @keyframes bvBall{0%{transform:translateY(-120px)}40%{transform:none}58%{transform:translateY(-34px)}76%{transform:none}88%{transform:translateY(-10px)}}
@@ -533,13 +534,13 @@ let tuneOut=null;function tune(){tuneStop();const a=ac();if(!a)return;tuneOut=a.
 function tuneStop(){if(tuneOut&&AC){try{tuneOut.gain.setTargetAtTime(0,AC.currentTime,.05)}catch(e){}}tuneOut=null}
 // ---------------------------------------------------------------- places: painted props from the hide-and-seek scenes
 // BG lists the painted backgrounds that exist (images/bv-bg-<place>.webp, square, their horizon one third of the way down:
-// PROMPTS-ONE-BY-ONE step 51); the others are drawn here. The props stand in front of both
-const BG=new Set([]);
-const PL=[{k:'park',n:['🌼 꽃 공원','🌼 Flower park'],c:['#8fd3ff','#e4f6ff','#a9de86','#79c25a','#c0e8a4','#93d073']},
- {k:'forest',n:['🌳 숲속','🌳 Forest'],c:['#a8dcc9','#eefaea','#8ccb6d','#5da649','#a8d893','#74b95c']},
- {k:'ice',n:['🧊 얼음 호수','🧊 Ice lake'],c:['#a5d3f7','#eff9ff','#f4fbff','#c3e2f5','#ffffff','#deeefa']},
- {k:'magic',n:['🌀 마법 정원','🌀 Magic garden'],c:['#cdb7ff','#ffe4f3','#c3ecab','#97d58d','#e3d0ff','#b9e6a4']},
- {k:'night',n:['🌙 밤 놀이터','🌙 Night playground'],c:['#1c2158','#4a4f9e','#5f9474','#3f6f5e','#343c80','#4d7f69'],moon:1}];
+// PROMPTS-ONE-BY-ONE step 51); the others are drawn here; cx: which part shows when the screen is narrower than the picture, 0 left, 1 right. The props stand in front of both
+const BG=new Set(['park','forest','ice','magic','night']);
+const PL=[{k:'park',cx:.8,n:['🌼 꽃 공원','🌼 Flower park'],c:['#8fd3ff','#e4f6ff','#a9de86','#79c25a','#c0e8a4','#93d073']},
+ {k:'forest',cx:.3,n:['🌳 숲속','🌳 Forest'],c:['#a8dcc9','#eefaea','#8ccb6d','#5da649','#a8d893','#74b95c']},
+ {k:'ice',cx:.35,n:['🧊 얼음 호수','🧊 Ice lake'],c:['#a5d3f7','#eff9ff','#f4fbff','#c3e2f5','#ffffff','#deeefa']},
+ {k:'magic',cx:.5,n:['🌀 마법 정원','🌀 Magic garden'],c:['#cdb7ff','#ffe4f3','#c3ecab','#97d58d','#e3d0ff','#b9e6a4']},
+ {k:'night',cx:.85,n:['🌙 밤 놀이터','🌙 Night playground'],c:['#1c2158','#4a4f9e','#5f9474','#3f6f5e','#343c80','#4d7f69'],moon:1}];
 let place=Math.max(0,PL.findIndex(p=>p.k===note.place));
 const bvNight=()=>{try{return mgBuddy.night()}catch(e){return false}};
 // ---------------------------------------------------------------- the friends in the scene
@@ -580,7 +581,8 @@ function step(ts){raf=requestAnimationFrame(step);const t=ts/1000,dt=Math.min(.0
 const HILLS=c=>`<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 100V62Q14 34 32 56Q46 72 60 50Q78 24 100 58V100Z" fill="${c[4]}"/><path d="M0 100V80Q20 58 44 78Q70 98 100 70V100Z" fill="${c[5]}" opacity=".85"/></svg>`;
 function scenery(){const P=PL[place],c=P.c,bk=$('back'),sc=$('scene');['--s1','--s2','--g1','--g2'].forEach((v,i)=>sc.style.setProperty(v,c[i]));sc.classList.toggle('bv-moon',!!P.moon);document.body.classList.toggle('bv-nite',bvNight()&&!P.moon);
  const sig=place+'|'+F.w+'|'+F.h+'|'+F.hz;if(bk.dataset.s===sig)return;bk.dataset.s=sig;
- if(BG.has(P.k)){const z=Math.ceil(Math.max(F.w,F.hz*3,(F.h-F.hz)*1.5));bk.innerHTML=`<img src="images/bv-bg-${P.k}.webp" alt="" style="left:${Math.round((F.w-z)/2)}px;top:${Math.round(F.hz-z/3)}px;width:${z}px;height:${z}px" onerror="this.remove()">`}
+ if(BG.has(P.k)){const z=Math.ceil(Math.max(F.w,F.hz*3,(F.h-F.hz)*1.5));bk.innerHTML=`<img src="images/bv-bg-${P.k}.webp" alt="" style="left:${Math.round((F.w-z)*P.cx)}px;top:${Math.round(F.hz-z/3)}px;width:${z}px;height:${z}px">`;bk.firstChild.onerror=()=>{BG.delete(P.k);bk.dataset.s='';scenery()}; // no picture: draw the place instead
+  const nx=PL[(place+1)%PL.length].k;if(BG.has(nx))new Image().src=`images/bv-bg-${nx}.webp`}
  else bk.innerHTML=`<span class="bv-orb"></span>${P.moon?Array.from({length:16},(_,i)=>`<span class="bv-star" style="left:${(i*37+9)%97}%;top:${(i*23+5)%Math.max(8,F.hz/F.h*62)}%;animation-delay:${-i*.4}s"></span>`).join(''):''}<span class="bv-cl" style="left:12%;top:${F.hz*.24}px"></span><span class="bv-cl b" style="left:52%;top:${F.hz*.42}px"></span><div style="position:absolute;left:0;right:0;top:${F.hz*.42}px;height:${F.hz*.62}px">${HILLS(c)}</div>`;
  // six props along the horizon; the scene behind the friends, never in front of them
  const s=Math.round(cl(Math.min(F.w*.2,F.hz*.66),44,150)),X=F.w<520?[9,29,49,68,90]:[6,22,39,58,77,94],Y=[.04,-.02,.08,-.02,.06,.02],Z=[1,.82,.95,.8,1.05,.9];

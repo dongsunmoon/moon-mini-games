@@ -837,7 +837,7 @@ h3{margin:14px 0 8px;font-size:17px;font-weight:900}
 .pill{flex:0 0 auto;display:flex;align-items:center;gap:4px;height:44px;padding:0 11px 0 9px;border-radius:99px;border:0;background:rgba(0,0,0,.28);color:#fff;font-weight:900;font-size:15px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.12)}
 .pill.streak{filter:grayscale(1);opacity:.75}
 .pill.streak.lit{filter:none;opacity:1;box-shadow:inset 0 0 0 2px #ffb04a,0 0 14px #ff8a3d88}
-.pill.bump{animation:bump .35s}.pill .ei{width:26px;height:26px}
+.pill.bump{animation:bump .35s}.pill .ei{width:26px;height:26px}.h2w>.ei{width:40px;height:40px;vertical-align:-11px;filter:none}.nb .ei{width:38px;height:38px;vertical-align:middle}.tl .ic .ei{width:34px;height:34px;vertical-align:middle}
 .gear{flex:0 0 auto;width:44px;height:44px;border-radius:14px;border:0;background:rgba(255,255,255,.14);font-size:20px}
 @keyframes bump{40%{transform:scale(1.18)}}
 @media (max-width:380px){.pill{padding:0 8px 0 6px;font-size:14px}.lvl .name small{display:none}}/* sub-screens keep 🏠 and add ← after it (§1.1): on a phone the player chip shrinks to its picture and level */@media (max-width:430px){.hud.sub{gap:4px}.hud.sub .pill{padding:0 7px 0 5px}.hud.sub .lvl{min-width:50px}.hud.sub .lvl .info{display:none}}@media (max-width:400px){.hud.sub .pill.streak{display:none}}
@@ -3509,6 +3509,8 @@ function lrRun(spec,r){if(!spec||!r||!((r.p|0)+(r.g|0)+(r.o|0)))return;const ok=
  if(it&&!ok)it.g=[`제때 친 비율 ${pct}%`,`${pct}% on time`];
  try{LR.ans(ok,lrSkill(spec),it||undefined)}catch(e){}}
 // how long an activity takes, roughly, for the lesson list
+const ACT_IMG={breath:'mus-ic-breath',sing:'mus-ic-sing',beat:'mus-ic-beat',echo:'mus-ic-ear',song:'mus-i-piano',drum:'mus-i-drum',keys:'mus-i-piano',notes:'mus-ic-staff',steps:'mus-ic-steps',scale:'mus-ic-scale',listen:'mus-ic-ear',nr:'mus-ic-staff',quiz:'mus-ic-quiz',pitch:'mus-ic-highlow'};
+const actPic=t=>ACT_IMG[t]?pic(`images/${ACT_IMG[t]}.webp`,ACT_ICON[t]):ACT_ICON[t]||'🎵';
 const ACT_ICON={breath:'🌬️',sing:'🎤',beat:'💓',echo:'👂',read:'📖',song:'🎹',drum:'🥁',chordplay:'🌈',quiz:'❓',pitch:'🎵',keys:'🎹',notes:'🎼',steps:'🪜',scale:'🌈',chord:'🎶',listen:'👂',nr:'🎼'};
 
 // ================================================================ 6. note town: reading notes on the staff, one note friend at a time
@@ -4294,7 +4296,7 @@ RENDER.path=()=>{const nl=nextLesson();let html='<div class="path">';
  UNITS.forEach(u=>{const ls=LESSONS.filter(l=>l.u===u.id),t=TEACHERS[u.teacher],dn=ls.filter(l=>lessonDone(l.id)).length;
   html+=`<section class="unit" id="unit-${u.id}"><div class="uhead" style="background:${t.bg}"><span class="tface">${pic(t.img,t.icon)}</span><div><b>${u.ic} ${esc(T(u.t))}${plusB(uFree(u.id),true)}</b><small>${esc(T(t.name))} · ${dn}/${ls.length}${unitNeed(u.id).length?' · 🔒 '+L(`먼저 ‘${unitNeed(u.id).map(x=>T(LESSON_BY[x].t)).join('’, ‘')}’`,`after “${unitNeed(u.id).map(x=>T(LESSON_BY[x].t)).join('”, “')}”`):''}</small></div></div>${u.id==='E'?`<button class="btn gold small nrgo" type="button" data-nr="1">🎼 ${L('음표 마을에서 음표 읽기 연습','Practice reading notes in Note Town')}</button>`:''}${passCan(u.id)?`<button class="btn ghost small passgo" type="button" data-pass="${u.id}">⚡ ${L('아는 걸 보여 줘요','Show what you know')}</button>`:''}<div class="nodes">`;
   ls.forEach((l,j)=>{const i=lessonIdx(l.id),open=lessonOpen(i),st=(S.lessons[l.id]||{}).s||0,cur=nl&&nl.id===l.id;
-   html+=`<button class="node ${open?'':'locked'} ${cur?'cur':''} ${lessonDone(l.id)?'done':''}" type="button" data-lesson="${l.id}" style="--off:${[0,34,52,34,0,-34,-52,-34][j%8]}px"><span class="nb">${open?ACT_ICON[l.a.type]||'🎵':'🔒'}</span><span class="nt">${esc(T(l.t))}</span><span class="ns">${(S.lessons[l.id]||{}).chk?'⚡':'★'.repeat(st)+'☆'.repeat(3-st)}</span>${cur?`<span class="here">${L('여기!','Here!')}</span>`:''}</button>`});
+   html+=`<button class="node ${open?'':'locked'} ${cur?'cur':''} ${lessonDone(l.id)?'done':''}" type="button" data-lesson="${l.id}" style="--off:${[0,34,52,34,0,-34,-52,-34][j%8]}px"><span class="nb">${open?actPic(l.a.type):'🔒'}</span><span class="nt">${esc(T(l.t))}</span><span class="ns">${(S.lessons[l.id]||{}).chk?'⚡':'★'.repeat(st)+'☆'.repeat(3-st)}</span>${cur?`<span class="here">${L('여기!','Here!')}</span>`:''}</button>`});
   html+='</div></section>'});
  $('v-path').innerHTML=html+'</div>';
  $('v-path').querySelectorAll('[data-nr]').forEach(b=>b.addEventListener('click',openNR));$('v-path').querySelectorAll('[data-pass]').forEach(b=>b.addEventListener('click',()=>{SFX.click();startPass(b.dataset.pass)}));
@@ -4430,7 +4432,7 @@ RENDER.topic=()=>{const tp=TOPIC_BY[TOPIC]||TOPICS[0],t=TEACHERS[tp.teacher],ls=
    <div class="cnlist">${tp.cn.map(c=>`<button class="cnb ${seen(c.id)?'seen':''}" data-cn="${c.id}" type="button"><span class="ic">${c.icon}</span><span class="tx"><b>${esc(T(c.t))}${plusB(cnFree(c))}</b><small>${esc(T(c.key[0]))}</small></span><span class="st">${seen(c.id)?'✅':'▶'}</span></button>`).join('')}</div></div>
   <div class="card"><h3>🎯 ${L('골라서 연습하기','Pick a practice')}</h3><p class="sub">${L('몇 번이든 다시 할 수 있어요. 레슨 진도와는 따로예요.','Repeat as often as you like. It’s separate from the lesson path.')}</p>
    <div class="drills">${tp.dr.map((d,i)=>`<button class="drill" data-dr="${i}" type="button"><span class="ic">${d.ic}</span><b>${esc(T(d.t))}</b>${d.cn&&!seen(d.cn)?`<small>📖 ${L('수업 먼저','lesson first')}</small>`:''}${plusB(drillFree(d))}</button>`).join('')}</div></div>
-  <div class="card"><h3>📚 ${L('이 주제의 레슨','Lessons in this topic')}</h3><div class="tlessons">${ls.map(l=>{const open=lessonOpen(lessonIdx(l.id)),st=(S.lessons[l.id]||{}).s||0;return `<button class="tl ${open?'':'locked'} ${lessonDone(l.id)?'done':''}" data-lesson="${l.id}" type="button"><span class="ic">${open?ACT_ICON[l.a.type]||'🎵':'🔒'}</span><b>${esc(T(l.t))}${plusB(uFree(l.u))}</b><small>${'★'.repeat(st)}${'☆'.repeat(3-st)}</small></button>`}).join('')}</div></div>
+  <div class="card"><h3>📚 ${L('이 주제의 레슨','Lessons in this topic')}</h3><div class="tlessons">${ls.map(l=>{const open=lessonOpen(lessonIdx(l.id)),st=(S.lessons[l.id]||{}).s||0;return `<button class="tl ${open?'':'locked'} ${lessonDone(l.id)?'done':''}" data-lesson="${l.id}" type="button"><span class="ic">${open?actPic(l.a.type):'🔒'}</span><b>${esc(T(l.t))}${plusB(uFree(l.u))}</b><small>${'★'.repeat(st)}${'☆'.repeat(3-st)}</small></button>`}).join('')}</div></div>
   ${COPYRIGHT()}</div>`;
  const v=$('v-topic');
  v.querySelectorAll('[data-cn]').forEach(b=>b.addEventListener('click',()=>{const c=CN_BY[b.dataset.cn];if(!cnFree(c)){SFX.pop();musLock(cnUnit(c));return}SFX.click();openCN(b.dataset.cn,{onClose:()=>RENDER.topic(),onDone:()=>RENDER.topic()})}));
@@ -4699,7 +4701,7 @@ function startNR(){RUN={kind:'nr'};const host=playView('🎼 '+L('음표 마을'
  runActivity({type:'nr'},host,{teacher:'mia',done:r=>{trackStats(r);save();try{LR.save()}catch(e){}
   showResult(r,{teacher:'mia',title:L('음표 마을','Note Town'),xp:10+r.right*2,coins:10+r.right,again:startNR,done:()=>go('notes',false),doneLabel:L('음표 마을로','Back to Note Town')})}})}
 RENDER.notes=()=>{const c=nrCounts(),t=TEACHERS.mia;
- $('v-notes').innerHTML=`<div class="room nrhub"><h2 class="h2w">🎼 ${L('음표 마을','Note Town')}</h2>
+ $('v-notes').innerHTML=`<div class="room nrhub"><h2 class="h2w">${pic('images/mus-nr-town.webp','🎼')} ${L('음표 마을','Note Town')}</h2>
   <p class="wsub">${L('음표 친구들은 오선 위 자기 자리에 살아요. 건반을 눌러 목소리를 찾아 주면 친구가 쑥쑥 자라요!','The note friends live at their own places on the staff. Press their keys to give them their voices, and watch them grow!')}</p>
   <div class="card"><div class="teach"><span class="tface big" style="background:${t.bg}">${pic(t.img,t.icon)}</span><div class="say">${esc(nrSay())}</div></div>
    <div class="nr-card">${nrTownSVG()}</div>
@@ -4722,7 +4724,7 @@ let ROOMOPT={mode:'both',speed:1};
 // 🚀 Pro (review r10 UU-5): a 1.25× speed once any song (or drum beat) in that room has three stars
 const proOf=rec=>Object.values(rec||{}).some(x=>x&&x.stars>=3);
 RENDER.songs=()=>{const ids=Object.keys(SONGS);if(ROOMOPT.speed===1.25&&!proOf(S.songs))ROOMOPT.speed=1.15;
- $('v-songs').innerHTML=`<div class="room"><h2 class="h2w">🎹 ${L('노래 연습실','Song room')}</h2>
+ $('v-songs').innerHTML=`<div class="room"><h2 class="h2w">${pic('images/mus-tile-songs.webp','🎹')} ${L('노래 연습실','Song room')}</h2>
   <div class="card opts"><div class="seg" data-k="mode">${[['lanes',L('건반만','Keys only')],['both',L('악보와 함께','With the staff')]].map(([v,n])=>`<button type="button" data-v="${v}" class="${ROOMOPT.mode===v?'on':''}">${n}</button>`).join('')}</div>
    <div class="seg" data-k="speed">${[[.7,'🐢 '+L('느리게','Slow')],[.85,L('조금 느리게','A bit slow')],[1,L('보통','Normal')],[1.15,'🐇 '+L('빠르게','Fast')],...(proOf(S.songs)?[[1.25,'🚀 '+L('프로','Pro')]]:[])].map(([v,n])=>`<button type="button" data-v="${v}" class="${ROOMOPT.speed===v?'on':''}">${n}</button>`).join('')}</div></div>
   <div class="songlist">${ids.map(id=>{const s=SONGS[id],open=songOpen(id),rec=S.songs[id]||{};return `<div class="songrow ${open?'':'locked'}"><div class="si"><b>${esc(T(s.t))}</b><small>${esc(T(s.from))} · ${'★'.repeat(rec.stars||0)}${'☆'.repeat(3-(rec.stars||0))}${rec.best?` · ${L('최고','best')} ${Math.round(rec.best*100)}%`:''}</small></div>
@@ -4732,7 +4734,7 @@ RENDER.songs=()=>{const ids=Object.keys(SONGS);if(ROOMOPT.speed===1.25&&!proOf(S
 function playSong(id,step){const spec={type:'song',song:id,mode:ROOMOPT.mode,speed:ROOMOPT.speed,step};RUN={kind:'room'};const host=playView('🎹 '+T(SONGS[id].t));
  withHowTo(spec,host,()=>runActivity(spec,host,{teacher:'mia',tier:ROOMOPT.speed>1?2:1,done:r=>{const prev=(S.songs[id]||{}).best;trackStats(r);recordSong(id,{...r,step});save();showResult(r,{teacher:'mia',title:T(SONGS[id].t),prevBest:step?null:prev,xp:8+r.stars*4,coins:r.stars*5,again:()=>playSong(id,step),done:()=>go('songs',false)})}}))}
 RENDER.drums=()=>{const ids=Object.keys(DRUMS);if(ROOMOPT.speed===1.25&&!proOf(S.drums))ROOMOPT.speed=1.15;
- $('v-drums').innerHTML=`<div class="room"><h2 class="h2w">🥁 ${L('드럼 연습실','Drum room')}</h2>
+ $('v-drums').innerHTML=`<div class="room"><h2 class="h2w">${pic('images/mus-tile-drums.webp','🥁')} ${L('드럼 연습실','Drum room')}</h2>
   <div class="card opts"><div class="seg" data-k="speed">${[[.8,'🐢 '+L('느리게','Slow')],[1,L('보통','Normal')],[1.15,'🐇 '+L('빠르게','Fast')],...(proOf(S.drums)?[[1.25,'🚀 '+L('프로','Pro')]]:[])].map(([v,n])=>`<button type="button" data-v="${v}" class="${ROOMOPT.speed===v?'on':''}">${n}</button>`).join('')}</div></div>
   <div class="songlist">${ids.map(id=>{const d=DRUMS[id],open=drumOpen(id),rec=S.drums[id]||{};return `<div class="songrow ${open?'':'locked'}"><div class="si"><b>${esc(T(d.t))}</b><small>${d.sig}/4 · ${'★'.repeat(rec.stars||0)}${'☆'.repeat(3-(rec.stars||0))}${rec.best?` · ${L('최고','best')} ${Math.round(rec.best*100)}%`:''}</small></div>
    ${open?`<button class="btn green small" data-drum="${id}" type="button">▶ ${L('연주','Play')}</button>`:`<span class="sub">🔒 ${esc(T(LESSON_BY[DRUM_UNLOCK[id]].t))}</span>`}</div>`}).join('')}</div></div>`;
@@ -4749,7 +4751,7 @@ const FREE_VOICES=[['piano','piano','피아노|Piano'],['mallet','xylophone','�
  ['sax','sax','색소폰|Saxophone'],['brass','trumpet','트럼펫|Trumpet'],['trombone','trombone','트롬본|Trombone',-12],['tuba','tuba','튜바|Tuba',-24],['organ','⛪','오르간|Organ']];
 const freeShift=()=>{const v=FREE_VOICES.find(x=>x[0]===FREE.voice);return v&&v[3]||0};
 RENDER.free=()=>{stopMetro();want([FREE.voice,'perc'],0);const lo=60+FREE.oct*12,hi=lo+(window.innerWidth>700?24:12);
- $('v-free').innerHTML=`<div class="free"><h2 class="h2w">🎶 ${L('자유 연주','Free play')}</h2>
+ $('v-free').innerHTML=`<div class="free"><h2 class="h2w">${pic('images/mus-tile-free.webp','🎶')} ${L('자유 연주','Free play')}</h2>
   <div class="seg tabs ftabs">${[['keys',pic('images/mus-i-piano.webp','🎹')+' '+L('건반','Keys')],['drums',pic('images/mus-i-drum.webp','🥁')+' '+L('드럼','Drums')]].map(([v,n])=>`<button type="button" data-tab="${v}" class="${FREE.tab===v?'on':''}">${n}</button>`).join('')}</div>
   ${FREE.tab==='keys'?`<div class="voices">${FREE_VOICES.map(([v,ic,n])=>`<button type="button" data-voice="${v}" class="vc ${FREE.voice===v?'on':''}"><span>${INSTR_BY[ic]?instrPic(ic):pic({bell:'images/mus-i-glock.webp',organ:'images/mus-i-organ.webp'}[v],ic)}</span><small>${esc(T(n))}</small></button>`).join('')}</div>
    <div class="row small"><button class="btn ghost small" id="octDn" type="button">◀ ${L('낮게','Lower')}</button><button class="btn ghost small" id="lblT" type="button">${FREE.labels?'🔤 '+L('이름 끄기','Hide names'):'🔤 '+L('이름 보기','Show names')}</button><button class="btn ghost small" id="octUp" type="button">${L('높게','Higher')} ▶</button></div>
@@ -4773,7 +4775,7 @@ function stopMetro(){if(FREE.timer){clearInterval(FREE.timer);FREE.timer=null}}
 
 // ---------------------------------------------------------------- instrument book
 RENDER.instr=()=>{const fams=['key','string','wood','brass','perc'];
- $('v-instr').innerHTML=`<div class="room"><h2 class="h2w">🎺 ${L('악기 도감','Instrument book')}</h2><p class="sub wsub">${L('악기를 누르면 소리를 들을 수 있어요! 대금을 뺀 우리 악기는 비슷한 악기 녹음으로 들려줘요.','Tap an instrument to hear it! Korean instruments other than the daegeum play a similar instrument’s recording.')}</p>
+ $('v-instr').innerHTML=`<div class="room"><h2 class="h2w">${pic('images/mus-tile-instr.webp','🎺')} ${L('악기 도감','Instrument book')}</h2><p class="sub wsub">${L('악기를 누르면 소리를 들을 수 있어요! 대금을 뺀 우리 악기는 비슷한 악기 녹음으로 들려줘요.','Tap an instrument to hear it! Korean instruments other than the daegeum play a similar instrument’s recording.')}</p>
   ${fams.map(f=>`<div class="card fam"><b>${FAM[f].ic} ${esc(T(FAM[f].n))}</b><small class="sub"> · ${esc(T(FAM[f].how))}</small><div class="igrid">${INSTR.filter(x=>x[3]===f).map(x=>`<button type="button" class="icard${mrSt().heard.includes(x[0])?' heard':''}" data-i="${x[0]}"><span class="ib">${instrPic(x[0])}</span><b>${esc(T(x[2]))}</b>${mrSt().heard.includes(x[0])?`<i class="hrd" aria-label="${esc(L('들어 봤어요','Heard'))}">✓</i>`:''}</button>`).join('')}</div></div>`).join('')}</div>`;
  // a card heard once gets its ✓ (a whole family heard opens its instruments in the music room)
  $('v-instr').querySelectorAll('[data-i]').forEach(b=>b.addEventListener('click',()=>{const it=INSTR_BY[b.dataset.i];const bb=bus(1);want(instrVoices(it[0]),2500).then(()=>{if(AC)playInstr(it[0],bb,AC.currentTime+.05)});
@@ -5095,7 +5097,7 @@ RENDER.tunes=()=>{if(!twOpen()){go('home',false);return}const st=twS();
  // a tune left on the grid comes back (it is kept in the save until it is saved or cleared)
  if(!TW.ev.length&&!TW.edit&&st.dr&&Array.isArray(st.dr.ev)){TW.ev=st.dr.ev.filter(e=>e&&isFinite(e.b)&&isFinite(e.d)&&e.d>0).map(e=>({b:+e.b,d:+e.d,m:e.m==null?null:+e.m}));TW.bars=st.dr.bars===4?4:2;TW.edit=st.dr.edit||null}
  if(!TW_VOICES.includes(TW.voice))TW.voice='piano';if(!twLens().includes(TW.len))TW.len=1;if(TW.bars===4&&!st.k&&!TW.edit)TW.bars=2;
- $('v-tunes').innerHTML=`<div class="tw"><h2 class="h2w">🎼 ${L('가락 공방','Tune Workshop')}</h2>
+ $('v-tunes').innerHTML=`<div class="tw"><h2 class="h2w">${pic('images/mus-tile-tunes.webp','🎼')} ${L('가락 공방','Tune Workshop')}</h2>
   <div class="card tw-main">
    <div class="tw-say">${tface('mia')}<p id="twSay" aria-live="polite">${esc(twHint())}</p></div>
    <div class="tw-tools"><span class="seg mini tw-len" role="group" aria-label="${esc(L('음표 길이','Note length'))}">${twLens().map(k=>`<button type="button" data-tw="len" data-v="${k}" class="${TW.len===k?'on':''}" aria-pressed="${TW.len===k}">${twLenIcon(k)}<span>${esc(twLenName(k))}</span></button>`).join('')}</span>
@@ -5198,7 +5200,7 @@ function twBanner(){if(!twOpen())return '';const n=twList().length,nw=!twS().hi;
 
 // ---------------------------------------------------------------- contests: rivals race you live, medals for the top three
 let CT=null;
-RENDER.contests=()=>{$('v-contests').innerHTML=`<div class="room"><h2 class="h2w">🏆 ${L('음악 대회','Music contests')}</h2><p class="sub wsub">${L('배운 실력으로 대회에 나가 메달을 따요! 몇 번이든 다시 도전할 수 있어요.','Use what you’ve learned to win medals! You can try as many times as you like.')}</p>
+RENDER.contests=()=>{$('v-contests').innerHTML=`<div class="room"><h2 class="h2w">${pic('images/mus-tile-contest.webp','🏆')} ${L('음악 대회','Music contests')}</h2><p class="sub wsub">${L('배운 실력으로 대회에 나가 메달을 따요! 몇 번이든 다시 도전할 수 있어요.','Use what you’ve learned to win medals! You can try as many times as you like.')}</p>
  ${CONTESTS.map(c=>{const open=contestOpen(c),rec=S.contests[c.id]||{};return `<button type="button" class="contest ${open?'':'locked'}" data-c="${c.id}" style="background:${c.bg}"><span class="cic">${pic(`images/mus-c-${c.id}.webp`,c.icon)}</span><span class="cinfo"><b>${esc(T(c.name))}</b><small>${c.rounds.length}${L('라운드',' rounds')} · <span class="rvs">${c.rivals.map(r=>pic(RIVALS[r].img,RIVALS[r].icon)).join('')}</span></small>${open?'':`<small>🔒 ${esc(T(LESSON_BY[c.after].t))} ${L('레슨 후','after the lesson')}</small>`}${plusB(contestFree(c))}</span><span class="cmedal">${['','🥉','🥈','🥇'][rec.medal||0]||(open?'▶':'🔒')}</span></button>`}).join('')}</div>`;
  $('v-contests').querySelectorAll('[data-c]').forEach(b=>b.addEventListener('click',()=>{const c=CONTESTS.find(x=>x.id===b.dataset.c);if(!contestFree(c)){SFX.pop();musLock(LESSON_BY[c.after].u);return}if(!contestOpen(c)){SFX.pop();toast('🔒 '+L('레슨을 더 하면 열려요!','Opens after more lessons!'));return}SFX.click();contestLobby(c)}))};
 const roundName=r=>r.type==='song'?'🎹 '+T(SONGS[r.song].t):r.type==='drum'?'🥁 '+T(DRUMS[r.pattern].t):r.type==='beat'?'💓 '+L('박자 지키기','Keep the beat'):r.type==='echo'?'👂 '+L('리듬 따라 하기','Copy the rhythm'):'📖 '+L('리듬 읽기','Rhythm reading');
@@ -5253,10 +5255,10 @@ function ceremony(){CT.over=true;const c=CT.c,host=$('host'),n=CT.accs.length,me
  host.addEventListener('click',e=>{if(e.target.id==='ctAgain'){CT={c,i:0,accs:[],riv:c.rivals.map(()=>[])};contestRound()}if(e.target.id==='ctOut')go('contests')})}
 
 // ---------------------------------------------------------------- stickers, shop, trophies
-RENDER.stickers=()=>{$('v-stickers').innerHTML=`<div class="room"><h2 class="h2w">📒 ${L('스티커북','Sticker book')} <small>${S.stickers.length}/${STICKERS.length}</small></h2><p class="sub wsub">${L('레슨을 처음 마치거나, 오늘의 연습을 끝내거나, 연습한 날이 쌓이면 스티커를 받아요!','Get stickers for new lessons, daily practice and days of practice!')}</p>
+RENDER.stickers=()=>{$('v-stickers').innerHTML=`<div class="room"><h2 class="h2w">${pic('images/mus-tile-stickers.webp','📒')} ${L('스티커북','Sticker book')} <small>${S.stickers.length}/${STICKERS.length}</small></h2><p class="sub wsub">${L('레슨을 처음 마치거나, 오늘의 연습을 끝내거나, 연습한 날이 쌓이면 스티커를 받아요!','Get stickers for new lessons, daily practice and days of practice!')}</p>
  <div class="card stkgrid">${STICKERS.map(s=>`<span class="${S.stickers.includes(s)?'got':''}">${S.stickers.includes(s)?s:'?'}</span>`).join('')}</div></div>`};
 RENDER.shop=()=>{const cats=[['skin',L('음표 모양','Note shapes')],['stage',L('무대','Stages')],['keys',L('건반','Keys')]];
- $('v-shop').innerHTML=`<div class="room"><h2 class="h2w">🛍️ ${L('상점','Shop')} <small>${COIN} ${num(S.coins)}</small></h2>${safeNote('info','코인은 게임 속 놀이 돈이에요. 진짜 돈은 하나도 쓰지 않아요.','Coins are pretend game money. Nothing here costs real money.','shopnote')}${cats.map(([c,n])=>`<div class="card"><b>${n}</b><div class="shopgrid">${SHOP.filter(x=>x.cat===c).map(x=>{const own=S.owned.includes(x.id),eq=S.equip[c]===x.id;return `<button type="button" class="sitem ${eq?'eq':''}" data-s="${x.id}"><span class="si">${x.emoji||x.icon}</span><b>${esc(T(x.name))}</b><small>${eq?'✅ '+L('사용 중','In use'):own?L('사용하기','Use'):`${COIN} ${x.price}`}</small></button>`}).join('')}</div></div>`).join('')}</div>`;
+ $('v-shop').innerHTML=`<div class="room"><h2 class="h2w">${pic('images/mus-tile-shop.webp','🛍️')} ${L('상점','Shop')} <small>${COIN} ${num(S.coins)}</small></h2>${safeNote('info','코인은 게임 속 놀이 돈이에요. 진짜 돈은 하나도 쓰지 않아요.','Coins are pretend game money. Nothing here costs real money.','shopnote')}${cats.map(([c,n])=>`<div class="card"><b>${n}</b><div class="shopgrid">${SHOP.filter(x=>x.cat===c).map(x=>{const own=S.owned.includes(x.id),eq=S.equip[c]===x.id;return `<button type="button" class="sitem ${eq?'eq':''}" data-s="${x.id}"><span class="si">${x.id==='keys-classic'?pic('images/mus-i-piano.webp',x.icon):x.emoji||x.icon}</span><b>${esc(T(x.name))}</b><small>${eq?'✅ '+L('사용 중','In use'):own?L('사용하기','Use'):`${COIN} ${x.price}`}</small></button>`}).join('')}</div></div>`).join('')}</div>`;
  $('v-shop').querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>{const x=SHOP.find(i=>i.id===b.dataset.s);if(S.owned.includes(x.id)){S.equip[x.cat]=x.id;save();applyOpts();SFX.click();RENDER.shop();return}
   if(S.coins<x.price){SFX.pop();toast(`${COIN} ${L(`코인이 ${x.price-S.coins}개 더 필요해요. 연습하면 모을 수 있어요!`,`You need ${x.price-S.coins} more coins. Practice to earn them!`)}`);return}
   modal(`<div class="center"><div class="big">${x.emoji||x.icon}</div><h2>${esc(T(x.name))}</h2><p>${COIN} ${x.price}</p></div><div class="row"><button class="btn ghost" data-act="close" type="button">${L('아니요','No')}</button><button class="btn gold" data-act="buy" type="button">${L('살래요!','Buy it!')}</button></div>`,{acts:{buy:()=>()=>{S.coins-=x.price;S.owned.push(x.id);S.equip[x.cat]=x.id;save();applyOpts();updateHud();SFX.coin();celebrate('stars');RENDER.shop()}}})}))};

@@ -2694,7 +2694,7 @@ function run(m,code,o={}){let stage=null;const opt={seed:o.seed??7,inputs:o.inpu
  else if(m.stage==='park'){stage=STAGE.park(m.park);opt.world=stage.api}
  const r=PY.run(code,opt);r.stage=stage;r.code=code;return r}
 const refCache=new Map();
-function ref(m,inputs){const k=m.id+'|'+JSON.stringify(inputs||m.inputs||[]);if(!refCache.has(k))refCache.set(k,run(m,m.solution,{inputs:inputs||m.inputs,maxTrace:1,vars:false}));return refCache.get(k)}
+function ref(m,inputs){const k=m.id+'|'+JSON.stringify(inputs||m.inputs||[])+'|'+m.solution;if(!refCache.has(k))refCache.set(k,run(m,m.solution,{inputs:inputs||m.inputs,maxTrace:1,vars:false}));return refCache.get(k)}
 // {ok, why, …}: why = 'error' | 'input' | 'apples' | 'home' | 'drawing' | 'output' | 'uses' | 'short'
 function judge(m,r,o={}){
  if(r.need)return {ok:false,why:'input'};
@@ -3146,7 +3146,7 @@ const T=[
 let SEQ=0;
 function build(t,r,diff){const j=t.make(r),who=pk(r,VILLAGERS),lock=(j.start||[]).length;
  const solution=[...(j.start||[]),...j.body].join('\n');
- const m={id:'job-'+t.id+'-'+(++SEQ),job:t.id,place:t.place,stage:t.place,kind:diff>=3?'type':'tiles',who,title:j.title,say:j.say,learn:j.learn,hints:j.hints,
+ const m={id:'job-'+t.id+'-'+Date.now().toString(36)+'-'+(++SEQ),job:t.id,place:t.place,stage:t.place,kind:diff>=3?'type':'tiles',who,title:j.title,say:j.say,learn:j.learn,hints:j.hints,
   start:(j.start||[]).join('\n'),lockN:lock,tiles:j.tiles,solution,goal:j.uses?{uses:j.uses}:null,
   cases:(j.cases||[]).map(c=>({start:c.join('\n'),solution:[...c,...j.body].join('\n')})),
   snippets:j.tiles.map(x=>MISSION.fill(x)),reward:3+(t.need>=7?2:t.need>=4?1:0)};

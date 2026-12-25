@@ -2213,6 +2213,7 @@ html:lang(ko) #paper.pk{word-break:keep-all;overflow-wrap:anywhere}
 .pk-b.danger{background:var(--bad);border-color:var(--bad);color:#fff}
 .pk-b.ghost{background:transparent;border-color:transparent;min-width:44px;padding:0 10px}
 .pk-b:disabled{opacity:.45;cursor:default}
+.pk-b.big.pk-pdf{margin-top:8px;min-height:50px}
 .pk-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .pk-n{min-height:44px;min-width:44px;padding:0 13px;border-radius:999px;border:1px solid #cdd4e6;background:#fff;font:800 14px/1.2 inherit;color:var(--ink2);cursor:pointer}
 .pk-n.on{background:#17224d;border-color:#17224d;color:#fff}
@@ -10247,6 +10248,13 @@ function howPdf(){const ua=navigator.userAgent||'',ios=/iPhone|iPad|iPod/.test(u
  if(/Android/.test(ua))return Lx('인쇄 화면 위쪽에서 프린터를 ‘PDF로 저장’으로 바꾸고 PDF 버튼을 누르면 파일로 받아져요.','At the top of the print screen, change the printer to “Save as PDF”, then tap the PDF button.');
  if(/Safari/.test(ua)&&!/Chrome|Chromium|Edg|Firefox/.test(ua))return Lx('인쇄 창 왼쪽 아래 ‘PDF’ 메뉴에서 ‘PDF로 저장’을 고르면 파일로 받아져요.','In the print window, open the “PDF” menu at the bottom left and choose “Save as PDF”.');
  return Lx('인쇄 창에서 대상(프린터)을 ‘PDF로 저장’으로 고르고 저장을 누르면 PDF 파일로 받아져요.','In the print window, set the destination (printer) to “Save as PDF” and press Save.')}
+// the page can only open the print window: the printer is chosen there, and browsers keep the last choice (often "Save as PDF")
+function howPrint(){const ua=navigator.userAgent||'',ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+ const pdf=Lx('프린터가 안 보이거나 인쇄가 안 되면 PDF로 저장한 다음 그 파일을 열어서 인쇄해 주세요.','If your printer is not listed or nothing prints, save a PDF, open that file and print it.');
+ if(ios)return Lx('인쇄 화면에서 ‘프린터’를 눌러 집 프린터를 고르고 ‘프린트’를 눌러요.','On the print screen, tap “Printer”, choose your printer, then tap “Print”.')+' '+pdf;
+ if(window.MGPrint||window.__mgApp||/Android/.test(ua))return Lx('인쇄 화면 맨 위의 ‘PDF로 저장’을 눌러 집 프린터로 바꾼 다음 프린터 버튼을 눌러요. 프린터와 같은 와이파이에 있어야 보여요.','At the top of the print screen, tap “Save as PDF”, change it to your printer, then tap the printer button. The phone must be on the same Wi-Fi as the printer.')+' '+pdf;
+ if(/Safari/.test(ua)&&!/Chrome|Chromium|Edg|Firefox/.test(ua))return Lx('인쇄 창에서 프린터를 고르고 ‘프린트’를 눌러요.','In the print window, choose your printer and press “Print”.')+' '+pdf;
+ return Lx('인쇄 창의 ‘대상’에서 집 프린터를 고르고 ‘인쇄’를 눌러요. 지난번에 PDF로 저장했다면 ‘PDF로 저장’이 골라져 있으니 프린터로 바꿔 주세요.','In the print window, set “Destination” to your printer and press “Print”. If you saved a PDF last time, it still says “Save as PDF”, so change it to your printer.')+' '+pdf}
 function doPrint(w){const e=D.e;if(!e.id){e.id=newId();e.at=Date.now()}e.pg=[D.P.kid.length,D.P.par.length];e.pr=(e.pr||[]).concat(Date.now());hPut(e);
  const pv=[...root.querySelectorAll('.pk-pv')],pgs=root.querySelector('.pk-pages');let first=true;if(pgs)pgs.classList.toggle('pk-sel',w!=='all');
  pv.forEach(v=>{const on=w==='all'||(w==='kid')===!v.classList.contains('par');v.classList.toggle('pk-np',!on);v.classList.toggle('pk-brk',on&&!first);if(on)first=false});
@@ -10284,9 +10292,10 @@ function vPreview(){const e=D.e,P=D.P,saved=!!e.id,k=P.kid.length,p=P.par.length
  return `<div class="pk-pvbar noprint"><button type="button" class="pk-b" data-a="${saved?'tab':'edit'}" data-t="${saved?'hist':''}">← ${saved?Lx('기록','History'):Lx('구성 바꾸기','Change it')}</button><div class="pk-gt"><b>${E(ttlOf(e))}</b><small>${Lx(`${e.n}문제 · ${mins(e.secs)}`,`${e.n} problems · ${mins(e.secs)}`)}</small></div></div>
  ${e.secs.reduce((t,x)=>t+(x.n||0),0)>e.n?`<p class="pk-few noprint">💡 ${E(T2(A.few||['배운 것으로만 만들어서 이번에는 문제가 조금 적어요. 며칠 더 놀면 꽉 찬 학습지가 돼요.','Sheets use only what your child has learned, so this one is a little short. A few more days of play fill it up.']))}</p>`:''}
  ${fl}<section class="pk-card pk-act noprint"><div class="pk-pc"><span>✏️ ${Lx(`아이용 ${k}쪽`,`Child: ${k} page${k>1?'s':''}`)}</span>${p?`<span>👨‍👩‍👧 ${Lx(`보호자용 ${p}쪽`,`Grown-up: ${p} page${p>1?'s':''}`)}</span>`:''}<span>📄 ${e.opt.ps==='a4'?'A4':Lx('레터','Letter')}</span></div>
-  <button type="button" class="pk-b pri big" data-a="print" data-w="all">📄 ${Lx('PDF로 저장 · 인쇄','Save as PDF · Print')} <small>(${Lx(`${k+p}쪽`,`${k+p} pages`)})</small></button>
+  <button type="button" class="pk-b pri big" data-a="print" data-w="all">🖨️ ${Lx('인쇄하기','Print')} <small>(${Lx(`${k+p}쪽`,`${k+p} pages`)})</small></button>
+  <button type="button" class="pk-b big pk-pdf" data-a="print" data-w="all">📄 ${Lx('PDF로 저장','Save as PDF')}</button>
   ${p?`<div class="pk-row"><button type="button" class="pk-b" data-a="print" data-w="kid">✏️ ${Lx(`아이용만 (${k}쪽)`,`Child’s pages only (${k})`)}</button><button type="button" class="pk-b" data-a="print" data-w="par">✅ ${Lx(`보호자용만 (${p}쪽)`,`Grown-up pages only (${p})`)}</button></div>`:''}
-  <p class="pk-how">💡 ${E(howPdf())}</p>
+  <p class="pk-how">🖨️ <b>${Lx('인쇄','Print')}:</b> ${E(howPrint())}</p><p class="pk-how">📄 <b>PDF:</b> ${E(howPdf())}</p>
   <p class="pk-sm pk-saved">${savedH(e)}</p>
   <div class="pk-row">${saved?`<button type="button" class="pk-b" data-a="same">🔄 ${Lx('같은 구성으로 새 문제','Same set, new problems')}</button>${!e.sc?`<button type="button" class="pk-b" data-a="mark" data-id="${E(e.id)}">✔ ${Lx('점수 입력','Enter the score')}</button>`:''}`:`<button type="button" class="pk-b" data-a="reroll">🔄 ${Lx('다른 문제로 바꾸기','Other problems')}</button>`}<button type="button" class="pk-b" data-a="zoom" aria-pressed="${!!ZOOM}">🔍 ${ZOOM?Lx('화면에 맞추기','Fit to screen'):Lx('크게 보기','Full size')}</button></div></section>
  <div class="pk-pages">${P.kid.join('')}${P.par.join('')}</div>`}

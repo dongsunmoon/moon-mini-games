@@ -2102,7 +2102,10 @@ html:lang(ko) #paper.pk{word-break:keep-all;overflow-wrap:anywhere}
 .pz-col table{border-collapse:collapse;margin:4px auto;font-size:26px;font-weight:900;font-variant-numeric:tabular-nums}
 .pz-col td{width:1.3em;height:1.45em;text-align:center;padding:0 1px}
 .pz-col tr.pz-sum td{border-top:3px solid #3a4a7a}
-.pz-bx{display:inline-grid;place-items:center;width:1.15em;height:1.15em;border:3px solid #6d4fd8;border-radius:8px;font-size:.78em;color:#6d4fd8;background:#f4f0ff}
+.pz-bx{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:1.5em;height:1.5em;border:3px solid #6d4fd8;border-radius:8px;font-size:.72em;line-height:1;vertical-align:middle;color:#6d4fd8;background:#f4f0ff}
+.pz-bx.ring{border-radius:50%}.pz-bx span{display:block;font-size:.85em;line-height:1}
+.alab.dig .abox{min-width:56px;padding:0 6px}
+.alab.dig small{font-size:18px;line-height:1.2;color:#6d4fd8}
 .pz-eqs{display:flex;flex-direction:column;gap:6px;align-items:center;margin:4px auto}
 .pz-eq{font-size:26px;font-weight:900;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center}
 .pz-eq i{font-style:normal;color:#5b6b95}.pz-sh{font-size:30px}
@@ -18101,7 +18104,7 @@ function mountProblem(el,p,o={}){const a=p.a;let vals=a.t==='f'?(a.mixed?['','',
  const boxHTML=k=>`<button type="button" class="abox ${k===focus?'on':''}" data-box="${k}">${esc(vals[k])||'&nbsp;'}</button>`;
  const inputHTML=()=>{if(a.t==='n')return `<div class="arow">${a.pre?`<span class="aunit">${esc(a.pre)}</span>`:''}${boxHTML(0)}${a.u?`<span class="aunit">${esc(a.u)}</span>`:''}</div>`;
   if(a.t==='f')return `<div class="arow">${a.mixed?boxHTML(0):''}<span class="afrac">${boxHTML(a.mixed?1:0)}<i></i>${boxHTML(a.mixed?2:1)}</span></div>`;
-  if(a.t==='m')return `<div class="arow">${a.pre?`<span class="aunit">${esc(a.pre)}</span>`:''}${a.v.map((_,k)=>`${k&&a.sep?`<span class="asep">${esc(a.sep)}</span>`:''}<span class="alab">${a.lab&&a.lab[k]?`<small>${esc(a.lab[k])}</small>`:''}${boxHTML(k)}</span>`).join('')}${a.post?`<span class="aunit">${esc(a.post)}</span>`:''}</div>`;return ''};
+  if(a.t==='m')return `<div class="arow">${a.pre?`<span class="aunit">${esc(a.pre)}</span>`:''}${a.v.map((_,k)=>`${k&&a.sep?`<span class="asep">${esc(a.sep)}</span>`:''}<span class="alab${a.dig?' dig':''}">${a.lab&&a.lab[k]?`<small>${esc(a.lab[k])}</small>`:''}${boxHTML(k)}</span>`).join('')}${a.post?`<span class="aunit">${esc(a.post)}</span>`:''}</div>`;return ''};
  const pad=()=>`<div class="keypad">${['7','8','9','4','5','6','1','2','3'].map(d=>`<button type="button" data-k="${d}">${d}</button>`).join('')}${keysNeg?'<button type="button" data-k="-">−</button>':'<span></span>'}<button type="button" data-k="0">0</button>${keysDot?'<button type="button" data-k=".">.</button>':'<span></span>'}<button type="button" class="kdel" data-k="del">⌫</button><button type="button" class="kok" data-k="ok">${L('확인','Check')} ✔</button></div>`;
  // picture choices carry no 1–4 badge: a "1" on a picture of 3 fish gets in the way of counting (review r10 M10-8; keys 1–4 still work)
  const pics=a.t==='c'&&a.o.some(x=>/<svg|class="vis/.test(x)),nob=pics||(a.t==='c'&&a.o.every(x=>!/[0-9A-Za-z가-힣]/.test(String(x).replace(/<[^>]*>/g,''))));
@@ -18123,6 +18126,8 @@ function mountProblem(el,p,o={}){const a=p.a;let vals=a.t==='f'?(a.mixed?['','',
  // (choices still wait for a full tap, so a finger that starts a scroll on them never answers by mistake)
  let pdAt=0;card.addEventListener('pointerdown',e=>{const b=e.target.closest('.keypad button,.abox');if(!b||e.button>0)return;e.preventDefault();pdAt=Date.now();handle(b)});
  card.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(Date.now()-pdAt<700&&b.closest('.keypad,.inp'))return;handle(b)});
+ // boxes for one digit each (a.dig): a new digit replaces the old one, then the next empty box is chosen
+ const putDigit=d=>{vals[focus]=d;for(let i=1;i<vals.length;i++){const n=(focus+i)%vals.length;if(vals[n]===''){focus=n;break}}refresh()};
  const handle=b=>{
   if(b.dataset.x==='say'){readQ();return}
   if(b.dataset.x==='hint'){if(o.useHint&&o.useHint()){paintHint(true);b.disabled=true}refresh();return}
@@ -18133,12 +18138,14 @@ function mountProblem(el,p,o={}){const a=p.a;let vals=a.t==='f'?(a.mixed?['','',
   const k=b.dataset.k;if(!k)return;sfx('tap');
   if(k==='ok'){submit();return}
   if(k==='del'){vals[focus]=vals[focus].slice(0,-1);refresh();return}
+  if(a.dig){if(/^\d$/.test(k))putDigit(k);return}
   if(k==='-'){vals[focus]=vals[focus].startsWith('-')?vals[focus].slice(1):'-'+vals[focus];refresh();return}
   if(k==='.'&&vals[focus].includes('.'))return;
   if(vals[focus].replace(/[-.]/g,"").length>=15)return;vals[focus]+=k;
   refresh()};
  const onKey=e=>{if(locked||!document.body.contains(card)||modalOpen())return;const k=e.key;
   if(a.t==='c'){const n=parseInt(k,10);if(n>=1&&n<=a.o.length){answer(n-1)}return}
+  if(a.dig&&/^[\d.-]$/.test(k)){if(/\d/.test(k))putDigit(k);return}
   if(/^\d$/.test(k)){if(vals[focus].replace(/[-.]/g,"").length<15)vals[focus]+=k;refresh()}else if(k==='.'&&keysDot&&!vals[focus].includes('.')){vals[focus]+='.';refresh()}else if(k==='-'&&keysNeg){vals[focus]=vals[focus].startsWith('-')?vals[focus].slice(1):'-'+vals[focus];refresh()}
   else if(k==='Backspace'){vals[focus]=vals[focus].slice(0,-1);refresh();e.preventDefault()}else if(k==='Enter'){submit();e.preventDefault()}else if(k==='Tab'||k==='ArrowRight'){if(vals.length>1){focus=(focus+1)%vals.length;refresh();e.preventDefault()}}else if(k==='ArrowLeft'){if(vals.length>1){focus=(focus+vals.length-1)%vals.length;refresh();e.preventDefault()}}};
  document.addEventListener('keydown',onKey);
@@ -20972,6 +20979,9 @@ window.REEF={card,open:openReef,reach,_chant:chant};
 'use strict';
 const BX=['㉠','㉡','㉢','㉣'],BXE=['A','B','C','D'];
 const bx=i=>L(BX[i],BXE[i]);
+// the blank inside the picture is drawn by CSS as one ring (ko) or one square (en): a ready-made ㉠ glyph sits at a different height in every font
+const BXJ=['ㄱ','ㄴ','ㄷ','ㄹ'];
+const bxMark=i=>`<b class="pz-bx ${L('ring','')}" role="img" aria-label="${bx(i)}"><span>${L(BXJ[i],BXE[i])}</span></b>`;
 const COL=[['일의 자리','Ones'],['십의 자리','Tens'],['백의 자리','Hundreds'],['천의 자리','Thousands']];
 const TANKS=[['빨간 수조','red tank'],['파란 수조','blue tank'],['노란 수조','yellow tank'],['초록 수조','green tank'],['보라 수조','purple tank']];
 const tk=i=>L(TANKS[i][0],TANKS[i][1]);
@@ -20999,7 +21009,7 @@ function digits(tier){const op=tier===3&&R(0,1)?'−':'+',nd=tier===1?2:tier===2
  if(!bl){a=47;b=36;c=83;W=2;rows=[['4','7'],['3','6'],['8','3']];bl=[[0,1],[1,0]]}
  lrK(`digits${tier}${o==='+'?'a':'s'}`);
  const at=new Map(bl.map(([r,cc],i)=>[r+':'+cc,i]));
- const cell=(r,cc)=>{const i=at.get(r+':'+cc);return i!=null?`<b class="pz-bx">${bx(i)}</b>`:esc(rows[r][cc].trim())};
+ const cell=(r,cc)=>{const i=at.get(r+':'+cc);return i!=null?bxMark(i):esc(rows[r][cc].trim())};
  const line=r=>rows[r].map((_,cc)=>cell(r,cc)).join('');
  const txt=r=>rows[r].map((ch,cc)=>{const i=at.get(r+':'+cc);return i!=null?bx(i):ch.trim()}).join('');
  const d=`${txt(0)} ${op} ${txt(1)} = ${txt(2)}`;
@@ -21010,7 +21020,7 @@ function digits(tier){const op=tier===3&&R(0,1)?'−':'+',nd=tier===1?2:tier===2
   if(o==='+'){const s=x+y+carry;ex.push(`${nm}: ${x} + ${y}${carry?' + 1':''} = ${s}${s>=10?L(' → 1을 받아올려요',' → carry 1'):''}${who}`);carry=s>=10?1:0}
   else{const top=x-carry,br=top<y;ex.push(`${nm}: ${br?top+10:top} − ${y} = ${z}${br?L(' (윗자리에서 10을 빌려와요)',' (borrow 10 from the next column)'):''}${who}`);carry=br?1:0}}
  return {q:L(`세로셈의 ${bl.map((_,i)=>bx(i)).join(', ')}에 알맞은 숫자를 써 보세요.`,`Find the missing digits ${bl.map((_,i)=>bx(i)).join(', ')}.`),vis,
-  a:A.m(bl.map(([r,cc])=>+rows[r][cc]),bl.map((_,i)=>bx(i))),
+  a:A.m(bl.map(([r,cc])=>+rows[r][cc]),bl.map((_,i)=>bx(i)),{dig:true}),
   hint:L('일의 자리부터 한 자리씩 풀어요. 받아올림(받아내림)을 잊지 말아요.','Go one column at a time from the ones. Remember to carry (or borrow).'),
   exp:ex.join('<br>')}}
 

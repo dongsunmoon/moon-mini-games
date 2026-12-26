@@ -598,7 +598,7 @@ footer{text-align:center;color:#8a93b8;font-size:12px;margin-top:6px}
 .in{font:inherit;text-align:left;display:flex;flex-direction:column;gap:4px;background:var(--card);border:1px solid var(--line);border-top:5px solid var(--k);border-radius:18px;padding:16px;box-shadow:var(--shadow);cursor:pointer;min-width:0;color:var(--ink)}
 .in:hover:not([disabled]){transform:translateY(-1px)}
 .in[disabled]{cursor:default}
-.in-good{--k:#1f9d6a}.in-up{--k:#2f6ff0}.in-focus{--k:#e0682b}.in-wait{--k:#c3c9dc}.in-first{--k:#7b5cf0}
+.in-day{--k:#2456c9}.in-good{--k:#1f9d6a}.in-up{--k:#2f6ff0}.in-focus{--k:#e0682b}.in-wait{--k:#c3c9dc}.in-first{--k:#7b5cf0}
 .in-t{font-size:12.5px;font-weight:900;letter-spacing:.04em;color:var(--k)}
 .in b{font-size:18px;letter-spacing:-.3px;line-height:1.3;overflow-wrap:anywhere}
 .in-p{font-size:14px;font-weight:700;color:var(--ink2);line-height:1.5}
@@ -766,7 +766,14 @@ button.go{border:0;cursor:pointer;font-family:inherit}.g-txt{margin:0;font-size:
 .td-mx li{background:#fff8ef;border-radius:12px;padding:8px 12px}
 .td-mx li span{display:block;font-size:13.5px;color:var(--ink2)}
 .td-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-@media (max-width:480px){.today{padding:16px 14px}}
+@media (max-width:480px){.today{padding:16px 14px}.hero{padding:14px 16px}.hero .kids{gap:6px;margin-top:10px}.hero .kid{padding:0 10px}}
+.td-more{margin-top:12px;border:1px solid var(--line);border-radius:14px;padding:0 12px}.td-more[open]{padding-bottom:12px}
+.td-more>summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:44px;padding:8px 0;cursor:pointer;list-style:none;font-size:15px}.td-more>summary::-webkit-details-marker{display:none}
+.td-more>summary small{flex:1;min-width:0;font-size:13px;font-weight:700;color:var(--ink2)}.td-more>summary::after{content:'▾';font-weight:900;color:var(--muted)}.td-more[open]>summary::after{content:'▴'}
+/* the chosen period: its buttons, its sentence and what grew */
+.perc .per{margin-top:0}.perc .per button{border-color:var(--line);background:#fff;color:var(--navy)}.perc .per button[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+.perc .say{font-size:16px;color:var(--ink)}.perc .say b{color:#2456c9}.perc .in{width:100%;margin-top:14px;box-shadow:none}
+@media screen and (max-width:600px),screen and (max-height:500px){.fold>.h2{min-height:44px;margin:0;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px}.fold>.h2>span{grid-column:1}.fold>.h2::after{content:'▾';grid-column:2;grid-row:1/3;font-weight:900;color:var(--muted)}.fold.open>.h2{margin-bottom:12px}.fold.open>.h2::after{content:'▴'}.fold:not(.open)>*:not(.h2):not(.mem-say){display:none!important}.fold:not(.open)>.mem-say{margin:8px 0 0}}
 /* 👨‍👩‍👧 every child on one screen: one card per child, in the family's own order; nothing is ranked or compared */
 .fam{display:grid;gap:12px}
 .frow{border:1px solid var(--line);border-radius:18px;padding:14px 16px;background:#fff;display:grid;gap:10px}
@@ -980,24 +987,46 @@ function analyze(R,played,P,Prev,n){const cutoff=PER>=9999?'':dkey(daysAgo(n-1))
  const best=played.flatMap(g=>G[g.id].str).sort((a,b)=>(a.why==='new'?0:1)-(b.why==='new'?0:1)||(b.s.att-a.s.att))[0];
  const up=played.flatMap(g=>G[g.id].grow).sort((a,b)=>b.trend-a.trend)[0];
  const shk=(x,s)=>s&&x.g===s.g&&x.e.s===s.k.id,focM=mist.find(x=>!x.fixed&&x.e.n>=2&&!shk(x,up))||mist.find(x=>!x.fixed&&x.e.n>=2),focW=played.flatMap(g=>G[g.id].weak).sort((a,b)=>recentAcc(a)-recentAcc(b))[0];
- return {skills,G,mist,best,up,focM,focW,cutoff,recentAcc}}
+ return {skills,G,mist,best,up,focM,focW,cutoff,recentAcc,shaky}}
 // ---------------------------------------------------------------- small pieces
 const subjName=g=>T(g.subj).split(' · ')[0];
 const lvChip=lv=>`<span class="lv lv-${lv}">${LV[lv][0]} ${esc(T(LV[lv][1]))}</span>`;
 const pp=n=>LANG==='en'?`${n} pt${n===1?'':'s'}`:`${n}%p`;
 const arrow=(a,b)=>a==null||b==null?'':pct(a)-pct(b)>=3?`<em class="up">▲ ${pp(pct(a)-pct(b))}</em>`:pct(b)-pct(a)>=3?`<em class="dn">▼ ${pp(pct(b)-pct(a))}</em>`:'';  // changes under 3 points are noise
-function insightCards(A,tot,prev,newM){const c=[];const fr=DEMO?null:firstRec();
- if(A.best){const s=A.best.s;c.push({ic:'🌟',cls:'good',t:L('강점','Strength'),h:T(s.k.name),p:A.best.why==='new'?L(`${esc(subjName(s.g))} · ${ago(s.when)} 새로 익혔어요.`,`${esc(subjName(s.g))} · newly mastered ${ago(s.when)}.`):L(`${esc(subjName(s.g))} · ${s.att}번 중 ${s.r}번 맞혔어요 (${pct(s.acc)}%).`,`${esc(subjName(s.g))} · right ${s.r} of ${s.att} times (${pct(s.acc)}%).`),go:'subjects:'+s.g.id})}
- if(A.up)c.push({ic:'📈',cls:'up',t:L('성장','Growth'),h:T(A.up.k.name),p:L(`${esc(subjName(A.up.g))} · 정답률이 ${pct(A.up.accE)}%에서 ${pct(A.up.accR)}%로 올랐어요.`,`${esc(subjName(A.up.g))} · accuracy rose from ${pct(A.up.accE)}% to ${pct(A.up.accR)}%.`),go:'subjects:'+A.up.g.id});
- else if(newM)c.push({ic:'📈',cls:'up',t:L('성장','Growth'),h:L(`새 기술 ${newM}개`,`${newM} new skill${newM>1?'s':''}`),p:L('이 기간에 새로 익힌 기술이에요. ‘한눈에’ 아래 성장 기록에서 볼 수 있어요.','Newly mastered in this period; see the milestones below.'),go:'overview'});
- else if(prev.s&&tot.s>prev.s*1.1)c.push({ic:'📈',cls:'up',t:L('성장','Growth'),h:L(`학습 시간 +${fmtMin(tot.s-prev.s)}`,`+${fmtMin(tot.s-prev.s)} of learning`),p:L('지난 기간보다 더 많이 배웠어요.','More learning time than the period before.'),go:'overview'});
- if(A.focM){const x=A.focM;c.push({ic:'🎯',cls:'focus',t:L('함께 연습할 것','Practise together'),h:x.skill?T(x.skill.name):subjName(x.g),p:L(`“${esc(T(x.e.q))}” 같은 문제를 ${x.e.n}번 틀렸어요.`,`Missed questions like “${esc(T(x.e.q))}” ${x.e.n} times.`),go:'mistakes:'+x.g.id})}
- else if(A.focW){const s=A.focW;c.push({ic:'🎯',cls:'focus',t:L('함께 연습할 것','Practise together'),h:T(s.k.name),p:L(`${esc(subjName(s.g))} · 최근 정답률 ${pct(A.recentAcc(s))}%예요. 조금 더 연습하면 좋아요.`,`${esc(subjName(s.g))} · ${pct(A.recentAcc(s))}% right lately. A little more practice will help.`),go:'subjects:'+s.g.id})}
-
- // a new family's first finding: the first exploration (until real findings fill all three), then one "getting ready"
- if(c.length<3&&fr&&fr.at>=dkey(daysAgo(29))){const pr=(fr.practice||[])[0],sg=(fr.strong||[])[0];c.push({ic:'🧭',cls:'first',t:L('첫 탐험','First exploration'),h:firstLevel(fr),p:esc(pr?L(`연습할 것: ${pr[0]}`,`To practise: ${pr[1]}`):sg?L(`잘하는 것: ${sg[0]}`,`Strength: ${sg[1]}`):L('시작점을 찾았어요.','A starting point was found.')),go:'first'})}
- if(c.length<3)c.push({ic:'🔍',cls:'wait',t:L('분석 준비 중','Getting ready'),h:L('기록이 더 필요해요','A few more days'),p:L('일주일쯤 기록이 쌓이면 강점, 성장, 약점을 찾아 드려요.','After about a week of play, strengths, growth and weak spots will show up here.'),go:''});
- return `<section class="ins" style="--n:${Math.min(3,c.length)}" aria-label=""${esc(L('핵심 발견','Key findings'))}">${c.slice(0,3).map(x=>`<button type="button" class="in in-${x.cls}"${x.go?` data-go="${x.go}"`:' disabled'}><span class="in-t">${icOf(x.ic)} ${esc(x.t)}</span><b>${esc(x.h)}</b><span class="in-p">${x.p}</span>${x.go?`<span class="in-go">${L('자세히 보기 →','See more →')}</span>`:''}</button>`).join('')}</section>`}
+// the first three things on the page, for a parent with one minute: today, one thing to praise, one thing to do together.
+// Praise takes something mastered today, then a strength, a rise, a mistake put right, or the days of learning; "together"
+// takes a kind of question to practise, the first exploration's hint, or an idea to try at home from the game played most.
+function insightCards(A,R,played,tot,onDays){const c=[],fr=DEMO?null:firstRec(),x=dayData(R,played,dkey(TODAY),PROF.cur),n=x.r+x.w;
+ if(x.games.length)c.push({ic:'📅',cls:'day',t:L('오늘','Today'),h:`${x.s>=60?fmtMin(x.s):L('잠깐','A short while')} · ${x.games.slice(0,3).map(o=>subjName(o.g)).join(', ')}${x.games.length>3?L(` 외 ${x.games.length-3}과목`,` +${x.games.length-3}`):''}`,p:[n?L(`${n}번 답해서 ${x.r}번 맞혔어요.`,`${x.r} of ${n} answers right.`):'',x.newK.length?L(`새로 익힌 것 ${x.newK.length}개.`,`${x.newK.length} newly mastered.`):''].filter(Boolean).join(' '),go:'today'});
+ else{const la=lastActive(R,played,dkey(TODAY)),ls=la?played.reduce((t,g)=>t+(((R[g.id].r.days||{})[la]||{}).s||0),0):0;c.push({ic:'📅',cls:'day',t:L('오늘','Today'),h:L('아직 하지 않았어요','Not played yet'),p:la?L(`마지막으로 배운 날: ${ago(la)}${ls>=60?` · ${fmtMin(ls)}`:''}`,`Last learned ${ago(la)}${ls>=60?` · ${fmtMin(ls)}`:''}`):'',go:'today'})}
+ const good=(h,p,go)=>({ic:'👏',cls:'good',t:L('칭찬해 주세요','Praise this'),h,p,go}),ask=L(' “어떻게 해냈어?”라고 물어봐 주세요.',' Ask, “How did you do it?”');
+ const nk=x.newK.find(o=>!A.shaky.has(o.g.id+'|'+o.k.id)),fx=A.mist.find(m=>m.fixed);let found=true;
+ if(nk)c.push(good(T(nk.k.name),L(`${esc(subjName(nk.g))} · 오늘 새로 익혔어요.`,`${esc(subjName(nk.g))} · newly mastered today.`)+ask,'subjects:'+nk.g.id));
+ else if(A.best){const s=A.best.s;c.push(good(T(s.k.name),(A.best.why==='new'?L(`${esc(subjName(s.g))} · ${ago(s.when)} 새로 익혔어요.`,`${esc(subjName(s.g))} · newly mastered ${ago(s.when)}.`):L(`${esc(subjName(s.g))} · ${s.att}번 중 ${s.r}번 맞혔어요 (${pct(s.acc)}%).`,`${esc(subjName(s.g))} · right ${s.r} of ${s.att} times (${pct(s.acc)}%).`))+ask,'subjects:'+s.g.id))}
+ else if(A.up)c.push(good(T(A.up.k.name),upLine(A.up)+ask,'subjects:'+A.up.g.id));
+ else if(fx)c.push(good(fx.skill?T(fx.skill.name):subjName(fx.g),L(`틀렸던 “${esc(T(fx.e.q))}” 문제를 이제 맞혀요.`,`Now gets “${esc(T(fx.e.q))}” right after missing it before.`)+ask,'mistakes:'+fx.g.id));
+ else{found=false;if(tot.s>=60&&onDays)c.push(good(L(`${onDays}일 배웠어요`,`${onDays} day${onDays>1?'s':''} of learning`),L('시작한 것을 칭찬해 주세요. “오늘 뭐가 제일 재미있었어?”라고 물어봐 주세요.','Praise the start. Ask, “What was the most fun today?”'),''))}
+ const nm=L('함께 해 보세요','Do this together');
+ if(A.focM){const m=A.focM;c.push({ic:'🎯',cls:'focus',t:nm,h:m.skill?T(m.skill.name):subjName(m.g),p:L(`“${esc(T(m.e.q))}” 같은 문제를 ${m.e.n}번 틀렸어요. 답을 가리고 같이 풀어 봐요.`,`Missed questions like “${esc(T(m.e.q))}” ${m.e.n} times. Hide the answer and work it out together.`),go:'mistakes:'+m.g.id});found=true}
+ else if(A.focW){const s=A.focW;c.push({ic:'🎯',cls:'focus',t:nm,h:T(s.k.name),p:L(`${esc(subjName(s.g))} · 최근 정답률 ${pct(A.recentAcc(s))}%예요. 옆에 앉아 한 판 같이 해 봐요.`,`${esc(subjName(s.g))} · ${pct(A.recentAcc(s))}% right lately. Sit beside your child for one round.`),go:'subjects:'+s.g.id});found=true}
+ else if(fr&&fr.at>=dkey(daysAgo(29))){const pr=(fr.practice||[])[0],sg=(fr.strong||[])[0];c.push({ic:'🧭',cls:'first',t:L('첫 탐험','First exploration'),h:firstLevel(fr),p:esc(pr?L(`연습할 것: ${pr[0]}`,`To practise: ${pr[1]}`):sg?L(`잘하는 것: ${sg[0]}`,`Strength: ${sg[1]}`):L('시작점을 찾았어요.','A starting point was found.')),go:'first'})}
+ else{const g=played.slice().sort((a,b)=>secs30(R,b)-secs30(R,a)).find(g=>((R[g.id].r.sum||{}).home||[]).length);if(g)c.push({ic:'🏠',cls:'focus',t:nm,h:L(`집에서: ${subjName(g)}`,`At home: ${subjName(g)}`),p:esc(T(R[g.id].r.sum.home[0])),go:'home'})}
+ if(!found)c.push({ic:'🔍',cls:'wait',t:L('분석 준비 중','Getting ready'),h:L('기록이 더 필요해요','A few more days'),p:L('일주일쯤 기록이 쌓이면 강점, 성장, 약점을 찾아 드려요.','After about a week of play, strengths, growth and weak spots will show up here.'),go:''});
+ return `<section class="ins" style="--n:${c.length>3?2:c.length}" aria-label="${esc(L('먼저 볼 것','Start here'))}">${c.map(insCard).join('')}</section>`}
+const insCard=x=>`<button type="button" class="in in-${x.cls}"${x.go?` data-go="${x.go}"`:' disabled'}><span class="in-t">${icOf(x.ic)} ${esc(x.t)}</span><b>${esc(x.h)}</b><span class="in-p">${x.p}</span>${x.go?`<span class="in-go">${L('자세히 보기 →','See more →')}</span>`:''}</button>`;
+const secs30=(R,g)=>{const d=R[g.id].r.days||{},from=dkey(daysAgo(29));let n=0;for(const k in d)if(k>=from)n+=d[k].s;return n};
+const upLine=u=>L(`${esc(subjName(u.g))} · 정답률이 ${pct(u.accE)}%에서 ${pct(u.accR)}%로 올랐어요.`,`${esc(subjName(u.g))} · accuracy rose from ${pct(u.accE)}% to ${pct(u.accR)}%.`);
+// what grew in the chosen period, beside the period's numbers
+function growthCard(A,tot,prev,newM){const up=(h,p,go)=>insCard({ic:'📈',cls:'up',t:L('성장','Growth'),h,p,go});
+ if(A.up)return up(T(A.up.k.name),upLine(A.up),'subjects:'+A.up.g.id);
+ if(newM)return up(L(`새 기술 ${newM}개`,`${newM} new skill${newM>1?'s':''}`),L('이 기간에 새로 익힌 기술이에요. 성장 기록에서 볼 수 있어요.','Newly mastered in this period; see the milestones.'),'grow');
+ if(prev.s&&tot.s>prev.s*1.1)return up(L(`학습 시간 +${fmtMin(tot.s-prev.s)}`,`+${fmtMin(tot.s-prev.s)} of learning`),L('지난 기간보다 더 많이 배웠어요.','More learning time than the period before.'),'overview');
+ return ''}
+// on a phone the longer cards show only their heading until it is tapped (screen widths only, so print keeps them whole)
+const FOLDS={},smallScreen=()=>matchMedia('(max-width:600px),(max-height:500px)').matches;
+function foldCards(){document.querySelectorAll('#app .fold').forEach(c=>{const h=c.querySelector('.h2');if(!h)return;const on=!!FOLDS[c.dataset.fold];c.classList.toggle('open',on);
+  if(smallScreen()){h.setAttribute('role','button');h.tabIndex=0;h.setAttribute('aria-expanded',on)}})}
+function foldTo(id,on){const c=document.querySelector(`#app [data-fold="${id}"]`);if(!c)return null;FOLDS[id]=on;foldCards();return c}
 // ---------------------------------------------------------------- the page
 function render(){if(FAM&&PROF.list.length>1){familyPage();return}FAM=false;const app=$('app'),R=records(),m=me();
  const played=GAMES.filter(g=>R[g.id].r);CUR={R,played,m};RWID=document.documentElement.clientWidth;
@@ -1029,13 +1058,14 @@ function render(){if(FAM&&PROF.list.length>1){familyPage();return}FAM=false;cons
  if(DEMO&&!SHOT)h+=`<div class="demo"><span>👀 ${L('예시 리포트예요. 실제 아이의 기록이 아니라 보기용으로 만든 기록이에요.','This is a sample report made up for preview. It is not a real child’s record.')}</span><a class="go" href="report.html?lang=${LANG}">${L('우리 아이 리포트로','Go to my child’s report')}</a></div>`;
  h+=`<section class="card hero"><span class="kick">${L('학습 리포트','Learning report')} · ${esc(TODAY.toLocaleDateString(LANG==='en'?'en-US':'ko-KR',{year:'numeric',month:'long',day:'numeric'}))} ${L('기준','')}</span>
   <div class="who" style="margin-top:8px"><div class="av">${m?avImg(m.av):'🙂'}</div><div><h2>${esc(nm)}</h2><p>${played.map(g=>gIc(g,'sm')).join('')} · ${L(`${played.length}개 게임에서 배우는 중`,`Learning in ${played.length} game${played.length>1?'s':''}`)}</p></div></div>
-  ${kidChips()}
-  <p class="say">${say}</p>
-  <div class="per" role="group" aria-label="${esc(L('기간','Period'))}">${[[7,L('최근 7일','7 days')],[30,L('최근 30일','30 days')],[9999,L('전체','All time')]].map(([v,t])=>`<button type="button" data-per="${v}" aria-pressed="${PER===v}">${t}</button>`).join('')}</div></section>`;
+  ${kidChips()}</section>`;
  h+=parentNotes();
  // 📅 one day, free for everyone (XU-3)
+ h+=insightCards(A,R,played,tot,onDays);
  h+=todayCard(R,played,m);
- h+=insightCards(A,tot,prev,newM);
+ h+=`<section class="card perc" id="perCard"><div class="h2"><h2>${icOf('📊')} ${L('기간별로 보기','Over time')}</h2></div>
+  <div class="per" role="group" aria-label="${esc(L('기간','Period'))}">${[[7,L('최근 7일','7 days')],[30,L('최근 30일','30 days')],[9999,L('전체','All time')]].map(([v,t])=>`<button type="button" data-per="${v}" aria-pressed="${PER===v}">${t}</button>`).join('')}</div>
+  <p class="say">${say}</p>${growthCard(A,tot,prev,newM)}</section>`;
  // ---- tabs
  const openN=A.mist.filter(x=>x.often).length;
  // ⭐ Plus: the overview, the three findings, the first exploration, the weekly growth card and the first certificate are
@@ -1063,11 +1093,11 @@ function render(){if(FAM&&PROF.list.length>1){familyPage();return}FAM=false;cons
     return `<button type="button" class="brow" data-go="subjects:${g.id}" style="--c:${g.c}"><span class="b-ic">${gIc(g)}</span><span class="b-nm"><b>${esc(T(g.subj))}</b><small>${lv?esc(T(lv))+' · ':''}${P[g.id].s?fmtMin(P[g.id].s):L('이 기간 쉼','none this period')}</small></span>${lvChip(a.lv)}<span class="b-pg"><span class="b-bar"><i style="width:${pct(prog)}%"></i></span><span class="num">${L('진도','Progress')} ${pct(prog)}%</span></span><span class="b-acc num">${a.acc!=null?`${L('정답률','Accuracy')} ${pct(a.acc)}% ${PER<9999?arrow(a.acc,a.accP):''}`:''}</span></button>`}).join('')}</div>
    <p class="note">${L('🟢 정답률 85% 이상 · 🟡 꾸준히 연습 중 · 🟠 정답률 65% 미만이라 함께 연습하면 좋아요 · ⚪ 이 기간에 쉬었어요. 줄을 누르면 그 과목을 자세히 볼 수 있어요.','🟢 85%+ right · 🟡 practising steadily · 🟠 under 65% right, a little help will go far · ⚪ not played this period. Tap a row for details.')}</p></section>
   <section class="two"><div class="card" id="calCard">${calCard()}</div>
-   <div class="card"><div class="h2"><h2>⏳ ${L('과목별 학습 시간','Time by subject')}</h2><span>${esc(perLab)}</span></div>${shareT?`<div class="share">${played.filter(g=>P[g.id].s).map(g=>`<i style="width:${(P[g.id].s/shareT*100).toFixed(2)}%;background:${g.c}" title="${esc(T(g.subj))}"></i>`).join('')}</div>
+   <div class="card fold" data-fold="time"><div class="h2"><h2>⏳ ${L('과목별 학습 시간','Time by subject')}</h2><span>${esc(perLab)}</span></div>${shareT?`<div class="share">${played.filter(g=>P[g.id].s).map(g=>`<i style="width:${(P[g.id].s/shareT*100).toFixed(2)}%;background:${g.c}" title="${esc(T(g.subj))}"></i>`).join('')}</div>
     <div class="slist">${played.slice().sort((a,b)=>P[b.id].s-P[a.id].s).map(g=>`<div class="srow"><i class="dot" style="background:${g.c}"></i><b>${gIc(g,'sm')} ${esc(T(g.subj))}</b><span class="num">${P[g.id].s?fmtMin(P[g.id].s)+` · ${pct(P[g.id].s/shareT)}%`:L('이 기간에는 쉬었어요','not this time')}</span></div>`).join('')}</div>`:`<p class="empty">${L('이 기간에는 학습 시간이 없어요.','No learning time in this period.')}</p>`}</div></section>
-  <section class="two"><div class="card"><div class="h2"><h2>🧭 ${L('과목별 진도','Progress by subject')}</h2><span>${L('게임 속 기술을 얼마나 익혔는지','How far through each game’s skills')}</span></div>${radarItems.length>=3&&radarFits()?radarSVG(radarItems):`<div class="slist">${radarItems.map(it=>`<div class="srow" style="--c:${it.c}"><i class="dot" style="background:${it.c}"></i><b>${gIc(it.g,'sm')} ${esc(it.label)}<span class="b-bar" style="display:block;margin-top:6px" aria-hidden="true"><i style="width:${pct(it.v)}%"></i></span></b><span class="num">${pct(it.v)}%</span></div>`).join('')}</div>`}</div>
-   <div class="card"><div class="h2"><h2>📈 ${L('주별 정답률','Weekly accuracy')}</h2><span>${L('최근 8주','Last 8 weeks')}</span></div>${trendOK?trendSVG(weeks):`<p class="empty">${L('2주 이상 기록이 쌓이면 정답률 흐름을 보여 드려요.','Once there are two or more weeks of answers, the trend shows up here.')}</p>`}<p class="note">${L('한 주에 5번 이상 답한 주만 표시해요. 새 단원에 들어가면 정답률이 잠깐 내려가는 게 자연스러워요.','Weeks with at least 5 answers are shown. A short dip when a new unit starts is normal.')}</p></div></section>
-  ${grow.length?`<section class="card"><div class="h2"><h2>🌱 ${L('최근 성장 기록','Recent milestones')}</h2><span>${L('새로 익힌 기술','Newly mastered skills')}</span></div><ol class="tl">${grow.slice(0,10).map(o=>`<li><time>${esc(ago(o.w))}</time><i class="d" style="background:${o.g.c}"></i><div><b>${esc(T(o.k.name))}</b><small>${gIc(o.g,'sm')} ${esc(T(o.g.subj))}${o.k.school?' · '+esc(T(o.k.school)):''}${codeTxt(o.k)?' · '+esc(codeTxt(o.k)):''}</small></div></li>`).join('')}</ol></section>`:''}
+  <section class="two"><div class="card fold" data-fold="prog"><div class="h2"><h2>🧭 ${L('과목별 진도','Progress by subject')}</h2><span>${L('게임 속 기술을 얼마나 익혔는지','How far through each game’s skills')}</span></div>${radarItems.length>=3&&radarFits()?radarSVG(radarItems):`<div class="slist">${radarItems.map(it=>`<div class="srow" style="--c:${it.c}"><i class="dot" style="background:${it.c}"></i><b>${gIc(it.g,'sm')} ${esc(it.label)}<span class="b-bar" style="display:block;margin-top:6px" aria-hidden="true"><i style="width:${pct(it.v)}%"></i></span></b><span class="num">${pct(it.v)}%</span></div>`).join('')}</div>`}</div>
+   <div class="card fold" data-fold="trend"><div class="h2"><h2>📈 ${L('주별 정답률','Weekly accuracy')}</h2><span>${L('최근 8주','Last 8 weeks')}</span></div>${trendOK?trendSVG(weeks):`<p class="empty">${L('2주 이상 기록이 쌓이면 정답률 흐름을 보여 드려요.','Once there are two or more weeks of answers, the trend shows up here.')}</p>`}<p class="note">${L('한 주에 5번 이상 답한 주만 표시해요. 새 단원에 들어가면 정답률이 잠깐 내려가는 게 자연스러워요.','Weeks with at least 5 answers are shown. A short dip when a new unit starts is normal.')}</p></div></section>
+  ${grow.length?`<section class="card fold" data-fold="grow"><div class="h2"><h2>🌱 ${L('최근 성장 기록','Recent milestones')}</h2><span>${L('새로 익힌 기술','Newly mastered skills')}</span></div><ol class="tl">${grow.slice(0,10).map(o=>`<li><time>${esc(ago(o.w))}</time><i class="d" style="background:${o.g.c}"></i><div><b>${esc(T(o.k.name))}</b><small>${gIc(o.g,'sm')} ${esc(T(o.g.subj))}${o.k.school?' · '+esc(T(o.k.school)):''}${codeTxt(o.k)?' · '+esc(codeTxt(o.k)):''}</small></div></li>`).join('')}</ol></section>`:''}
  ${extraOverview(R,m,played,PL)}
  </div>`;
  // ---- subjects panel: one subject at a time
@@ -1083,7 +1113,7 @@ function render(){if(FAM&&PROF.list.length>1){familyPage();return}FAM=false;cons
  // ---- learning log panel (XU-6): with Plus, like the at-home tab (open on the web today)
  h+=`<div class="panel" role="tabpanel" id="panel-log" aria-labelledby="tab-log" data-panel="log"${TAB==='log'?'':' hidden'}>${PL?`<section class="card lg" id="logBox">${logInner()}</section>`:plusTease('log')}</div>`;
  // ---- how this report is made
- h+=`<section class="card"><div class="h2"><h2>🔎 ${L('이 리포트는 이렇게 만들어져요','How this report works')}</h2></div><div class="how">
+ h+=`<section class="card fold" data-fold="how"><div class="h2"><h2>🔎 ${L('이 리포트는 이렇게 만들어져요','How this report works')}</h2></div><div class="how">
   <div class="ref"><b>📋 ${L('참고용 기록이에요','For reference only')}</b><p>${L('게임 기록을 정리한 자료예요. 학교 성적, 공식 평가, 학습이나 발달 진단이 아니에요. 걱정되는 점은 담임 선생님이나 전문가와 상의해 주세요. 인쇄하거나 공유하면 아이 별명이 함께 나와요.','A summary of game activity. It isn’t a school grade, an official assessment, or a learning or developmental diagnosis. If you have concerns, talk with your child’s teacher or a qualified professional. Printed or shared copies include your child’s nickname.')}</p></div>
   <div><b>🧠 ${L('분석은 기록에 근거해요','Findings come from the record')}</b><p>${L('강점, 성장, 연습할 것은 아이가 실제로 답한 기록을 정해진 규칙으로 계산해요. AI가 추측해서 지어내지 않아요.','Strengths, growth and things to practise are worked out from your child’s actual answers with fixed rules. Nothing is guessed or made up by AI.')}</p></div>
   ${window.__mgApp?`<div><b>🔒 ${L('우리에게 보내지 않아요','Never sent to us')}</b><p>${L('아이의 기록은 만든 사람에게 보내지 않아요. 이 기기에 저장되고, 기기 백업이 켜져 있으면 보호자의 Google·Apple 계정 백업에도 함께 담길 수 있어요.','Your child’s record is never sent to us. It is saved on this device, and if device backup is on it can also be in the grown-up’s Google or Apple account backup.')}</p></div>`:`<div><b>🔒 ${L('기록은 이 기기에만','Saved on this device only')}</b><p>${L('아이의 기록은 서버로 보내지 않고 이 브라우저에만 저장돼요. 다른 기기에서는 따로 쌓여요.','Your child’s record is not sent anywhere. It stays in this browser, and each device keeps its own.')}</p></div>`}
@@ -1092,7 +1122,7 @@ function render(){if(FAM&&PROF.list.length>1){familyPage();return}FAM=false;cons
   <div><b>📚 ${L('학교 교과 연결','Links to school')}</b><p>${L('한국 2022 개정 교육과정과 캐나다 온타리오 교육과정을 기준으로 연결했어요. 캐나다의 다른 주, 미국의 각 주, 영국·호주 같은 다른 나라는 기준이 달라 배우는 학년과 순서가 다를 수 있고, 학교마다 배우는 방법도 조금씩 달라요. 게임 속 학년과 진도는 참고용이에요. 학교 수업과 다르면 학교 선생님의 설명을 먼저 따라 주세요.','Links follow Korea’s 2022 national curriculum and the Ontario curriculum. Other provinces, US states and other countries (such as the UK and Australia) have their own standards, so a topic may come in a different grade or order, and schools may teach it in a different way. Grades and order in the games are only a guide; if anything differs from school, please go with the teacher.')}${played.some(g=>allSkills(R[g.id].r.sum,1).some(k=>stdCodes(k).length))?' '+L('수학 기술 옆의 B2.2 같은 코드는 그 기술이 연습하는 온타리오 수학 교육과정(2020)의 기대 성취 번호예요. 그 기대 성취를 모두 다룬다는 뜻은 아니에요.','Codes like B2.2 next to a math skill name the Ontario Mathematics (2020) expectation that skill practises; it does not mean the whole expectation is covered.'):''}</p></div></div></section>`;
  h+=rateCard();
  h+=`<footer><a class="nlink noprint" href="notice.html?lang=${LANG}">🛡️ ${L('보호자 안내: 안전 · 개인정보 · 저작권','For grown-ups: safety, privacy & credits')}</a><br>${L('문코치','Coach Moon')} · © 2026 Dongsun Moon. ${L('모든 권리 보유.','All rights reserved.')}</footer>`;
- app.innerHTML=h;LASTA=A;bindCommon();bindPlus(R,m,played,PL);
+ app.innerHTML=h;LASTA=A;foldCards();bindCommon();bindPlus(R,m,played,PL);
  // #today (a link from the main page's grown-up corner) opens at the day card, once
  if(!HASHED&&location.hash==='#today'){HASHED=1;const c=$('todayCard');if(c)setTimeout(()=>c.scrollIntoView({block:'start'}),30)}}
 let HASHED=0;
@@ -1124,7 +1154,7 @@ function memStats(R,played){const b={},by={},lg=[];let n=0,r=0,paper=0;const wk=
  return {b,by,n,r,head,kept,again,paper,wk:wk.map(x=>x[0]+x[1]>=5?{v:x[0]/(x[0]+x[1]),n:x[0]+x[1]}:null)}}
 function memCard(M){const how=`<p class="note">${L('어떻게 세나요? 아이가 전에 맞힌 기술을 <b>하루 넘게 지나 처음 다시 풀 때</b> 맞혔는지 셉니다. 같은 날 되풀이해서 맞힌 것은 세지 않아요. 게임은 배운 것을 며칠씩 간격을 두고 다시 물어봐요. 잊을 즈음 다시 떠올리는 연습이 기억을 오래가게 해요.','How is this counted? When your child meets a skill they got right before <b>for the first time on a later day</b>, we note whether they got it right. Same-day repeats don’t count. The games bring learned skills back days apart: recalling something just as it starts to fade is what makes memory last.')}</p>`;
  const top=`<div class="h2"><h2>🧠 ${L('배운 것을 얼마나 오래 기억하나요?','How long does the learning stay?')}</h2><span>${L('며칠 지나 처음 다시 푼 문제','First try again, days later')}</span></div>`;
- if(M.n<3)return `<section class="card mem" id="memCard">${top}<p class="empty">${L('아직 기록이 쌓이는 중이에요. 배운 날 다음부터, 전에 맞힌 것을 다시 풀 때마다 여기에 쌓여요.','The record is still building. From the day after learning, every time your child meets something they got right before, it shows up here.')}</p>${how}</section>`;
+ if(M.n<3)return `<section class="card mem fold" data-fold="mem" id="memCard">${top}<p class="empty">${L('아직 기록이 쌓이는 중이에요. 배운 날 다음부터, 전에 맞힌 것을 다시 풀 때마다 여기에 쌓여요.','The record is still building. From the day after learning, every time your child meets something they got right before, it shows up here.')}</p>${how}</section>`;
  const h=M.head,ph=h&&memPh(h);
  const lead=h?L(`배운 지 <b>${ph[0]}</b> 지나 다시 풀어도 <b class="num">${pct(h.r/h.n)}%</b>를 기억했어요 <small>(${h.n}문제 중 ${h.r}문제)</small>`,`<b>${ph[1]}</b> later, your child still remembered <b class="num">${pct(h.r/h.n)}%</b> <small>(${h.r} of ${h.n})</small>`)
   :L(`다음 날 다시 풀어서 <b class="num">${pct(M.r/M.n)}%</b>를 기억했어요 <small>(${M.n}문제 중 ${M.r}문제)</small>`,`The next day, your child remembered <b class="num">${pct(M.r/M.n)}%</b> <small>(${M.r} of ${M.n})</small>`);
@@ -1133,7 +1163,7 @@ function memCard(M){const how=`<p class="note">${L('어떻게 세나요? 아이�
  const subj=GAMES.filter(g=>M.by[g.id]&&M.by[g.id].n>=3).map(g=>{const x=M.by[g.id];return `<div class="srow"><i class="dot" style="background:${g.c}"></i><b>${gIc(g,'sm')} ${esc(T(g.subj))}</b><span class="num">${pct(x.r/x.n)}% · ${L(`${x.n}문제`,`${x.n} checks`)}</span></div>`}).join('');
  const nm=e=>`${gIc(e.g,'sm')} ${esc(T(e.nm))}`,ago=e=>L(`${e.gap}일 만에`,`after ${e.gap} days`);
  const lists=(M.kept.length||M.again.length)?`<div class="mem-ls">${M.kept.length?`<div><h3>✅ ${L('오래 기억하는 것','Kept for a week or more')}</h3><ul>${M.kept.slice(0,5).map(e=>`<li>${nm(e)} <small>${ago(e)}</small></li>`).join('')}</ul></div>`:''}${M.again.length?`<div><h3>🔁 ${L('조금 잊은 것 · 게임이 곧 다시 물어봐요','Slipped a little · the game asks again soon')}</h3><ul>${M.again.slice(0,5).map(e=>`<li>${nm(e)} <small>${ago(e)}</small></li>`).join('')}</ul></div>`:''}</div>`:'';
- return `<section class="card mem" id="memCard">${top}<p class="mem-say">${lead}</p><div class="mem-bars">${bars}</div>${t}${subj?`<div class="slist">${subj}</div>`:''}${lists}${M.paper?`<p class="note">📝 ${L(`종이 연습지에서 채점한 ${M.paper}문제도 들어 있어요.`,`Includes ${M.paper} answer${M.paper>1?'s':''} marked on paper worksheets.`)}</p>`:''}${how}</section>`}
+ return `<section class="card mem fold" data-fold="mem" id="memCard">${top}<p class="mem-say">${lead}</p><div class="mem-bars">${bars}</div>${t}${subj?`<div class="slist">${subj}</div>`:''}${lists}${M.paper?`<p class="note">📝 ${L(`종이 연습지에서 채점한 ${M.paper}문제도 들어 있어요.`,`Includes ${M.paper} answer${M.paper>1?'s':''} marked on paper worksheets.`)}</p>`:''}${how}</section>`}
 function weekLearn(R){const from=week(0),by={};STUDY_ID.forEach(id=>{const d=R[id]&&R[id].r&&R[id].r.days||{};for(const k in d)if(k>=from&&k<=dkey(TODAY))by[k]=(by[k]||0)+(d[k].s|0)});return Object.values(by).filter(s=>s>=300).length}
 // 📅 days played, never taken away: kept by the main page in moonGames.coach@<profile> (.dp)
 function daysPlayed(){if(DEMO)return 0;const st=getJ('moonGames.coach'+sfx())||{};return st.dp|0}
@@ -1328,7 +1358,7 @@ const codeTxt=k=>{const c=stdCodes(k),sc=k&&k.school?T(k.school):'';const left=c
 // Minutes and answers per game (days), skills newly mastered (when) and practised (ld, memory checks, misses), the
 // questions missed (mx .l), memory checks (mem.lg), worksheets made or scored, certificates. Today is exact. For an
 // earlier day the record keeps only the latest day per skill and per missed kind, so the card says it may be partial.
-let TDAY=null,CUR=null;
+let TDAY=null,CUR=null,TDOPEN=null;
 const isAct=x=>!!x&&(x.s>=30||x.r+x.w>0);
 const dayLong=d=>new Date(d+'T12:00:00').toLocaleDateString(LANG==='en'?'en-US':'ko-KR',{month:'long',day:'numeric',weekday:'long'});
 const cap1=s=>LANG==='en'?s.replace(/^(<[^>]+>)*[a-z]/,x=>x.slice(0,-1)+x.slice(-1).toUpperCase()):s;
@@ -1361,12 +1391,15 @@ function todayCard(R,played,m){const T0=dkey(TODAY),OLD=dkey(daysAgo(83)),D=TDAY
  const gl=x.games.map(o=>{const k=o.r+o.w,u=o.u&&o.u[1]?o.u[1]:'answers';return `<div class="td-g" style="--c:${o.g.c}"><span class="b-ic">${gIc(o.g)}</span><b>${esc(T(o.g.subj))}</b><span class="num">${fmtMin(o.s)}</span>${k?`<small>${L(`${k}번 답해서 ${o.r}번 맞혔어요`,`${o.r} of ${k} ${esc(u)} right`)}</small>`:''}</div>`}).join('');
  const nmOf=o=>`${esc(T(o.k.name))} <small>· ${esc(subjName(o.g))}</small>`,sec=(ic,t,b,cls='')=>`<div class="td-sec ${cls}"><h3>${ic} ${t}</h3>${b}</div>`;
  let more='';
- if(x.newK.length)more+=sec('🌟',L('새로 익힌 것','Newly mastered'),`<ul>${x.newK.map(o=>`<li>${nmOf(o)}</li>`).join('')}</ul>`);
+ if(x.newK.length)more+=sec('🌟',L('새로 익힌 것','Newly mastered'),`<ul>${x.newK.slice(0,5).map(o=>`<li>${nmOf(o)}</li>`).join('')}${x.newK.length>5?`<li><small>${L(`그 밖에 ${x.newK.length-5}개`,`and ${x.newK.length-5} more`)}</small></li>`:''}</ul>`);const top=more;more='';
  if(x.prac.length)more+=sec('📚',L('연습한 것','Practised'),`<ul>${x.prac.slice(0,6).map(o=>`<li>${nmOf(o)}</li>`).join('')}${x.prac.length>6?`<li><small>${L(`그 밖에 ${x.prac.length-6}개`,`and ${x.prac.length-6} more`)}</small></li>`:''}</ul>`);
  if(x.miss.length)more+=sec('❗',L('틀린 문제','Missed questions'),`<ul class="td-mx">${x.miss.slice(0,3).map(o=>`<li>${esc(T(o.e.q))}<span>${L('정답','Answer')}: <b>${esc(T(o.e.a))}</b>${o.e.g?` · ${L('아이의 답','Child’s answer')}: ${esc(T(o.e.g))}`:''}</span></li>`).join('')}${x.miss.length>3?`<li><small>${L(`그 밖에 ${x.miss.length-3}개`,`and ${x.miss.length-3} more`)}</small></li>`:''}</ul>`);
  if(x.mn)more+=sec('🧠',L('다시 떠올리기','Remembering'),`<ul><li>${L(`며칠 전에 배운 것 ${x.mn}개 가운데 ${x.mr}개를 기억했어요.`,`Remembered ${x.mr} of ${x.mn} thing${x.mn>1?'s':''} learned on earlier days.`)}</li></ul>`);
  if(x.pp.length)more+=sec('📝',L('종이 학습지','Paper worksheets'),`<ul>${x.pp.map(({e,sc})=>`<li>${esc(Array.isArray(e.ttl)?T(e.ttl):L('학습지','Worksheet'))} <small>· ${sc?L(`점수 ${e.sc.r}/${e.sc.n}`,`score ${e.sc.r}/${e.sc.n}`):L('만들었어요','made')}</small></li>`).join('')}</ul>`);
  if(x.certs.length)more+=sec('🏅',L('수료증','Certificates'),`<ul>${x.certs.map(o=>`<li>${esc(certName(o.c.t))} <small>· ${esc(subjName(o.g))}</small></li>`).join('')}</ul>`);
+ if(more){const ct=[x.prac.length&&L(`연습한 것 ${x.prac.length}`,`${x.prac.length} practised`),x.miss.length&&L(`틀린 문제 ${x.miss.length}`,`${x.miss.length} missed`),x.mn&&L('다시 떠올리기','remembering'),x.pp.length&&L('학습지','worksheets'),x.certs.length&&L('수료증','certificates')].filter(Boolean).join(' · ');
+  more=`<details class="td-more"${TDOPEN==null?!smallScreen()?' open':'':TDOPEN?' open':''}><summary><b>${L('자세히','Details')}</b><small>${ct}</small></summary>${more}</details>`}
+ more=top+more;
  const btn=[];
  if(!x.games.length){const la=lastActive(R,played,D);if(la&&la>=OLD){const ls=sOf(la);btn.push(`<button type="button" class="go" data-day="${la}">${L(`마지막으로 배운 날 보기 · ${esc(dayLong(la))}${ls>=60?` · ${fmtMin(ls)}`:''}`,`See the last day of learning · ${esc(dayLong(la))}${ls>=60?` · ${fmtMin(ls)}`:''}`)}</button>`)}}
  if(x.miss.length)btn.push(`<button type="button" class="go ghost" data-go="mistakes">${L('틀린 문제 모두 보기 →','All missed questions →')}</button>`);
@@ -1570,10 +1603,10 @@ function firstSection(fr){const li=xs=>(xs||[]).filter(Array.isArray).map(x=>`<l
 function extraOverview(R,m,played,PL){let h='';
  const fr=DEMO?null:firstRec();
  if(fr&&!firstYoung(fr))h+=firstSection(fr);
- if(played.length)h+=`<section class="card"><div class="h2"><h2>📮 ${L('이번 주 성장 카드','This week’s growth card')}</h2><span>${L('최근 7일','Last 7 days')}</span></div>
+ if(played.length)h+=`<section class="card fold" data-fold="gcard"><div class="h2"><h2>📮 ${L('이번 주 성장 카드','This week’s growth card')}</h2><span>${L('최근 7일','Last 7 days')}</span></div>
   <div class="gcard"><canvas id="gCan" width="1080" height="1080" role="img" aria-label="${esc(L('이번 주 성장 카드','This week’s growth card'))}"></canvas><div class="gtx"><p>${L('가족에게 보내거나 사진으로 저장해 보세요. 카드에는 별명만 들어가요.','Send it to family or save it as a picture. Only the nickname is on the card.')}</p><button type="button" class="btn" data-share="growth">📤 ${L('이미지로 보내기·저장','Share or save the picture')}</button></div></div></section>`;
  const cs=certList(R);
- h+=`<section class="card"><div class="h2"><h2>🏅 ${L('수료증','Certificates')}</h2><span>${cs.length?L(`${cs.length}장`,`${cs.length}`):''}</span></div>${cs.length?`<div class="certs">${cs.map((c,i)=>{const open=PL||i===0;return `<div class="cert${open?'':' lk'}"><i aria-hidden="true">${icImg(`images/rp-subj-${c.g.id}.webp`,c.i||'🏅')}</i><span><b>${esc(certName(c.t))}</b><small>${esc(T(c.g.subj))} · ${esc(c.d)}</small></span>${open?`<button type="button" data-cert="${esc(c.g.id+'|'+c.id)}" aria-label="${esc(L('수료증 이미지로 보내기','Share the certificate'))}">📤</button>`:`<button type="button" data-plus="1" aria-label="${esc(L('Plus에서 열려요','Opens with Plus'))}">⭐</button>`}</div>`}).join('')}</div>${PL?'':`<p class="note">${L('첫 수료증은 무료로 볼 수 있어요. 나머지는 Plus에서 열려요.','The first certificate is free. The rest open with Plus.')}</p>`}`:`<p class="empty">${L('한 학년, 보스 도전, 단원처럼 큰 걸음을 끝까지 마치면 여기에 수료증이 생겨요.','Certificates appear here when your child finishes a big step, like a grade, a boss challenge or a unit.')}</p>`}</section>`;
+ h+=`<section class="card fold" data-fold="certs"><div class="h2"><h2>🏅 ${L('수료증','Certificates')}</h2><span>${cs.length?L(`${cs.length}장`,`${cs.length}`):''}</span></div>${cs.length?`<div class="certs">${cs.map((c,i)=>{const open=PL||i===0;return `<div class="cert${open?'':' lk'}"><i aria-hidden="true">${icImg(`images/rp-subj-${c.g.id}.webp`,c.i||'🏅')}</i><span><b>${esc(certName(c.t))}</b><small>${esc(T(c.g.subj))} · ${esc(c.d)}</small></span>${open?`<button type="button" data-cert="${esc(c.g.id+'|'+c.id)}" aria-label="${esc(L('수료증 이미지로 보내기','Share the certificate'))}">📤</button>`:`<button type="button" data-plus="1" aria-label="${esc(L('Plus에서 열려요','Opens with Plus'))}">⭐</button>`}</div>`}).join('')}</div>${PL?'':`<p class="note">${L('첫 수료증은 무료로 볼 수 있어요. 나머지는 Plus에서 열려요.','The first certificate is free. The rest open with Plus.')}</p>`}`:`<p class="empty">${L('한 학년, 보스 도전, 단원처럼 큰 걸음을 끝까지 마치면 여기에 수료증이 생겨요.','Certificates appear here when your child finishes a big step, like a grade, a boss challenge or a unit.')}</p>`}</section>`;
  return h}
 // pictures on the share canvases: Coach Moon clapping on the growth card, the moon seal on a certificate. A canvas that
 // draws a picture it may not read back can't be shared (a page opened from a file), so each is tried on a 1×1 canvas
@@ -1621,11 +1654,12 @@ function showTab(t,focus){TAB=t;try{sessionStorage.setItem('moonGames.reportTab'
 function showSubj(id){SUBJ=id;try{sessionStorage.setItem('moonGames.reportSubj',id)}catch(e){}
  document.querySelectorAll('[data-subj]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.subj===id));
  document.querySelectorAll('[data-subjcard]').forEach(c=>c.hidden=c.dataset.subjcard!==id)}
-function goTo(target){const [t,id]=target.split(':');if(t==='first'){showTab('overview');const fc=$('firstCard');if(fc)fc.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});return}if(t==='subjects'&&id)showSubj(id);if(t==='mistakes'){MXG=id||'all';MXF='open';const mb=$('mxBox');if(mb)mb.innerHTML=mistakesHTML(LASTA)}
+function goTo(target){const [t,id]=target.split(':');if(t==='today'){const c=$('todayCard');if(c)c.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});return}if(t==='grow'){showTab('overview');const c=foldTo('grow',true);if(c)c.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});return}if(t==='first'){showTab('overview');const fc=$('firstCard');if(fc)fc.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});return}if(t==='subjects'&&id)showSubj(id);if(t==='mistakes'){MXG=id||'all';MXF='open';const mb=$('mxBox');if(mb)mb.innerHTML=mistakesHTML(LASTA)}
  showTab(t);const tb=document.querySelector('.tabs');if(tb)tb.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}
 function rerender(sel){const y=scrollY;render();scrollTo(0,y);const el=sel&&document.querySelector(sel);if(el)el.focus()}
 function bindCommon(){bindCal();const app=$('app');
  app.onclick=e=>{const q=s=>e.target.closest(s);let b;
+  if(smallScreen()&&(b=q('.fold>.h2'))){const id=b.parentNode.dataset.fold;foldTo(id,!FOLDS[id]);return}
   if(b=q('[data-per]')){PER=+b.dataset.per;try{sessionStorage.setItem('moonGames.reportPer',PER)}catch(e){}render();return}
   if(b=q('[data-kid]')){const id=b.dataset.kid,was=FAM;FAM=id==='__all';if(!FAM)PROF.cur=id;const u=new URL(location.href);u.searchParams.set('p',FAM?'all':PROF.cur);history.replaceState(null,'',u.href);render();if(was!==FAM&&!b.closest('.kids'))scrollTo(0,0);const f=document.querySelector(`.kids [data-kid="${CSS.escape(id)}"]`);if(f)f.focus({preventScroll:true});return}
   if(b=q('[data-cday]')){TDAY=b.dataset.cday===dkey(TODAY)?null:b.dataset.cday;refreshToday({scroll:true});return}
@@ -1645,6 +1679,8 @@ function bindCommon(){bindCal();const app=$('app');
   if(b=q('[data-reveal]')){b.closest('.mx').classList.remove('hid');b.remove();return}
   if(b=q('[data-plan]')){const wk=week(0),cur=getS('moonGames.reportPlan')||{},d=cur.w===wk?cur.d||{}:{},id=b.dataset.plan;d[id]=!d[id];setS('moonGames.reportPlan',{w:wk,d});rerender(`[data-plan="${CSS.escape(id)}"]`);return}
 };
+ app.onkeydown=e=>{if((e.key==='Enter'||e.key===' ')&&smallScreen()&&e.target.matches&&e.target.matches('.fold>.h2')){e.preventDefault();e.target.click()}};
+ if(!app.dataset.tg){app.dataset.tg=1;app.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('.td-more'))TDOPEN=e.target.open},true)}
  app.onchange=e=>{const fl=e.target.dataset&&e.target.dataset.flu;if(fl&&!DEMO){const k=fluKey(),pf=getJ(k)||{};if(fl==='fl'){pf.fl=e.target.checked?1:0;if(pf.clock==null)pf.clock=1}else pf.clock=e.target.checked?1:0;try{localStorage.setItem(k,JSON.stringify(pf))}catch(x){}rerender(`[data-flu="${fl}"]`);return}
   if(e.target.id==='mxHide'){MXHIDE=e.target.checked;$('mxBox').innerHTML=mistakesHTML(LASTA);const c=$('mxHide');if(c)c.focus()}};
  const tl=document.querySelector('.tabs');if(tl)tl.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;const ts=[...tl.querySelectorAll('[data-tab]')],i=ts.findIndex(x=>x.dataset.tab===TAB);

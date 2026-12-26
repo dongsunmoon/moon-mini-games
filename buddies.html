@@ -568,6 +568,7 @@ a:focus-visible,button:focus-visible{outline:3px solid #5b47e0;outline-offset:2p
 .bv-cost{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 10px;margin-top:3px}.bv-cost>span{display:inline-flex;align-items:center;font-size:13.5px;font-weight:900;color:#8a4a12;white-space:nowrap}.bv-cost>span.ok{color:#1c7d42}.bv-cost small{margin-left:4px;font-size:12px;font-weight:800;color:#5a628f}.bv-cost .bv-br{margin-top:3px}
 .bv-m p.bv-sm{font-size:14px}.bv-m h3.bv-h3{margin:16px 2px 2px;font-size:17px;font-weight:900;line-height:1.3;word-break:keep-all}.bv-h3>small{margin-left:6px;font-size:13px;font-weight:800;color:#5a628f}
 .bv-inv{display:flex;align-items:center;gap:10px;margin:8px 0;padding:10px 12px;border-radius:18px;background:#fff6d6;--pz:52px}.bv-inv>.mgb-pic{flex:0 0 auto}.bv-m .bv-inv>p{flex:1;min-width:0;margin:0;font-size:14.5px;font-weight:800;color:#5b3c00}.bv-inv>.bv-go{flex:0 0 auto}
+@media (max-width:560px){.bv-m .bv-inv{flex-wrap:wrap;clear:both}.bv-m .bv-inv>p{flex:1 1 150px;word-break:keep-all;overflow-wrap:break-word}.bv-inv>.bv-go{flex:1 0 100%;justify-content:center}}
 /* the way round the village: at the top of the scene, where no friend stands */
 .bv-nav{position:absolute;left:8px;right:8px;top:8px;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:6px;pointer-events:none}
 .bv-nav>button{pointer-events:auto;display:inline-flex;align-items:center;gap:4px;min-width:60px;min-height:46px;margin:0;padding:3px 9px;border:0;border-radius:23px;background:#fffffff0;box-shadow:0 3px 10px rgba(20,40,90,.22);font-size:15px;font-weight:900;cursor:pointer}
@@ -1345,22 +1346,41 @@ PLAYS.proj=P=>{const X=PROJ.find(p=>p.id===P.arg)||PROJ[0];if(bricks()<PROJC){P.
  P.fit=(mx,my)=>{mid.style.left=mx(parseFloat(mid.style.left)+S/2)-S/2+'px';mid.style.top=my(parseFloat(mid.style.top)+S*.86)-S*.86+'px';P.ex.forEach(e=>{if(e.classList.contains('bv-item')){e.style.left=mx(parseFloat(e.style.left)+I/2)-I/2+'px';e.style.top=my(parseFloat(e.style.top)+I)-I+'px'}})};ui();narr(GL.proj)};
 // ---------------------------------------------------------------- what the learning records say (read only): today, long ago, last time
 const lrec=g=>{const r=getJ(LKEY[g]+PID);return r&&typeof r==='object'?r:null},dnum=d=>Math.round(Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10))/864e5);
-const skillNames=r=>{const nm={};try{(r.sum.areas||[]).forEach(a=>(a.skills||[]).forEach(k=>{if(Array.isArray(k.name)&&k.name[0]&&k.name[1]&&Math.max(k.name[0].length,k.name[1].length)<=44)nm[k.id]=k.name.slice(0,2).map(String)}))}catch(e){}return nm};
+// a skill's name as a buddy says it: without the note in brackets at the end, which is for the parents' report
+const skillNames=r=>{const nm={};try{(r.sum.areas||[]).forEach(a=>(a.skills||[]).forEach(k=>{if(!Array.isArray(k.name)||!k.name[0]||!k.name[1])return;const n=k.name.slice(0,2).map(x=>String(x).replace(/\s*\([^()]*\)\s*$/,'')||String(x));if(Math.max(n[0].length,n[1].length)<=44)nm[k.id]=n}))}catch(e){}return nm};
 // null: nothing learned in that game today; else up to three things by name (it may be none: the record has no names)
 function learnedToday(g){const r=lrec(g),td=DAY(),x=r&&r.days&&r.days[td];if(!x||!((x.r|0)>0||(x.s|0)>=60))return null;const nm=skillNames(r),out=[];for(const k in r.ld||{})if(r.ld[k]===td&&nm[k])out.push(nm[k]);return out.slice(-3)}
 // something learned a week or more ago that could do with another go (the record's own "last practised" days)
 function reviewDue(g){const r=lrec(g);if(!r||!r.ld)return null;const nm=skillNames(r),td=dnum(DAY());let best=null,bd_=0;for(const k in r.ld){const d=String(r.ld[k]);if(!/^\d{4}-\d\d-\d\d$/.test(d)||!nm[k])continue;const gap=td-dnum(d);if(gap>=7&&gap>bd_&&((r.sk&&r.sk[k]&&r.sk[k][0])||0)>0){bd_=gap;best=nm[k]}}return best}
 const sinceDays=g=>{const r=lrec(g),ks=r&&r.days?Object.keys(r.days).filter(d=>/^\d{4}-\d\d-\d\d$/.test(d)).sort():[];return ks.length?Math.max(0,dnum(DAY())-dnum(ks[ks.length-1])):20};
 // ---------------------------------------------------------------- one invitation, today's learning, a wish, things remembered
-let INV=null,TODAY=null;const WISHES=['ball','train','hide','band','lunch'];
+let INV=null,TODAY=null;
+// a part of a game this child can open now, read from the game's own save (so nothing locked is promised), and where it is.
+// [1, …] never tried yet: said before anything else · [0, …] tried: said when nothing is due for another go. The benches a
+// child has: a card of that name is learned; the tilting tower's customer comes in the building world from grade 3 on.
+const BENCHN={wingtilt:['날개 바람 실험대','Wing in the wind'],streamline:['바람길 모양 실험대','Shapes in the wind'],glider:['글라이더 시험 비행장','Glider test field'],brace:['흔들흔들 뼈대 공방','Shake-the-frame workshop'],wobble:['기우뚱 탑 실험대','Tilting tower table'],ropebridge:['밧줄 다리 공방','Rope bridge workshop'],energytrack:['롤러코스터 에너지 트랙','Coaster energy track'],keepwarm:['따뜻한 집 만들기','Warm house builder'],soildrain:['흙 섞기 실험대','Soil mixing table'],erosion:['비 오는 언덕 실험대','Rainy hill table']};
+const NEWPART={
+ science_guardians:d=>{const p=d.P[d.cur],got=Object.keys(BENCHN).filter(k=>(p.cards||{})[k]),bg=k=>Object.keys(((p.bench||{})[k]||{}).g||{}).length,k=got.sort((a,b)=>bg(a)-bg(b))[0];
+  if(k&&bg(k)<4){const n=BENCHN[k];return [bg(k)<2?1:0,`과학 실험실의 ‘${n[0]}’에서 이것저것 바꿔 볼까?`,`Shall we try our own ideas at “${n[1]}” in the science labs?`]}
+  return !k&&(p.diff|0)>=2&&(p.stars||{})['3-0']?[1,'과학 가게 손님을 도우면 새 실험대가 생긴대! 도와주러 갈까?','Helping science store customers can bring a new workbench! Shall we go and help?']:null},
+ music_academy:d=>{const p=d.P[d.cur],ok=x=>x&&(x.s>=1||x.pass),r=p.rw||{};if(!Object.keys(p.lessons||{}).some(k=>k[0]!=='a'&&ok(p.lessons[k])))return null;
+  return !r.hi?[1,'음악 아카데미에 리듬 공방이 있대! 장구를 치러 갈까?','There’s a Rhythm Workshop at the music academy! Shall we go play the janggu?']:!r.bh?[1,'리듬 공방에서 우리만의 리듬을 만들어 볼까?','Shall we make our own rhythm in the Rhythm Workshop?']:[0,'리듬 공방에서 새 리듬을 또 만들까?','Shall we make another rhythm in the Rhythm Workshop?']},
+ coding_island:d=>{const r=d.rb||{};if(!(r.tut||{}).taught)return null;if(((r.cards||{}).book||[]).length)return [0,'레시피 카드로 새 버거를 만들어 볼까?','Shall we make a new burger with a recipe card?'];
+  return (r.skills||{}).def||(d.pass||{})[6]||Object.keys(d.done||{}).some(k=>/^w7-/.test(k))?[1,'로봇 가게 왼쪽 벽에 레시피 카드 판이 있대! 카드로 로봇들을 움직여 볼까?','There’s a recipe-card board by the left wall of the robot shop! Shall we run the robots with a card?']:null},
+ detective_game:d=>{const n=Object.values(d.patrolRecords||{}).reduce((t,r)=>t+(r&&Array.isArray(r.done)?r.done.length:0),0),p=d.passage||{},g=(Array.isArray(p.done)?p.done:[]).length;
+  return n<3?(n?[1,'순찰 미니게임을 세 개 풀면 비밀 통로 문이 나타난대! 풀러 갈까?','Solve three patrol mini-games and a secret passage door appears! Shall we go?']:null):!g?[1,'탐정단 순찰 마을에 비밀 통로 문이 있대! 같이 들어가 볼까?','There’s a secret passage door in the detectives’ patrol town! Shall we go in?']:g<10?[0,`비밀 통로를 ${g}곳 지났네! 다음 통로에 가 볼까?`,`You’ve crossed ${g} secret passage${g>1?'s':''}! Shall we try the next one?`]:[0,'오늘의 비밀 통로에 도장을 찍으러 갈까?','Shall we get a stamp in today’s secret passage?']},
+ marble_rush_3d:d=>!((d.rq||{}).n>0)?[1,'구슬 친구들이 설계 도전에 부탁을 남겼대! 하나 들어주러 갈까?','Marble friends left requests in Design challenges! Shall we go and help one?']:[0,'구슬 친구의 다음 부탁도 들어주러 갈까?','Shall we help the next marble friend?'],
+ chess_knights:d=>d.solved>0?[0,'퍼즐이 막히면 🔎 더 자세히로 같이 살펴볼까?','If a puzzle is hard, shall we look at it together with 🔎 Tell me more?']:null};
+function newsOf(g){try{const d=getJ(SAVES[g][0]+PID),n=d&&NEWPART[g]?NEWPART[g](d):null;return n?{fresh:!!n[0],t:[n[1],n[2]]}:null}catch(e){return null}}const WISHES=['ball','train','hide','band','lunch'];
 // the buddy of a game asks the child along for something concrete in its neighbourhood. Which game: the one learned in longest ago
 // and with something due for another go, and where the fewest bricks are missing. Never about the time away.
 function invite(skip,only){if(bvNight())return null;let best=null;for(const g of GK){if(g===skip||(only&&g!==only)||learnedToday(g))continue;const bs=B.filter(b=>b.K.G.g===g&&b.st);if(!bs.length)continue;const h=HOF(g);let pick=null;
    for(const t of h.T){const s=stg(t.id);if(s>=4)continue;const to=Math.max(2,s+1),n=lack(cost(t,to));if(n<=0)continue;const v=n+(s?0:.5);if(!pick||v<pick.v)pick={t,to,n,v}}
-   if(!pick)continue;const sk=reviewDue(g),sc=Math.min(sinceDays(g),30)+(sk?4:0)-pick.n*1.5+(stg(pick.t.id)?3:0);if(!best||sc>best.sc)best={sc,g,sk,...pick,b:bs.slice().sort((p,q)=>((note.pn||{})[p.K.id]|0)-((note.pn||{})[q.K.id]|0))[0]}}
- if(!best)return null;const c=COL[best.g],t=best.t,n=best.n,ko=two(t.n),en=t.n[1].toLowerCase(),sk=best.sk;
- const fr=best.to===2;best.text=L(`${fr?'':c[1]+' '}벽돌 ${n}개${n<=3?'만':'를'} 더 ${n<=3?'있으면':'모으면'} ${best.to===2?`${ko} 뼈대를 세울`:best.to===3?`${ko}${jong(ko)?'을':'를'} 완성할`:`${ko}${jong(ko)?'을':'를'} 꾸밀`} 수 있어! 같이 배우러 갈까?${sk?` ‘${sk[0]}’${jong(sk[0])?'을':'를'} 또 해 보고 싶어!`:''}`,
-  `${n<=3?'Just ':''}${n} more ${fr?'':c[2]+' '}brick${n>1?'s':''} and we can ${best.to===2?'put up the frame of':best.to===3?'finish':'decorate'} the ${en}! Shall we go learn together?${sk?` I’d love to do “${sk[1]}” again!`:''}`);return best}
+   const nw=newsOf(g);if(!pick){if(!nw||!nw.fresh)continue;pick={t:null,to:0,n:0}} // bricks enough: only something new is worth asking for
+   const sk=nw&&nw.fresh?null:reviewDue(g),sc=Math.min(sinceDays(g),30)+(nw&&nw.fresh?5:sk?4:0)-pick.n*1.5+(!pick.t?-12:stg(pick.t.id)?3:0);if(!best||sc>best.sc)best={sc,g,sk,nw:sk?null:nw,...pick,b:bs.slice().sort((p,q)=>((note.pn||{})[p.K.id]|0)-((note.pn||{})[q.K.id]|0))[0]}}
+ if(!best)return null;if(!best.t){best.text=two(best.nw.t);return best}const c=COL[best.g],t=best.t,n=best.n,ko=two(t.n),en=t.n[1].toLowerCase(),sk=best.sk;
+ const fr=best.to===2;best.text=L(`${fr?'':c[1]+' '}벽돌 ${n}개${n<=3?'만':'를'} 더 ${n<=3?'있으면':'모으면'} ${best.to===2?`${ko} 뼈대를 세울`:best.to===3?`${ko}${jong(ko)?'을':'를'} 완성할`:`${ko}${jong(ko)?'을':'를'} 꾸밀`} 수 있어! ${best.nw?best.nw.t[0]:'같이 배우러 갈까?'}${sk?` ‘${sk[0]}’${jong(sk[0])?'을':'를'} 또 해 보고 싶어!`:''}`,
+  `${n<=3?'Just ':''}${n} more ${fr?'':c[2]+' '}brick${n>1?'s':''} and we can ${best.to===2?'put up the frame of':best.to===3?'finish':'decorate'} the ${en}! ${best.nw?best.nw.t[1]:'Shall we go learn together?'}${sk?` I’d love to do “${sk[1]}” again!`:''}`);return best}
 const tag=(b,e)=>{if(!b||!b.el)return;const i=document.createElement('i');i.className='bv-tg';i.textContent=e;i.setAttribute('aria-hidden','true');b.el.appendChild(i)};
 const wishOf=()=>{const w=note.wish;if(!w||typeof w!=='object'||!WISHES.includes(w.w))return null;const b=B.find(x=>x.K.id===w.k&&x.st&&!still(x));return b?{b,w:w.w}:null};
 function moments(){document.querySelectorAll('.bv-tg').forEach(e=>e.remove());INV=TODAY=null;if(MG_SHOT||!U||!B.some(b=>b.st))return;const td=DAY();

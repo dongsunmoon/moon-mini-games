@@ -2251,6 +2251,28 @@ button.ty-prog:active{transform:translateY(2px)}
 /* free play keeps the test button in view on every phone */
 @media (max-width:639px),(max-height:520px){.bn-page .bn-btns{position:sticky;bottom:6px;z-index:4;padding:4px 0 2px;background:linear-gradient(#fff0,#fff 22%)}}
 @media (max-height:720px){.bn-hd{display:none}}
+/* ---- 2026-12-26 journey pass */
+/* the restaurant line on a narrow phone: the name on its own line, not one letter per line */
+@media (max-width:480px){.shopln.hasdeco b{flex:1 1 calc(100% - 50px);overflow-wrap:break-word}.shopln.hasdeco small{margin-left:42px}}
+/* a finished map */
+.donebox{background:#fff;border-radius:22px;padding:12px 14px;margin:10px 0;box-shadow:var(--shadow);text-align:center;color:var(--ink)}
+.donebox>b{font-size:17px;font-weight:900}
+.donerow{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px}.donerow:empty{display:none}
+.donerow .btn{min-height:46px;display:inline-flex;align-items:center;gap:6px}.donerow .btn .ei{width:26px;height:26px}
+.tiles .tile.t-lab{grid-column:1/-1;flex-direction:row;justify-content:flex-start;text-align:left;gap:12px;min-height:72px;padding:10px 14px}
+.tiles .tile.t-lab div{align-items:flex-start}.tiles .tile.t-lab .ic{height:auto}
+.gradeinfo summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px}.gradeinfo summary::after{content:'▾'}.gradeinfo[open] summary::after{content:'▴'}
+/* the lesson before a store day: no dot for the page it doesn't have; on a phone on its side the safety note sits under the
+   picture and long words scroll in their own box, so Next never covers them */
+.mlx.tostore .mlx-dots i:last-child{display:none}
+@media (orientation:landscape) and (max-height:500px){
+ .mlx.mlx:not(.book) .mlx-card{grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"top top" "stage dots" "stage talk" "warn nav"}
+ .mlx.mlx:not(.book) .mlx-card:has(.mlx-warn:empty){grid-template-areas:"top top" "stage dots" "stage talk" "stage nav"}
+ .mlx.mlx:not(.book) .mlx-talk{align-self:stretch;min-height:0;overflow:hidden auto;align-items:flex-start}
+ .mlx.mlx:not(.book) .mlx-talk p{font-size:15px;line-height:1.4}
+ .mlx.mlx:not(.book) .mlx-warn .mg-note{font-size:13px;line-height:1.35;padding:6px 10px}
+ .mlx.mlx:not(.book) .mlx-nav{position:static;margin:0;padding:0}
+}
 
 /* ---------------------------------------------------------------- 📝 the worksheet studio (?paper=1, _src/paper/kit.js): math and science */
 body.pp-mode{background:#f5f6fb;overflow:auto;padding-top:0}  /* r10 M10-10: no game top-bar gap above the studio */
@@ -6752,9 +6774,14 @@ function nextStage(){
   if(!S.bossWins.includes(w))return {w,boss:true};
  }
  if(finalOpen()&&!S.finalWin&&mgPlus.has())return {w:WORLDS.length-1,final:true};
- let last=0;
- for(const w of wOrder()){if(!worldOpen(w)||!wFree(w))continue;last=w;for(let k=0;k<STAGES;k++)if((S.stars[w+'-'+k]||0)<3)return {w,s:k}}
- return {w:last,s:STAGES-1,all:true};
+ // every open world is done (all): first the neighbours nobody has helped yet (more: how many; the child's own grade first,
+ // up to 3 a store day), then the stages without 3 stars, then the review monsters while cards are due (review: how many),
+ // then the world that was practised longest ago
+ const ws=wOrder().filter(w=>worldOpen(w)&&wFree(w)),left=ws.map(w=>({w,ids:newFor(w).filter(id=>LEARN[id])})).filter(x=>x.ids.length);
+ if(left.length){const own=x=>x.ids.filter(id=>ownCard(CARD[id])).length;return {w:left.reduce((a,b)=>own(b)>own(a)?b:a).w,s:STAGES-1,all:true,more:left.reduce((n,x)=>n+x.ids.length,0)}}
+ for(const w of ws)for(let k=0;k<STAGES;k++)if((S.stars[w+'-'+k]||0)<3)return {w,s:k};
+ const seen=w=>availCards(w).reduce((d,c)=>S.cards[c.id]&&(S.cards[c.id].d||'')>d?S.cards[c.id].d:d,''),old=ws.reduce((a,w)=>a==null||seen(w)<seen(a)?w:a,null),rl=reviewList(),due=rl.weak.length+rl.due.length;
+ return {w:old==null?0:old,s:STAGES-1,all:true,...(due?{review:due}:{})};
 }
 
 // ---------------------------------------------------------------- parents' learning report (report.html reads it through LR; rules in _src/report/SPEC.md)
@@ -7060,7 +7087,7 @@ function sgReport(){
  if(S.sims)facts.push(['🔬',`실험 문제 ${S.sims}개 성공`,`${pl(S.sims,'lab challenge')} solved`]);
  if(S.beaten)facts.push(['👾',`틀렸던 카드를 다시 맞혀 극복 ${S.beaten}번`,`${pl(S.beaten,'missed card')} won back by answering right again`]);
  if(stk)facts.push(['📒',`과학 사실 스티커 ${stk}장 (${STK_ALL.length}장 중)`,`${stk} of ${STK_ALL.length} science fact stickers`]);
- if(served)facts.push(['🏪',`과학 가게 배우기 놀이 ${served}번`,`${pl(served,'science-shop lesson')}`]);
+ const bnN=Object.values(S.bench||{}).reduce((t,b)=>t+Object.keys(b&&b.g||{}).length,0);if(served||bnN)facts.push(['🏪',[served?`과학 가게 배우기 놀이 ${served}번`:'',bnN?`실험대 목표 ${bnN}개 달성`:''].filter(Boolean).join(' · '),[served?pl(served,'science-shop lesson'):'',bnN?`${pl(bnN,'workbench goal')} met`:''].filter(Boolean).join(' · ')]);
  // talk about the most recently practised cards first, one question per topic
  const talk=[],used=new Set();
  SG_TALK.map(t=>t.split('|')).filter(t=>S.cards[t[0]]&&CARD[t[0]]).sort((a,b)=>{const x=S.cards[a[0]],y=S.cards[b[0]];return (y.d||'').localeCompare(x.d||'')||(y.m||0)-(x.m||0)})
@@ -7345,6 +7372,9 @@ $('gearBtn').addEventListener('click',()=>{SFX.click();openSettings()});
 const TILE_HAVE=new Set(['map','cards','trophy']);
 const tileIc=(id,e)=>TILE_HAVE.has(id)?pic(`images/sci-tile-${id}.webp`,e):e;
 function tile(go,cls,ic,name,small,dot=0){return `<button class="tile ${cls}" type="button" data-go="${go}">${dot?`<span class="dot">${dot===true?'!':dot}</span>`:''}<span class="ic">${ic}</span><div><b>${name}</b><small>${small}</small></div></button>`}
+// 🔬 every lab tool and workbench in one place (before, they were only at the end of each world's town on the map)
+function labTile(){const n=LABS.filter(l=>wFree(l.w)&&townLabOpen(l)).length,b=benchIds().filter(id=>S.cards[id]&&wFree(CARD[id].w)).length;if((S.wins||0)<3||n+b<2)return '';
+ return tile('labs','t-lab',pic('images/sci-town-lab.webp','🔬'),L('실험실','Science labs'),b?L(`실험 도구 ${n}개 · 🛠️ 실험대 ${b}개`,`${n} lab tool${n===1?'':'s'} · 🛠️ ${b} workbench${b===1?'':'es'}`):L(`실험 도구 ${n}개`,`${n} lab tool${n===1?'':'s'}`))}
 function reviewList(){
  const ok=id=>CARD[id]&&cardOk(CARD[id]);
  const weak=Object.keys(S.weak).filter(ok);
@@ -7352,14 +7382,18 @@ function reviewList(){
  return {weak,due};
 }
 // One way forward: each store day ends with a monster, the strip shows where you are in this world
-function journeyHTML(nx){if(nx.final||nx.all)return '';const w=nx.w;
+// a finished map: say so, and show what else is there (the review monsters when the green button isn't them, the next grade)
+const NEXT_G={'1':'g',g:'2','2':'f',f:'3'};
+function doneHTML(nx){const gk=gradeOf(S.diff,!!S.gentle),g=GLAB[gk],up=NEXT_G[gk],rl=reviewList(),n=rl.weak.length+rl.due.length,d=up&&diffOf({diff:kDiff(up),gentle:kLow(up)});
+ return `<section class="donebox"><b>🎉 ${S.finalWin?L(`${g[0]} 지도를 다 했어요!`,`You finished the ${g[1]} map!`):L('열린 지역을 다 도와줬어요!','You helped every open world!')}</b><div class="donerow">${n&&!nx.review?`<button class="btn small ghost" type="button" data-go="review">${pic('images/sci-mon-mistake.webp','👾')} ${L(`복습 ${n}장`,`Review ${n}`)}</button>`:''}${up?`<button class="btn small ghost" type="button" data-up="${up}">${pic(d.img,d.icon)} ${L(`${GLAB[up][0]} 지도 가기`,`Go to the ${GLAB[up][1]} map`)}</button>`:''}</div></section>`}
+function journeyHTML(nx){if(nx.all)return doneHTML(nx);if(nx.final)return '';const w=nx.w;
  return `<button class="journey" type="button" data-go="map" aria-label="${L('모험 지도','Adventure map')}"><span class="jw">${pic(WORLDS[w].img,WORLDS[w].icon)}</span>${Array.from({length:STAGES},(_,k)=>{const st=S.stars[w+'-'+k]||0,cur=!nx.boss&&nx.s===k;
   return `<i class="${st?'done':cur?'cur':''}">${st?`⭐<small>${st}</small>`:cur?'🏪':k+1}</i>`}).join('')}<i class="boss ${nx.boss?'cur':''}">${pic(WORLDS[w].boss.img,'👑')}</i></button>`}
 function renderHome(){
  const t=titleOf(S.lvl),nx=nextStage(),w=WORLDS[nx.w],d=D(),claim=ACH.filter(a=>a.test(S)&&!S.ach.includes(a.id)).length;
  const gk=gradeOf(S.diff,!!S.gentle),th=shopTh(gk),sr=shopPeek(gk),day=(sr&&sr.days||0)+1;
- const cta=nx.final?L('헷갈 박사와 최종 도전!','Final challenge with Dr. Mix-Up!'):nx.boss?L(`${th.ic} ${day}일째 가게 열기 · 보스가 와요!`,`${th.ic} Open the store, day ${day} · boss night!`):nx.all?L('모험 다시 하기','Replay the adventure'):L(`${th.ic} ${day}일째 가게 열기`,`${th.ic} Open the store, day ${day}`);
- const sub=nx.final?`${FINAL.icon} ${esc(FINAL.name)}`:`${w.icon} ${esc(w.name)} · ${nx.boss?esc(w.boss.name):L(`스테이지 ${nx.w+1}-${nx.s+1}`,`Stage ${nx.w+1}-${nx.s+1}`)}`;
+ const cta=nx.final?L('헷갈 박사와 최종 도전!','Final challenge with Dr. Mix-Up!'):nx.boss?L(`${th.ic} ${day}일째 가게 열기 · 보스가 와요!`,`${th.ic} Open the store, day ${day} · boss night!`):nx.all&&!nx.more&&!nx.review?L('모험 다시 하기','Replay the adventure'):L(`${th.ic} ${day}일째 가게 열기`,`${th.ic} Open the store, day ${day}`);
+ const sub=nx.final?`${FINAL.icon} ${esc(FINAL.name)}`:nx.review?L(`손님이 또 왔어요 · 다시 볼 카드 ${nx.review}장`,`Customers are back · ${nx.review} card${nx.review===1?'':'s'} to see again`):nx.more?`${w.icon} ${esc(w.name)} · ${L(`못 만난 이웃 ${nx.more}명이 기다려요`,`${nx.more} neighbour${nx.more===1?' is':'s are'} still waiting`)}`:`${w.icon} ${esc(w.name)} · ${nx.boss?esc(w.boss.name):L(`스테이지 ${nx.w+1}-${nx.s+1}`,`Stage ${nx.w+1}-${nx.s+1}`)}`;
  $('v-home').innerHTML=`<div class="home">
  <div class="hero"><button class="face" type="button" data-go="players" aria-label="${L('대원 바꾸기','Switch player')}">${avatarHTML()}</button><div class="hinfo"><div class="t1">${t.icon} ${esc(t.name)} · Lv.${S.lvl}</div><div class="t2">${esc(S.name)}</div>
   <div class="stats">${ROOT.order.length>1?`<button class="chip" type="button" data-go="players">👥 ${L('대원 바꾸기','Switch player')}</button>`:''}<button class="chip" type="button" data-go="diff">${pic(d.img,d.icon)} ${esc(d.name)}</button><span>📚 ${gHave()}/${gCards().length}</span><span>⭐ ${totalStars()}</span><span>🥇 ${goldCards()}</span></div></div>
@@ -7374,6 +7408,7 @@ function renderHome(){
   ${tile('cards','t-cards',tileIc('cards','📚'),L('과학 카드','Science cards'),`${gHave()}/${gCards().length} · 📒 ${stkCount()}`)}
   ${tile('shop','t-shop',COIN,L('상점','Shop'),`${num(S.coins)} ${L('코인','coins')}`)}
   ${tile('trophy','t-trophy',tileIc('trophy','🏆'),L('업적','Trophies'),`${ACH.filter(a=>S.ach.includes(a.id)).length}/${ACH.length}`,claim)}
+  ${labTile()}
  </div>
  <p class="foot">© 2026 Dongsun Moon. ${L('모든 권리 보유.','All rights reserved.')}<br>${L('모든 문제와 그림, 소리는 이 게임을 위해 새로 만들었어요.','All questions, pictures and sounds were made for this game.')}</p>
  </div>`;
@@ -7383,6 +7418,7 @@ $('v-home').addEventListener('click',e=>{
  if(townClick(e))return;
  if(c){const m=S.missions.list.find(x=>x.id===c.dataset.claim);if(m&&!m.got){m.got=true;const r=grant({coins:MISSION_COINS,xp:15});flyCoins(c,r.coins);renderHome()}return}
  if(ch){openMissionChest();return}
+ const up=e.target.closest('[data-up]');if(up){SFX.click();gradeAsk(kId(up.dataset.up));return}
  if(!g)return;SFX.click();const v=g.dataset.go;
  if(v==='continue')goNext();
  else if(v==='speed')speedIntro();
@@ -7394,7 +7430,7 @@ $('v-home').addEventListener('click',e=>{
  else if(v==='deco')decoOpen();   // 🎨 on the restaurant line: the restaurant opens just for decorating (_src/learn/engine.js)
  else{if(v==='cards'){cardsFrom='home';cardsWorld=nextStage().w}if(v==='map')mapWorld=nextStage().w;go(v)}
 });
-function goNext(){const nx=nextStage();if(nx.final)finalIntro();else if(nx.boss)bossIntro(nx.w);else{mapWorld=nx.w;startStage(nx.w,nx.s)}}
+function goNext(){const nx=nextStage();if(nx.review)startReview(true);else if(nx.final)finalIntro();else if(nx.boss)bossIntro(nx.w);else{mapWorld=nx.w;startStage(nx.w,nx.s)}}
 function openMissionChest(){
  if(S.missions.chest||!S.missions.list.every(m=>m.got))return;
  mathChest(L('오늘의 보물상자','Today’s treasure chest'),()=>{S.missions.chest=true;save();renderHome()});
@@ -7496,7 +7532,7 @@ function townHelp(id){const t=townS();t.h[id]=dayKey();delete t.r[id]}
 const townMail=id=>{const t=townS(),d=t.h[id];return !!d&&d<dayKey()&&!t.r[id]};
 const townHelpedToday=()=>Object.values(townS().h).filter(d=>d===dayKey()).length;
 // who comes to the store next: the same cards the next store day (or boss day) teaches
-function townToday(w){const nx=nextStage();if(nx.final||nx.all||nx.w!==w||!wFree(w))return [];try{return nx.boss?newFor(w).slice(0,3):stageWant(nx.w,nx.s)}catch(e){return []}}
+function townToday(w){const nx=nextStage();if(nx.final||(nx.all&&!nx.more)||nx.w!==w||!wFree(w))return [];try{return nx.boss?newFor(w).slice(0,3):stageWant(nx.w,nx.s)}catch(e){return []}}
 function townRes(w){const today=townToday(w),t=townS(),d=dayKey();
  return availCards(w).filter(c=>LEARN[c.id]).map(c=>{const id=c.id;return {id,c,X:LEARN[id],st:townMail(id)?'mail':S.cards[id]?'home':today.includes(id)?'today':'wait',fresh:t.h[id]===d}})}
 // labs that opened since the last store day (only in worlds the child can play), announced once in the win result
@@ -7533,7 +7569,7 @@ function townClick(e){if(benchClick(e))return true;const r=e.target.closest('[da
 const townRedraw=()=>{if(VIEW==='home')renderHome();else if(VIEW==='map')renderMap()};
 function openResident(id){const c=CARD[id],X=LEARN[id];if(!c||!X)return;
  if(townMail(id)){openLetter(id);return}
- const W=WORLDS[c.w],learned=!!S.cards[id],today=!learned&&townToday(c.w).includes(id),visit=!learned&&!today&&LATE25.has(id)&&cardOk(c)&&wFree(c.w)&&S.bossWins.includes(c.w);
+ const W=WORLDS[c.w],learned=!!S.cards[id],today=!learned&&townToday(c.w).includes(id),visit=!learned&&!today&&cardOk(c)&&wFree(c.w)&&S.bossWins.includes(c.w);
  if(learned){modal(`<div class="tvisit"><span class="tf big">${custFace(X.who)}</span><span class="tci">${icon(c.icon)}</span></div><h2>${esc(c.title)}</h2><p class="tl-say">“${esc(T(X.thanks))}”</p><div class="life">🏡 ${esc(c.life)}</div>${c.safe?safeNote('safe',c.safe):''}
    <div class="row"><button class="btn ghost" type="button" data-act="again">🔁 ${L('한 번 더 하기','Play it again')}</button><button class="btn green" type="button" data-act="close">💖 ${L('좋아요','Nice!')}</button></div>`,
   {acts:{again:()=>{const back=VIEW;return ()=>shopOpen([id],()=>go(back),{mode:'review',grad:W.grad})}},onOpen:()=>speak(T(X.thanks)+' '+c.life)});return}
@@ -8246,7 +8282,7 @@ function shopPay(id,miss){
  if(sx.day!==dayKey()){sx.day=dayKey();sx.today=0}
  const lv0=shopLv(),paid=ses.mode!=='review'||isNew||sx.today<SHOP_DAY_PAID;
  const pay=paid?sciPay(isNew,false,lv0):0,tip=paid&&!miss?(isNew?5:2):0;
- sx.today++;sx.served++;r.served=(r.served||0)+1;if(isNew){S.cards[id]={m:0,d:'',n:0,r:0,w:0};try{townHelp(id)}catch(e){}}   // townHelp: the customer goes home to the world's town (science_guardians.html)
+ sx.today++;sx.served++;r.served=(r.served||0)+1;if(isNew){S.cards[id]={m:0,d:'',n:0,r:0,w:0};try{LR.seen(SG_SKILL[id],dayKey())}catch(e){}try{townHelp(id)}catch(e){}}   // townHelp: the customer goes home to the world's town (science_guardians.html)
  track('serve');save();
  const lv1=shopLv();if(lv1>lv0)setTimeout(()=>{SFX.level();toast(`${SHOP_GROW[lv1][1]} ${L('가게가 커졌어요!','Your shop grew!')} <b>${esc(growName(lv1))}</b>`)},1600);
  return {pay,tip,isNew};
@@ -8370,7 +8406,7 @@ function open(ses){stop();const gk=shopGk(),r=shopR(gk),x=S.shopX,g=gSay(GLAB[gk
  else if(r.kit){r.kit=0;if(x.tut)hello=L(`새 ${shopKind(THEME)}예요! ${T(THEME.mach[0].name)} 하나와 테이블 하나로 시작해요. 여기서 번 동전은 이 가게 저금통에 모여요.`,
    `Your new ${shopKind(THEME,1)}! You start with ${aAn(T(THEME.mach[0].name).toLowerCase())} and one table. The coins you earn here go into this shop's piggy bank.`)}
  x.hi[gk]=1;save();
- if(!x.tut)caption('👆',L('화면을 손가락으로 끌면 걸어요. 과학 손님 주문을 보고, 알맞은 진열대 앞에 서면 물건을 집어요!','Drag anywhere to walk. Check the science order, then stand in front of the right stand to pick things up!'),null,true);
+ if(!x.tut)caption('👆',L('바닥을 누르거나 손가락으로 끌면 걸어요!','Tap the floor or drag to walk!'),null,true);
  else if(hello)caption({html:`<span class="ty-hi">${THEME.ic}</span>`},hello,null,true);
  else if(grew){Y.focus=[DECO_SLOT.f0.x,DECO_SLOT.f0.y];Y.focusT=3.2;caption('🌱',grew>=3?L('창가의 새싹에서 꽃이 활짝 피었어요! 햇빛을 듬뿍 받았거든요.','The sprout in the window bloomed! It got plenty of sunlight.'):L('창가의 새싹이 햇빛을 받고 쑥 자랐어요!','The sprout in the window soaked up the sunlight and grew!'),true,true)}
  setTimeout(()=>{if(Y)startOrder(0)},!x.tut?3500:hello?6500:grew?4200:500);
@@ -8447,7 +8483,8 @@ function startOrder(i){if(!Y)return;const ses=Y.ses;if(i>=ses.list.length){closi
  SFX.hint();orderUI();Y.el.order.classList.remove('hidden');
  // a customer whose card is already learned comes back to show a friend (review as teaching), not with their first-visit line
  setTimeout(()=>{if(!Y||Y.O!==O)return;caption(X.who,S.cards[id]?L('또 왔어요! 지난번에 배운 걸 친구에게 알려 주고 싶어요. 한 번 더 같이 해 줄래요?','I’m back! I want to show a friend what I learned. Can we do it together once more?'):T(X.hook),null,true);
-  if(!S.shopX.tut&&i===0)setTimeout(()=>{if(Y&&Y.O===O&&!O.got)caption('💡',hintFor(t),null,true)},5200)},1400);
+  // the first how-to waits until the customer's own words have been read out (it used to cut them off)
+  if(!S.shopX.tut&&i===0)setTimeout(()=>{if(Y&&Y.O===O&&!O.got&&!O.lab&&!Y.hold.some(h=>!h.food)&&Y.el.lab.classList.contains('hidden'))caption('💡',hintFor(t),null,true)},Math.max(5200,1800+T(X.hook).length*(LANG==='en'?70:140)))},1400);
 }
 function hintFor(t){return {find:L('맞는 물건이 있는 진열대를 눌러 집고, 아래 "손님께 건네기" 버튼을 눌러요.','Tap the right stands to pick things up, then tap “Hand it to the customer” below.'),
  sort:L('진열대를 눌러 물건을 하나 집고, 아래 버튼에서 알맞은 손님을 골라요.','Tap a stand to pick one thing up, then pick the right customer with the buttons below.'),
@@ -9768,7 +9805,7 @@ function benchTable(box,id,o={}){
  function after(P,was){
   const ch=B.ctl.filter(c=>!bnSame(P.v[c.k],v[c.k])),line=ch.length?ch.slice(0,2).map(c=>`${T(c.n)} ${bnLab(c,P.v)} → ${bnLab(c,v)}`).join(' · ')+(ch.length>2?' …':''):'',why=B.why(v,r,P);
   if(was==='one'){const hit=guess===B.first.a;ph='seen';(hit?SFX.good:SFX.hint)();cap(hit?'🎯':guess<0?'🔎':'🤯',(hit?L('예상대로예요! ','Just as you guessed! '):guess<0?'':L('깜짝! ','Surprise! '))+T(B.first.why||why),hit?'good':'',line);all();return}
-  let hits=[];if(free){hits=B.goals.map((g,i)=>i).filter(i=>!bnGot(id,i)&&g_ok(i));hits.forEach(i=>{const b=bnS();b[id]=b[id]||{};b[id].g=b[id].g||{};b[id].g[i]=1});if(hits.length)save()}
+  let hits=[];if(free){hits=B.goals.map((g,i)=>i).filter(i=>!bnGot(id,i)&&g_ok(i));hits.forEach(i=>{const b=bnS();b[id]=b[id]||{};b[id].g=b[id].g||{};b[id].g[i]=1;try{LR.seen(SG_SKILL[id],dayKey())}catch(e){}});if(hits.length)save()}
   else if(!won&&g_ok(0)){hits=[0];const b=bnS();b[id]=b[id]||{};b[id].g=b[id].g||{};b[id].g[0]=1;save()}
   if(hits.length){SFX.good();if(!calm)try{sparkle(stage)}catch(e){}tgt=null;two=false;
    if(!free){won=true;ph='done';cap('🎉',L('해냈어요! ','You did it! ')+T(B.lead),'good',line);all();ask(L('됐어요! 더 바꿔 봐도 좋아요.','It works! You can keep changing things, too.'));if(o.done)o.done();return}
@@ -10472,7 +10509,7 @@ function mixAnswer(ok,info={}){
   if(miss){const c=S.cards[M.c];if(c)c.w=(c.w||0)+1;S.weak[M.c]=2;P.retries=(P.retries||0)+1;P.retryCards.add(M.c);P.mistakes.push({q:ch.q,ch,info:{why:T(M.ok)}})}
   else{if(!second)learn(M.c,true);else{P.retries=(P.retries||0)+1;P.retryCards.add(M.c)}P.right++;S.correct++;track('correct')}
   P.combo=miss||second?0:P.combo+1;P.maxCombo=Math.max(P.maxCombo,P.combo);if(P.combo>S.bestCombo)S.bestCombo=P.combo;
-  P.miss=0;P.cardsHit.add(M.c);P.byCard[M.c]=(P.byCard[M.c]||'')+(miss?'x':second?'r':'o');
+  P.miss=0;P.cardsHit.add(M.c);P.byCard[M.c]=(P.byCard[M.c]||'')+(info.shown?'s':miss?'x':second?'r':'o');
   if(!mixS().f[M.id])mixS().f[M.id]=dayKey();
   P.hp=Math.max(0,P.hp-1);save();sbCheer('good')}
  if(book||P.hp<=0){P.over=true;P.won=true}
@@ -10580,7 +10617,8 @@ function mixScene(M,box,foe,done){
  function tryIt(){if(busy||over)return;stopVoice();SFX.click();const ok=isRight(),same0=isStart();ran=true;
   if(ok){wires(true);play(outcome(),()=>finish_(false),'good');return}
   play(outcome(),()=>{if(!same0){tries++;SFX.oops();if(tries>=2)showB.classList.add('nudge')}lock(false)},'bad')}
- function show(){if(over)return;run++;stopVoice();sel=null;lock(true);st=good();reset();tell('이렇게 바꿔 봐요. 잘 봐요!|Let’s change it like this. Watch!','good');const k=run;later(inst()?0:1500,()=>{if(!alive(k))return;wires(true);play(outcome(),()=>finish_(true),'good')})}
+ let showK=0;   // the run that shows the answer: a tap while it plays does nothing, a tap after something stopped it starts it again
+ function show(){if(over||(busy&&showK===run))return;run++;stopVoice();sel=null;lock(true);st=good();reset();tell('이렇게 바꿔 봐요. 잘 봐요!|Let’s change it like this. Watch!','good');const k=showK=run;later(inst()?0:1500,()=>{if(!alive(k))return;wires(true);play(outcome(),()=>finish_(true),'good');showK=run})}
  // ---- hands
  const touched=()=>{if(ran){ran=false;run++}reset();if(cap.dataset.ask!==T(M.ask)||cap.textContent!==T(M.ask))tell(M.ask,'ask',false);box.querySelectorAll('.mx-hand').forEach(x=>x.remove())};
  const setTo=v=>{if(busy||over||v===st)return;st=v;SFX.tick();touched()};
@@ -10596,7 +10634,7 @@ function mixScene(M,box,foe,done){
  const at=e=>{const r=stage.getBoundingClientRect();return [(e.clientX-r.left)/r.width*320,(e.clientY-r.top)/r.height*200]};
  const near=(list,x,y,max)=>{let b=null,bd=max;list.forEach(([k,X,Y])=>{const d=Math.hypot(X-x,Y-y);if(d<bd){bd=d;b=k}});return b};
  const nodeAt=(x,y,no)=>near(M.nodes.filter(q=>q[0]!==no).map(q=>[q[0],q[3],q[4]]),x,y,42);
- stage.addEventListener('pointermove',e=>{if(!D||e.pointerId!==D.id)return;if(!D.on){if(Math.hypot(e.clientX-D.x,e.clientY-D.y)<7)return;D.on=true;D.w.classList.add('drag');if(ran)touched();
+ stage.addEventListener('pointermove',e=>{if(!D||e.pointerId!==D.id)return;if(!D.on){if(Math.hypot(e.clientX-D.x,e.clientY-D.y)<7)return;D.on=true;D.w.classList.add('drag');if(ran&&!busy)touched();
    if(kind==='link'){const a=M.nodes.find(q=>q[0]===D.w.dataset.nd);D.a=a;svg.insertAdjacentHTML('beforeend',`<path class="mx-draw"/>`)}}
   const [x,y]=at(e);if(kind==='link'){const p=svg.querySelector('.mx-draw');if(p)p.setAttribute('d',`M${D.a[3]} ${D.a[4]}L${x} ${y}`)}
   else{D.w.style.left=u(Math.max(0,Math.min(320,x)));D.w.style.top=u(Math.max(0,Math.min(200,y)))}});
@@ -11226,7 +11264,7 @@ PPS_AD.homeSafe=['꼭 어른과 함께해요. 불이나 뜨거운 것, 날카로
 function paperView(){MGPaper.open(PPS_AD)}
 /*SHOP:END*/
 function renderCards(){
- const w=cardsWorld,cs=CARDS.filter(c=>c.w===w);
+ const w=cardsWorld,all=CARDS.filter(c=>c.w===w),cs=[...all.filter(c=>cardOk(c)||S.cards[c.id]),...all.filter(c=>!cardOk(c)&&!S.cards[c.id])];   // cards of a higher grade come last
  $('v-cards').innerHTML=`<h2 class="section-title">${pic('images/sci-tile-cards.webp','📚')} ${L('과학 카드','Science cards')} <small>${gHave()}/${gCards().length} · 🥇 ${goldCards()}</small></h2>
  <div class="row cards-top"><button class="btn gold small" type="button" data-book>${pic('images/hub-notebook.webp','📖')} ${L('개념 노트 · 미니 수업','Concept notebook · mini lessons')}</button><button class="btn ghost small cards-album" type="button" data-album>🌟 ${L('과학 스티커 앨범','Science sticker album')} · ${stkCount()}/${STK_ALL.length}</button>${mixBtn()}</div>
  <div class="tabs">${WORLDS.map((x,i)=>`<button type="button" data-cw="${i}" aria-pressed="${i===w}"><span class="tbi">${pic(x.img,x.icon)}</span>${esc(x.name)}</button>`).join('')}</div>
@@ -11445,8 +11483,16 @@ function sciLessonsFor(ids,then){const top=kDiff(gradeOf(S.diff,!!S.gentle)),cs=
  const steps=cs.flatMap(cardSteps);
  const key=cs.map(keyLine);
  let went=false;const g=()=>{if(!went){went=true;then()}};
+ const seen=()=>tps.forEach(tp=>{try{LR.les('sg:'+tp.id)}catch(e){}});
  MiniLesson.open({id:'sg:'+tps[0].id,icon:icon(CARD[cs[0]].icon),title:tps.length===1?tps[0].name:L('오늘 배울 과학','Today’s science'),who:{img:b.img||'images/buddy-puppy.webp',name:b.name},steps,key},
-  {onDone:()=>{tps.forEach(tp=>{try{LR.les('sg:'+tp.id)}catch(e){}});g()},onClose:g})}
+  {onDone:()=>{seen();g()},onClose:g});
+ // No "Remember" page here: its lines are what the customers say, and the store and its closing page read them again. The last
+ // picture's button opens the store (the notebook's lessons keep the page).
+ const el=[...document.querySelectorAll('.mlx')].pop();if(!el)return;el.classList.add('tostore');
+ const last=()=>{const d=[...el.querySelectorAll('.mlx-dots i')];return d.length>1&&d[d.length-2].classList.contains('now')},
+  word=()=>{const b=el.querySelector('[data-m=next]'),w=`🏪 ${L('가게 열기','Open the store')} ▶`;if(b&&!b.disabled&&last()&&b.textContent!==w)b.textContent=w};
+ el.addEventListener('click',e=>{const b=e.target.closest('[data-m=next]');if(!b||b.disabled||!last())return;e.stopImmediatePropagation();e.preventDefault();SFX.click();seen();MiniLesson.close()},true);
+ new MutationObserver(word).observe(el.querySelector('.mlx-nav'),{childList:true,subtree:true,attributes:true,attributeFilter:['disabled']});word()}
 // without Plus, a topic taught only in locked worlds (and not watched yet) shows 🔒 and opens the lock card
 const tpLockW=tp=>{if(mgPlus.has()||MiniLesson.seen('sg:'+tp.id))return -1;const ws=tp.cards.filter(id=>cardOk(CARD[id])).map(id=>CARD[id].w);return ws.length&&!ws.some(wFree)?ws[0]:-1};
 function openSciBook(){MiniLesson.book({title:['과학 개념 노트','Science concept notebook'],groups:SG_AREAS.map(a=>({name:a[1]+' '+T(a[2]),items:SG_TOPICS.filter(tp=>tp.area===a[0]&&tp.cards.some(id=>cardOk(CARD[id]))).map(tp=>{const lw=tpLockW(tp);return {id:'sg:'+tp.id,icon:icon(CARD[tp.cards[0]].icon),title:lw<0?tp.name:tp.name+' 🔒',key:LEARN[tp.cards[0]]?[keyLine(tp.cards[0])]:[],lesson:lw<0?()=>sciLesson(tp):()=>{MiniLesson.close();sciLock(lw);return null}}})})).filter(g=>g.items.length)})}
@@ -11516,7 +11562,9 @@ function finalIntro(){
 const openWorldIds=()=>WORLDS.map((_,i)=>i).filter(worldOpen);
 // the review foe: a gang of mistake monsters (one picture for the whole gang)
 const MISTAKE_IMG='images/sci-mon-mistake.webp';
-function startReview(){
+// day: from the green button of a finished map. The review is a store day: up to three of the due cards come as customers
+// (seen again by doing), then the mistake monsters
+function startReview(day){
  const {weak,due}=reviewList(),gold=due.filter(id=>tierOf(S.cards[id].m)===3),head=[...weak,...due.filter(id=>!gold.includes(id))];
  // up to 2 of the 6 places go to 🥇 Gold cards due for their long check, more when there is room
  let ids=head.slice(0,Math.max(6-gold.length,4)).concat(gold).slice(0,6),extra=false;
@@ -11525,6 +11573,7 @@ function startReview(){
   ids=shuffle(known).slice(0,5);extra=true}
  const go2=()=>startSession({mode:'review',pool:poolOf(ids),cards:ids,grad:'linear-gradient(135deg,#7b4dff,#2c2a7a)',title:`👾 ${L('복습','Review')}`,
   foe:{icon:'👾',img:MISTAKE_IMG,name:L('오답 몬스터 무리','Mistake monsters'),hi:L('크크크, 우리를 또 틀려 봐라!','Heh heh, get us wrong again!'),hp:Math.max(3,Math.min(10,ids.reduce((a,id)=>a+(S.weak[id]||1),0))),pal:'mis'}});
+ if(day===true&&!extra){shopOpen(ids.filter(id=>LEARN[id]).slice(0,3),go2,{grad:'linear-gradient(135deg,#7b4dff,#2c2a7a)',foe:{icon:'👾',img:MISTAKE_IMG,name:L('오답 몬스터','A mistake monster')}});return}
  modal(`<div style="font-size:64px">${pic(MISTAKE_IMG,'👾')}</div><h2>${L('복습 몬스터','Review monsters')}</h2><p>${extra?L('오답 몬스터가 없어요! 대신 배운 카드로 복습해요.','No mistake monsters! Let’s review cards you’ve learned instead.'):[weak.length?L(`오답 몬스터 ${weak.length}마리`,`${weak.length} mistake monster${weak.length===1?'':'s'}`):'',due.length?L(`복습할 카드 ${due.length}장`,`${due.length} card${due.length===1?'':'s'} to review`):''].filter(Boolean).join(L(', ',' and '))+L('이 기다려요. 두 번 맞히면 몬스터가 친구가 돼요!',' waiting. Two right answers make a monster your friend!')}</p>${gold.some(id=>ids.includes(id))?`<p>🥇 ${L('골드 카드도 오랜만에 다시 나와요. 오래 지나도 기억하는지 확인해요!','Some Gold cards are back after a long time. Let’s see if you still remember them!')}</p>`:''}
   <div class="mons">${ids.map(id=>`<span title="${esc(CARD[id].title)}">${S.weak[id]?pic(MISTAKE_IMG,'👾'):''}${icon(CARD[id].icon)}</span>`).join('')}</div>
   <div class="row"><button class="btn green" type="button" data-act="go">🏁 ${L('복습 시작!','Start review!')}</button></div>`,{acts:{go:()=>()=>go2()}});
@@ -11769,12 +11818,12 @@ function leavePlay(){PS=null;if(SP){clearInterval(SP.timer);SP.over=true;SP=null
 const missedCards=P=>[...new Set([...P.mistakes.map(m=>m.q.c),...(P.retryCards||[])])].filter(id=>LEARN[id]&&S.cards[id]).slice(0,3);
 function learnCheckHTML(P){
  const ids=(P.fresh||[]).filter(id=>P.byCard[id]);if(!ids.length)return '';const all=ids.every(id=>/^o+$/.test(P.byCard[id]));
- return `<div class="ls-check"><h4>📒 ${L('방금 배운 카드 확인','How your new cards went')}</h4>${ids.map(id=>`<div><span class="ci">${icon(CARD[id].icon)}</span><span class="nm">${esc(CARD[id].title)}</span><span class="mk">${[...P.byCard[id]].map(x=>x==='o'?'✅':x==='r'?'💡':'❌').join('')}</span></div>`).join('')}
-  <small>${all?L('가게에서 배운 걸 모두 기억했어요! 👏','You remembered everything from the shop! 👏'):L('💡는 힌트를 보고 맞힌 것, ❌는 틀린 것이에요. 가게에서 한 번 더 배우면 단단해져요.','💡 means right with a clue, ❌ means missed. Learning them once more in the shop makes them stick.')}</small></div>`;
+ return `<div class="ls-check"><h4>📒 ${L('방금 배운 카드 확인','How your new cards went')}</h4>${ids.map(id=>`<div><span class="ci">${icon(CARD[id].icon)}</span><span class="nm">${esc(CARD[id].title)}</span><span class="mk">${[...P.byCard[id]].map(x=>x==='o'?'✅':x==='r'||x==='s'?'💡':'❌').join('')}</span></div>`).join('')}
+  <small>${all?L('가게에서 배운 걸 모두 기억했어요! 👏','You remembered everything from the shop! 👏'):L('💡는 도움을 받은 것, ❌는 틀린 것이에요. 가게에서 한 번 더 배우면 단단해져요.','💡 means you had some help, ❌ means missed. Learning them once more in the shop makes them stick.')}</small></div>`;
 }
 function mistakesHTML(list){
  if(!list.length)return '';
- return `<details class="review"><summary>📝 ${L(`틀린 문제 다시 보기 (${list.length})`,`Review your mistakes (${list.length})`)}</summary>${list.map(m=>{const c=CARD[m.q.c];return `<div class="rv"><b>${icon(c.icon)} ${esc(c.title)}</b><span>${esc((m.info&&m.info.why)||(m.q.why?T(m.q.why):c.text))}</span></div>`}).join('')}</details>`;
+ return `<details class="review"><summary>📝 ${L(`헷갈린 것 다시 보기 (${list.length})`,`Look again at the tricky ones (${list.length})`)}</summary>${list.map(m=>{const c=CARD[m.q.c];return `<div class="rv"><b>${icon(c.icon)} ${esc(c.title)}</b><span>${esc((m.info&&m.info.why)||(m.q.why?T(m.q.why):c.text))}</span></div>`}).join('')}</details>`;
 }
 function finish(){
  const P=PS;if(!P)return;P.over=true;stopVoice();if(P.mode==='mixbook'){go('cards');return}TOAST_WAIT=true;
@@ -11797,14 +11846,15 @@ function finish(){
  const pal=P.foe.pal&&PAL(P.foe.pal),newPal=!!pal&&!S.pals[pal.id];if(newPal)S.pals[pal.id]=dayKey();
  let coins=0,xp=20+Math.max(P.right,P.par||0)*5,extra=newPal?`<span class="item">💖 ${L('새 친구','New friend')}: ${esc(pal.name)}</span>`:'',title=L(`${josa(P.foe.name,'과','와')} 친구가 됐어요!`,`${P.foe.name} is your friend now!`),sub='',next=null,goDone=false;
  if(P.mode==='stage'){const key=P.w+'-'+P.s,prev=S.stars[key]||0;coins=Math.round((15+stars*10)*mult)+(prev?0:30);if(stars>prev)S.stars[key]=stars;if(stars===3)track('star3');
-  next=P.s<STAGES-1?{label:L('다음 스테이지 ▶','Next stage ▶'),fn:()=>startStage(P.w,P.s+1)}:{label:L('보스를 도와주러 가요! ▶','Help the boss! ▶'),fn:()=>bossIntro(P.w)};sub=L(`스테이지 ${P.w+1}-${P.s+1} 클리어`,`Stage ${P.w+1}-${P.s+1} cleared`)}
- else if(P.mode==='boss'){const first=!S.bossWins.includes(P.w);coins=Math.round((80+P.w*20)*mult)+(first?150+P.w*50:0);xp+=60;if(first){S.bossWins.push(P.w);extra+=P.w<WORLDS.length-1?(wFree(P.w+1)?`<span class="item">🗺️ ${L('새 지역','New world')}: ${esc(WORLDS[P.w+1].name)}</span>`:''):`<span class="item">🦹 ${L('최종 보스가 나타났어요!','The final boss appears!')}</span>`}
+  next=P.s<STAGES-1?{label:L('다음 스테이지 ▶','Next stage ▶'),fn:()=>startStage(P.w,P.s+1)}:S.bossWins.includes(P.w)?{label:L('계속하기 ▶','Keep going ▶'),fn:()=>go('home')}:{label:L('보스를 도와주러 가요! ▶','Help the boss! ▶'),fn:()=>bossIntro(P.w)};sub=L(`스테이지 ${P.w+1}-${P.s+1} 클리어`,`Stage ${P.w+1}-${P.s+1} cleared`)}
+ else if(P.mode==='boss'){const first=!S.bossWins.includes(P.w),opened=P.w<WORLDS.length-1&&!worldOpen(P.w+1);coins=Math.round((80+P.w*20)*mult)+(first?150+P.w*50:0);xp+=60;if(first){S.bossWins.push(P.w);extra+=opened&&wFree(P.w+1)?`<span class="item">🗺️ ${L('새 지역','New world')}: ${esc(WORLDS[P.w+1].name)}</span>`:finalOpen()&&mgPlus.has()?`<span class="item">🦹 ${L('최종 보스가 나타났어요!','The final boss appears!')}</span>`:''}
   // the next world not open yet (Coach Moon Plus): no "new world" chip and no preview of it (big moments celebrate, they
   // don't sell); "keep going" opens the map at a world the child can play now
   // a world opened by ?go= is cleared: tell the report, and offer the way back to the main page
   if(GO&&GO.w===P.w&&GO.g===gradeOf(S.diff,!!S.gentle)){goDone=true;try{LR.done(GO.id)}catch(e){}}
-  title=L('보스와 친구가 됐어요!','The boss is your friend now!');sub=esc(P.foe.lose||'');next=P.w<WORLDS.length-1?(wFree(P.w+1)?{label:L('새 지역으로 ▶','To the new world ▶'),fn:()=>{mapWorld=P.w+1;go('map')}}
-   :{label:L('계속하기 ▶','Keep going ▶'),fn:()=>{mapWorld=nextStage().w;go('map')}}):{label:L('최종 도전으로 ▶','To the final challenge ▶'),fn:()=>finalIntro()}}
+  title=L('보스와 친구가 됐어요!','The boss is your friend now!');sub=esc(P.foe.lose||'');const nx=nextStage();   // grades 3–6 do the worlds in their own order: go where the green button on home goes, and to the final only when every boss is a friend
+  next=nx.final?{label:L('최종 도전으로 ▶','To the final challenge ▶'),fn:()=>finalIntro()}:nx.all?{label:L('계속하기 ▶','Keep going ▶'),fn:()=>go('home')}
+   :{label:nx.w!==P.w&&!worldStars(nx.w)&&wFree(P.w+1<NW?P.w+1:nx.w)?L('새 지역으로 ▶','To the new world ▶'):L('계속하기 ▶','Keep going ▶'),fn:()=>{mapWorld=nx.w;go('map')}}}
  else if(P.mode==='final'){const first=!S.finalWin;P.firstFinal=first;S.finalWin=true;sciCert(gradeOf(S.diff,!!S.gentle));coins=Math.round(150*mult)+(first?500:0);xp+=120;title=L('헷갈 박사와 친구가 됐어요!','Dr. Mix-Up is your friend now!');sub=esc(FINAL.lose)}
  else if(P.mode==='review'){coins=Math.round(P.right*12*mult);track('review');title=L('복습 완료!','Review complete!')}
  else if(P.mode==='daily'){if(!P.practice){S.daily.last=dayKey();S.daily.day=dayKey();S.daily.done=true;coins=Math.round(100*mult);xp+=30;track('daily');sub=L('오늘의 실험 성공!','Daily experiment done!')}else{coins=0;sub=L('연습 완료!','Practice complete!')}}
@@ -11813,6 +11863,7 @@ function finish(){
  // won in one sitting a calm "today's discovery is done" with the town as the green button (Next stage stays)
  let dayEnd=false;if(P.mode==='stage'||P.mode==='boss'){SES_DAYS++;const t=townS(),hp=(P.fresh||[]).filter(id=>t.h[id]===dayKey()).length;
   if(hp)extra+=`<span class="item">🏘️ ${L(`마을 주민 +${hp}`,`Neighbours helped +${hp}`)}</span>`;
+  (P.fresh||[]).filter(id=>BENCH[id]&&t.h[id]===dayKey()).forEach(id=>{extra+=`<span class="item">🛠️ ${L('새 실험대','New workbench')}: ${esc(T(BENCH[id].name))}</span>`});
   townNewLabs().forEach(l=>{extra+=`<span class="item">🔬 ${L('새 실험 도구','New lab tool')}: ${esc(l.name)}</span>`});dayEnd=SES_DAYS>=2&&!!next}
  const r=grant({coins,xp},true);
  const starRow=(P.mode==='stage')?`<div class="bigstars">${[0,1,2].map(i=>`<span class="${i<stars?'':'dim'}">⭐</span>`).join('')}</div>`:'';
@@ -11884,7 +11935,7 @@ function speedEnd(){
 const LAB_TILE={compass:'images/sci-ico-compass.webp',indicator:'images/sci-ico-indicator.webp',magnet:'images/sci-ico-magend.webp',grid:'images/dt-nav-map.webp',shadow:'images/sci-lab-flashlight.webp',bus:'images/sci-lab-bus-side.webp',circuit:'images/sci-lab-bulb-on.webp',water:'images/sci-lab-pot-boil.webp',cycle:'images/sci-lab-raincloud.webp',scrub:'images/sci-lab-hands-soap.webp',earth:'images/sci-lab-globe-ocean.webp',pitch:'images/sci-lab-drum.webp',buoy:'images/sci-lab-egg.webp',prism:'images/sci-deco-prism.webp'};
 function renderLabs(){
  $('v-labs').innerHTML=`<h2 class="section-title">${pic('images/sci-town-lab.webp','🔬')} ${L('실험실','Science labs')}</h2><p class="hintp">${L('하트 걱정 없이 마음껏 실험해요. 성공할 때마다 코인 +3 (하루 60개까지)','Experiment freely with no hearts to lose. +3 coins per success (up to 60 a day).')}</p>${safeNote('safe',L('여기 실험은 화면 놀이예요. 진짜로 해 볼 때는 꼭 어른과 함께해요.','These labs happen on screen. To try one for real, always do it with a grown-up.'),null,'labsafe')}
- <div class="grid2">${LABS.map(l=>{const open=worldOpen(l.w);return `<button class="bot ${open?'':'locked'}" type="button" data-lab="${l.id}"><span class="pt" style="background:${WORLDS[l.w].grad}">${LAB_TILE[l.id]?pic(LAB_TILE[l.id],l.icon):l.icon}</span><span><b>${esc(l.name)}</b><small>${WORLDS[l.w].icon} ${esc(WORLDS[l.w].name)}</small>${open?'':`<small>🔒 ${L(`${WORLDS[l.w].name}에 가면 열려요`,`Opens in ${WORLDS[l.w].name}`)}</small>`}${wFree(l.w)||!open?'':lockB(true)}</span></button>`}).join('')}</div>${benchIds().length?`<h3 class="bn-h3">🛠️ ${L('만들고 바꿔 보는 실험대','Build-and-test workbenches')}</h3><div class="tlabs bn-tl">${benchShow().map(benchTile).join('')}</div>`:''}`;
+ ${benchIds().length?`<h3 class="bn-h3">🛠️ ${L('만들고 바꿔 보는 실험대','Build-and-test workbenches')}</h3><div class="tlabs bn-tl">${benchShow().slice().sort((a,b)=>!!S.cards[b]-!!S.cards[a]).map(benchTile).join('')}</div><h3 class="bn-h3">🔬 ${L('실험 도구','Lab tools')}</h3>`:''}<div class="grid2">${LABS.filter(l=>l.items.some(q=>cardOk(CARD[q.c]))).sort((a,b)=>worldOpen(b.w)-worldOpen(a.w)||townLabOpen(b)-townLabOpen(a)).map(l=>{const open=worldOpen(l.w);return `<button class="bot ${open?'':'locked'}" type="button" data-lab="${l.id}"><span class="pt" style="background:${WORLDS[l.w].grad}">${LAB_TILE[l.id]?pic(LAB_TILE[l.id],l.icon):l.icon}</span><span><b>${esc(l.name)}</b><small>${WORLDS[l.w].icon} ${esc(WORLDS[l.w].name)}</small>${open?'':`<small>🔒 ${L(`${WORLDS[l.w].name}에 가면 열려요`,`Opens in ${WORLDS[l.w].name}`)}</small>`}${wFree(l.w)||!open?'':lockB(true)}</span></button>`}).join('')}</div>`;
 }
 $('v-labs').addEventListener('click',e=>{if(benchClick(e))return;const b=e.target.closest('[data-lab]');if(!b)return;labFrom='labs';const l=LABS.find(x=>x.id===b.dataset.lab);if(!wFree(l.w)){SFX.click();sciLock(l.w);return}if(!worldOpen(l.w)){toast('🔒 '+L('그 지역을 먼저 열어요!','Open that world first!'));return}SFX.click();startLab(l.id)});
 
@@ -12040,26 +12091,28 @@ function setDiff(k,carry){k=kId(String(k));moveMap(kDiff(String(k)),kLow(k),carr
 repairMaps();
 function openDifficulty(){
  modal(`<h2>🎚️ ${L('난이도','Difficulty')}</h2><p>${L('학년에 맞춰 문제와 실험이 달라져요. 언제든 바꿀 수 있어요.','Questions and labs change to fit your grade. You can switch any time.')}</p>${diffButtons(diffKey(S))}
-  <p class="sub">${L('🌱 1~2학년: 생활 속 과학 기초, 보기 3개·하트 4개<br>🍀 3학년: 힘, 동물과 식물의 생활과 한살이, 물체와 물질, 지구와 바다, 소리 + 1~2학년 복습, 보기 3개·하트 4개<br>🌿 4학년: 자석, 물의 상태 변화, 화산과 지진, 작은 생물, 달과 별, 생태계, 기체, 기후변화 + 3학년 복습, 보기 4개·하트 3개<br>🪴 5학년: 지층과 화석, 빛과 렌즈, 용해와 용액, 우리 몸, 섞인 것 나누기, 날씨, 열의 이동, 에너지 + 4학년 복습, 실험 기회 1번<br>🌳 6학년: 산과 염기, 물체의 운동, 식물의 구조와 기능, 지구의 운동과 계절, 연소, 전기의 이용 + 5학년 복습과 심화, 실험 기회 1번<br>3~6학년 단원은 2022 개정 교육과정을 따라요.<br>📚 학년은 참고용이에요. 학교 진도와 다르면 학교에서 배우는 내용을 먼저 따라 주세요.<br>🗺️ 학년마다 지도가 따로 있어요. 지도 위의 학년 탭으로도 바꿀 수 있어요.','🌱 Grades 1–2: living things and the body, materials, liquids and solids, water and air, simple machines, day and night and the seasons, 3 choices, 4 hearts<br>🍀 Grade 3: plants, forces and magnets, strong structures, soil, plus grade 1–2 review, 3 choices, 4 hearts<br>🌿 Grade 4: habitats and food chains, light and sound, gears and pulleys, rocks, minerals and fossils, plus grade 3 review, 4 choices, 3 hearts<br>🪴 Grade 5: human organ systems, matter and how it changes, energy and climate change, plus extras (weather, mixtures, inside the Earth) and grade 4 review, one try in labs<br>🌳 Grade 6: biodiversity, electricity, flight, space, plus grade 5 review and extras (cells, density, acids and bases), one try in labs<br>The grades follow Ontario’s science and technology curriculum (2022); a few extra topics, like maps and safety, fill out each world.<br>📚 Grades are only a guide. If your school’s order is different, go with what your school teaches.<br>🗺️ Each grade has its own map. You can also switch with the grade tabs on the map.')}</p>
-  <p class="sub">${L('틀린 문제가 두 번 이어지면 다음 문제는 조금 쉬워져요.','After two misses in a row, the next question gets a little easier.')}</p>`,
+  <p class="sub">📚 ${L('학년은 참고용이에요. 학교에서 배우는 내용이 먼저예요.','Grades are only a guide. What your school teaches comes first.')}</p>
+  <details class="review gradeinfo"><summary>${L('학년별로 배우는 내용 (어른용)','What each grade covers (for grown-ups)')}</summary><p class="sub">${L('🌱 1~2학년: 생활 속 과학 기초, 보기 3개·하트 4개<br>🍀 3학년: 힘, 동물과 식물의 생활과 한살이, 물체와 물질, 지구와 바다, 소리 + 1~2학년 복습, 보기 3개·하트 4개<br>🌿 4학년: 자석, 물의 상태 변화, 화산과 지진, 작은 생물, 달과 별, 생태계, 기체, 기후변화 + 3학년 복습, 보기 4개·하트 3개<br>🪴 5학년: 지층과 화석, 빛과 렌즈, 용해와 용액, 우리 몸, 섞인 것 나누기, 날씨, 열의 이동, 에너지 + 4학년 복습, 실험 기회 1번<br>🌳 6학년: 산과 염기, 물체의 운동, 식물의 구조와 기능, 지구의 운동과 계절, 연소, 전기의 이용 + 5학년 복습과 심화, 실험 기회 1번<br>3~6학년 단원은 2022 개정 교육과정을 따라요.<br>📚 학년은 참고용이에요. 학교 진도와 다르면 학교에서 배우는 내용을 먼저 따라 주세요.<br>🗺️ 학년마다 지도가 따로 있어요. 지도 위의 학년 탭으로도 바꿀 수 있어요.','🌱 Grades 1–2: living things and the body, materials, liquids and solids, water and air, simple machines, day and night and the seasons, 3 choices, 4 hearts<br>🍀 Grade 3: plants, forces and magnets, strong structures, soil, plus grade 1–2 review, 3 choices, 4 hearts<br>🌿 Grade 4: habitats and food chains, light and sound, gears and pulleys, rocks, minerals and fossils, plus grade 3 review, 4 choices, 3 hearts<br>🪴 Grade 5: human organ systems, matter and how it changes, energy and climate change, plus extras (weather, mixtures, inside the Earth) and grade 4 review, one try in labs<br>🌳 Grade 6: biodiversity, electricity, flight, space, plus grade 5 review and extras (cells, density, acids and bases), one try in labs<br>The grades follow Ontario’s science and technology curriculum (2022); a few extra topics, like maps and safety, fill out each world.<br>📚 Grades are only a guide. If your school’s order is different, go with what your school teaches.<br>🗺️ Each grade has its own map. You can also switch with the grade tabs on the map.')}</p>
+  <p class="sub">${L('틀린 문제가 두 번 이어지면 다음 문제는 조금 쉬워져요.','After two misses in a row, the next question gets a little easier.')}</p></details>`,
  {acts:Object.fromEntries(GKEYS.map(k=>['d'+k,()=>()=>gradeAsk(kId(k))]))});
 }
 function playerForm(p,{isNew}){
- let av=p.av,diff=diffKey(p);
- modal(`<h2>${isNew?L('🧑‍🚀 새 수호대원','🧑‍🚀 New guardian'):L('✏️ 내 정보','✏️ My profile')}</h2>
+ let av=p.av,diff=diffKey(p);const one=isNew&&!!MGP.me&&p===S&&!S.intro;   // one: a brand-new player only picks the grade, and that tap starts (no grade is marked, so nobody starts in grade 4 by accident)
+ modal(`<h2>${one?L('몇 학년이에요?','Which grade are you in?'):isNew?L('🧑‍🚀 새 수호대원','🧑‍🚀 New guardian'):L('✏️ 내 정보','✏️ My profile')}</h2>
   ${MGP.me?`<p class="center" style="margin:4px 0">${avatarHTML({...p,av:MGP.me.av})}</p><p class="center"><b>${esc(MGP.me.name)}</b></p>`:`<label class="field"><span>${L('이름','Name')}</span><input id="pName" maxlength="12" value="${esc(p.name)}" autocomplete="off"></label>
   <div class="avs">${AVATARS.map(a=>`<button type="button" data-act="av" data-a="${a}" class="${a===av?'on':''}">${a}</button>`).join('')}</div>`}
-  <p class="sub" style="margin-top:10px">${L('몇 학년이에요?','Which grade are you in?')}</p>${diffButtons(diff)}
-  <div class="row">${!isNew&&ROOT.order.length>1&&!MGP.me?`<button class="btn small red" type="button" data-act="del">🗑️ ${L('삭제','Delete')}</button>`:''}<button class="btn green" type="button" data-act="ok">${isNew?L('시작!','Start!'):L('저장','Save')}</button></div>`,
- {closable:!(isNew&&!S.intro&&ROOT.order.length===1),acts:{
+  ${one?'':`<p class="sub" style="margin-top:10px">${L('몇 학년이에요?','Which grade are you in?')}</p>`}${diffButtons(one&&!S.gradeSplit?null:diff)}
+  <div class="row">${!isNew&&ROOT.order.length>1&&!MGP.me?`<button class="btn small red" type="button" data-act="del">🗑️ ${L('삭제','Delete')}</button>`:''}${one?'':`<button class="btn green" type="button" data-act="ok">${isNew?L('시작!','Start!'):L('저장','Save')}</button>`}</div>`,
+ {closable:!(isNew&&!S.intro&&ROOT.order.length===1),onOpen:one?()=>speak(L('몇 학년이에요?','Which grade are you in?')):null,acts:{
   av:b=>{av=b.dataset.a;document.querySelectorAll('.avs button').forEach(x=>x.classList.toggle('on',x===b));return false},
-  ...Object.fromEntries(GKEYS.map(k=>['d'+k,b=>{diff=kId(k);b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));return false}])),
+  ...Object.fromEntries(GKEYS.map(k=>['d'+k,b=>{diff=kId(k);b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));return one?okay():false}])),
   del:b=>{if(!b.dataset.arm){b.dataset.arm=1;b.textContent=L('정말요? 한 번 더','Really? Tap again');return false}const id=ROOT.cur;delete ROOT.P[id];ROOT.order=ROOT.order.filter(x=>x!==id);ROOT.cur=ROOT.order[0];S=merge(ROOT.P[ROOT.cur]);save();go('home');return},
-  ok:()=>{const name=MGP.me?MGP.me.name:($('pName').value||'').trim()||p.name;if(MGP.me)av=MGP.me.av;
+  ok:()=>okay()}});
+ function okay(){const name=MGP.me?MGP.me.name:($('pName').value||'').trim()||p.name;if(MGP.me)av=MGP.me.av;
    if(isNew&&p!==S){save();const id='p'+Date.now().toString(36);ROOT.order.push(id);ROOT.cur=id;S=fresh();}
    S.name=name;S.av=av;moveMap(kDiff(String(diff)),kLow(diff));S.diff=kDiff(String(diff));S.gentle=kLow(diff);S.gentleOffered=S.gradeSplit=S.gradeSplit56=S.shopIntro=true;save();updateHud();
    if(VIEW==='home')renderHome();
-   if(!S.intro)return ()=>introStory();go('home')}}});
+   if(!S.intro)return ()=>introStory();go('home')}
 }
 function openPlayers(){
  // players are chosen on the main page; here you can only change your grade
@@ -12167,7 +12220,7 @@ else if(S.diff<=2&&!isGentle(S)&&!S.gradeSplit){S.gentleOffered=S.gradeSplit=tru
 else if(S.diff===3&&!S.gentle&&!S.gradeSplit56&&S.mapFix){S.gradeSplit56=true;save();modal(`<div style="font-size:56px">🎒</div><h2>${L('5학년과 6학년이 나뉘었어요','Grades 5 and 6 are now separate')}</h2><p>${L('학교에서 배우는 내용에 맞춰 나와요. 몇 학년이에요? 지금까지 모은 지도 기록은 고른 학년으로 옮겨요. (학년은 참고용이에요. 학교 진도와 다르면 학교 내용을 먼저 따라 주세요.)','They now follow what schools teach in each grade. Which grade are you in? Your map so far moves to the grade you pick. (Grades are only a guide. If your school’s order is different, go with your school.)')}</p>${diffButtons(diffKey(S))}
   <div class="row"><button class="btn green" type="button" data-act="close">${L('이대로 할래요','Keep this one')}</button></div>`,{acts:Object.fromEntries(GKEYS.map(k=>['d'+k,()=>{setDiff(kId(k),true)}]))})}
 else{if(ROOT.order.length>1)toast(`${esc(S.av)} ${esc(L(`${S.name} 대원으로 시작해요. 얼굴을 누르면 바꿀 수 있어요`,`Playing as ${S.name}. Tap the face to switch`))}`);dailyLogin()}
-if(S.intro&&!S.shopIntro){S.shopIntro=true;save();modal(`<div style="font-size:64px">🏪</div><h2>${L('과학 가게를 열었어요!','You opened a science store!')}</h2><p>${L('이제 하루하루 가게를 열어요. 손님 주문을 보고 알맞은 선반에서 물건을 골라 계산대에서 건네요. 손님을 도우며 과학을 배우고 동전도 벌어요! 문 닫을 시간이 되면 헷갈린 몬스터가 찾아오니, 배운 걸로 도와줘요.','Open your store day by day. Read each order, pick the right things from the shelves and hand them over at the counter. Learn science while you earn coins! At closing time a mixed-up monster bursts in, so help it with what you learned.')}</p>
+if(S.intro&&!S.shopIntro){S.shopIntro=true;save();modal(`<div style="font-size:64px">🏪</div><h2>${L('과학 가게를 열었어요!','You opened a science store!')}</h2><p>${L('손님을 도우면서 과학을 배우고 동전도 벌어요!','Help customers, learn science and earn coins!')}</p>
   <div class="row"><button class="btn ghost" type="button" data-act="close">${L('나중에','Later')}</button><button class="btn gold" type="button" data-act="store">🏪 ${L('가게 열기','Open the store')}</button></div>`,{acts:{store:()=>()=>goNext()}})}
 window.addEventListener('beforeunload',()=>save());
 palsFix();

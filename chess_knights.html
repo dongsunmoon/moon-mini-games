@@ -1478,6 +1478,26 @@ main{width:min(1120px,100%);margin:0 auto;padding:14px max(12px,env(safe-area-in
  .tools{grid-row:2}
  .goal,.movelist{grid-row:3}
 }
+/* 🔎 Tell me more: the coach's bubble becomes the step card; the goal card makes room for it on phones and tablets */
+.lookcard{display:none;flex:1;min-width:0;background:#fff;border-radius:18px;padding:10px 12px;box-shadow:var(--shadow)}
+.coach.looking .bubble,.coach.looking .face{display:none}.coach.looking .lookcard{display:block}
+.lookcard p{margin:0 0 8px;font-weight:800;font-size:16px;line-height:1.35;color:var(--ink);word-break:keep-all;overflow-wrap:break-word}
+.lknav{display:flex;align-items:center;gap:8px}
+.lkb{flex:0 0 auto;min-width:44px;height:44px;border:0;border-radius:14px;background:#eceeff;color:#3a35a0;font-weight:900;font-size:16px;padding:0 10px}
+.lkb.go{margin-left:auto;padding:0 14px;white-space:nowrap;background:var(--brand);color:#fff}.lkb[disabled]{opacity:.35}
+.lkdots{display:flex;gap:5px}.lkdots i{width:9px;height:9px;border-radius:50%;background:#d5d9f2}.lkdots i.on{background:var(--brand)}
+.tool.look{background:#fff8df;box-shadow:0 4px 0 #ecd891,0 8px 14px rgba(30,20,100,.12)}
+.tool.look.nudge{animation:lkNudge .7s ease-in-out 3}@keyframes lkNudge{50%{transform:scale(1.07)}}
+@media (min-width:881px) and (min-height:501px){.tools .tool.look{grid-column:1/-1}}
+@media (max-width:880px),(orientation:landscape) and (max-height:500px){.side:has(.looking) .goal,.side:has(.looking) .movelist{display:none!important}.side:has(.looking) .coach{grid-column:1/-1}}
+@media (max-width:599px) and (orientation:portrait){ /* a phone: one row of tools right under the coach, in view with the board */
+ .side{gap:8px}
+ .tools{order:1;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}.side>.goal{order:2}.side>.movelist{order:3}
+ .tool{flex-direction:column;gap:0;min-height:58px;font-size:13px;line-height:1.15;padding:4px 2px;word-break:keep-all}.tool .ic{font-size:20px;line-height:24px}.tool .ic .ei{width:24px;height:24px}.tool.wide{grid-column:auto}
+ .lookcard{padding:7px 12px}.lookcard p{font-size:15.5px;line-height:1.28;margin-bottom:4px}
+}
+@media (orientation:landscape) and (max-height:500px){.tools:has(.look) .tool{flex-direction:column;gap:0;font-size:13px;line-height:1.15;padding:4px 2px}.tools:has(.look) .tool .ic{font-size:20px;line-height:24px}.lookcard{padding:7px 12px}.lookcard p{font-size:15.5px;line-height:1.28;margin-bottom:4px}
+ .side:has(.look):has(.goal .mlx-chip) .tools{grid-row:2}.side:has(.look):has(.goal .mlx-chip) .goal{grid-row:3}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 .av .me-pic,.mav .me-pic{width:100%;height:100%}.mav{display:inline-grid;width:40px;height:40px;border-radius:50%;overflow:hidden;vertical-align:middle}
 /* Coach Moon Plus: a neutral 🔒 on a unit that is not open yet (never the word Plus; only without Plus; never on the open web) */
@@ -2059,7 +2079,7 @@ button.duorow .duotip{margin:2px 0 0}
     <div class="bar" id="botBar"></div>
    </div>
    <aside class="side">
-    <div class="coach"><div class="face" id="coachFace"></div><div class="bubble" id="coachLine" aria-live="polite"></div></div>
+    <div class="coach"><div class="face" id="coachFace"></div><div class="bubble" id="coachLine" aria-live="polite"></div><div class="lookcard" id="lookCard" role="group" aria-live="polite"></div></div>
     <div class="card goal" id="goalCard"></div>
     <div class="tools" id="tools"></div>
     <div class="card movelist hidden" id="moveList"></div>
@@ -6183,6 +6203,7 @@ function speak(text){
   const v=bestVoice();if(v)u.voice=v;u.lang=LANG==='en'?'en-US':'ko-KR';u.rate=1.02;u.pitch=(COACHES[S.equip.coach]||COACHES.puppy).pitch;speechSynthesis.speak(u)}catch(e){}
 }
 function say(text,voice=true){
+ if(LOOK)lookEnd(); // any other line of the coach closes 🔎 Tell me more
  const el=$('coachLine');if(el)el.textContent=text;
  const f=$('coachFace');if(f){f.classList.remove('talk');void f.offsetWidth;f.classList.add('talk')}
  if(voice)speak(text);
@@ -6226,6 +6247,7 @@ function addPiece(sq,p){const id=BD.next++,el=document.createElement('div');el.c
 function removePiece(sq){const id=BD.ids[sq];if(id<0)return;const el=BD.els[id];delete BD.els[id];BD.ids[sq]=-1;if(el){el.classList.add('gone');setTimeout(()=>el.remove(),260)}}
 function movePieceEl(f,t){const id=BD.ids[f];BD.ids[f]=-1;BD.ids[t]=id;const el=BD.els[id];if(el)placeEl(el,t);return el}
 function boardSet(pos,flip){
+ lookEnd();
  BD.pos=pos;BD.flip=!!flip;BD.sel=-1;BD.targets=[];BD.hint=null;BD.drag=null;BD.ids.fill(-1);BD.els={};
  const h=pos.hist[pos.hist.length-1];BD.last=h?h[0]:null;
  $('pieces').innerHTML='';bdArrows(null);
@@ -6238,6 +6260,7 @@ function bdArrows(list){const e=$('bdArrows');if(!e)return;if(!list||!list.lengt
  e.innerHTML=list.map(([f,t,c,lab])=>{const col=LB_COL[c]||LB_COL.o,[x,y]=XY(sqv(t));return lbArrow([f,t,c],A,BD.pos)+(lab?`<circle cx="${x+.24}" cy="${y+.24}" r=".21" fill="#fff" stroke="${col}" stroke-width=".06"/><text x="${x+.24}" y="${y+.335}" text-anchor="middle" font-size=".28" font-weight="900" fill="${col}">${lab}</text>`:'')}).join('')}
 // animate a legal move, then apply it to BD.pos
 function boardPlay(m,sound=true){
+ lookEnd();
  const pos=BD.pos,us=pos.turn;
  if(m.c)removePiece(m.fl&2?(us===WHITE?m.t+16:m.t-16):m.t);
  const el=movePieceEl(m.f,m.t);
@@ -6249,6 +6272,7 @@ function boardPlay(m,sound=true){
 }
 // take back the last move with animation
 function boardUndo(){
+ lookEnd();
  const pos=BD.pos,m=pos.hist[pos.hist.length-1][0];pos.undo();const us=pos.turn;
  const el=movePieceEl(m.t,m.f);if(m.pr&&el)el.innerHTML=pieceSVG(m.p);
  if(m.fl&4){const rf=m.t>m.f?m.t+1:m.t-2,rt=m.t>m.f?m.t-1:m.t+1;movePieceEl(rt,rf)}
@@ -6621,12 +6645,222 @@ function setupGame(mode){
 }
 function gameBack(){if(FS)return FS.lv.req?'town':'fs';if(PZ&&PZ.mode==='town')return 'town';if(PZ&&PZ.mode==='teach')return 'tricks';if(DUO)return 'duo';if(DR)return DR.back||'drills';if(PZ&&PZ.mode==='ladder')return PZ.back||'ladder';if(BT&&BT.back)return BT.back;if(PZ&&PZ.mode==='mine')return PZ.back||'grow';if(PZ&&PZ.mode==='stage')return 'map';if(BT&&BT.boss!=null)return 'map';if(BT)return 'battle';return 'home'}
 function leaveGame(){
+ lookEnd();
  if(RUSH)rushStop();
  PZ=null;if(BT&&!BT.over)saveBattle();BT=null;if(DR){DR.over=true;DR=null}BD.interactive=false;BD.onMove=null;
  FS=null;if(DUO&&!DUO.over)duoSave();DUO=null; // First Steps, Play together (its game is kept to continue)
  try{speechSynthesis.cancel()}catch(e){}
 }
 const sideName=c=>c===WHITE?L('⚪ 백','⚪ White'):L('⚫ 흑','⚫ Black');
+
+// ================================================================ 🔎 Tell me more (2026-12-25): how to look at THIS position
+// Free help that leads the eyes one step at a time: one short sentence and marks on the board. ChLook works out every
+// sentence from the position with the game's own rules code and touches no screen, so a test can check each claim
+// (_src/dev/u1225/chess-look-claims.js). A step is {k:kind, t:[ko,en], a:arrows, q:[[square,mark]…], d:the facts it states}.
+// The answer is never drawn or named; before the last step the piece to move and its square are never both singled out,
+// and in a mate in one at least two checks are still open. The last step narrows it down, mostly to two pieces.
+/*LOOK-START*/
+const ChLook=(()=>{
+const {typeOf:T,colorOf:C,sqName:N}=Chess,V=[0,1,3,3,5,9,0],DIRS=[-17,-15,15,17,-16,-1,1,16];
+const KO=['','폰','나이트','비숍','룩','퀸','킹'],EN=['','pawn','knight','bishop','rook','queen','king'];
+const bat=w=>{const c=w.charCodeAt(w.length-1);return c>=0xac00&&c<=0xd7a3&&(c-0xac00)%28>0},J=(p,a,b)=>KO[p]+(bat(KO[p])?a:b); // a particle after a piece's name
+const uq=ms=>{const s=new Set();return ms.filter(m=>{const k=m.f*128+m.t;return s.has(k)?false:(s.add(k),true)})}; // the four promotions of one push count once
+const each=(pos,fn)=>{for(let s=0;s<120;s++){if(s&0x88){s+=7;continue}if(pos.b[s])fn(s,pos.b[s])}};
+const list=(pos,side,f)=>{const o=[];each(pos,(s,p)=>{if(C(p)===side&&f(s,p))o.push(s)});return o};
+const after=(pos,m,fn)=>{pos.make(m);try{return fn()}finally{pos.undo()}};
+const pass=(pos,fn)=>{const e=pos.ep;pos.turn^=8;pos.ep=-1;try{return fn()}finally{pos.turn^=8;pos.ep=e}}; // as if the side to move had passed
+const isMate=(pos,m)=>after(pos,m,()=>pos.inCheck()&&!pos.legal().length),isChk=(pos,m)=>after(pos,m,()=>pos.inCheck());
+const line=(a,b)=>{for(const d of DIRS){const o=[];let s=a+d;while(!(s&0x88)){if(s===b)return {d,mid:o};o.push(s);s+=d}}return null}; // the squares between two squares on one line
+const slides=(p,d)=>{const t=T(p),dg=d%16!==0&&Math.abs(d)!==1;return t===5||(dg?t===3:t===4)};
+// does the piece on s attack square x (its own way of moving, whatever stands on x)?
+function hits(pos,s,x){const p=pos.b[s],t=T(p),dr=(x>>4)-(s>>4),dc=(x&7)-(s&7);if(!p||s===x)return false;
+ if(t===1)return dr===(C(p)?1:-1)&&Math.abs(dc)===1;if(t===2)return Math.abs(dr*dc)===2;if(t===6)return Math.max(Math.abs(dr),Math.abs(dc))===1;
+ const l=line(s,x);return !!l&&slides(p,l.d)&&l.mid.every(q=>!pos.b[q])}
+const guards=(pos,x,side)=>list(pos,side,s=>hits(pos,s,x));
+// what the side to move wins by capturing on x: every order of captures on that square, each side stopping when it is bad
+function see(pos,x){let b=0;for(const m of pos.legal(true))if(m.t===x&&m.c&&!(m.fl&2))b=Math.max(b,V[T(m.c)]+after(pos,m,()=>-see(pos,x)));return b}
+const gain=(pos,m)=>V[T(m.c)]+after(pos,m,()=>-see(pos,m.t)); // points of one capture after the best answer on that square
+const loose=(pos,x,side)=>!pos.attacked(x,side);
+const NM=['','한','두','세','네'];
+const sqs=a=>a.map(N).join(', ');
+
+// ---- why a check or another move is not a checkmate: the ways out that exist (king first, then a capture, then a block)
+function wayOut(pos,m){return after(pos,m,()=>{const L=uq(pos.legal()),K=L.filter(r=>T(r.p)===6),c=L.find(r=>T(r.p)!==6&&r.c),b=L.find(r=>T(r.p)!==6&&!r.c);
+ return K.length?{w:'run',r:K[0],to:K.map(r=>r.t)}:c?{w:'take',r:c,to:[c.t]}:b?{w:'block',r:b,to:[b.t]}:null})}
+// an answer after which there is no checkmate next move either (every answer and every next move is tried); null: none exists
+function noMate2(pos,m){return after(pos,m,()=>{const L=uq(pos.legal()).sort((a,b)=>(T(b.p)===6)-(T(a.p)===6)||!!b.c-!!a.c);return L.find(r=>after(pos,r,()=>!pos.legal().some(x=>isMate(pos,x))))||null})}
+const mv=m=>({f:m.f,t:m.t,p:T(m.p),c:T(m.c),fl:m.fl});
+// the words for one check that does not work: it is shown with its way out
+function failWords(pos,m,N2){const p=T(m.p),ko=`${J(p,'을','를')} ${N(m.t)} 칸에 두면 체크지만, `,en=`Your ${EN[p]} to ${N(m.t)} is check, but `;let w,r,to;
+ if(N2){r=noMate2(pos,m);if(!r)return null;w=T(r.p)===6?'run':r.c?'take':'block';to=[r.t]}else{const o=wayOut(pos,m);if(!o)return null;({w,r,to}=o)}
+ const q=T(r.p),x=T(r.c),tail=N2?[' 다음 수에도 체크메이트가 안 돼요.',' There is no checkmate next move.']:['',''];
+ const s=w==='run'?(to.length>1?[`킹이 피할 칸이 ${to.length}개 남아요.`,`the king still has ${to.length} squares to run to.`]:r.c?[`킹이 ${J(x,'을','를')} 잡고 피해요.`,`the king takes the ${EN[x]} and gets away.`]:[`킹이 ${N(r.t)} 칸으로 피해요.`,`the king runs to ${N(r.t)}.`]):w==='take'?[`상대 ${J(q,'이','가')} ${J(x,'을','를')} 잡아요.`,`their ${EN[q]} takes your ${EN[x]}.`]:[`상대 ${J(q,'이','가')} ${N(r.t)} 칸에서 막아요.`,`their ${EN[q]} blocks on ${N(r.t)}.`];
+ return {w,r,to,ko:ko+s[0]+tail[0],en:en+s[1]+tail[1]}}
+const checks=pos=>uq(pos.legal().filter(m=>isChk(pos,m)));
+
+// ---- the steps about this position
+const S={
+ // my king is in check: who attacks it and how many ways out there are
+ incheck(pos){if(!pos.inCheck())return null;const me=pos.turn,k=pos.ks[me>>3],by=guards(pos,k,me^8),L=uq(pos.legal()),n=[0,0,0];for(const m of L)n[T(m.p)===6?0:m.c?2:1]++;
+  const kw=[['피하기','move away'],['막기','block'],['잡기','capture']],ps=n.map((c,i)=>c?[`${kw[i][0]} ${c}개`,`${kw[i][1]} ${c}`]:null).filter(Boolean);
+  return {k:'incheck',t:ps.length===1?[`내 킹이 체크예요! 벗어나는 수는 ${ps[0][0].split(' ')[0]}뿐이고, ${L.length}개 있어요.`,`Your king is in check! You can only ${ps[0][1].replace(/ \d+$/,'')}, in ${L.length} way${L.length>1?'s':''}.`]:[`내 킹이 체크예요! 벗어나는 수는 ${L.length}개예요: ${ps.map(x=>x[0]).join(', ')}.`,`Your king is in check! Ways out: ${ps.map(x=>x[1]).join(', ')}.`],a:by.map(s=>[s,k,'r']),q:[],d:{by,n,total:L.length},soloT:by.length===1?by[0]:null}},
+ // what the opponent's last move changed
+ last(pos,ans,flat){const h=pos.hist[pos.hist.length-1];if(!h)return null;const m=h[0],me=pos.turn,them=me^8,p=T(m.pr||m.p),x=m.t,o=m.f,pre=[`방금 상대 ${J(p,'이','가')} ${N(x)} 칸으로 왔어요. `,`Their ${EN[p]} just moved to ${N(x)}. `],a=[[o,x,'od']];
+  if(m.fl&4)return {k:'last',t:['방금 상대가 캐슬링했어요. 킹과 룩의 새 자리를 봐요.','They just castled. See where the king and rook stand now.'],a,q:[],d:{w:'castle'}};
+  if(!flat){const was=s=>after2(pos,()=>hits(pos,o,s)); // attacked from the old square?
+  const hit=list(pos,me,(s,q)=>T(q)!==6&&V[T(q)]>=3&&hits(pos,x,s)&&!was(s)&&(V[T(q)]>(V[p]||99)||loose(pos,s,me))).sort((u,v)=>V[T(pos.b[v])]-V[T(pos.b[u])])[0];
+  if(hit!=null){const g=T(pos.b[hit]);return {k:'last',t:[`${pre[0]}이제 내 ${J(g,'을','를')} 노려요.`,`${pre[1]}Now it attacks your ${EN[g]}.`],a:[...a,[x,hit,'r']],q:[],d:{w:'hit',at:hit},soloF:hit,soloT:x}}
+  const left=list(pos,them,(s,q)=>s!==x&&T(q)!==6&&loose(pos,s,them)&&was(s)).sort((u,v)=>V[T(pos.b[v])]-V[T(pos.b[u])]).find(s=>!ans||s!==ans.t);
+  if(left!=null){const g=T(pos.b[left]);return {k:'last',t:[`${pre[0]}그래서 ${N(left)} 칸의 ${J(g,'을','를')} 지키는 기물이 없어졌어요.`,`${pre[1]}So nobody guards the ${EN[g]} on ${N(left)} any more.`],a,q:[[left,'r']],d:{w:'left',at:left},soloT:x}}
+  let op=null;each(pos,(s,q)=>{if(op||C(q)!==me||![3,4,5].includes(T(q))||(ans&&s===ans.f))return;each(pos,(z,e)=>{if(op||C(e)!==them||z===x||!(T(e)===6||V[T(e)]>=3)||!hits(pos,s,z))return;const l=line(s,z);if(l.mid.includes(o))op=[s,z]})});
+  if(op){const g=T(pos.b[op[0]]),e=T(pos.b[op[1]]);return {k:'last',t:[`${pre[0]}그래서 내 ${KO[g]}의 길이 열렸어요. 상대 ${J(e,'을','를')} 노려요!`,`${pre[1]}That opened a path: your ${EN[g]} now aims at their ${EN[e]}!`],a:[[o,x,'od'],[op[0],op[1],'b']],q:[],d:{w:'open',from:op[0],at:op[1]},soloT:ans&&op[1]===ans.t?op[1]:x}}
+  }if(m.c)return {k:'last',t:[`방금 상대 ${J(p,'이','가')} ${N(x)} 칸에서 내 ${J(T(m.c),'을','를')} 잡았어요. 무엇이 달라졌나요?`,`Their ${EN[p]} just took your ${EN[T(m.c)]} on ${N(x)}. What is different now?`],a,q:[],d:{w:'took',c:T(m.c)},soloT:x};
+  return {k:'last',plain:1,t:[`${pre[0]}떠난 자리와 새 자리를 살펴봐요.`,`${pre[1]}Look at the square it left, and at its new one.`],a,q:[],d:{w:'plain'},soloT:x}},
+ // what the opponent would do if I did nothing
+ threat(pos,min=1,mateOnly=false){if(pos.inCheck())return null;const me=pos.turn;return pass(pos,()=>{const L=pos.legal(),mm=L.find(m=>isMate(pos,m));
+  if(mm)return {k:'threat',t:[`조심해요! 그냥 두면 상대 ${J(T(mm.p),'이','가')} ${N(mm.t)} 칸에서 체크메이트할 수 있어요.`,`Watch out! If you do nothing, their ${EN[T(mm.p)]} can checkmate on ${N(mm.t)}.`],a:[[mm.f,mm.t,'r']],q:[],d:{w:'mate',m:mv(mm)},soloF:mm.t,soloT:mm.f};
+  if(mateOnly)return null;const c=L.filter(m=>m.c&&!(m.fl&2)&&!m.pr).map(m=>[gain(pos,m),m]).filter(e=>e[0]>=min).sort((u,v)=>v[0]-u[0]||V[T(u[1].p)]-V[T(v[1].p)])[0];if(!c)return null;
+  const m=c[1],by=T(m.p),x=T(m.c),free=loose(pos,m.t,me);
+  return {k:'threat',t:[`상대 ${J(by,'이','가')} 내 ${J(x,'을','를')} 잡을 수 있어요. ${free?'지키는 기물이 없어요.':'지켜져 있어도 손해예요.'}`,`Their ${EN[by]} can take your ${EN[x]}. ${free?'Nobody guards it.':'Even with a guard, you would lose points.'}`],a:[[m.f,m.t,'r']],q:[],d:{w:'take',m:mv(m),free},soloF:m.t,soloT:m.f}})},
+ // where the enemy king could still run
+ flee(pos){if(pos.inCheck())return null;const them=pos.turn^8,k=pos.ks[them>>3],to=pass(pos,()=>pos.legal().filter(m=>T(m.p)===6&&!(m.fl&4)).map(m=>m.t));
+  return {k:'flee',t:!to.length?['상대 킹을 봐요. 지금 도망갈 칸이 하나도 없어요!','Look at their king. Right now it has no square to run to!']:to.length>4?[`상대 킹을 봐요. 도망갈 수 있는 칸이 ${to.length}개예요.`,`Look at their king. It can run to ${to.length} squares.`]:[`상대 킹이 도망갈 수 있는 칸은 ${to.length}개예요: ${sqs(to)}.`,`Their king can run to ${to.length} square${to.length>1?'s':''}: ${sqs(to)}.`],a:[],q:[[k,'r'],...to.map(s=>[s,'g'])],d:{to},soloF:to.length===1?to[0]:null}},
+ checks(pos,ch){const fs=[...new Set(ch.map(m=>m.f))],two=fs.length>1;
+  return {k:'checks',t:ch.length===1?['체크하는 수를 찾아봐요. 여기에는 딱 하나 있어요!','Look for checks. There is just one here!']:[`체크하는 수를 모두 찾아봐요. 여기에는 ${ch.length}개 있어요.${two?' 표시한 기물들이 할 수 있어요.':''}`,`Look for checks: there are ${ch.length} here.${two?' The marked pieces can give them.':''}`],a:[],q:two?fs.map(s=>[s,'b']):[[pos.ks[(pos.turn^8)>>3],'r']],d:{n:ch.length,fs}}},
+ fail(pos,m,N2){if(m.fl&4||m.pr)return null;const w=failWords(pos,m,N2);if(!w)return null;
+  return {k:'fail',t:[w.ko,w.en],a:[[m.f,m.t,'o'],...(w.w==='run'?[]:[[w.r.f,w.r.t,'r']])],q:w.w==='run'?w.to.map(s=>[s,'g']):[],d:{m:mv(m),w:w.w,r:mv(w.r),to:w.to,n2:!!N2}}},
+ // a check that simply loses the piece
+ failTake(pos,m){if(m.fl&4||m.pr)return null;const r=after(pos,m,()=>pos.legal(true).filter(r=>r.t===m.t).map(r=>[gain(pos,r),r]).sort((a,b)=>b[0]-a[0])[0]);if(!r||r[0]<=V[T(m.c)])return null;
+  const p=T(m.p),q=T(r[1].p);return {k:'fail',t:[`${J(p,'을','를')} ${N(m.t)} 칸에 두면 체크지만, 상대 ${J(q,'이','가')} ${J(p,'을','를')} 잡아요.`,`Your ${EN[p]} to ${N(m.t)} is check, but their ${EN[q]} takes your ${EN[p]}.`],a:[[m.f,m.t,'o'],[r[1].f,r[1].t,'r']],q:[],d:{m:mv(m),w:'take',r:mv(r[1]),to:[m.t],n2:false}}},
+ caps(pos,ans){const L=uq(pos.legal(true).filter(m=>m.c&&!(m.fl&2))),ts=[...new Set(L.map(m=>m.t))];if(ts.length<2||(ans&&ans.fl&2))return null;const fr=ts.filter(s=>loose(pos,s,pos.turn^8)).length;
+  return {k:'caps',t:[`잡을 수 있는 상대 기물이 ${ts.length}개예요. ${fr===0?'모두 지키는 기물이 있어요.':fr===ts.length?'지키는 기물이 하나도 없어요.':`그중 ${fr}개는 지키는 기물이 없어요.`}`,`You can capture ${ts.length} pieces. ${fr===0?'All of them are guarded.':fr===ts.length?'Nobody guards any of them.':`Nobody guards ${fr} of them.`}`],a:[],q:ts.map(s=>[s,'r']),d:{ts,fr}}},
+ // a capture that loses points: the piece that takes back is shown
+ badcap(pos,ans){const c=pos.legal(true).filter(m=>m.c&&!(m.fl&2)&&!m.pr&&T(m.p)!==6&&!(ans&&m.f===ans.f&&m.t===ans.t)&&V[T(m.p)]>V[T(m.c)]).map(m=>[gain(pos,m),m]).filter(e=>e[0]<0).sort((u,v)=>V[T(v[1].c)]-V[T(u[1].c)]||u[0]-v[0])[0];if(!c)return null;
+  const m=c[1],r=after(pos,m,()=>pos.legal(true).filter(r=>r.t===m.t).sort((a,b)=>(V[T(a.p)]||99)-(V[T(b.p)]||99))[0]);if(!r)return null;const p=T(m.p),x=T(m.c),q=T(r.p);
+  return {k:'badcap',t:[`${N(m.t)} 칸의 ${J(x,'을','를')} ${KO[p]}${KO[p]==='나이트'?'로':'으로'} 잡으면 상대 ${J(q,'이','가')} 되잡아요. ${V[p]}점을 주고 ${V[x]}점만 받아요.`,`If your ${EN[p]} takes the ${EN[x]} on ${N(m.t)}, their ${EN[q]} takes back. You give ${V[p]} and get ${V[x]}.`],a:[[m.f,m.t,'o'],[r.f,r.t,'r']],q:[],d:{m:mv(m),r:mv(r)}}},
+ loose(pos,ans){const them=pos.turn^8,ls=list(pos,them,(s,q)=>V[T(q)]>=3&&loose(pos,s,them));if(!ls.length||(ans&&ans.c&&ls.length===1&&ls[0]===ans.t))return null;
+  return {k:'loose',t:ls.length===1?[`${N(ls[0])} 칸의 상대 ${J(T(pos.b[ls[0]]),'을','를')} 지키는 기물이 없어요. 노려볼 수 있을까요?`,`Nobody guards their ${EN[T(pos.b[ls[0]])]} on ${N(ls[0])}. Can you aim at it?`]:[`지키는 기물이 없는 상대 기물이 ${ls.length}개 있어요. 노려볼 수 있을까요?`,`${ls.length} of their pieces have no guard. Can you aim at them?`],a:[],q:ls.map(s=>[s,'r']),d:{ls},soloT:ls.length===1?ls[0]:null}},
+ // an enemy piece that may not leave its line, because the king stands behind it
+ pin(pos,ans){const me=pos.turn,them=me^8,k=pos.ks[them>>3];let r=null;each(pos,(s,q)=>{if(r||C(q)!==me||T(q)<3||T(q)===6)return;const l=line(s,k);if(!l||!slides(q,l.d))return;const mid=l.mid.filter(x=>pos.b[x]);if(mid.length===1&&C(pos.b[mid[0]])===them)r=[s,mid[0]]});
+  if(!r)return null;const [s,x]=r,g=T(pos.b[x]),hid=ans&&s===ans.f;
+  return {k:'pin',t:[`${N(x)} 칸의 상대 ${J(g,'은','는')} 핀에 걸렸어요. 뒤에 킹이 있어서 그 줄을 떠날 수 없어요.`,`Their ${EN[g]} on ${N(x)} is pinned. Their king is behind it, so it can’t leave that line.`],a:hid?[]:[[s,k,'bd']],q:[[x,'r'],[k,'r']],d:{at:x,by:s,k,hid:!!hid},soloT:x}},
+ // two of theirs that one move can attack together
+ fork(pos,ans){const them=pos.turn^8,hs=after(pos,ans,()=>list(pos,them,(s,q)=>(T(q)===6||V[T(q)]>=3)&&hits(pos,ans.t,s))).filter(s=>pos.b[s]).sort((a,b)=>(T(pos.b[b])===6?99:V[T(pos.b[b])])-(T(pos.b[a])===6?99:V[T(pos.b[a])])).slice(0,2);if(hs.length<2)return null;const [x,y]=hs.map(s=>T(pos.b[s]));
+  return {k:'fork',t:[x===y?`상대 ${KO[x]} 두 개를 한꺼번에 공격하는 수가 있어요. 어느 칸에서 할 수 있을까요?`:`상대 ${KO[x]}${bat(KO[x])?'과':'와'} ${J(y,'을','를')} 한꺼번에 공격하는 수가 있어요. 어느 칸에서 할 수 있을까요?`,x===y?`One move can attack two ${EN[x]}s at once. From which square?`:`One move can attack their ${EN[x]} and ${EN[y]} at once. From which square?`],a:[],q:hs.map(s=>[s,'r']),d:{hs}}},
+ // two of theirs on one open line
+ lined(pos,ans){const q=ans.pr||ans.p,them=pos.turn^8;if(T(q)<3||T(q)===6)return null;let r=null;after(pos,ans,()=>{for(const d of DIRS){if(!slides(q,d))continue;const hit=[];for(let s=ans.t+d;!(s&0x88)&&hit.length<2;s+=d)if(pos.b[s])hit.push(s);if(!r&&hit.length===2&&hit.every(s=>C(pos.b[s])===them)&&hit.every(s=>T(pos.b[s])===6||V[T(pos.b[s])]>=3))r=hit}});
+  if(!r||!r.every(s=>pos.b[s]&&C(pos.b[s])===them)||line(r[0],r[1]).mid.some(s=>pos.b[s]))return null;const [x,y]=r.map(s=>T(pos.b[s]));
+  return {k:'lined',t:[x===y?`상대 ${KO[x]} 두 개가 한 줄에 서 있어요. 그 줄을 노릴 수 있나요?`:`상대 ${KO[x]}${bat(KO[x])?'과':'와'} ${J(y,'이','가')} 한 줄에 서 있어요. 그 줄을 노릴 수 있나요?`,x===y?`Two of their ${EN[x]}s stand on one line. Can you aim along it?`:`Their ${EN[x]} and ${EN[y]} stand on one line. Can you aim along it?`],a:[],q:r.map(s=>[s,'r']),d:{r}}},
+ // my own piece stands in the way of my rook, bishop or queen
+ cover(pos,ans){const me=pos.turn,them=me^8;let r=null;after(pos,ans,()=>each(pos,(s,q)=>{if(r||s===ans.t||C(q)!==me||![3,4,5].includes(T(q)))return;each(pos,(z,e)=>{if(r||C(e)!==them||!(T(e)===6||V[T(e)]>=3)||!hits(pos,s,z))return;if(line(s,z).mid.includes(ans.f))r=[s,z]})}));
+  if(!r||r[1]===ans.t)return null;const [s,z]=r;if(line(s,z).mid.filter(x=>pos.b[x]).length!==1)return null;const g=T(pos.b[s]),e=T(pos.b[z]);
+  return {k:'cover',t:[`내 ${KO[g]} 앞을 내 기물이 막고 있어요. 비키면 상대 ${J(e,'을','를')} 공격해요!`,`Your own piece blocks your ${EN[g]}. If it steps away, the ${EN[g]} attacks their ${EN[e]}!`],a:[[s,z,'bd']],q:[],d:{s,z},soloF:ans.f}},
+ // the square the next move needs, and who guards it
+ guard(pos,ans,ln){if(ln.length<3)return null;const them=pos.turn^8,x=Chess.sqOf(ln[2].slice(2,4)),e=pos.b[x];if(x===ans.t||x===ans.f||(e&&C(e)!==them)||T(e)===6)return null;const g=guards(pos,x,them);if(!g.length||g.length>2)return null;const hid=g.includes(ans.t);
+  const w=e?[`${N(x)} 칸의 상대 ${J(T(e),'을','를')}`,`their ${EN[T(e)]} on ${N(x)}`]:[`${N(x)} 칸을`,`the square ${N(x)}`],who=g.map(s=>KO[T(pos.b[s])]),whe=g.map(s=>EN[T(pos.b[s])]);
+  return {k:'guard',t:hid?[`${w[0]} 봐요. 지키는 상대 기물이 ${g.length}개예요. 어느 기물일까요?`,`Look at ${w[1]}. ${g.length===1?'One enemy piece guards':'Two enemy pieces guard'} it. Which?`]:g.length===1?[`${w[0]} 봐요. 상대 ${who[0]} 하나만 지키고 있어요.`,`Look at ${w[1]}. Only their ${whe[0]} guards it.`]:[`${w[0]} 봐요. 상대 기물 두 개가 지키고 있어요.`,`Look at ${w[1]}. Two enemy pieces guard it.`],a:hid?[]:g.map(s=>[s,x,'r']),q:[[x,'g']],d:{at:x,g,hid}}},
+ // how far the front pawns are from the last row
+ pawns(pos,both){const me=pos.turn,st=c=>{let n=9;each(pos,(s,p)=>{if(C(p)===c&&T(p)===1)n=Math.min(n,c?7-(s>>4):s>>4)});return n},a=st(me),b=st(me^8);if(a>6||(both?b>6:a>3))return null;
+  return {k:'pawns',t:both?[`가장 앞선 폰을 봐요. 내 폰은 끝줄까지 ${a}칸, 상대 폰은 ${b}칸 남았어요.`,`Look at the front pawns. Yours is ${a} step${a>1?'s':''} from the last row, theirs is ${b}.`]:[`내 폰 하나가 끝줄까지 ${a}칸 남았어요. 어떻게 도와줄까요?`,`One of your pawns is ${a} step${a>1?'s':''} from the last row. How can you help it?`],a:[],q:[],d:{a,b:both?b:null}}},
+ // where the piece that will be caught could still go without being taken
+ trap(pos,ans,ln){if(ln.length<3||pos.inCheck())return null;const them=pos.turn^8,r=[ln[1],ln[2]].map(u=>[Chess.sqOf(u.slice(0,2)),Chess.sqOf(u.slice(2,4))]),x=r[0][1]===r[1][1]?r[0][0]:r[1][1],e=pos.b[x];if(!e||C(e)!==them||V[T(e)]<3||x===ans.t)return null;
+  const to=pass(pos,()=>uq(pos.legal()).filter(m=>m.f===x&&after(pos,m,()=>!pos.legal(true).some(c=>c.t===m.t))).map(m=>m.t));if(to.length>4)return null;const g=T(e);
+  return {k:'trap',t:[to.length?`${N(x)} 칸의 상대 ${J(g,'을','를')} 봐요. 잡히지 않고 갈 수 있는 칸이 ${to.length}개뿐이에요.`:`${N(x)} 칸의 상대 ${J(g,'을','를')} 봐요. 어디로 가도 잡힐 수 있어요!`,to.length?`Look at their ${EN[g]} on ${N(x)}. It has only ${to.length} safe square${to.length>1?'s':''}.`:`Look at their ${EN[g]} on ${N(x)}. It has no safe square to go to!`],a:[],q:[[x,'r'],...to.map(s=>[s,'g'])],d:{at:x,to}}},
+ // knights and bishops still on their first squares (in a game)
+ home(pos){const me=pos.turn;if(pos.full>12)return null;const r=me?0:112,hs=[[1,2],[6,2],[2,3],[5,3]].filter(([c,t])=>pos.b[r+c]===(t|me)).map(([c])=>r+c);if(hs.length<2)return null;
+  return {k:'home',t:[`아직 집에 있는 나이트와 비숍이 ${hs.length}개예요. 꺼내 주면 힘이 세져요.`,`${hs.length} of your knights and bishops are still at home. Bring them out to help!`],a:[],q:hs.map(s=>[s,'b']),d:{hs}}},
+ // (in a game) a piece I can take that nobody guards
+ free(pos){const them=pos.turn^8,c=pos.legal(true).filter(m=>m.c&&!(m.fl&2)&&loose(pos,m.t,them)&&after(pos,m,()=>!pos.legal(true).some(r=>r.t===m.t))).sort((a,b)=>V[T(b.c)]-V[T(a.c)])[0];if(!c)return null;const g=T(c.c);
+  return {k:'free',t:[`${N(c.t)} 칸의 상대 ${J(g,'을','를')} 지키는 기물이 없어요. 내가 잡을 수 있어요!`,`Nobody guards their ${EN[g]} on ${N(c.t)}, and you can take it!`],a:[],q:[[c.t,'r']],d:{at:c.t}}},
+};
+// run fn as if the last move's piece still stood on its old square (only its own old reach matters)
+function after2(pos,fn){const h=pos.hist[pos.hist.length-1][0],b=pos.b,x=b[h.t],o=b[h.f];b[h.f]=h.p;b[h.t]=h.c&&!(h.fl&2)?h.c:0;try{return fn()}finally{b[h.f]=o;b[h.t]=x}}
+
+// ---- the last step: two pieces, one of them has the move (both can do that kind of move where possible)
+const kindOf=(pos,m)=>isChk(pos,m)?'check':m.c?'cap':'quiet';
+function two(pos,ans,avoid=[],m1=false){const A=pos.legal(),L=uq(A),fs=[...new Set(L.map(m=>m.f))].filter(f=>f!==ans.f),kd=kindOf(pos,ans),same=fs.filter(f=>A.some(m=>m.f===f&&!avoid.some(x=>x.f===m.f&&x.t===m.t)&&kindOf(pos,m)===kd)),pool=same.length?same:m1?[]:fs;
+ if(!pool.length){if(m1)return null;return {k:'few',t:[`여기서 둘 수 있는 수는 ${L.length}개뿐이에요. 하나씩 떠올려 봐요.`,`You have only ${L.length} move${L.length>1?'s':''} here. Picture each one.`],a:[],q:[],d:{n:L.length}}}
+ const g=pool.sort((a,b)=>V[T(pos.b[b])]-V[T(pos.b[a])]||a-b)[0],ks=same.length?kd:null,pr={check:['답은 체크하는 수예요. ','The answer is a check. '],cap:['답은 잡는 수예요. ','The answer is a capture. '],quiet:['답은 체크도 잡기도 아니에요. ','The answer is not a check or a capture. ']}[ks]||['',''];
+ return {k:'two',t:m1?['체크메이트는 이 두 기물 중 하나가 해요. 어느 칸으로 갈까요?','One of these two pieces gives checkmate. Where should it go?']:[`${pr[0]}이 두 기물 중 하나로 해요!`,`${pr[1]}One of these two pieces plays it!`],a:[],q:[ans.f,g].sort((a,b)=>a-b).map(s=>[s,'b']),d:{fs:[ans.f,g],kd:m1?'mate':ks}}}
+
+// steps(pos,ln,th): the steps for a puzzle; ln = the moves still to come (uci, mine first), th = the puzzle's theme
+function steps(pos,ln,th){const ans=pos.fromUci(ln[0]);if(!ans)return [];const same=m=>m.f===ans.f&&m.t===ans.t,out=[],MAX=5;
+ let made=0,ends=false;for(const u of ln){const m=pos.fromUci(u);if(!m)break;pos.make(m);made++}ends=made===ln.length&&pos.inCheck()&&!pos.legal().length;while(made--)pos.undo();
+ const n=(ln.length+1)>>1,m1=ends&&n===1,ch=checks(pos),aChk=isChk(pos,ans),L=uq(pos.legal());let F=null,X=null; // the piece / square singled out so far
+ const add=s=>{if(!s||out.some(o=>o.k===s.k&&s.k!=='fail'))return false;const f=s.soloF===ans.f?1:F,x=s.soloT===ans.t?1:X;if(f&&x)return false;F=f;X=x;out.push(s);return true};
+ if(L.length===1)return [{k:'few',t:['내 킹을 봐요. 여기서 둘 수 있는 수는 딱 하나예요!','Look at your king. There is only one move you can play here!'],a:[],q:[[pos.ks[pos.turn>>3],'b']],d:{n:1}}];
+ const pushLast=s=>{if(s)out.push(s)};
+ add(S.incheck(pos)||S.last(pos,ans))||add(S.last(pos,ans,true));
+ if(['dm','my'].includes(th))add(S.threat(pos));else add(S.threat(pos,1,true));
+ if(m1){ // a mate in one: the king's squares, the checks, the tempting ones that fail
+  add(S.flee(pos));let open=ch.slice();const bad=ch.filter(m=>!isMate(pos,m)).map(m=>[m,S.fail(pos,m)]).filter(e=>e[1]).sort((a,b)=>(a[1].d.w==='run'?0:1)-(b[1].d.w==='run'?0:1)||a[1].d.to.length-b[1].d.to.length||V[T(b[0].p)]-V[T(a[0].p)]);
+  if(ch.length===1){pushLast(S.checks(pos,ch));return trim(out,MAX)}
+  add(S.checks(pos,ch));const shown=[];
+  for(const [m,s] of bad){if(open.length-1<2||shown.length>=2)break;add(s);shown.push(m);open=open.filter(o=>o!==m)}
+  const t2=two(pos,ans,[...shown,...ch.filter(m=>T(m.p)===6&&!same(m))],true);
+  if(t2)pushLast(t2);else{const b=bad.find(([m])=>!shown.includes(m));if(b)pushLast(b[1]);else pushLast({k:'left',t:[`체크하는 수가 ${open.length}개 남았어요. 킹이 피할 수도, 막을 수도, 잡을 수도 없는 체크를 찾아요!`,`${open.length} checks are left. Find the one with no way out!`],a:[],q:[],d:{n:open.length}})}
+  return trim(out,MAX)}
+ // the idea of the theme, where this board really shows it
+ if(['f','qe','re','a','iz','my'].includes(th))add(S.fork(pos,ans));if(['p','s','xr','re','qe','at'].includes(th))add(S.lined(pos,ans));if(['d','dc','cl'].includes(th))add(S.cover(pos,ans));
+ if(['pr','pe'].includes(th))add(S.pawns(pos,th==='pe'));if(th==='tp')add(S.trap(pos,ans,ln));if(['cd','df','ov','in','at','sc','cl','qm'].includes(th))add(S.guard(pos,ans,ln));
+ if(['p','xr','in','sc','a','h'].includes(th))add(S.pin(pos,ans));
+ if(ends)add(S.flee(pos));
+ if(aChk&&ch.length>1){add(S.checks(pos,ch));for(const m of ch){if(same(m)||isMate(pos,m))continue;if(add(ends&&n===2?S.fail(pos,m,true):S.failTake(pos,m)))break}}
+ else if(ans.c){add(S.caps(pos,ans));add(S.badcap(pos,ans))}
+ if(out.length<4)add(S.loose(pos,ans));if(out.length<3&&!ends&&aChk)add(S.flee(pos));if(out.length<3)add(S.badcap(pos,ans));
+ if(out.length<3)add(S.threat(pos));if(out.length<3&&!list(pos,0,(s,q)=>T(q)>1&&T(q)<6).length&&!list(pos,8,(s,q)=>T(q)>1&&T(q)<6).length)add(S.pawns(pos,true));
+ pushLast(two(pos,ans));return trim(out,MAX)}
+function trim(o,n){while(o.length>n){let i=o.findIndex(s=>s.plain);if(i<0)i=o.findIndex(s=>s.k==='last');if(i<0)i=o.findIndex(s=>!['fail','checks','mate1'].includes(s.k));if(i<0||i===o.length-1)i=o.length-2;o.splice(i,1)}return o}
+// game(pos): the steps in a game against the computer: no answer is known, so only what is true on this board
+function game(pos){const mm=pos.legal().find(m=>isMate(pos,m)&&!m.pr)||pos.legal().find(m=>isMate(pos,m));
+ if(mm){const o=steps(pos,[pos.uci(mm)],'m1').filter(s=>s.k!=='last');o.unshift({k:'mate1',t:['지금 한 수 만에 체크메이트할 수 있어요!','You can checkmate in one move right now!'],a:[],q:[[pos.ks[(pos.turn^8)>>3],'r']],d:{}});return trim(o,5)}
+ const L=S.last(pos,null),th=S.threat(pos),few=list(pos,0,()=>1).length+list(pos,8,()=>1).length<8; // near the end of a game: the enemy king's squares and the pawns
+ const o=[S.incheck(pos)||(L&&th&&L.d.w==='hit'&&L.d.at===th.d.m.t?null:L),th,few?S.flee(pos):null,few?S.pawns(pos,true)||S.pawns(pos,false):null,S.free(pos),S.badcap(pos,null),S.pin(pos,null)].filter(Boolean),h=S.home(pos);if(h&&o.length<4)o.push(h);
+ if(o.length<3){const ch=checks(pos);if(ch.length)o.push(S.checks(pos,ch))}
+ o.push({k:'ask',t:['이제 골라 봐요. 두기 전에 물어봐요. “내가 가는 칸을 상대가 공격하나요?”','Now choose. Before you move, ask: “Do they attack the square I am going to?”'],a:[],q:[],d:{}});return trim(o,5)}
+
+// why(pos,m,ln): after a wrong try m (pos = the board before it): what the opponent can do now, with that answer drawn
+function why(pos,m,ln,th){const p=T(m.p);let made=0,ends;for(const u of ln){const x=pos.fromUci(u);if(!x)break;pos.make(x);made++}ends=made===ln.length&&pos.inCheck()&&!pos.legal().length;while(made--)pos.undo();
+ const n=(ln.length+1)>>1,chk=isChk(pos,m),me=pos.turn,W=(k,ko,en,r,d,q)=>({k,t:[ko,en],a:r?[[r.f,r.t,'r']]:[],q:q||[],r:r?mv(r):null,d:d||{}});
+ const st=after(pos,m,()=>pos.legal().length?0:1);if(st)return W('stale','상대가 둘 수 있는 수가 없는데 체크가 아니에요. 스테일메이트라서 비겨요.','They have no move and are not in check. That is stalemate, a draw.');
+ const mm=after(pos,m,()=>pos.legal().find(r=>isMate(pos,r)));if(mm)return W('mate',`그러면 상대 ${J(T(mm.p),'이','가')} ${N(mm.t)} 칸에서 체크메이트해요!`,`Then their ${EN[T(mm.p)]} checkmates you on ${N(mm.t)}!`,mm);
+ if(ends&&n===1){if(!chk)return W('nocheck','이 수는 체크가 아니에요. 체크메이트는 꼭 체크여야 해요.','That is not check. A checkmate must be a check.',null,{},[[pos.ks[(me^8)>>3],'r']]);
+  const o=wayOut(pos,m),q=T(o.r.p);if(o.w==='run')return W('run',o.to.length>1?`체크지만 킹이 피할 칸이 ${o.to.length}개 남았어요.`:`체크지만 킹이 ${N(o.r.t)} 칸으로 피해요.`,o.to.length>1?`It is check, but the king still has ${o.to.length} squares to run to.`:`It is check, but the king runs to ${N(o.r.t)}.`,o.r,{to:o.to},o.to.map(s=>[s,'g']));
+  return o.w==='take'?W('take',`체크지만 상대 ${J(q,'이','가')} 내 ${J(T(o.r.c),'을','를')} 잡아요.`,`It is check, but their ${EN[q]} takes your ${EN[T(o.r.c)]}.`,o.r):W('block',`체크지만 상대 ${J(q,'이','가')} ${N(o.r.t)} 칸에서 막아요.`,`It is check, but their ${EN[q]} blocks on ${N(o.r.t)}.`,o.r)}
+ const won=V[T(m.c)]+(m.pr?V[T(m.pr)]-1:0),c=after(pos,m,()=>pos.legal(true).filter(r=>r.c&&!(r.fl&2)&&!r.pr).map(r=>[gain(pos,r),r]).sort((a,b)=>b[0]-a[0]||V[T(a[1].p)]-V[T(b[1].p)])[0]);
+ if(c&&c[0]>won){const r=c[1],q=T(r.p),x=T(r.c),back=after(pos,m,()=>after(pos,r,()=>pos.legal(true).some(z=>z.t===r.t)));
+  return W('lose',`그러면 상대 ${J(q,'이','가')} ${N(r.t)} 칸의 내 ${J(x,'을','를')} 잡아요.${back?' 되잡아도 점수가 손해예요.':' 되잡을 수도 없어요.'}`,`Then their ${EN[q]} takes your ${EN[x]} on ${N(r.t)}.${back?' Even if you take back, you lose points.':' You can’t take back.'}`,r,{back})}
+ if(ends&&n===2){const r=noMate2(pos,m);if(r)return W('nomate2',`상대 ${J(T(r.p),'이','가')} ${N(r.t)} 칸으로 가면, 다음 수에 체크메이트할 수 없어요.`,`If their ${EN[T(r.p)]} goes to ${N(r.t)}, there is no checkmate next move.`,r)}
+ const diff=()=>{const a=pos.material();return a[me>>3]-a[(me^8)>>3]},d0=diff();
+ return after(pos,m,()=>{const b=Chess.bestMove(pos,{depth:2,ms:120}),r=b&&b.move;if(!r)return null;const d1=after(pos,r,diff),q=T(r.p);
+  const x=T(r.c),ko=x?`상대 ${J(q,'이','가')} ${N(r.t)} 칸에서 내 ${J(x,'을','를')} 잡`:`상대 ${J(q,'이','가')} ${N(r.t)} 칸으로 `,en=x?`their ${EN[q]} takes your ${EN[x]} on ${N(r.t)}`:`their ${EN[q]} goes to ${N(r.t)}`;
+  // points are not the aim of a saving move, a pawn endgame or a board from my own game: only the answer is shown
+  if(d1>d0)return W('more','점수를 얻는 수예요. 그런데 여기에는 더 센 수가 있어요!','That wins points, but there is an even stronger move here!',r,{d0,d1});
+  if(['dm','pe','my'].includes(th))return W('better',`${ko}${x?'을':'갈'} 수 있어요. 여기에는 더 좋은 수가 있어요.`,`Now ${en.replace(x?' takes ':' goes to ',x?' can take ':' can go to ')}. There is a better move here.`,r,{d0,d1});
+  return W('nogain',`${ko}${x?'으면':'가면'}, 내가 얻은 점수가 없어요.`,`If ${en}, you have not won any points.`,r,{d0,d1})})}
+return {steps,game,why}})();
+/*LOOK-END*/
+
+// ---- its card: the coach's bubble turns into the step (text, ◀ ▶), beside the board on every screen
+let LOOK=null,LOOK_AT=null; // the open steps; and where the child was, so the same board opens at the same step
+const LK_COL={r:'#f0364f',g:'#17b45f',b:'#2f7dff'};
+// arrows and marked squares together: r = a ring (a piece to look at), g = a dashed square (a square to go to), b = a frame (my pieces)
+function bdLook(s){bdArrows(s.a.map(a=>[a[0],a[1],a[2]]));const e=$('bdArrows');if(!e||!s.q.length)return;const XY=lbXY({f0:0,f1:7,top:0,bot:7,flip:BD.flip});
+ e.insertAdjacentHTML('afterbegin',s.q.map(([sq,c])=>{const [x,y]=XY(sq),k=LK_COL[c];return c==='r'?`<circle cx="${x+.5}" cy="${y+.5}" r=".44" fill="${k}" fill-opacity=".14" stroke="${k}" stroke-width=".09"/>`:`<rect x="${x+.06}" y="${y+.06}" width=".88" height=".88" rx=".16" fill="${k}" fill-opacity="${c==='g'?.28:.12}" stroke="${k}" stroke-width=".09"${c==='g'?' stroke-dasharray=".17 .12"':''}/>`}).join(''))}
+function lookOpen(){
+ if(LOOK){lookEnd();return}if(!BD.pos||BD.pos.turn!==BD.side)return;let st=null;const z=PZ,bt=BT;
+ if(z){if(z.busy||z.done||z.mode==='rush')return;st=ChLook.steps(BD.pos,z.p.moves.slice(z.step),z.p.theme);z.look=true;z.nudge=false}
+ else if(bt){if(bt.over||bt.thinking)return;if(bt.yt){say(tx(YT_SAY[bt.yt.k==='check'?'check':'mate']));return}st=ChLook.game(BD.pos)} // a teaching moment is open: its own line is the help
+ else if(DR){if(DR.over||DR.thinking)return;st=ChLook.game(BD.pos)}
+ if(!st||!st.length)return;const key=BD.pos.key();LOOK={st,key,i:LOOK_AT&&LOOK_AT.key===key?Math.min(LOOK_AT.i,st.length-1):0};
+ lookShow();if(z)renderPuzzleTools();
+ const sd=document.querySelector('#v-game .side');if(sd)sd.scrollTop=0;if($('frame').getBoundingClientRect().top<document.querySelector('.hud').getBoundingClientRect().bottom||$('lookCard').getBoundingClientRect().bottom>innerHeight)window.scrollTo({top:0})}
+function lookShow(){const k=LOOK,s=k.st[k.i],end=k.i===k.st.length-1,c=$('lookCard'),had=c.contains(document.activeElement)&&document.activeElement.dataset.lk;LOOK_AT={key:k.key,i:k.i};
+ c.innerHTML=`<p>${esc(tx(s.t))}</p><div class="lknav"><button type="button" class="lkb" data-lk="x" aria-label="${L('닫기','Close')}">✕</button><button type="button" class="lkb" data-lk="b" aria-label="${L('앞 단계','Step back')}"${k.i?'':' disabled'}>◀</button><span class="lkdots" role="img" aria-label="${L(`${k.st.length}단계 중 ${k.i+1}단계`,`Step ${k.i+1} of ${k.st.length}`)}">${k.st.map((_,i)=>`<i class="${i<=k.i?'on':''}"></i>`).join('')}</span><button type="button" class="lkb go" data-lk="${end?'x':'n'}">${end?L('둬 볼래요!','I’ll try!'):L('다음','Next')+' ▶'}</button></div>`;
+ c.closest('.coach').classList.add('looking');bdLook(s);speak(tx(s.t));if(had){const f=c.querySelector(`[data-lk="${had}"]:not([disabled])`)||c.querySelector('.go');if(f)f.focus({preventScroll:true})}}
+function lookEnd(){if(!LOOK)return;LOOK=null;const c=$('lookCard');c.innerHTML='';c.closest('.coach').classList.remove('looking');bdArrows(null)}
+$('lookCard').addEventListener('click',e=>{const b=e.target.closest('[data-lk]');if(!b||!LOOK)return;SFX.click();const d=b.dataset.lk;if(d==='x'){try{speechSynthesis.cancel()}catch(x){}lookEnd();return}LOOK.i=Math.max(0,Math.min(LOOK.st.length-1,LOOK.i+(d==='n'?1:-1)));lookShow()});
+const lookTool=(o={})=>toolBtn('look','🔎',L('더 자세히','Tell me more'),{...o,cls:'look '+(o.cls||'')});
 
 // ---------------------------------------------------------------- puzzles
 let PZ=null;
@@ -6692,6 +6926,7 @@ function renderPuzzleTools(){
  if(z.mode==='rush'){$('tools').innerHTML=toolBtn('rushquit','🏁',L('그만하기','Finish'),{wide:true});return}
  if(z.mode==='teach'){$('tools').innerHTML=toolBtn('hint',pic(ITEMS.hint.img,ITEMS.hint.icon),L('힌트 주기','Give a hint'))+toolBtn('retry','↺',L('처음부터','Restart'))+toolBtn('giveup',pic('images/ch-tool-flag.webp','🏳️'),z.giveArm?L('정말 볼래요?','Really?'):L('정답 보기','Show answer'),{cls:z.giveArm?'warn':'',wide:true});return} // chess-flow: a grown-up's quiz (free hints, no shield)
  $('tools').innerHTML=
+  lookTool({cls:z.nudge?'nudge':''})+
   toolBtn('hint',pic(ITEMS.hint.img,ITEMS.hint.icon),L('힌트','Hint'),{n:S.inv.hint})+
   toolBtn('shield',pic(ITEMS.shield.img,ITEMS.shield.icon),S.shieldOn?L('방패 켜짐','Shield on'):L('방패 꺼짐','Shield off'),{n:S.inv.shield,cls:S.shieldOn?'on':''})+
   toolBtn('retry','↺',L('처음부터','Restart'))+
@@ -6699,7 +6934,7 @@ function renderPuzzleTools(){
 }
 $('tools').addEventListener('click',e=>{
  const b=e.target.closest('[data-tool]');if(!b)return;SFX.click();const t=b.dataset.tool;
- if(t==='hint')useHint();else if(t==='shield'){S.shieldOn=!S.shieldOn;save();renderPuzzleTools();toast(S.shieldOn?L('🛡️ 실수하면 방패가 자동으로 막아줘요','🛡️ The shield will block your next mistake'):L('🛡️ 방패를 아껴 둘게요','🛡️ Saving the shield for later'))}
+ if(t==='look')lookOpen();else if(t==='hint')useHint();else if(t==='shield'){S.shieldOn=!S.shieldOn;save();renderPuzzleTools();toast(S.shieldOn?L('🛡️ 실수하면 방패가 자동으로 막아줘요','🛡️ The shield will block your next mistake'):L('🛡️ 방패를 아껴 둘게요','🛡️ Saving the shield for later'))}
  else if(t==='retry'){if(PZ&&!PZ.busy)startPuzzle(PZ.idx,PZ.mode,pzAgain(PZ))}
  else if(t==='giveup')giveUp();
  else if(t==='rushquit'){if(RUSH)rushEnd()}
@@ -6722,7 +6957,7 @@ function useHint(){
 }
 function puzzleMove(m){
  const z=PZ;if(!z||z.busy||z.done)return;
- const u=BD.pos.uci(m),exp=z.p.moves[z.step],lr=pzItem(z,m),hintWas=BD.hint;
+ const u=BD.pos.uci(m),exp=z.p.moves[z.step],lr=pzItem(z,m),hintWas=BD.hint;let w=null;if(z.mode!=='rush'&&u!==exp)try{w=ChLook.why(new Position(BD.pos.fen()),m,z.p.moves.slice(z.step),z.p.theme)}catch(e){}
  boardPlay(m);
  const mate=BD.pos.status()==='mate';
  if(u===exp||mate||(z.mode==='mine'&&z.step===1&&(z.p.alts||[]).includes(u))){
@@ -6739,18 +6974,23 @@ function puzzleMove(m){
  // too (not in rated puzzles, which measure the score). A hint already bought keeps glowing after the take-back.
  z.sm=z.smAt===z.step?(z.sm||0)+1:1;z.smAt=z.step;const help=z.mode!=='rated'&&z.sm>=2?(z.sm>=3?2:1):0;
  if(z.mode==='mine'&&z.due){myPzDone(z,false);z.due=false;renderPuzzleBars()} // a due puzzle missed comes back tomorrow; the rest of this try is practice
- if(z.mode==='teach'){z.mistakes++;say(pick([L('괜찮아요, 다시 해 봐요!','That’s okay, try again!'),L('아깝다! 다른 수를 찾아봐요.','So close! Look for another move.')]))} // chess-flow: a grown-up's quiz (no report, no shield)
- else if(S.shieldOn&&S.inv.shield>0&&!z.shieldUsed){S.inv.shield--;z.shieldUsed=true;try{LR.ans(false,pzSkill(z),lr)}catch(e){}say(L('🛡️ 방패가 실수를 막아 줬어요! 다시 생각해 봐요.','🛡️ Your shield blocked that mistake! Think again.'));boardMsg('🛡️')}
- else{z.mistakes++;if(z.mode!=='rush')coachAnswer(false,pzSkill(z),lr);if(!help)say(z.missSaid?pick([L('괜찮아요, 다시 해 봐요!','That’s okay, try again!'),L('아깝다! 다른 수를 찾아봐요.','So close! Look for another move.')]):THEMES[z.p.theme].miss);z.missSaid=true}
- save();renderPuzzleTools();
- setTimeout(()=>{if(PZ!==z)return;boardUndo();z.busy=false;const g=BD.pos.fromUci(z.p.moves[z.step]);
+ if(z.mode==='teach'){z.mistakes++;say(w?tx(w.t):pick([L('괜찮아요, 다시 해 봐요!','That’s okay, try again!'),L('아깝다! 다른 수를 찾아봐요.','So close! Look for another move.')]))} // chess-flow: a grown-up's quiz (no report, no shield)
+ else if(S.shieldOn&&S.inv.shield>0&&!z.shieldUsed){S.inv.shield--;z.shieldUsed=true;try{LR.ans(false,pzSkill(z),lr)}catch(e){}say(L('🛡️ 방패가 실수를 막아 줬어요! ','🛡️ Your shield blocked that mistake! ')+(w?tx(w.t):L('다시 생각해 봐요.','Think again.')));boardMsg('🛡️')}
+ else{z.mistakes++;if(z.mode!=='rush')coachAnswer(false,pzSkill(z),lr);if(w)say(tx(w.t));else if(!help)say(z.missSaid?pick([L('괜찮아요, 다시 해 봐요!','That’s okay, try again!'),L('아깝다! 다른 수를 찾아봐요.','So close! Look for another move.')]):THEMES[z.p.theme].miss);z.missSaid=true}
+ z.nudge=true;save();renderPuzzleTools();if(w)bdLook(w);
+ // why it does not work stays on the board (the opponent's answer drawn) for 3 seconds, or until the board is tapped
+ let back=false;z.undoNow=()=>{if(back)return;back=true;z.undoNow=null;if(PZ!==z)return;bdArrows(null);boardUndo();z.busy=false;if(z.done)return;const g=BD.pos.fromUci(z.p.moves[z.step]);
   if(help&&g){const to=help>1||!!(hintWas&&hintWas.t>=0);BD.hint={f:g.f,t:to?g.t:-1};marks();say(to?L('반짝이는 칸으로 옮겨 봐요!','Move it to the glowing square!'):L('반짝이는 기물을 움직여 봐요! 어디로 갈지 생각해요.','Move the glowing piece! Where should it go?'))}
-  else if(hintWas&&g&&hintWas.f===g.f){BD.hint=hintWas;marks()}},850);
+  else if(hintWas&&g&&hintWas.f===g.f){BD.hint=hintWas;marks()}};
+ setTimeout(z.undoNow,w?3000:850);
 }
-function rateChange(z,score){
+// tap the board while a wrong try is explained: go on at once
+$('frame').addEventListener('pointerdown',()=>{if(PZ&&PZ.undoNow)PZ.undoNow()});
+// up: help was used (🔎), so the score may rise a little but never falls
+function rateChange(z,score,up){
  if(!z.firstTry||z.mode==='rush'||z.mode==='mine'||z.mode==='teach')return 0;
  const K=S.ratedPlays<20?40:26,exp=1/(1+Math.pow(10,(z.p.rating-S.rating)/400));
- let d=Math.round(K*(score-exp));if(d<0)d=Math.round(d*.6);
+ let d=Math.round(K*(score-exp));if(d<0)d=up?0:Math.round(d*.6);
  const before=S.rating;S.rating=Math.max(400,S.rating+d);S.ratedPlays++;
  if(!S.seen.includes(z.idx))S.seen.push(z.idx);
  return S.rating-before;
@@ -6766,7 +7006,7 @@ function puzzleSolved(mate){
  S.solved++;if(clean){S.clean++;S.cleanRun++;S.bestRun=Math.max(S.bestRun,S.cleanRun)}else S.cleanRun=0;
  const isMate=z.p.theme==='m1'||z.p.theme==='m2'||mate;if(isMate)S.mates++;
  track('solve');if(clean)track('clean');if(isMate)track('mate');
- const dr=rateChange(z,clean?1:.5);
+ const dr=rateChange(z,clean&&!z.look?1:.5,clean&&z.look); // 🔎 keeps the stars and coins; the puzzle score counts it like a hint, but never goes down for it
  trickPz(z); // chess-flow: a solved fork, pin, mate… puzzle joins my tricks
  if(z.mode==='town'){save();townReqPz(z);return} // chess-flow: a villager's riddle ends with the villager's thanks
  let coins=0,xp=0,head='',extra='';
@@ -6811,6 +7051,7 @@ function puzzleSolved(mate){
 function giveUp(){
  const z=PZ;if(!z||z.done)return;
  if(!z.giveArm){z.giveArm=true;renderPuzzleTools();say(L('정말 정답을 볼까요? 한 번 더 누르면 보여줘요. 나중에 다시 도전할 수 있어요!','Want to see the answer? Tap again. You can try this puzzle again later!'));setTimeout(()=>{if(PZ===z&&!z.done){z.giveArm=false;renderPuzzleTools()}},4000);return}
+ if(z.undoNow)z.undoNow(); // a wrong try still on the board goes back first
  z.done=true;z.busy=true;BD.interactive=false;if(z.mode!=='teach'){S.cleanRun=0;if(z.idx>=0)ANS_SHOWN.add(z.idx)} // seen with its answer: not counted as solved this visit
  if(z.mode==='mine'&&z.due){myPzDone(z,false);z.due=false}
  const dr=rateChange(z,0);save();
@@ -6957,7 +7198,7 @@ function renderBattle(){
  const theirTurn=BD.pos.turn!==BT.me&&!BT.over;
  $('topBar').innerHTML=`<div class="av">${pic(b.img,b.icon)}</div><div class="who"><b>${esc(b.name)} · ${sideName(BT.me^8)}</b><div class="caps">${caps(BT.me^8)}${diff<0?`<em>+${-diff}</em>`:''}</div></div>${BT.thinking?`<span class="turn on thinking">${L('생각 중','Thinking')} <i></i><i></i><i></i></span>`:theirTurn?'<span class="turn">…</span>':''}`;
  $('botBar').innerHTML=`<div class="av">${pic(COACHES[S.equip.coach].img,COACHES[S.equip.coach].icon)}</div><div class="who"><b>${L('나','Me')} · ${sideName(BT.me)}</b><div class="caps">${caps(BT.me)}${diff>0?`<em>+${diff}</em>`:''}</div></div>${!theirTurn&&!BT.over?`<span class="turn on">${L('내 차례!','Your move!')}</span>`:''}${petMini()}`;
- $('tools').innerHTML=toolBtn('bhint',pic(ITEMS.hint.img,ITEMS.hint.icon),L('추천 수','Best move'),{n:S.inv.hint,dis:BT.over})+toolBtn('undo',pic(ITEMS.undo.img,ITEMS.undo.icon),L('무르기','Take back'),{n:S.inv.undo,dis:BT.over})+toolBtn('resign',pic('images/ch-tool-flag.webp','🏳️'),BT.resignArm?L('정말 기권?','Really resign?'):L('기권','Resign'),{wide:true,cls:BT.resignArm?'warn':'',dis:BT.over});
+ $('tools').innerHTML=lookTool({dis:BT.over||BT.thinking||theirTurn})+toolBtn('bhint',pic(ITEMS.hint.img,ITEMS.hint.icon),L('추천 수','Best move'),{n:S.inv.hint,dis:BT.over})+toolBtn('undo',pic(ITEMS.undo.img,ITEMS.undo.icon),L('무르기','Take back'),{n:S.inv.undo,dis:BT.over})+toolBtn('resign',pic('images/ch-tool-flag.webp','🏳️'),BT.resignArm?L('정말 기권?','Really resign?'):L('기권','Resign'),{wide:true,cls:BT.resignArm?'warn':'',dis:BT.over});
  let ml='';for(let i=0;i<BT.sans.length;i+=2)ml+=`<span>${i/2+1}.</span><b class="${i===BT.sans.length-1?'cur':''}">${BT.sans[i]}</b><b class="${i+1===BT.sans.length-1?'cur':''}">${BT.sans[i+1]||''}</b>`;
  crownDraw();
  $('moveList').innerHTML=ml||`<span style="grid-column:1/-1">${L('기보가 여기에 적혀요','Moves will be written here')}</span>`;$('moveList').scrollTop=1e6;
@@ -7326,7 +7567,7 @@ function renderDrill(){const r=DR;if(!r)return;const d=r.d,myTurn=BD.pos.turn===
  $('botBar').innerHTML=`<div class="av">${pic(COACHES[S.equip.coach].img,COACHES[S.equip.coach].icon)}</div><div class="who"><b>${L('나','Me')} · ${sideName(r.me)}</b><small>🏁 ${esc(tx(d.title))} · ${L(`${r.n}/${d.limit}수`,`move ${r.n} of ${d.limit}`)}</small></div>${myTurn?`<span class="turn on">${L('내 차례!','Your move!')}</span>`:r.over?'<span class="turn">🏁</span>':''}`;
  // the goal stays in view; the move count is in my bar and the hint in the coach's bubble, so the tools never drop off a phone
  $('goalCard').innerHTML=`<span class="ic">🏁</span><div><b>${esc(tx(d.goal))}</b></div>`;
- $('tools').innerHTML=toolBtn('dhint','💡',L('힌트','Hint'),{dis:r.over})+toolBtn('dles','📖',L('수업','Lesson'))+toolBtn('dretry','↺',L('처음부터','Restart'),{wide:true});
+ $('tools').innerHTML=lookTool({dis:r.over})+toolBtn('dhint','💡',L('힌트','Hint'),{dis:r.over})+toolBtn('dles','📖',L('수업','Lesson'))+toolBtn('dretry','↺',L('처음부터','Restart'),{wide:true});
 }
 const drKey=()=>{const r=DR,k=BD.pos.key();r.keys[k]=(r.keys[k]||0)+1;return r.keys[k]};
 function drillCheck(){const r=DR,d=r.d;let res=chDrillGoal(d,BD.pos,r.n);
@@ -9931,6 +10172,7 @@ window.addEventListener('beforeunload',()=>{if(BT&&!BT.over)saveBattle();save()}
 // For browser verification
 window.__chessTest={get:()=>S,set:o=>{Object.assign(S,o);save();updateHud()},PUZ,ADV_STAGES,BD,
  solve:()=>{if(!PZ||PZ.done)return false;const m=BD.pos.fromUci(PZ.p.moves[PZ.step]);if(!m)return false;BD.onMove(m);return true},
+ look:{ChLook,open:lookOpen,end:lookEnd,now:()=>LOOK},
  wrong:()=>{if(!PZ||PZ.done)return false;const exp=PZ.p.moves[PZ.step];const m=BD.pos.legal().find(x=>BD.pos.uci(x)!==exp&&!(()=>{BD.pos.make(x);const s=BD.pos.status()==='mate';BD.pos.undo();return s})());if(!m)return false;BD.onMove(m);return true},
  pz:()=>PZ,bt:()=>BT,rush:()=>RUSH,go,startStage,startBattle,startRated,bossIntro,battleOver:r=>battleOver(r,'test'),
  // the boss road: ladders, drills, sparring partners and the courses

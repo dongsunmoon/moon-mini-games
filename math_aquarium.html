@@ -1051,6 +1051,7 @@ main{width:min(780px,100%);margin:0 auto;padding:10px max(12px,env(safe-area-ins
 .dots{display:flex;gap:5px}.dots i{width:16px;height:16px;border-radius:50%;background:#dfe7f5;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.12)}.dots i.g{background:var(--leaf)}.dots i.r{background:#ff9aa8}.dots i.c{background:#fff;border-color:var(--coral)}
 .lbody{flex:1;overflow-y:auto;padding:4px max(12px,env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));width:min(720px,100%);margin:0 auto;-webkit-overflow-scrolling:touch}
 .rvtag{display:inline-block;background:#f1ebff;color:#6a4bd8;border-radius:12px;padding:4px 10px;font-weight:800;font-size:13px;margin-bottom:6px}
+.rvtag.redo{background:#e3f6ec;color:#17694a}.redone{color:#17694a;font-weight:800;margin:6px 0}
 .qcard{background:#fff;border-radius:22px;padding:14px;box-shadow:var(--shadow);border:1px solid var(--line)}
 .qhead{display:flex;gap:10px;align-items:flex-start}
 .qhead .spk{flex:0 0 44px;width:44px;height:44px;border:0;border-radius:50%;background:#eaf4ff;font-size:19px}
@@ -2894,8 +2895,33 @@ const isBill=v=>MONEY.kind==='krw'?v>=1000:MONEY.kind==='usd'?v>=100:v>=500;
 // ---- why a wrong answer looks the way it does. A problem may carry sl: ()=>[[answer, line], …], built only after a miss.
 // answer: the choice's own text, a number, an array of the typed boxes, or a test (v)=>bool on that same value. First match wins.
 const slipVal=(a,v)=>a.t==='c'?a.o[v]:a.t==='n'?parseFloat(String(v).replace(/,/g,'')):(Array.isArray(v)?v:[v]).map(x=>String(x).trim()===''?0:parseFloat(String(x).replace(/,/g,'')));
-function slipOf(p,v){if(!p||!p.a||!p.sl)return '';try{const x=slipVal(p.a,v),same=y=>typeof y==='function'?!!y(x):Array.isArray(x)?Array.isArray(y)&&y.length===x.length&&y.every((q,i)=>Math.abs(q-x[i])<1e-9):typeof x==='number'?typeof y==='number'&&Math.abs(y-x)<1e-9:String(y)===String(x);
+function slipOf(p,v){if(!p||!p.a)return '';if(!p.sl)return slipAuto(p,v);try{const x=slipVal(p.a,v),same=y=>typeof y==='function'?!!y(x):Array.isArray(x)?Array.isArray(y)&&y.length===x.length&&y.every((q,i)=>Math.abs(q-x[i])<1e-9):typeof x==='number'?typeof y==='number'&&Math.abs(y-x)<1e-9:String(y)===String(x);
  const r=(typeof p.sl==='function'?p.sl():p.sl).find(e=>e&&e[1]&&same(e[0]));return r?r[1]:''}catch(e){return ''}}
+// typed problems without lines of their own (grades 1-2 facts and stories): what the child's number gives in this very problem.
+// Every line is worked out from the numbers on screen and only said when the right answer fits the same reading.
+function slipAuto(p,v){try{const a=p.a,x=slipVal(a,v);
+ if(a.t==='m')return a.lab&&/한 묶음에|in each group/.test(a.lab[0])&&x&&a.v[0]!==a.v[1]&&x[0]===a.v[1]&&x[1]===a.v[0]?L('두 수가 서로 자리를 바꾸었어요.','The two numbers have traded places.'):'';
+ if(a.t!=='n'||typeof x!=='number'||!Number.isInteger(x)||!Number.isInteger(a.v)||x<0||x===a.v||a.pre)return '';
+ const t=String(p.q).replace(/<br\s*\/?>/g,' ').replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim(),j=(n,p1,p2)=>n+josa(n,p1,p2);if(/\d[.,/]\d/.test(t)||/class="[^"]*(fr|mix)/.test(String(p.q)))return '';
+ // an equation with one □: put the child's number in
+ const box=(t.match(/□/g)||[]).length,eq=t.match(/(?:^|[^\d+×÷−=□ ])\s*((?:\d+|□)(?: [+−×] (?:\d+|□))* = (?:\d+|□)(?: [+−×] (?:\d+|□))*)$/);
+ if(eq&&(eq[1].match(/□/g)||[]).length===1){const val=(e,n)=>e.replace('□',n).split(/ (?=[+−])/).reduce((s,w)=>{const m=/^([+−]) /.test(w),k=(m?w.slice(2):w).split(' × ').reduce((y,z)=>y*z,1);return w[0]==='−'?s-k:s+k},0);
+  let [l,r]=eq[1].split(' = ');if(!/□/.test(l))[l,r]=[r,l];if(l==='□')return '';if(val(l,a.v)!==val(r,0))return '';const got=val(l,x),want=val(r,0),put=l.replace('□',x);
+  if(got<0)return L(`□에 ${j(x,'을','를')} 넣으면 가진 수보다 더 많이 빼게 돼요.`,`With ${x} in the □, you would take away more than there is.`);
+  return /^\d+$/.test(r)?L(`□에 ${j(x,'을','를')} 넣으면 ${put} = ${got}${josa(got,'이에요','예요')}. ${want}${josa(want,'이','가')} 되어야 해요.`,`With ${x} in the □, ${put} = ${got}. It has to make ${want}.`)
+   :L(`□에 ${j(x,'을','를')} 넣으면 ${put} = ${got}${josa(got,'이에요','예요')}. 그런데 ${r} = ${want}${josa(want,'이에요','예요')}.`,`With ${x} in the □, ${put} = ${got}. But ${r} = ${want}.`)}
+ // a number split in two to make 10
+ const sp=t.match(/(\d+)[을를] (\d+)[과와] □로/)||t.match(/split (\d+) into (\d+) and □/);
+ if(sp){const w=+sp[1],o=+sp[2];return o+a.v===w?L(`${o}${josa(o,'과','와')} ${j(x,'을','를')} 모으면 ${o+x}${josa(o+x,'이에요','예요')}. ${w}${josa(w,'이','가')} 되어야 해요.`,`${o} and ${x} make ${o+x}. Together they have to make ${w}.`):''}
+ if(box||/[×÷]/.test(t))return '';
+ // the numbers of a story or a sum
+ const ns=(t.replace(/\d+관|[Tt]ank \d+/g,'').match(/\d+/g)||[]).map(Number),[b,c,d]=ns,read=L(' 무엇을 묻는지 문제를 다시 읽어 봐요.',' Read again what the question asks.');
+ if(ns.length===2){if(a.v===Math.abs(b-c)&&x===b+c)return L(`${j(x,'은','는')} ${b}${josa(b,'과','와')} ${j(c,'을','를')} 더한 수예요.`,`${x} is ${b} and ${c} added together.`)+(/=/.test(t)?L(' 빼는 문제예요.',' This one is a subtraction.'):read);
+  if(a.v===b+c&&x===Math.abs(b-c)&&b!==c)return L(`${j(x,'은','는')} ${Math.max(b,c)}에서 ${j(Math.min(b,c),'을','를')} 뺀 수예요.`,`${x} is ${Math.max(b,c)} take away ${Math.min(b,c)}.`)+(/=/.test(t)?L(' 더하는 문제예요.',' This one is an addition.'):read)}
+ if(ns.length===3){if(a.v===b+c+d)for(const [m,n,o] of [[b,c,d],[b,d,c],[c,d,b]])if(x===m+n)return L(`${j(x,'은','는')} ${m}${josa(m,'과','와')} ${n}만 더한 수예요. ${o}${josa(o,'이','가')} 남았어요.`,`${x} is only ${m} and ${n} added. There is still ${o}.`);
+  if(a.v===b-c+d&&a.v!==b+c+d&&b!==c*(b-c)){if(x===b-c)return L(`${j(x,'은','는')} ${b}에서 ${j(c,'을','를')} 뺀 수예요. ${d}${josa(d,'이','가')} 남았어요.`,`${x} is ${b} take away ${c}. There is still ${d}.`);if(x===b+c+d)return L(`${j(x,'은','는')} 세 수를 모두 더한 수예요. 빼야 하는 수도 있어요.`,`${x} is all three numbers added. One of them is taken away.`)}
+  if(d&&a.v*d===b*c&&x===b*c)return L(`${j(x,'은','는')} ${b} × ${c}예요. 똑같이 나누는 일이 남았어요.`.replace(`${c}예요`,`${c}${josa(c,'이에요','예요')}`),`${x} is ${b} × ${c}. The sharing is still to do.`)}
+ return p.gr<=2&&Math.abs(x-a.v)===1&&a.v<=20?L('딱 1만큼 달라요. 하나씩 다시 세어 봐요.','So close: just 1 away. Count once more, one by one.'):''}catch(e){return ''}}
 const A={
  n:(v,o={})=>({t:'n',v:rnd(v),...o}),
  c:(right,wrong,o={})=>{const r=String(right),k=o.k||4,w=[];for(const x of wrong){const s=String(x);if(s!==r&&!w.includes(s))w.push(s);if(w.length>=k-1)break}
@@ -14584,7 +14610,7 @@ const freshAq=()=>({st:[0,0,0,0,0],open:0,fish:[[],[],[],[],[]],lv:[1,1,1,1,1],d
 const freshS=()=>({v:1,created:dayKey(),name:L('관장님','Director'),av:'🧒',grade:0,start:0,at:{g:1,i:0},G:{},coins:150,pearls:5,tickets:3,tkt:{at:now(),c:0},xp:0,lvl:1,sp:0,skills:{},items:{hint:2,shield:1},boosts:{},
  fac:{ticket:1,toilet:1,snack:0,gift:0,mart:0},staff:[],board:{day:'',c:[]},car:{model:'van',color:'#ff6a5a',speed:0,magnet:0,shield:0,owned:['van']},store:{},dex:{},plush:{},claw:{day:'',used:0},
  stats:{solved:0,correct:0,first:0,wrong:0,secs:0,bestCombo:0,cleans:0,orders:0,feeds:0,drives:0,trips:0,caught:0,stars3:0,tanks:0,aqs:0,reviews:0,earned:0,hired:0,lessons:0},
- sk:{},hist:{},daily:{day:'',tasks:[],gift:false,chest:false,review:false},streak:{n:0,best:0,last:'',shields:0,dp:1},week:{key:'',days:[]},ach:[],log:[],
+ sk:{},redo:[],hist:{},daily:{day:'',tasks:[],gift:false,chest:false,review:false},streak:{n:0,best:0,last:'',shields:0,dp:1},week:{key:'',days:[]},ach:[],log:[],
  opt:{sound:true,voice:true,readQ:true,money:moneyDefault()},tut:{},last:now(),orders:{},deliveries:{day:'',n:0},
  walk:{seen:{},photo:{},day:'',been:[],toured:false,today:{day:'',ids:[]},fl:[],acc:0}});
 // money in problems for a new save: won in Korean. In English, US dollars on a US device (en-US, not set to a Canadian time
@@ -17043,6 +17069,7 @@ const hush=()=>{saySeq++;try{speechSynthesis.cancel()}catch(e){}};
 // ---------------------------------------------------------------- praise (lots of it, and for effort and growth too)
 const PRAISE={
  right:[['정답이에요!','Correct!'],['멋져요!','Awesome!'],['딩동댕!','Ding-ding!'],['완벽해요!','Perfect!'],['잘했어요!','Well done!'],['최고예요!','You’re the best!'],['물고기들이 박수 쳐요!','The fish are clapping!'],['척척박사네요!','You really know this!'],['대단해요!','Amazing!'],['역시 관장님!','That’s our director!'],['머리가 반짝반짝!','Your brain is sparkling!'],['훌륭해요!','Excellent!']],
+ redo:[['헷갈렸던 문제인데 이제 풀었어요. 잘했어요!','That kind was tricky before. Now you’ve got it!'],['다시 만나니까 풀 수 있어요. 멋져요!','It came back and you solved it. Great!']],
  retry:[['다시 해서 맞혔어요! 그게 진짜 실력이에요.','You tried again and got it — that’s real skill!'],['포기하지 않았네요. 멋져요!','You didn’t give up. Great!'],['이번엔 딱 맞혔어요!','Nailed it this time!']],
  wrong:[['괜찮아요, 같이 볼까요?','That’s okay — let’s look together.'],['아깝다! 방법을 알려 줄게요.','So close! Here’s how.'],['틀려도 괜찮아요. 틀리면서 배우는 거예요.','Mistakes help us learn.'],['거의 다 왔어요! 한 번 더 봐요.','Almost there! Let’s look again.']],
  combo:[['{n}연속 정답! 불타오른다!','{n} in a row! You’re on fire!'],['{n}연속! 멈출 수가 없네요!','{n} in a row! Unstoppable!'],['{n}연속 정답! 수학 고수!','{n} in a row! Math master!']]};
@@ -18784,7 +18811,8 @@ STEPS.add('fdiv',(()=>{const K=STFK,{J,ro,FJ,mx,cel,sn,frc,mxd,num,op,seg}=K;
 })();
 // ================================================================ lessons: Mooni teaches, the child practises, tanks open
 // Stage 0 learn (slides + 4 guided problems) · 1 practice · 2 practice+ · 3 challenge · 4 mastery show (8 questions, 6 to pass).
-// A wrong answer always shows how to solve it, then a fresh problem of the same kind comes; nothing is ever lost by trying.
+// A wrong answer always shows how to solve it; a fresh problem of the same kind comes back after one other problem, and once
+// more on a later day (REDO below). Nothing is ever lost by trying.
 // Where a skill has a written method or a strategy (steps.js), the Learn tank's problems are done step by step on a model.
 
 const STAGES=[
@@ -18922,12 +18950,30 @@ function mountProblem(el,p,o={}){const a=p.a;let vals=a.t==='f'?(a.mixed?['','',
   solve(v){if(locked)return;locked=true;if(a.t==='n'){vals[0]=String(v);refresh()}else if((a.t==='f'||a.t==='m')&&Array.isArray(v)&&v.length===vals.length){vals=v.map(String);refresh()}else if(a.t==='c')card.querySelectorAll('.choice').forEach((b,k)=>{if(k===a.v)b.classList.add('right')})},showHint(){paintHint(false);const hb=card.querySelector('.hintbtn');if(hb&&p.hint)hb.disabled=true}}}
 
 // ---------------------------------------------------------------- problems for a stage
-const genSafe=(sk,lv)=>{for(let k=0;k<5;k++){try{const p=lrTwin(()=>sk.gen(lv));if(p&&p.q&&p.a){if(p.lr)p.lr.k=lrKind(sk,lv,p);return p}}catch(e){console.warn(sk.id,e)}}return null};
+const genSafe=(sk,lv)=>{for(let k=0;k<5;k++){try{const p=lrTwin(()=>sk.gen(lv));if(p&&p.q&&p.a){p.gr=+sk.id[1];if(p.lr)p.lr.k=lrKind(sk,lv,p);return p}}catch(e){console.warn(sk.id,e)}}return null};
 // an earlier skill to review: one this child has mastered. A due one first (the earliest due; spaced review, core.js), else
 // one of the four practised longest ago
 function reviewSkill(exceptId){const ids=reviewIds(exceptId);if(!ids.length)return null;   // this grade and the one before (core.js)
  ids.sort((x,y)=>{const a=dueOf(S.sk[x]),b=dueOf(S.sk[y]);return a!==b?(a<b?-1:1):(S.sk[x].last||'')<(S.sk[y].last||'')?-1:1});
  const due=ids.filter(isDue);return SKILL_BY[due.length?due[0]:pick(ids.slice(0,4))]}
+
+// ---------------------------------------------------------------- a missed kind of problem comes back (REDO)
+// Reading an explanation is not the same as being able to do it, so the child solves that kind again with new numbers:
+// · in the same lesson, after one other problem (at most twice per kind; before the lesson ends at the latest)
+// · on a later day, as one problem of a practice tank or the Challenge: first the next day, then four days after a right answer
+// · after a missed Mastery Show, in the warm-up made of the missed kinds
+// S.redo: [{s: skill id, k: kind (lrKind), lv, due, st: 0|1}], at most REDO.MAX. The skip-ahead check leaves nothing here (those
+// ideas were not taught yet). Nothing about it is a score: the parents' report sees these as ordinary answers.
+const REDO={MAX:12,GAP:4,
+ list(){return Array.isArray(S.redo)?S.redo:(S.redo=[])},
+ // a new problem of kind k, not the one just missed when the kind has others
+ make(sk,k,lv,notQ){let same=null;for(let i=0;i<500;i++){const p=genSafe(sk,lv);if(!p)return null;if(!p.lr||p.lr.k!==k)continue;if(!notQ||REDO.sig(p)!==notQ)return p;same=p;if(i>250)break}return same},
+ sig:p=>[p.q,p.vis||'',JSON.stringify(p.a.v)].join('|').replace(/<[^>]*>/g,''),
+ keep(sid,k,lv){const l=REDO.list(),i=l.findIndex(x=>x.s===sid&&x.k===k);if(i>=0)l.splice(i,1);l.push({s:sid,k,lv,due:addDays(dayKey(),1),st:0});while(l.length>REDO.MAX)l.shift()},
+ // right on a later day: once more after GAP days, then it is done
+ kept(sid,k){const l=REDO.list(),i=l.findIndex(x=>x.s===sid&&x.k===k&&x.due<=dayKey());if(i<0)return;if(l[i].st){l.splice(i,1);return}l[i].st=1;l[i].due=addDays(dayKey(),REDO.GAP)},
+ due(){const t=dayKey(),bad=x=>!x||!SKILL_BY[x.s]||!x.k;if(REDO.list().some(bad))S.redo=S.redo.filter(x=>!bad(x));return S.redo.filter(x=>x.due<=t&&nearLevel(x.s)).sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:0)[0]||null},
+ of:sid=>REDO.list().filter(x=>x&&x.s===sid)};
 
 // ---------------------------------------------------------------- the lesson screen
 let LES=null;
@@ -18937,8 +18983,10 @@ function openStage(label){const st=$('stage');st.classList.remove('hidden');st.s
 function closeStage(){const st=$('stage');if(LES&&LES.view)LES.view.destroy();LES=null;hush();st.innerHTML='';st.className='stage hidden';['role','aria-modal','aria-label'].forEach(a=>st.removeAttribute(a));document.body.classList.remove('staged');setTimeout(flushLevelUp,350)}
 function startLesson(g,i,stage,mode='stage',o={}){audio();const sk=skillOf(g,i);if(!sk){toast(L('이 수업은 준비 중이에요.','This lesson is coming soon.'));return}
  if(!aqPlay(g,i)){plusLock(g,i);return}   // a Plus aquarium shows its lock card instead of starting (lessons, the skip-ahead test)
- const a=aqState(g,i),warm=!o.warmed&&needsWarm(a,stage,mode),spec=warm?WARM:mode==='test'?STAGES[4]:STAGES[stage];
- LES={g,i,sk,stage,mode,spec,warm,right:0,asked:0,first:0,wrong:0,combo:0,max:0,miss:0,hintsLeft:stage===0?99:1+skl('hint'),shield:false,coins:0,qn:0,reviewDone:0,t0:now(),wasRetry:false};
+ const a=aqState(g,i),warm=!o.warmed&&(!!o.warm||needsWarm(a,stage,mode)),spec=warm?WARM:mode==='test'?STAGES[4]:STAGES[stage];
+ LES={g,i,sk,stage,mode,spec,warm,right:0,asked:0,first:0,wrong:0,combo:0,max:0,miss:0,hintsLeft:stage===0?99:1+skl('hint'),shield:false,coins:0,qn:0,reviewDone:0,t0:now(),redo:[],redone:0};
+ // the warm-up before a new try at the Mastery Show starts with the kinds this child missed
+ if(warm)LES.redo=REDO.of(sk.id).slice(-3).map(x=>({k:x.k,lv:x.lv,at:0,n:1,q:''}));
  const st=openStage(aqDef(g,i).name);st.className='stage lesson';
  st.innerHTML=`<div class="lbar"><button type="button" class="lx" data-l="quit" aria-label="${mgW('leave')}">←</button><div class="ltitle"><b>${esc(aqDef(g,i).name)}</b><small>${mode==='test'?'🚀 '+L('바로 마스터 도전','Skip-ahead challenge'):warm?WARM.icon+' '+L(`${stage+1}번 수조 · ${WARM.ko}`,`Tank ${stage+1} · ${WARM.en}`):STAGES[stage].icon+' '+L(`${stage+1}번 수조 · ${STAGES[stage].ko}`,`Tank ${stage+1} · ${STAGES[stage].en}`)} · ${esc(sk.name)}</small></div>${aqbMini()}<div class="lcombo" id="lCombo"></div>${DOODLE.btn(g)}${mode==='test'?'':`<button type="button" class="lx lnote" data-l="note" aria-label="${L('개념 다시 보기','See the idea again')}">${artTag('hub-notebook','📒','nbi')}</button>`}</div>
   <div class="lprog" id="lProg"></div><div class="lbody" id="lBody"></div>`;
@@ -18984,12 +19032,16 @@ function openMathBook(g){MiniLesson.book({title:['수학 개념 노트','Math co
 function nextProblem(){const L_=LES,s=L_.spec,body=$('lBody'),ddb=document.querySelector('.stage.lesson [data-l=doodle]');body.onclick=null;body.classList.remove('stp-on');if(ddb)ddb.classList.remove('hidden');if(L_.view){L_.view.destroy();L_.view=null}
  if(s.fixed&&L_.qn>=s.fixed.length){finishStage();return}if(!s.fixed&&L_.right>=s.goal){finishStage();return}
  let lv=s.fixed?s.fixed[L_.qn]:pick(s.lv),sk=L_.sk,isReview=false;if(!s.fixed&&L_.miss>=2)lv=Math.max(1,lv-1);
- if(s.review&&L_.reviewDone<s.review&&L_.right===3){const rs=reviewSkill(sk.id);if(rs){sk=rs;lv=2;isReview=true;L_.reviewDone++}}
- let p=genSafe(sk,lv);if(!p&&isReview){sk=L_.sk;isReview=false;p=genSafe(sk,lv)}if(!p){toast(L('문제를 만들지 못했어요. 다시 시도해 주세요.','Couldn’t make a problem. Please try again.'));closeStage();go('home');return}
+ let p=null,back=null;
+ // a kind missed in this lesson, or one from an earlier day (REDO above)
+ if(!s.fixed&&L_.redo.length){const i=L_.right>=s.goal-1?0:L_.redo.findIndex(x=>L_.asked>=x.at);if(i>=0){const x=L_.redo.splice(i,1)[0];p=REDO.make(sk,x.k,x.lv,x.q);if(p){lv=x.lv;back={n:x.n,old:!!L_.warm}}}}
+ if(!p&&!s.fixed&&!L_.warm&&L_.stage>0&&!L_.oldRedo&&L_.right>=1&&L_.right<s.goal-1){const x=REDO.due(),k=x&&SKILL_BY[x.s];if(k){L_.oldRedo=1;p=REDO.make(k,x.k,x.lv);if(p){isReview=k!==sk;sk=k;lv=x.lv;back={n:1,old:true}}else S.redo.splice(S.redo.indexOf(x),1)}}
+ if(!p&&s.review&&L_.reviewDone<s.review&&L_.right>=3){const rs=reviewSkill(sk.id);if(rs){sk=rs;lv=2;isReview=true;L_.reviewDone++}}
+ if(!p)p=genSafe(sk,lv);if(!p&&isReview){sk=L_.sk;isReview=false;p=genSafe(sk,lv)}if(!p){toast(L('문제를 만들지 못했어요. 다시 시도해 주세요.','Couldn’t make a problem. Please try again.'));closeStage();go('home');return}
  // Learn tank: while the help for this skill's written method has not faded, its guided problems are ones the step view can show
- if(!isReview&&!L_.warm&&L_.mode==='stage'&&L_.stage===0&&STEPS.fading(sk)&&!STEPS.guideOf(sk,p)){for(let k=0;k<8;k++){const q=genSafe(sk,lv);if(q&&STEPS.guideOf(sk,q)){p=q;break}}}
- L_.cur={p,sk,isReview,first:true};updateLesson();if(!L_.asked&&!L_.qn&&!L_.cheered){L_.cheered=1;setTimeout(()=>{if(LES===L_)aqbCheer('start')},700)}
- body.innerHTML=`${isReview?`<div class="rvtag">🧠 ${L('복습 문제','Review')} · ${esc(sk.name)}</div>`:''}<div id="lQ"></div><div class="mooni small" id="lMooni"></div>`;
+ if(!back&&!isReview&&!L_.warm&&L_.mode==='stage'&&L_.stage===0&&STEPS.fading(sk)&&!STEPS.guideOf(sk,p)){for(let k=0;k<8;k++){const q=genSafe(sk,lv);if(q&&STEPS.guideOf(sk,q)){p=q;break}}}
+ L_.cur={p,sk,isReview,first:true,lv,back};updateLesson();if(!L_.asked&&!L_.qn&&!L_.cheered){L_.cheered=1;setTimeout(()=>{if(LES===L_)aqbCheer('start')},700)}
+ body.innerHTML=`${back?`<div class="rvtag redo">🔁 ${back.old?L('전에 헷갈렸던 문제','A kind that was tricky before'):L('비슷한 문제 한 번 더','One more like that')}${isReview?' · '+esc(sk.name):''}</div>`:isReview?`<div class="rvtag">🧠 ${L('복습 문제','Review')} · ${esc(sk.name)}</div>`:''}<div id="lQ"></div><div class="mooni small" id="lMooni"></div>`;
  // 👣 step by step (steps.js): the child carries out the method on a model and in the written layout, with help that fades
  if(!isReview&&!L_.warm&&L_.mode==='stage'&&L_.stage===0&&STEPS.guideOf(sk,p)){body.classList.add('stp-on');body.scrollTop=0;$('lMooni').classList.add('hidden');DOODLE.attach(null,L_.g);if(ddb)ddb.classList.add('hidden');   // the scratch pad belongs to answer cards
  
@@ -19018,14 +19070,18 @@ function onLessonAnswer(ok,secs,card,v,o={}){const L_=LES,c=L_.cur,s=L_.spec,bac
  if(ok){S.stats.correct++;L_.right++;if(c.first)L_.first++;L_.combo++;L_.max=Math.max(L_.max,L_.combo);S.stats.bestCombo=Math.max(S.stats.bestCombo,L_.combo);
   const base=Math.max(1,Math.round(2*Math.pow(tier(L_.g,L_.i),.7))),bonus=L_.combo>=3?1+.1*Math.min(L_.combo,10)*(1+.2*skl('combo')):1,c_=Math.round(base*bonus);L_.coins+=c_;earn(c_,{at:card.querySelector('.qtext')||card});addXP(4+L_.g);
   mission('solve');markPractice();
-  const msg=L_.miss>=1?praise('retry'):L_.combo>=3&&L_.combo%3===0?fill(praise('combo'),{n:L_.combo}):praise('right');L_.miss=0;
+  const cb=c.back;if(cb&&c.first)L_.redone++;if(c.first&&c.p.lr){L_.redo=L_.redo.filter(x=>!(c.sk===L_.sk&&x.k===c.p.lr.k&&x.lv<=c.lv));if(cb&&cb.old)REDO.kept(c.sk.id,c.p.lr.k)}
+  const msg=cb&&c.first?praise('redo'):L_.miss>=1?praise('retry'):L_.combo>=3&&L_.combo%3===0?fill(praise('combo'),{n:L_.combo}):praise('right');L_.miss=0;
   $('lMooni').innerHTML=`${MAV}<div class="bub good">${msg}</div>`;sfx(L_.combo>=3?'coin':'good');say(msg,{raw:true});if(L_.combo>=5&&L_.combo%5===0)celebrate('stars',16);
   if(s.fixed){L_.marks=L_.marks||[];L_.marks[L_.qn]=true;L_.qn++}
-  updateLesson();aqbAnswer(true,{retry:back,combo:L_.combo,strand:c.sk.strand});setTimeout(()=>{if(LES===L_)nextProblem()},950)}
+  updateLesson();aqbAnswer(true,{retry:back||!!cb,combo:L_.combo,strand:c.sk.strand});setTimeout(()=>{if(LES===L_)nextProblem()},950)}
  else{if(L_.shield===false&&(S.items.shield||0)>0&&L_.combo>=3){S.items.shield--;L_.shield=true;toast(L('🛡️ 실수 방패가 콤보를 지켰어요!','🛡️ Your shield saved the combo!'))}else L_.combo=0;
   S.stats.wrong++;L_.wrong++;L_.miss++;const msg=praise('wrong');$('lMooni').innerHTML=`${MAV}<div class="bub">${msg}</div>`;sfx('bad');
   const sl=slipOf(c.p,v);say(speakable(msg)+' '+(sl?speechOf(sl)+' ':'')+speechOf(c.p.exp),{raw:true});
   if(s.fixed){L_.marks=L_.marks||[];L_.marks[L_.qn]=false;L_.qn++}
+  // this kind comes back soon (new numbers), and once more on a later day
+  const kd=L_.mode!=='test'&&c.p.lr&&c.p.lr.k,tn=c.back?c.back.n:0;
+  if(kd){REDO.keep(c.sk.id,kd,c.lv);if(!s.fixed&&c.sk===L_.sk&&tn<2){L_.redo=L_.redo.filter(x=>x.k!==kd);L_.redo.push({k:kd,lv:c.lv,at:L_.asked+1,n:tn+1,q:REDO.sig(c.p)})}}
   updateLesson();aqbAnswer(false,{});const ex=card.querySelector('.qexp');ex.insertAdjacentHTML('beforeend',`<button type="button" class="btn next">${L('알겠어요! 다음 문제','Got it! Next')} ▶</button>`);ex.querySelector('.next').addEventListener('click',()=>{sfx('tap');hush();nextProblem()});STEPS.after(L_,c,card,v);STORY.afterMiss(L_,c,card);ex.scrollIntoView({behavior:'smooth',block:'nearest'})}
  c.first=false;save(true)}
 
@@ -19035,12 +19091,13 @@ function finishStage(){const L_=LES,{g,i,sk,stage,mode,spec}=L_,a=aqState(g,i),d
  const acc=L_.asked?L_.first/L_.asked:0;let stars,passed=true;
  if(spec.fixed){const r=(L_.marks||[]).filter(Boolean).length;passed=mode==='test'?r>=TEST_PASS:r>=spec.pass;stars=r>=8?3:r>=7?2:1;L_.mr=r}else stars=acc>=.9?3:acc>=.7?2:1;
  const body=$('lBody');$('lProg').innerHTML='';
- if(!passed){a.tries++;if(mode==='stage'&&stage===4)a.mf=(a.mf||0)+1;save();const need=mode==='test'?TEST_PASS:spec.pass;
+ if(!passed){a.tries++;if(mode==='stage'&&stage===4)a.mf=(a.mf||0)+1;save();const need=mode==='test'?TEST_PASS:spec.pass,drill=mode==='stage'&&stage===4&&!needsWarm(a,stage,mode)&&REDO.of(sk.id).length>0;
   body.innerHTML=`<div class="result"><div class="big">💪</div><h2>${L(`${L_.mr}개 맞혔어요!`,`You got ${L_.mr} right!`)}</h2><p>${mode==='test'?L(`바로 마스터하려면 ${need}개가 필요해요. 하나씩 수조를 열면서 배우면 금방 할 수 있어요!`,`You need ${need} to skip ahead. Open the tanks one by one and you’ll get there fast!`):L(`${need}개 이상이면 통과예요. 조금만 더 연습하면 꼭 할 수 있어요! 틀린 문제의 풀이를 다시 떠올려 봐요.`,`${need} right passes. A little more practice and you’ll do it! Think back to the explanations.`)}</p>${needsWarm(a,stage,mode)?`<p class="muted">✏️ ${L('다음에는 몸풀기 문제 4개를 먼저 풀고 마스터 쇼를 해요.','Next time, 4 warm-up questions come first, then the show.')}</p>`:''}${coachLine('try')}${aqbSay('lose')}
    ${slidesOf(sk,0).length?`<button type="button" class="btn ghost wide relearn" data-r="learn">${mgW('seeIdea')}</button>`:''}
-   <div class="row"><button class="btn ghost" data-r="home">${L('아쿠아리움으로','Back to aquarium')}</button><button class="btn" data-r="again">${L('다시 도전','Try again')} 🔁</button></div></div>`;
+   ${drill?`<button type="button" class="btn wide" data-r="drill">✏️ ${L('헷갈린 문제만 연습하고 도전','Practise the tricky ones, then try')}</button>`:''}
+   <div class="row"><button class="btn ghost" data-r="home">${L('아쿠아리움으로','Back to aquarium')}</button><button class="btn${drill?' ghost':''}" data-r="again">${L('다시 도전','Try again')} 🔁</button></div></div>`;
   say(L('정말 잘했어요. 조금만 더 하면 돼요! 다시 도전해 볼까요?','You did really well. Just a little more! Want to try again?'));
-  body.onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;sfx('tap');const r=b.dataset.r;if(r==='learn'){hush();MiniLesson.open(mathLesson(sk,0));return}if(r==='again'){startLesson(g,i,stage,mode)}else{closeStage();go('home')}};return}
+  body.onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;sfx('tap');const r=b.dataset.r;if(r==='learn'){hush();MiniLesson.open(mathLesson(sk,0));return}if(r==='drill'){startLesson(g,i,stage,mode,{warm:true})}else if(r==='again'){startLesson(g,i,stage,mode)}else{closeStage();go('home')}};return}
  // rewards (toasts wait until the stars have landed: core.js toast)
  TOAST_HOLD=now()+1900;
  const firstTime=mode==='test'?!a.done:a.st[stage]===0;let coins=Math.round((30+12*(mode==='test'?4:stage))*Math.pow(tier(g,i),.8)*(1+.1*stars)*(firstTime?1:.5));const xp=firstTime?20+6*(mode==='test'?4:stage):10;
@@ -19068,6 +19125,7 @@ function finishStage(){const L_=LES,{g,i,sk,stage,mode,spec}=L_,a=aqState(g,i),d
   ${came.length?`<p class="came">🚚 ${L('함께 온 친구들도 1번 수조로 이사 왔어요!','Your friends moved into tank 1 too!')}</p><div class="came-row">${came.map(id=>fishImgTag(id,'swimin')).join('')}</div>`:''}
   <div class="rew"><span>${COIN} +${short(coins)}</span><span>✨ XP +${xp}</span><span>${TICKET} +${firstTime?2:1}</span>${grand?`<span>${PEARL} +${stars===3?3:2}</span>`:''}</div>
   ${spec.fixed?`<p class="acc">${L(`${L_.mr}/8 정답`,`${L_.mr}/8 right`)}</p>`:young?'':`<p class="acc">${L(`첫 시도 정답률 ${Math.round(acc*100)}% · 최고 ${L_.max}연속`,`First-try accuracy ${Math.round(acc*100)}% · best run ${L_.max} in a row`)}</p>`}
+  ${L_.redone?`<p class="redone">🔁 ${L(`헷갈렸던 문제를 다시 만나 ${L_.redone}번 맞혔어요!`,L_.redone>1?`Tricky kinds came back, and you got ${L_.redone} right!`:'A tricky kind came back, and you got it right!')}</p>`:''}
   ${task?`<p class="mastered">✅ ${L('과제를 마쳤어요!','Task done!')}</p>`:''}${ops?ops.html:''}
   <div class="row${task?' wrap':''}">${task?`<button class="btn ghost" data-r="main">🏠 ${L('메인 화면으로','Main page')}</button>`:''}<button class="btn${ops?' ghost':''}" data-r="home">${L('수조 보러 가기','See the tank')} 🐠</button></div></div>`;
  {const m=$('stage').querySelector('.lbar .mgb-mini'),n=aqbMini();if(m&&n)m.outerHTML=n}   // an egg that hatched in this lesson shows as the baby now

@@ -190,7 +190,7 @@ function mgSayable(t,lang){t=String(t==null?'':t);const ko=lang!=='en',o=t;
   const w=ORD[D];return a+(!w?n+' over '+d:N===1?(D===2?'one half':'one '+w):n+' '+(D===2?'halves':w+'s'))});
  // units after a number become words (single-letter units only after a space, so 1990s stays 1990s)
  const UW={km:['킬로미터','kilometre'],cm:['센티미터','centimetre'],mm:['밀리미터','millimetre'],kg:['킬로그램','kilogram'],mL:['밀리리터','millilitre'],min:['분','minute'],m:['미터','metre'],g:['그램','gram'],L:['리터','litre'],h:['시간','hour'],s:['초','second'],t:['톤','tonne']};
- t=t.replace(/(\d[\d,.]*)(?:\s?(km|cm|mm|kg|mL|min)|\s(m|g|L|h|s|t))(?![A-Za-z가-힣²³])/g,(m,n,a,b)=>{const u=UW[a||b];return n+' '+(ko?u[0]:u[1]+(n==='1'?'':'s'))});
+ t=t.replace(/(\d[\d,.]*)(?:\s?(km|cm|mm|kg|mL|min)|\s(m|g|L|h|s|t))(?![A-Za-z가-힣²³])/g,(m,n,a,b)=>{const u=UW[a||b];return n+' '+(ko?u[0]:u[1]+(n==='1'?'':'s'))}); t=t.replace(/(^|[^A-Za-z_])(km|cm|mm|kg|mL)(?![A-Za-z_²³\/])/g,(m,b,u)=>b+(/\d/.test(b)?' ':'')+(ko?UW[u][0]:UW[u][1]+'s')); /* a unit with no number in front: "몇 cm일까요?" */
  t=t.replace(/(\d)\s*%/g,'$1'+(ko?' 퍼센트':' percent'));
  t=t.replace(/\s*÷\s*/g,ko?' 나누기 ':' divided by ').replace(/(\p{L})\s*×(\d+)(?![\d.,]*\s*[=×÷+−-])/gu,'$1, $2').replace(/\s*×\s*/g,ko?' 곱하기 ':' times '); /* "Hint bulb ×3" (no space after ×) is a count; "× 2, × 3" stays "times" */
  t=t.replace(/([\d□)\]])\s*\+\s*(?=[\d□(\[])/g,'$1'+(ko?' 더하기 ':' plus '));
@@ -17037,7 +17037,7 @@ const minusSay=t=>String(t).replace(/(\S)\s+−\s+(?=\S)/g,'$1'+(LANG!=='en'?' �
  if(ko)t=t.replace(/괄호 닫고\s*=\s*\?/g,'괄호 닫고, 답은 얼마일까요?').replace(/괄호 닫고\s*=\s*/g,'괄호 닫고, 답은 ');
  const U=ko?[['km/h',' 킬로미터'],['cm³','세제곱센티미터'],['m³','세제곱미터'],['cm²','제곱센티미터'],['m²','제곱미터'],['km²','제곱킬로미터'],['mm²','제곱밀리미터'],['°C','도'],['mm','밀리미터'],['cm','센티미터'],['km','킬로미터'],['mL','밀리리터'],['kg','킬로그램'],['m','미터'],['L','리터'],['g','그램'],['t','톤'],['°','도'],['%','퍼센트'],['¢','센트']]
   :[['km/h',' kilometres per hour'],['cm³',' cubic centimetres'],['m³',' cubic metres'],['cm²',' square centimetres'],['m²',' square metres'],['km²',' square kilometres'],['mm²',' square millimetres'],['°C',' degrees Celsius'],['mm',' millimetres'],['cm',' centimetres'],['km',' kilometres'],['mL',' millilitres'],['kg',' kilograms'],['m',' metres'],['L',' litres'],['g',' grams'],['t',' tonnes'],['°',' degrees'],['%',' percent'],['¢',' cents'],['min',' minutes'],['h',' hours']];
- for(const [u,w] of U){const re=new RegExp('(\\d)\\s?'+u.replace(/[.*+?^${}()|[\]\\/]/g,'\\$&')+(/^[a-zA-Z]+$/.test(u)?'(?![a-zA-Z])':''),'g');t=t.replace(re,'$1'+(ko?' ':'')+w)}
+ for(const [u,w] of U){const re=new RegExp('(\\d)\\s?'+u.replace(/[.*+?^${}()|[\]\\/]/g,'\\$&')+(/^[a-zA-Z]+$/.test(u)?'(?![a-zA-Z])':''),'g');t=t.replace(re,'$1'+(ko?' ':'')+w)} /* a unit with no number in front ("몇 cm일까요?", "□ mL", an answer that is just "g") is a word too, never spelled out */ t=t.replace(/(^|[^A-Za-z])km\/h/g,(m,b)=>b+(ko?'시속 킬로미터':'kilometres per hour'));t=t.replace(/(^|[^A-Za-z_.'’])(km|cm|mm|kg|mL|m|g|L|t)(?![A-Za-z²³\/]|['’][A-Za-z])/g,(m,b,u)=>b+(ko?U.find(x=>x[0]===u)[1]:U.find(x=>x[0]===u)[1].trim()));if(!ko)t=t.replace(/□ (h|min)(?![A-Za-z])/g,(m,u)=>'□ '+(u==='h'?'hours':'minutes'));t=t.replace(/°C/g,ko?'도':' degrees Celsius').replace(/몇\s?°/g,'몇 도').replace(/몇\s?%/g,'몇 퍼센트');
  // exactly 1 of a unit is singular: "1 cent" (a penny), "1 centimetre", "1 square metre", "1 degree Celsius"
  if(!ko)t=t.replace(/(^|[^\d.,])1 ((?:square |cubic )?(?:kilo|centi|milli)?(?:metre|litre|gram)|cent|tonne|degree|minute|hour)s\b/g,'$11 $2');
  if(!ko)t=t.replace(/\$(\d{1,3}(?:,\d{3})+|\d+)\.(\d\d)/g,(m,d,c)=>`${d.replace(/,/g,'')} dollar${d==='1'?'':'s'} and ${+c} cent${+c===1?'':'s'}`).replace(/\$(\d{1,3}(?:,\d{3})+|\d+)/g,(m,d)=>`${d.replace(/,/g,'')} dollar${d==='1'?'':'s'}`); // "$1, $5" keeps its commas
@@ -17047,6 +17047,7 @@ const minusSay=t=>String(t).replace(/(\S)\s+−\s+(?=\S)/g,'$1'+(LANG!=='en'?' �
  t=t.replace(/([\d□])\s+:\s+(?=[\d□])/g,ko?'$1 대 ':'$1 to ');
  if(ko){t=t.replace(/(\S+)\s*=\s*\?/g,(m,w)=>`${w}${josa(w,'은','는')} 얼마일까요?`).replace(/(\S+)\s*=\s*/g,(m,w)=>`${w}${josa(w,'은','는')} `).replace(/□/g,'네모')}
  else t=t.replace(/\s*=\s*\?/g,' equals what?').replace(/\s*=\s*/g,' equals ').replace(/□/g,'what number');
+ if(!ko)t=t.replace(/\b(half|halves|thirds?|(?:four|fif|six|seven|eigh|nin|ten|eleven|twelf)ths?)( +)h(?![A-Za-z])/g,'$1 of an hour');
  return t.replace(/[()…·•]/g,' ').replace(/\s+/g,' ').replace(/\s+,/g,',').replace(/,(\s*,)+/g,',').trim()} // only commas: a spaced "?" is a blank the coach reads as "the box"
 // text from question HTML: pieces marked data-say are read their own way (box.contains, not isConnected: the box is never in
 // the page, so isConnected was always false and data-say never applied before 2026-12-07; a piece inside one already

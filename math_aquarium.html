@@ -1077,6 +1077,9 @@ main{width:min(780px,100%);margin:0 auto;padding:10px max(12px,env(safe-area-ins
 .qhint{margin-top:8px;background:#fff8d6;border-radius:14px;padding:10px 12px;font-weight:700;line-height:1.5}
 .qh2-b{display:block;margin:8px 0 0;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:#fff;box-shadow:0 3px 0 #f0d98a;font-weight:800;font-size:14px;color:var(--ink)}
 .qhint2{margin-top:8px;padding-top:8px;border-top:1.5px dashed #f0d98a}.qh2-v{margin-top:6px}
+.qh2-t p{margin:0;padding:3px 0 3px 10px;border-left:4px solid transparent}.qh2-t p+p{margin-top:4px}.qh2-t p.now:not(:only-child){border-left-color:#f0b93a}
+.qh2-n{display:flex;align-items:center;gap:8px;margin-top:8px}.qh2-n:empty{display:none}.qh2-n button{min-height:44px;min-width:44px;border:0;border-radius:12px;background:#fff;box-shadow:0 3px 0 #f0d98a;font-weight:800;font-size:15px;color:var(--ink)}.qh2-n .qh2-m{padding:0 18px}
+.qh2-d{display:flex;gap:5px;margin-left:auto}.qh2-d i{width:9px;height:9px;border-radius:50%;background:#eadba2}.qh2-d i.on{background:#c98a00}
 .qexp{margin-top:10px;background:#f1f6ff;border:2px solid #b9d6ff;border-radius:16px;padding:12px;line-height:1.55}.exp-a{font-weight:900;font-size:18px;margin-bottom:6px}.exp-t{font-weight:600}.qexp .btn{margin-top:10px;width:100%}
 .qcard.ok{animation:glow .7s}.qcard.no .inp{animation:shake .4s}
 .shake{animation:shake .4s}
@@ -2847,6 +2850,21 @@ const EN_ORD={2:'half',3:'third',4:'fourth',5:'fifth',6:'sixth',7:'seventh',8:'e
 const enOrd=d=>EN_ORD[d]||d+(d%100>=11&&d%100<=13?'th':({1:'st',2:'nd',3:'rd'}[d%10]||'th'));
 const enFrac=(n,d)=>d===2?(n===1?'one half':n+' halves'):d===1?String(n):n+' '+enOrd(d)+(n===1?'':'s');
 const frSay=(n,d)=>L(`${d}분의 ${n}`,enFrac(n,d));
+// a fuller hint in steps, one idea each: cut only between sentences or before ① ② ③, never inside a tag, quotation marks or brackets.
+// A ? on its own is the box to fill, not the end of a sentence. A short hint stays whole; very short pieces are joined; at most four steps. The pieces joined with a space are the hint itself.
+function hintSteps(html){const s=String(html==null?'':html).trim(),en=LANG==='en',long=en?80:45,small=en?24:12,pair=en?55:30,len=x=>x.replace(/<[^>]*>/g,'').length;
+ if(len(s)<=long)return s?[s]:[];
+ const tk=s.match(/<\/?[a-zA-Z][^>]*>|[\s\S]/g),lists=/①\s[\s\S]*②\s/.test(s.replace(/<[^>]*>/g,'')),out=[];let cur='',txt='',depth=0,q=0,dq=false,br=0,no=0;
+ tk.forEach((x,i)=>{if(x.length>1){if(x[1]==='/')depth--;else if(!/^<(?:br|img|hr)\b|\/>$/.test(x))depth++;cur+=x;return}
+  if(x==='“')q++;else if(x==='”')q--;else if(x==='"')dq=!dq;else if(x==='(')br++;else if(x===')')br--;
+  if(x===' '&&!depth&&q<=0&&!dq&&br<=0){const nx=tk[i+1]||'';
+   if(lists&&nx==='①②③④⑤⑥'[no]&&tk[i+2]===' '||/(?:[^\s.!?][.!?]|\?\.)$/.test(txt)&&!/[a-z]/.test(nx)||/[.!?]["”)]$/.test(txt)&&/[A-Z]/.test(nx)){if(cur.trim())out.push(cur.trim());cur='';txt='';return}}
+  if(x==='①②③④⑤⑥'[no])no++;cur+=x;txt+=x});
+ if(cur.trim())out.push(cur.trim());
+ const mark=x=>/^[①-⑳]/.test(x);
+ for(let i=0;i<out.length-1;){const a=len(out[i]),b=len(out[i+1]);if((a<small||b<small||a+b<pair)&&!(mark(out[i])&&mark(out[i+1]))){out.splice(i,2,out[i]+' '+out[i+1])}else i++}
+ while(out.length>4){let k=0;const w=i=>len(out[i])+len(out[i+1])+(mark(out[i+1])?999:0);for(let i=1;i<out.length-1;i++)if(w(i)<w(k))k=i;out.splice(k,2,out[k]+' '+out[k+1])}
+ return out}
 const fr=(n,d)=>`<span class="fr" data-say="${esc(frSay(n,d))}"><b>${N(n)}</b><i>${N(d)}</i></span>`;
 const mixedSay=(w,n,d)=>L(`${w}${josa(w,'과','와')} ${d}분의 ${n}`,`${w} and ${enFrac(n,d)}`);
 const mixed=(w,n,d)=>`<span class="mxd" data-say="${esc(mixedSay(w,n,d))}">${N(w)}${fr(n,d)}</span>`;
@@ -18194,6 +18212,11 @@ function mountProblem(el,p,o={}){const a=p.a;let vals=a.t==='f'?(a.mixed?['','',
  const refresh=()=>{const inp=card.querySelector('.inp');if(inp)inp.innerHTML=inputHTML();const hb=card.querySelector('.hintbtn small');if(hb&&o.hintLabel)hb.textContent=o.hintLabel()};refresh();
  // the hint: the short tip first; a problem may carry hint2 (text, or {t, vis}), a fuller hint with this problem's own numbers that never gives the answer
  const paintHint=spoken=>{const h=card.querySelector('.qhint'),t=p.hint||(spoken?L('천천히 다시 읽어 봐요.','Read it again slowly.'):'');h.innerHTML=`<div class="qh-t">💡 ${t}</div>${p.hint2?`<button type="button" class="qh2-b" data-x="hint2">🔎 ${L('더 자세히','Tell me more')}</button><div class="qhint2 hidden"></div>`:''}`;h.classList.remove('hidden');if(spoken)say(h.querySelector('.qh-t').textContent)};
+ let h2Steps=[],h2At=0;
+ const nextHint=()=>{const box=card.querySelector('.qhint2'),n=h2Steps.length;if(!box||h2At>=n)return;const t=h2Steps[h2At++],ls=box.querySelector('.qh2-t'),left=n-h2At;
+  ls.querySelectorAll('.now').forEach(x=>x.classList.remove('now'));ls.insertAdjacentHTML('beforeend',`<p class="now">${h2At===1?'🔎 ':''}${t}</p>`);
+  box.querySelector('.qh2-n').innerHTML=n<2?'':`<button type="button" class="qh2-s" data-x="h2say" aria-label="${L('다시 듣기','Hear it again')}">🔊</button>${left?`<button type="button" class="qh2-m" data-x="h2next">${L('다음','Next')} ▶</button>`:''}<span class="qh2-d" role="img" aria-label="${L(`${n}단계 중 ${h2At}단계`,`Step ${h2At} of ${n}`)}">${h2Steps.map((_,k)=>`<i class="${k<h2At?'on':''}"></i>`).join('')}</span>`;
+  say(speechOf(t),{raw:true});try{box.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(e){}};
  const readQ=()=>{const h=o.readHint&&p.hint?speechOf(p.hint):'';if(!h){p.say?say(p.say):say(speechOf(p.q),{raw:true});return}say((p.say?speakable(p.say):speechOf(p.q))+' '+h,{raw:true})};   // readHint: the hint is on screen from the start, so it is read after the question
  const submit=()=>{if(locked)return;let v;if(a.t==='c')return;const empty=(x,k)=>(x===''&&!(k===0&&a.mixed&&a.imp))||x==='-'||x==='.';if(vals.some(empty)){card.querySelector('.inp').classList.remove('shake');void card.offsetWidth;card.querySelector('.inp').classList.add('shake');sfx('tap');const k=vals.findIndex(empty);if(k>=0){focus=k;refresh()}return}
   v=a.t==='n'?vals[0]:vals.slice();answer(v)};
@@ -18210,7 +18233,11 @@ function mountProblem(el,p,o={}){const a=p.a;let vals=a.t==='f'?(a.mixed?['','',
  const handle=b=>{
   if(b.dataset.x==='say'){readQ();return}
   if(b.dataset.x==='hint'){if(o.useHint&&o.useHint()){paintHint(true);b.disabled=true}refresh();return}
-  if(b.dataset.x==='hint2'){const h2=p.hint2,o2=typeof h2==='string'?{t:h2}:h2,box=card.querySelector('.qhint2');if(!o2||!box)return;sfx('tap');b.remove();box.innerHTML=`<div class="qh2-t">🔎 ${o2.t}</div>${o2.vis?`<div class="qvis qh2-v">${o2.vis}</div>`:''}`;box.classList.remove('hidden');say(speechOf(o2.t),{raw:true});try{box.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(e){}return}
+  // the fuller hint comes one step at a time: a step is shown and read, the next waits for a tap; steps already read stay on screen
+  if(b.dataset.x==='hint2'){const h2=p.hint2,o2=typeof h2==='string'?{t:h2}:h2,box=card.querySelector('.qhint2');if(!o2||!box)return;sfx('tap');b.remove();h2At=0;h2Steps=hintSteps(o2.t);
+   box.innerHTML=`<div class="qh2-t"></div>${o2.vis?`<div class="qvis qh2-v">${o2.vis}</div>`:''}<div class="qh2-n"></div>`;box.classList.remove('hidden');nextHint();return}
+  if(b.dataset.x==='h2next'){sfx('tap');nextHint();return}
+  if(b.dataset.x==='h2say'){say(speechOf(h2Steps[h2At-1]),{raw:true});return}
   if(locked)return;
   if(b.dataset.c!=null){sfx('tap');answer(+b.dataset.c);return}
   if(b.dataset.box!=null){focus=+b.dataset.box;sfx('tap');refresh();return}

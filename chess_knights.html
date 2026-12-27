@@ -2694,7 +2694,7 @@ function reviewer(moves,me,o={}){
   // the last board first: what happened later in the game is then already known to the earlier boards
   if(stage===1){const x=look(k,Math.max(12,Math.min(o.per||110,left(.62)/(k+1)))),s=x.r?x.r.score:x.end,mine=x.p.turn===me;val[k]=mine?s:-s;if(x.r)bst[k]=x.p.uci(x.r.move);
    if(--k<0){for(const e of P){e.bs=val[e.i];e.ps=val[e.i+1];if(bst[e.i]===e.u)e.ps=Math.max(e.ps,e.bs);e.w=drop(e.bs,e.ps);if(e.bs>MATE-200&&e.ps<=MATE-200)e.w=Math.max(e.w,.12)}
-    C=P.filter(e=>e.w>=(lostGame?.045:.12)).sort((a,b)=>b.w-a.w).slice(0,lostGame?7:5);k=0;stage=C.length?2:3}return false}
+    C=P.filter(e=>e.w>=(lostGame?.045:.12)).sort((a,b)=>b.w-a.w).slice(0,lostGame?7:5);k=0;stage=C.length?2:4}return false}
   if(stage===2){const e=C[k],t=Math.max(40,Math.min(450,left(.97)/(C.length-k)/2)),a=look(e.i,t,o.margin||40),q=a.p,b=look(e.i+1,t),L=a.r.list,s2=b.r?-b.r.score:-b.end;
    const own=L.find(x=>q.uci(x.m)===e.u);let bs=L[0].s,ps=s2;if(own&&L[0]===own)ps=bs;ps=Math.min(ps,bs);
    e.bs=bs;e.ps=ps;e.best=q.uci(L[0].m);e.drop=cut(bs)-cut(ps);e.w=drop(bs,ps);if(bs>MATE-200&&ps<=MATE-200)e.w=Math.max(e.w,.12);e.depth=a.r.depth;val[e.i]=bs;val[e.i+1]=ps;
@@ -2706,7 +2706,10 @@ function reviewer(moves,me,o={}){
     const m0=matCalm(q,me),h=playAll(q,[e.u].concat(pv.slice(0,5)));const m1=matCalm(q,me);while(q.hist.length>h.h)q.undo();if(e.reply){const x=playAll(q,[e.u]),rm=q.fromUci(e.reply);e.rw=rm?tell(q,rm,b.r.pv.slice(1),b.r.score):[];while(q.hist.length>x.h)q.undo()}
     e.lost=ps<-(MATE-200)?0:Math.max(0,m0-m1);
     mist.push(e)}
-   if(++k>=C.length)stage=3;return false}
+   if(++k>=C.length){k=0;C=mist.filter(x=>x.kind==='better'&&x.w<.2);stage=C.length?3:4}return false}
+  // a small difference with nothing to point at is checked once more: both moves are played and looked at for the same time
+  if(stage===3){const e=C[k],after=u=>{const p=new Position(fens[e.i]);p.make(p.fromUci(u));if(!p.legal().length)return p.inCheck()?MATE:0;return -Strong.think(p,{ms:ms*.035}).score},b=after(e.best),q=after(e.u);
+   e.w2=drop(b,q);if(++k>=C.length)stage=4;return false}
   return true}
  // facts about the whole game, each one counted on the board, never guessed
  function sum(){const p=new Position(),us=me,S={ph:[0,0,0],small:0,big:0,good:0,my:0,dev:0,castled:0,queen:0,topAt:-1,top:0,turn:-1,home:1,devAt:0};let my=0;const out={},home=us===WHITE?[113,118,114,117]:[1,6,2,5];
@@ -2719,9 +2722,12 @@ function reviewer(moves,me,o={}){
   for(let i=1;i<=n;i++){const v=cut(val[i]);if(v>S.top){S.top=Math.round(v);S.topAt=i}}
   // the board after which I was never close to even again
   let i=n;while(i>0&&cut(val[i])<-120)i--;S.turn=i<n?i:-1;S.end=Math.round(cut(val[n]));S.mat=matOf(p,us);S.ph=S.ph.map(x=>Math.round(x*100));return S}
- function result(){const max=lostGame?4:3;return {v:REV_V,n:P.length,ms:Date.now()-T0,curve:val.map(x=>Math.round(Math.max(-999,Math.min(999,cut(x))))),sum:n?sum():null,mist:mist.sort((a,b)=>b.w-a.w).slice(0,max).sort((a,b)=>a.i-b.i).map(e=>({ply:e.i,fen:fens[e.i],prevFen:fens[e.i-1],prev:ok[e.i-1],
+ // "there was a better move" with nothing to point at is said only when the difference is big or was still there
+ // at the second look; a lost game keeps at least one moment. L: biggest first
+ function sure(L){const ok=L.filter(e=>e.kind!=='better'||e.w>=.2||(e.w>=.1&&e.w2>=.045));if(lostGame&&!ok.length&&L[0])ok.push(L.slice().sort((a,b)=>(b.w2||0)-(a.w2||0))[0]);return ok}
+ function result(){const max=lostGame?4:3;return {v:REV_V,n:P.length,ms:Date.now()-T0,curve:val.map(x=>Math.round(Math.max(-999,Math.min(999,cut(x))))),sum:n?sum():null,mist:sure(mist.sort((a,b)=>b.w-a.w)).slice(0,max).sort((a,b)=>a.i-b.i).map(e=>({ply:e.i,fen:fens[e.i],prevFen:fens[e.i-1],prev:ok[e.i-1],
   u:e.u,best:e.best,alts:e.alts||[],reply:e.reply,drop:e.drop,wd:+e.w.toFixed(2),big:e.big?1:0,bs:e.bs,ps:e.ps,kind:e.kind,d:e.d,why:e.why,rw:e.rw||[],line:e.line,bline:e.bline,lost:e.lost,depth:e.depth}))}}
- return {step,result,get prog(){return stage===1?(1-k/Math.max(1,n))*.62:stage===2?.62+k/C.length*.38:1},run(){while(!step());return result()}};
+ return {step,result,get prog(){return stage===1?(1-k/Math.max(1,n))*.62:stage===2?.62+k/C.length*.28:stage===3?.9+k/C.length*.1:1},run(){while(!step());return result()}};
 }
 
 return {Position,START_FEN,sqName,sqOf,typeOf,colorOf,WHITE,BLACK,P,N,B,R,Q,K,LETTER,bestMove,evaluate,MATE,judge,reviewer,botStyle,Strong,tell,hintFor,REV_V};

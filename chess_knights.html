@@ -958,6 +958,7 @@ main{width:min(1120px,100%);margin:0 auto;padding:14px max(12px,env(safe-area-in
 .bar .caps{font-size:18px;letter-spacing:-5px;min-height:20px;white-space:nowrap}
 /* many captured pieces slide over each other instead of making the page wider than a phone */
 .bar .caps{display:flex;align-items:center;min-width:0;padding-right:4px}.bar .caps .pc{flex:0 1 19px;min-width:0;overflow:visible}.bar .caps .pc>*{display:block;width:22px;max-width:none;height:22px}.bar .caps em{flex:none}
+.gwhab{display:grid;gap:8px;justify-items:start;margin:10px 0 12px}.gwhab>b{font-size:15px;color:#4a3fc0}.gwhab p{margin:0;font-size:18px;font-weight:900;line-height:1.35;word-break:keep-all}.hbrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.hbrow i{width:26px;height:26px;border-radius:50%;border:2px solid #cfd2ea;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:15px;color:#fff}.hbrow i.on{background:#1f9d55;border-color:#1f9d55}.hbrow small{font-size:13px;font-weight:800;color:#5b6080}
 .bar .caps em{font-style:normal;letter-spacing:0;font-size:13px;font-weight:900;margin-left:8px;background:rgba(255,255,255,.2);border-radius:99px;padding:1px 7px}
 .bar .turn{font-size:13px;font-weight:900;border-radius:99px;padding:5px 11px;background:rgba(255,255,255,.18)}
 .bar .turn.on{background:var(--gold);color:#3b2a00;animation:pulse 1.6s infinite}
@@ -7502,7 +7503,7 @@ function startBattle(bi,me,{boss=null,resume=null,ready=false,taught=false,back=
  // (r10, D-fast) the placement game is for a child who already plays, so it starts at once too. The lessons stay in the notebook.
  const young=youngBud(bi);
  if(!resume&&!ready&&!young&&!place){chBefore(BATTLE_LS,n=>startBattle(bi,me,{boss,ready:true,taught:n>0,back,goal}));return}
- const bot=botOf(bi),pos=new Position();
+ const bot=botOf(bi),pos=new Position(),hb=!resume&&!bot.bud&&!place&&!redo?habitOf(S.games):null;
  setupGame('battle');PZ=null;DR=null;
  BT={bi,bot,me,boss,moves:[],sans:[],keys:{},over:false,thinking:false,taught,spar:!!bot.spar,back,young,place:!!place,goal:goal&&CROWN_KEYS.includes(goal)&&crownKind(bot.id,goal)?goal:null,help:help&&typeof help==='object'?{...help}:{},redo,moon:moon|0,hints:Array.isArray(hints)?hints.slice():[]};
  if(resume)for(const u of resume){const m=pos.fromUci(u);if(!m)break;BT.sans.push(pos.san(m));pos.make(m);BT.moves.push(u);const k=pos.key();BT.keys[k]=(BT.keys[k]||0)+1}
@@ -7511,7 +7512,7 @@ function startBattle(bi,me,{boss=null,resume=null,ready=false,taught=false,back=
  if(BT.redo)BD.last=pos.hist.length?pos.hist[pos.hist.length-1][0]:null;S.battles+=resume?0:1;saveBattle();renderBattle();
  // a beginner buddy already said hello and its hint in its intro window: the bubble keeps the hint, quietly
  if(BT.goal&&!resume)say(`👑 ${tx(CROWN_G[crownKind(bot.id,BT.goal)].h)}`,!bot.bud); // the goal picked for this game (a buddy's window has just read it)
- else say(BT.redo?L('여기서부터 다시 둬요! 이번엔 다르게 둬 볼까요?','Play on from here! Will you try something different?'):resume?L('대결을 이어서 해요. 화이팅!','Let’s continue the game. You can do it!'):bot.bud?`${bot.icon} 💡 ${bot.tip}`:`${bot.icon} ${bot.name}: “${bot.hi}”`,!(bot.bud&&!resume));
+ else say(BT.redo?L('여기서부터 다시 둬요! 이번엔 다르게 둬 볼까요?','Play on from here! Will you try something different?'):hb?`🎯 ${L('이번 판 목표','Goal for this game')}: ${tx(hb.h.t)}`:resume?L('대결을 이어서 해요. 화이팅!','Let’s continue the game. You can do it!'):bot.bud?`${bot.icon} 💡 ${bot.tip}`:`${bot.icon} ${bot.name}: “${bot.hi}”`,!(bot.bud&&!resume));
  btGoal();
  if(pos.turn!==me)botThink();else{BD.interactive=true;if(!youngTeach()){battleTeach();if(BT.moon)battleHint('moon',true)}}
 }
@@ -7797,7 +7798,26 @@ function revStory(g){const R=g.rev,s=R.sum,M=R.mist,t=[],hab=[];let good=null;if
  if(w===2&&all>15&&s.ph[2]>all*.55)hab.push([['엔드게임을 연습하면 이 상대를 이기기 쉬워져요. 킹도 앞으로 나와서 도와요.','Practice endgames to beat this rival. Bring your king forward to help.'],'opposition']);
  if(!hab.length)hab.push(M.length?[tip1(M),revLesson(main)]:[['두기 전에 체크, 잡기, 공격을 차례로 살펴봐요.','Before you move, look for checks, captures and threats.'],'cct']);
  good=s.devAt&&s.dev===4?['첫 10수 안에 나이트와 비숍을 모두 꺼냈어요.','You brought out all your knights and bishops in the first 10 moves.']:s.castled&&s.castled<=10?[`${s.castled}수째에 캐슬링해서 킹을 지켰어요.`,`You castled at move ${s.castled} and kept your king safe.`]:s.good>=4?[`가장 좋거나 거의 똑같이 좋은 수를 ${s.good}번 찾았어요.`,`You found the best move, or one just as good, ${s.good} times.`]:['끝까지 도전했어요.','You took on the challenge.'];
+ const kept=habitKept(g);if(kept)good=['🎯 '+kept[0],'🎯 '+kept[1]];
  return {t,hab:hab.slice(0,2),good}}
+// ---- one thing to work on, found across games: a habit seen in at least two of the last five games looked at again.
+// f(rev): true = it happened in that game, false = it did not, null = that game cannot tell (too short). Nothing is saved.
+const revKinds=(R,...k)=>R.mist.some(m=>k.includes(m.kind));
+const HABITS=[
+ {id:'give',ls:'blunder',f:R=>revKinds(R,'hang','trade'),t:['두기 전에 “여기 두면 잡히나?” 보기','Before a move, ask “Can it be taken there?”'],ok:['이번 판에서는 기물을 그냥 내준 자리가 없었어요!','No pieces given away this game!']},
+ {id:'idea',ls:'theirIdea',f:R=>revKinds(R,'allow','fork'),t:['상대가 노리는 것 먼저 보기','Look at what they are aiming for first'],ok:['이번 판에서는 상대의 큰 노림수에 걸리지 않았어요!','You didn’t fall for a big threat this game!']},
+ {id:'miss',ls:'free',f:R=>revKinds(R,'mate','cap'),t:['내 차례마다 체크와 잡기 먼저 찾기','Each turn, look for checks and captures first'],ok:['이번 판에서는 큰 기회를 놓치지 않았어요!','You didn’t miss a big chance this game!']},
+ {id:'dev',ls:'develop',f:R=>R.sum.devAt?R.sum.dev<3:null,t:['첫 10수 안에 나이트와 비숍 꺼내기','Bring out knights and bishops in the first 10 moves'],ok:['이번 판에서는 나이트와 비숍을 일찍 꺼냈어요!','You brought out your knights and bishops early this game!']},
+ {id:'castle',ls:'castleEarly',f:R=>R.sum.my>=12?!R.sum.castled&&!!R.sum.home:null,t:['일찍 캐슬링해서 킹 지키기','Castle early to keep the king safe'],ok:['이번 판에서는 킹이 가운데에 남아 있지 않았어요!','Your king didn’t stay in the middle this game!']},
+ {id:'queen',ls:'queenEarly',f:R=>R.sum.devAt?R.sum.queen>=4:null,t:['퀸보다 다른 기물 먼저 꺼내기','Bring out other pieces before the queen'],ok:['이번 판에서는 퀸을 서두르지 않았어요!','You didn’t rush your queen this game!']}];
+// games: newest first → {h, row:[newest … oldest], hit, n} or null
+function habitOf(games){const G=games.filter(g=>g.rev&&g.rev.sum&&g.rev.mist).slice(0,5);if(G.length<2)return null;let best=null;
+ for(const h of HABITS){const row=G.map(g=>h.f(g.rev)),n=row.filter(x=>x!==null).length,hit=row.filter(x=>x===true).length;if(hit<2||!row.slice(0,3).includes(true))continue;if(!best||hit>best.hit)best={h,row,hit,n}}
+ return best}
+function habitCard(){const x=habitOf(S.games);if(!x)return '';const {h,row,hit,n}=x,seen=row.filter(v=>v!==null).reverse();
+ return `<div class="card gwhab"><b>🎯 ${L('요즘 내 목표','My goal now')}</b><p>${esc(tx(h.t))}</p><div class="hbrow" role="img" aria-label="${esc(L(`최근 ${n}판 중 ${n-hit}판에서 해냈어요`,`Done in ${n-hit} of the last ${n} games`))}">${seen.map(v=>`<i class="${v?'':'on'}">${v?'':'✓'}</i>`).join('')}<small>${L('✓ 해낸 판 · 오른쪽이 최근 판','✓ done · newest on the right')}</small></div>${lesChip(h.ls)}</div>`}
+// this game, seen against the goal of the games before it
+function habitKept(g){const i=S.games.indexOf(g);if(i<0||!g.rev||!g.rev.sum)return null;const x=habitOf(S.games.slice(i+1));return x&&x.h.f(g.rev)===false?x.h.ok:null}
 function tip1(M){return mistWords(M.slice().sort((a,b)=>b.wd-a.wd)[0]).tip}
 // who was better, board by board: up = me. The dots are the mistakes (tap one to open it).
 function revGraph(g,W=560,H=150){const c=g.rev.curve;if(!c||c.length<4)return '';const n=c.length-1,l=8,r=8,t=20,b=20,h=H-t-b,X=i=>l+i*(W-l-r)/n,Y=v=>t+h/2-Math.max(-1,Math.min(1,2/(1+Math.pow(10,-v/400))-1))*h/2,f=x=>x.toFixed(1);
@@ -7900,7 +7920,7 @@ function renderGrow(){
    <p class="gwgoal">${up?`🎯 ${L(`다음 목표: ${up.b.icon} ${up.b.name}만큼 강해지기`,`Next goal: as strong as ${up.b.icon} ${up.b.name}`)}`:`🏆 ${L('모든 보스만큼 강해요!','As strong as every boss!')}`}</p></div>
   <div class="card gwhow"><b>❓ ${L('어떻게 바뀌나요?','How does it change?')}</b><ul><li>${L('보스를 이기면 올라가요. 강한 보스를 이길수록 많이 올라요.','Beat a boss and it goes up. Stronger bosses count more.')}</li><li>${L('지면 조금 내려가요. 다시 이기면 또 올라가요.','Lose and it dips a little. Win again and it climbs back.')}</li><li>${L('연습 상대와 둔 대국도 들어가요. 힘은 50씩 끊어서 보여 줘요.','Practice games count too. The number is shown in steps of 50.')}</li><li>${L('그래프의 동물은 보스들의 힘이에요.','The animals on the graph show how strong each boss is.')}</li><li>${L('코인, 별, 레벨은 절대 줄지 않아요.','Coins, stars and levels never go down.')}</li></ul></div>`}
  else if(growTab==='games'){
-  body=S.games.length?`<p class="gwlead">${L('최근 대국 10판이 남아요. 돌아보면 실수가 ‘내 퍼즐’이 돼요.','Your last 10 games are kept. Review one and its mistakes become “My puzzles”.')}</p><div class="gwlist">${S.games.map(g=>{const b=botOf(g.bi),nm=g.rev?g.rev.mist.length:-1;
+  body=S.games.length?`<p class="gwlead">${L('최근 대국 10판이 남아요. 돌아보면 실수가 ‘내 퍼즐’이 돼요.','Your last 10 games are kept. Review one and its mistakes become “My puzzles”.')}</p>${habitCard()}<div class="gwlist">${S.games.map(g=>{const b=botOf(g.bi),nm=g.rev?g.rev.mist.length:-1;
    return `<div class="gwrow"><span class="pt">${pic(b.img,b.icon)}</span><div class="tx"><b>${esc(b.name)} <span class="res r-${g.res}">${resWord(g)}</span></b><small>${dayWord(g.day)} · ${sideName(g.me)} · ${L(`${Math.ceil(g.moves.length/2)}수`,`${Math.ceil(g.moves.length/2)} moves`)}${g.dr!=null?` · 💪 ${num(powShow(g.r))}`:''}</small>${nm>=0?`<small>${nm?`🔍 ${L(`실수 ${nm}개`,nm>1?`${nm} mistakes`:'1 mistake')}`:`🌟 ${L('큰 실수 없음','No big mistakes')}`}</small>`:''}</div><button class="btn small ${g.rev&&g.rev.made?'ghost':'gold'}" type="button" data-rev="${g.id}">🔍 ${L('돌아보기','Review')}${plusBadge(plusOK('review'))}</button></div>`}).join('')}</div>`
    :`<div class="card gwempty">♟️ ${L('아직 보스 대국이 없어요. AI 대결에서 한 판 두면 여기에 남아요!','No boss games yet. Play one in AI match and it shows up here!')}</div>`}
  else{const list=S.myPz.slice().sort((a,b)=>(a.box>=4)-(b.box>=4)||((a.due||'9')<(b.due||'9')?-1:1));
@@ -7913,6 +7933,7 @@ function renderGrow(){
  if(growTab==='power')drawGrowChart();
 }
 $('v-grow').addEventListener('click',e=>{
+ const lc=e.target.closest('[data-rvles]');if(lc){SFX.click();if(lsGate(lc.dataset.rvles)){const re=()=>{if(VIEW==='grow')renderGrow()};MiniLesson.open(chL(lc.dataset.rvles),{onDone:re,onClose:re})}return}
  const t=e.target.closest('[data-gt]'),r=e.target.closest('[data-rev]'),p=e.target.closest('[data-mypz]');
  if(t){SFX.click();growTab=t.dataset.gt;renderGrow();return}
  if(r){SFX.click();openReview(r.dataset.rev,'grow');return}

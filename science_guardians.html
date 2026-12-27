@@ -1139,6 +1139,24 @@ html:lang(ko) .tl-say,html:lang(ko) .modal .life,html:lang(ko) .tl-fb{word-break
 .claim .says{position:relative;flex:1;background:#fff8e6;border:3px solid #ffd36b;border-radius:18px;padding:12px 14px;font-weight:900;font-size:clamp(17px,4.4vw,20px);line-height:1.4}
 .claim .says::before{content:"";position:absolute;left:-11px;top:18px;border:9px solid transparent;border-right-color:#ffd36b;border-left:0}
 .oxrow{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
+/*FILLCSS:BEGIN*/
+/* finish the explanation (_src/fill/) */
+.fxi{display:grid;gap:12px;justify-items:center;width:100%;max-width:640px;margin:8px auto 0;justify-self:center}
+.fxi-s{font-size:clamp(18px,4.8vw,22px);font-weight:900;line-height:2.15;text-align:center;word-break:keep-all;overflow-wrap:break-word;max-width:640px}
+.fxi-n{white-space:nowrap}.fxi-n i{font-style:normal}
+.fxi-g{min-width:3.4em;min-height:44px;padding:2px 12px;margin:0 3px;border:3px dashed #8fb3e6;border-radius:14px;background:#f1f7ff;color:#1c3f7c;font:inherit;line-height:1.3;white-space:normal;vertical-align:middle;max-width:78vw}
+.fxi-g.on{border-style:solid;background:#dcebff}
+.fxi-g.good{border-color:#2fa866;background:#d8ffe6;color:#11603a}
+.fxi-g.bad{border-color:#e98a3c;background:#fff0df;color:#8a4408}
+.fxi-t{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.fxi-w{min-height:50px;padding:8px 16px;border:0;border-radius:16px;background:#ffe9a8;color:#5a3d00;box-shadow:0 4px 0 #e2bf5a;font:inherit;font-size:clamp(17px,4.4vw,19px);font-weight:900;line-height:1.25}
+.fxi-w:active{transform:translateY(3px);box-shadow:0 1px 0 #e2bf5a}
+.fxi-w:disabled{opacity:.3;transform:none;box-shadow:none}
+.fxi-m{min-height:0;font-weight:800;text-align:center}
+.fxi-r{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.fxi.done .fxi-t,.fxi.done .fxi-r,.fxi.done .fxi-m{display:none}
+.qcard.sayq{display:block}
+/*FILLCSS:END*/
 .oxb{min-height:96px;border:0;border-radius:22px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 6px 0 rgba(0,0,0,.12)}
 .oxb b{font-size:44px;line-height:1}
 .oxb small{font-size:15px}
@@ -3843,6 +3861,16 @@ CH.riddle=(q,ctx)=>{
   },
   hint(){if(!B)return false;B.querySelectorAll('.clues li').forEach(l=>l.classList.remove('hid'));shown=q.clues.length;B.querySelector('.more').disabled=true;return hint()||true}};
 };
+// ---------------------------------------------------------------- finish the explanation: the card's idea with two gaps, filled
+// from words (FILLIN). It comes only for a card answered right before (qOk), at most twice in a battle (pickItem). After a first
+// miss the word that was right stays in its gap for the second try
+let FILL_KEEP=null;
+CH.fill=(q,ctx)=>{const F=FILLIN.line(SAY_RAW[q.c],LANG==='en'),kp=FILL_KEEP&&FILL_KEEP.k===q.k?FILL_KEEP.w:null;let api=null;FILL_KEEP=null;
+ return {tag:['✍️',T('설명 완성하기|Finish the explanation')],say:T('알맞은 낱말로 문장을 완성해요.|Choose words to finish the sentence.')+' … '+FILLIN.text(F,kp||[],T('빈칸|blank')),answer:FILLIN.full(F),
+  mount(box,done){box.innerHTML=qText(T('알맞은 낱말로 문장을 완성해요.|Choose words to finish the sentence.'),'small');
+   api=FILLIN.mount(box,F,{ko:LANG!=='en',esc,mix:shuffle,tries:1,keep:kp,say:w=>speak(w),sfx:()=>SFX.click(),
+    onDone:(ok,i)=>{if(!ok&&tryLeft())FILL_KEEP={k:q.k,w:i.ws.map((w,n)=>i.right[n]?w:null)};done(ok,{ws:i.ws})}})},
+  hint:()=>!!(api&&api.help())}};
 CH.sim=(q,ctx)=>SIMS[q.sim](q,ctx);const SIM_PICS={shadow:['bg-park','kid','bulb-on','bg-theater','star-puppet','flashlight','sun'],silhouette:['flashlight'],bus:['bus-side','bus-top','kid'],seesaw:['seesaw-plank','seesaw-stand'],magnet:['magnet'],earth:['earth-pole'],thunder:['storm-bg'],pitch:['drum'],scrub:['hands','hands-soap'],compass:['compass-case','compass-needle'],circuit:['bulb-off','bulb-on','battery','chopstick','clip'],water:['pot-ice','pot-water','pot-boil'],cycle:['cycle-bg','sun','cloud','raincloud'],buoy:['beaker','egg','stone']},simPrep=pool=>new Set((pool||[]).filter(q=>q.t==='sim').map(q=>q.sim)).forEach(k=>(SIM_PICS[k]||[]).forEach(n=>picTry(n)));// a session's lab pictures start loading as it opens (labs that place things by the picture use it once loaded)
 
 // ================================================================ labs
@@ -6551,6 +6579,235 @@ CARD_RAW.forEach(([id,w,lv,ic,title,text,life,safe])=>{const c={id,w,lv:LV_LANG[
 // A question's level is its own or its card's, whichever is higher. When a card moves down a band, a question at the card's
 // old band (only that high because of the card) comes down with it; one written for a band above the card keeps its level.
 const qLevel=(q,c)=>Math.max(c.lv,q.l===c.lv0&&c.lv<c.lv0?c.lv:q.l);
+/*FILL:BEGIN*/
+// "Finish the explanation" (_src/fill/): the child completes the idea in a sentence with two gaps by choosing words, instead
+// of picking a ready-made answer. Shared by the science battles (CH.fill) and the math lessons (SAYIT). A line of the data is
+//   id|ko with [gap] twice|ko extra words|en with [gap] twice|en extra words
+// extra words ending in ~ : those words in this order make a true sentence too · ending in = : the two gaps may be swapped.
+const FILLIN=(()=>{'use strict';
+ // the last sound of a Korean word, a number or a unit: 0 none, 8 ㄹ, else 1 (for 을/를 and the like)
+ const DIG=[1,8,0,1,0,0,1,8,8,0],UNIT={g:1,kg:1,t:1};
+ const fin=w=>{w=String(w).replace(/[)\]”’"'\s]+$/,'');const c=w.charCodeAt(w.length-1);if(c>=0xac00&&c<=0xd7a3)return (c-0xac00)%28;
+  const u=(w.match(/[A-Za-z]+$/)||[])[0];if(u)return UNIT[u]||0;if(/0$/.test(w)&&/[1-9]0+$/.test(w))return 1;return /\d$/.test(w)?DIG[+w[w.length-1]]:0};
+ const JOSA=[['은','는'],['을','를'],['과','와'],['이','가'],['이에요','예요']],RX=/^(이에요|예요|은|는|을|를|과|와|이|가|으로|로)(?=[\s,.!?]|$)/;
+ const josa=(p,w)=>{const f=fin(w);if(p==='으로'||p==='로')return f&&f!==8?'으로':'로';const j=JOSA.find(x=>x.includes(p));return j?(f?j[0]:j[1]):p};
+ const both=p=>p==='으로'||p==='로'?'(으)로':p==='이에요'||p==='예요'?'이에요(예요)':(j=>`${j[0]}(${j[1]})`)(JOSA.find(x=>x.includes(p)));
+ function parse(s,extra,ko){const a=[],p=[];let i=0;s.replace(/\[([^\]]+)\]/g,(m,w,o)=>{p.push(s.slice(i,o));a.push(w);i=o+m.length});p.push(s.slice(i));
+  let alt=false,swap=false;if(/~$/.test(extra)){alt=true;extra=extra.slice(0,-1)}if(/=$/.test(extra)){swap=true;extra=extra.slice(0,-1)}
+  const j=['',''];if(ko)[1,2].forEach(k=>{const m=p[k].match(RX);if(m){j[k-1]=m[1];p[k]=p[k].slice(m[1].length)}});
+  return {p,a,j,d:extra.split(',').filter(Boolean),alt,swap}}
+ const line=(raw,en)=>{const x=raw.split('|');return en?parse(x[3],x[4],false):parse(x[1],x[2],true)};
+ // the sentence with these words in it (null = a gap); gap = how a gap is written or said
+ const text=(F,ws,gap)=>F.p[0]+F.a.map((_,k)=>{const w=ws[k]==null?gap:ws[k];return w+(F.j[k]?josa(F.j[k],w):'')+F.p[k+1]}).join('');
+ const full=F=>text(F,F.a,'');
+ // which gaps are right: [true|false, true|false]
+ const judge=(F,ws)=>{const is=(x,y)=>ws[0]===x&&ws[1]===y;if(is(F.a[0],F.a[1])||(F.swap&&is(F.a[1],F.a[0]))||(F.alt&&is(F.d[0],F.d[1])))return [true,true];
+  // with two true versions, a mix of them is put right from the first word the child chose
+  if(F.alt&&ws[0]===F.d[0])return [true,false];const r=[ws[0]===F.a[0],ws[1]===F.a[1]];
+  if(F.swap&&!r[0]&&!r[1]){if(ws[0]===F.a[1])return [true,false];if(ws[1]===F.a[0])return [false,true]}return r};
+ const fix=(F,ws)=>{const r=judge(F,ws);if(r[0]&&r[1])return ws.slice();if(F.alt&&ws[0]===F.d[0])return F.d.slice(0,2);
+  if(F.swap&&((ws[0]===F.a[1]&&ws[1]!==F.a[0])||(ws[1]===F.a[0]&&ws[0]!==F.a[1])))return [F.a[1],F.a[0]];return F.a.slice()};
+ // o: {ko, esc, mix(shuffle), say(text), sfx(name), tries: 1 (one check, the host does the rest) or 2 (a miss keeps the right
+ //  words and gives the others back; the second miss shows the sentence), hint: a line for the first miss, show: a “Show me” button,
+ // keep: [word|null, word|null] already right from an earlier try, onDone(ok,{ws,first,right:[bool,bool]})}
+ function mount(box,F,o){const ko=o.ko,L=(a,b)=>ko?a:b,esc=o.esc,tiles=o.mix([...F.a,...F.d]);const kp=o.keep||[];let ws=[kp[0]||null,kp[1]||null],miss=0,over=false,lock=[!!kp[0],!!kp[1]];
+  const el=document.createElement('div');el.className='fxi';box.appendChild(el);
+  el.innerHTML=`<div class="fxi-s"></div><div class="fxi-t">${tiles.map((w,i)=>`<button type="button" class="fxi-w" data-w="${i}">${esc(w)}</button>`).join('')}</div><div class="fxi-m" aria-live="polite"></div><div class="fxi-r"><button type="button" class="btn green fxi-ok" disabled>${L('확인','Check')} ✔</button>${o.show?`<button type="button" class="btn small ghost fxi-h">🤔 ${L('모르겠어요 · 알려 줘요','Not sure? Show me')}</button>`:''}</div>`;
+  const S=el.querySelector('.fxi-s'),M=el.querySelector('.fxi-m'),ok=el.querySelector('.fxi-ok');
+  const draw=(cls=[])=>{S.innerHTML=esc(F.p[0])+F.a.map((_,k)=>`<span class="fxi-n"><button type="button" class="fxi-g ${ws[k]==null?'':'on'} ${lock[k]?'good':''} ${cls[k]||''}" data-g="${k}" aria-label="${esc(ws[k]==null?L(`${k+1}번째 빈칸`,`Gap ${k+1}`):ws[k])}">${ws[k]==null?'&nbsp;':esc(ws[k])}</button>${F.j[k]?`<i>${ws[k]==null?both(F.j[k]):josa(F.j[k],ws[k])}</i>`:''}</span>${esc(F.p[k+1])}`).join('');
+   el.querySelectorAll('.fxi-w').forEach(b=>{b.disabled=over||ws.includes(tiles[+b.dataset.w]);b.classList.remove('hinted')});ok.disabled=over||ws.includes(null)};
+  const end=(good,x,rt)=>{over=true;el.classList.add('done');draw(x);o.onDone(good,{ws:ws.slice(),first:good&&!miss,right:rt||[good,good]})};
+  el.addEventListener('click',e=>{const w=e.target.closest('.fxi-w'),g=e.target.closest('.fxi-g');if(over)return;
+   if(w&&!w.disabled){const k=ws.indexOf(null);if(k<0){M.textContent=L('빈칸의 낱말을 누르면 다시 고를 수 있어요.','Tap a word in the sentence to take it out.');return}o.sfx('tap');ws[k]=tiles[+w.dataset.w];M.textContent='';draw();if(o.say)o.say(ws[k]);return}
+   if(g){const k=+g.dataset.g;if(lock[k]||ws[k]==null)return;o.sfx('tap');ws[k]=null;draw();return}
+   if(e.target.closest('.fxi-h')){miss=9;ws=fix(F,ws);lock=[true,true];end(false,[]);return}
+   if(e.target.closest('.fxi-ok')&&!ok.disabled){const r=judge(F,ws);
+    if(r[0]&&r[1]){lock=[true,true];end(true,[]);return}
+    miss++;const cls=r.map(x=>x?'':'bad');
+    if(o.tries===1){lock=r.slice();end(false,cls,r);return}
+    if(miss>1){ws=fix(F,ws);lock=[true,true];end(false,[]);return}
+    o.sfx('bad');lock=r.slice();ws=ws.map((x,k)=>r[k]?x:null);draw();M.innerHTML=`💡 ${o.hint||L('맞는 낱말은 그대로 두었어요. 빈칸을 다시 채워 봐요.','The right word stays. Fill the gap again.')}`;if(o.say)o.say(M.textContent.replace('💡',''))}});
+  draw();
+  return {F,help(){if(over)return false;const k=[0,1].find(i=>!lock[i]&&ws[i]!==F.a[i]);if(k==null)return false;const at=ws.indexOf(F.a[k]);if(at>=0)ws[at]=null;ws[k]=F.a[k];lock[k]=true;draw();return true},full:()=>full(F)}}
+ return {line,mount,text,full,judge,fix,josa}})();
+// one sentence for each science card
+const SAY_RAW={"dir4":"dir4|지도에서는 보통 위쪽이 [북쪽], 아래쪽이 [남쪽]이에요.|동쪽|On most maps, the top is [north] and the bottom is [south].|east",
+"sunrise":"sunrise|해는 아침에 [동쪽]에서 떠서 저녁에 [서쪽]으로 져요.|북쪽|The Sun rises in the [east] and sets in the [west].|north",
+"compass":"compass|나침반을 돌려도 바늘의 [빨간] 끝은 다시 [북쪽]을 가리켜요.|서쪽,나무|Turn the compass, and the [red] end of the needle still points [north].|west,wooden",
+"leftright":"leftright|내가 뒤로 돌아도 동서남북은 [그대로]이지만 왼쪽과 오른쪽은 [바뀌어요].|사라져요|When I turn around, north and south [stay the same], but left and right [change].|disappear",
+"mapread":"mapread|지도는 땅을 [위]에서 내려다본 그림이라서 [방위표]를 보면 북쪽을 알 수 있어요.|옆,온도계|A map shows a place seen from [above], and the [north arrow] shows which way is north.|the side,thermometer",
+"dir8":"dir8|북쪽과 동쪽 사이는 [북동쪽]이고, 남쪽과 서쪽 사이는 [남서쪽]이에요.|북서쪽|Between north and east is [northeast]. Between south and west is [southwest].|northwest",
+"noonshadow":"noonshadow|우리나라에서는 한낮에 해가 [남쪽] 하늘에 있어서 그림자가 [북쪽]을 가리켜요.|동쪽|In Canada at noon the Sun is in the [south], so shadows point [north].|east",
+"magnetearth":"magnetearth|지구가 커다란 [자석] 같아서 나침반 바늘이 [북쪽]을 가리켜요.|거울,위쪽|Earth acts like a giant [magnet], so a compass needle points [north].|mirror,up",
+"polaris":"polaris|북극성은 밤새 거의 [움직이지] 않아서 [북쪽]을 찾는 데 도움이 돼요.|빛나지,남쪽|The North Star hardly [moves] all night, so it helps us find [north].|shines,south",
+"moss":"moss|이끼는 북쪽에만 자라는 것이 아니라 [그늘지고] [축축한] 곳이면 어디든 자라요.|뜨겁고,메마른|Moss doesn’t only grow on the north side. It grows anywhere [shady] and [damp].|sunny,dry",
+"startrail":"startrail|지구가 [서쪽]에서 동쪽으로 돌아서 별은 [동쪽]에서 떠서 서쪽으로 지는 것처럼 보여요.|남쪽|Earth spins from [west] to east, so the stars seem to rise in the [east] and set in the west.|south",
+"southsky":"southsky|남반구에서는 [북극성]이 보이지 않아서 [남십자자리]로 남쪽을 찾아요.|보름달,무지개|In the Southern Hemisphere you can’t see the [North Star], so people use the [Southern Cross] to find south.|full Moon,rainbow",
+"mapscale":"mapscale|등고선이 [촘촘한] 곳은 경사가 [가파르고], 넓게 벌어진 곳은 완만해요.|평평하고,구불구불한|Where contour lines are [close together], the slope is [steep].|flat,wavy",
+"measure":"measure|물체의 한쪽 끝을 눈금 [0]에 맞추고 [다른 쪽 끝]의 눈금을 읽어요.|10,한가운데|Line one end up with [0], then read the mark at the [other end].|10,middle",
+"prefix":"prefix|킬로는 [1000배], 밀리는 [1000분의 1]이라는 뜻이에요.|10배,100분의 1|Kilo means [1000 times], and milli means [one thousandth].|10 times,one hundredth",
+"shform":"shform|빛은 [곧게] 나아가서, 물체가 막으면 그 뒤가 [어두워져요].|구불구불,밝아져요|Light travels in [straight] lines, so behind an object that blocks it, it gets [dark].|curvy,bright",
+"shopp":"shopp|그림자는 빛이 오는 쪽의 [반대쪽]에 생겨요. 빛이 왼쪽에서 오면 그림자는 [오른쪽]!|같은 쪽,왼쪽|A shadow falls on the side [away from] the light. Light from the left makes a shadow on the [right].|next to,left",
+"shnear":"shnear|물체를 손전등에 [가까이] 하면 그림자가 [커져요].|멀리,작아져요~|Move an object [closer to] the flashlight and its shadow gets [bigger].|away from,smaller~",
+"shlow":"shlow|빛이 [낮게] 비추면 그림자가 [길어져요].|머리 위에서,짧아져요~|When light shines from [low down], shadows get [long].|overhead,short~",
+"shsun":"shsun|아침에는 해가 동쪽에 있어서 그림자가 [서쪽]으로 [길게] 생겨요.|동쪽,짧게|In the morning the Sun is in the east, so shadows are [long] and point [west].|short,east",
+"shtrans":"shtrans|유리는 빛이 잘 [통과해서] 그림자가 거의 없고, 나무는 빛을 [막아서] 그림자가 진해요.|만들어서|Glass [lets light through], so it makes almost no shadow. Wood [blocks light], so its shadow is dark.|makes light",
+"shshape":"shshape|그림자는 물체의 [테두리]를 닮고, 물체를 [돌리면] 모양이 바뀌어요.|색깔,칠하면|A shadow has the object’s [outline], and it changes when you [turn] the object.|color,paint",
+"straight":"straight|빛은 [곧게] 나아가서 벽 [뒤]에는 닿지 않아요.|휘어져,앞|Light goes [straight], so it can’t reach you [behind] a wall.|around corners,in front of",
+"mirror":"mirror|물체에 [튕겨 나온] 빛이 우리 [눈]에 들어와서 물체가 보여요.|귀,사라진|We see things because light [bounces off] them into our [eyes].|hides in,ears",
+"glow":"glow|해는 스스로 [빛을 내고], 달은 햇빛을 [반사해요].|삼켜요,얼리고|The Sun [makes its own light], and the Moon [reflects] sunlight.|freezes,swallows",
+"refract":"refract|빛은 공기에서 물로 들어갈 때 [꺾여서] 물속 빨대가 [꺾인 것처럼] 보여요.|멈춰서,긴 것처럼|Light [bends] as it goes from air into water, so a straw in a glass looks [broken].|stops,longer",
+"lens":"lens|가운데가 [볼록한] 렌즈는 가까운 물체를 [크게] 보여 줘요.|오목한,작게|A lens that [bulges] in the middle makes close things look [bigger].|dips in,smaller",
+"sunalt":"sunalt|해가 [높이] 뜰수록 그림자는 [짧아져요].|낮게,길어져요~|The [higher] the Sun climbs, the [shorter] the shadows get.|lower,longer~",
+"pushpull":"pushpull|물체를 [밀거나] 당기는 것을 [힘]이라고 해요.|보거나,색|A [push] or a pull is called a [force].|look,color",
+"inertia":"inertia|버스가 갑자기 [멈추면] 몸은 계속 가려고 해서 [앞으로] 쏠려요.|출발하면,뒤로|When a bus suddenly [stops], your body keeps going and lurches [forward].|starts,backward",
+"inertia2":"inertia2|버스가 갑자기 [출발하면] 몸은 제자리에 있으려고 해서 [뒤로] 쏠려요.|멈추면,앞으로|When a bus suddenly [starts], your body wants to stay put, so you lean [backward].|stops,forward",
+"seatbelt":"seatbelt|차가 갑자기 멈춰도 몸은 [앞으로] 가려고 해서 안전벨트가 몸을 [잡아 줘요].|뒤로,밀어내요|When a car stops suddenly your body keeps moving [forward], so a seat belt [holds] you.|backward,pushes",
+"friction":"friction|[거친] 바닥은 마찰이 커서 덜 [미끄러워요].|매끈한,무거워요|A [rough] floor has more friction, so it is less [slippery].|smooth,heavy",
+"gravity":"gravity|지구가 물체를 [끌어당겨서] 위로 던진 공이 [아래로] 떨어져요.|밀어내서,위로|Earth [pulls] on everything, so a ball you throw up comes back [down].|pushes away,sideways",
+"slope":"slope|비탈이 [가파를수록] 굴러 내려가는 공이 더 [빨라져요].|완만할수록,느려져요~|The [steeper] the slope, the [faster] a ball rolls down.|flatter,slower~",
+"stopdist":"stopdist|빠르게 달리던 차는 브레이크를 밟아도 [한참 가서] 멈추고, 눈길에서는 그 거리가 더 [길어져요].|바로,짧아져요|A fast car [keeps going for a while] after braking, and on snow it takes [longer] to stop.|stops at once,less time",
+"seesaw":"seesaw|시소가 균형을 이루려면 [무거운] 사람이 가운데에 더 [가까이] 앉아요.|가벼운,멀리~|To balance a seesaw, the [heavier] person sits [closer to] the middle.|lighter,farther from~",
+"airres":"airres|펼친 종이는 [공기]가 더 많이 막아서 뭉친 종이보다 [천천히] 떨어져요.|햇빛,빨리|More [air] pushes on flat paper, so it falls more [slowly] than crumpled paper.|sunlight,quickly",
+"tools":"tools|지레는 받침점에서 [먼] 곳을 누를수록 힘이 [덜] 들어요.|가까운,더~|The [farther] from the pivot you push a lever, the [easier] it is.|closer,harder~",
+"speed":"speed|속력은 이동 거리를 걸린 [시간]으로 나눈 값이에요. 같은 거리를 더 [짧은 시간]에 가면 더 빨라요.|무게,긴 시간|Speed is distance divided by [time]. Covering the same distance in [less time] is faster.|weight,more time",
+"flight":"flight|날개가 공기를 가르며 나아가면 위로 뜨는 힘인 [양력]이 생기고, [중력]은 아래로 끌어요.|마찰력,추력|Wings moving through the air get an upward push called [lift], while [gravity] pulls down.|friction,thrust",
+"pushback":"pushback|풍선에서 바람이 뒤로 나가면 그 [반작용]으로 풍선은 [앞으로] 나아가요.|중력,뒤로|When air rushes out backward, the [reaction] pushes the balloon [forward].|gravity,backward",
+"inertia3":"inertia3|물체가 [무거울수록] 멈추게 하기가 더 [어려워요]. 관성 때문이에요.|가벼울수록,쉬워요~|The [heavier] something is, the [harder] it is to stop. That’s inertia.|lighter,easier~",
+"springscale":"springscale|무거운 물체를 매달수록 용수철이 [더 많이] 늘어나서 [무게]를 잴 수 있어요.|더 적게,색깔|A heavier object stretches the spring [more], so a spring scale can measure [weight].|less,color",
+"gears":"gears|맞물린 두 톱니바퀴는 서로 [반대] 방향으로 돌고, 작은 쪽이 더 [빨리] 돌아요.|같은,천천히|Two meshed gears turn in [opposite] directions, and the small one spins [faster].|the same,slower",
+"magiron":"magiron|자석은 [철]로 된 클립 같은 것을 [끌어당겨요].|나무,밀어내요|A magnet [pulls] things made of [iron], like a paper clip.|pushes away,wood",
+"magmetal":"magmetal|알루미늄 캔은 [금속]이지만 [철]이 아니라서 자석에 붙지 않아요.|플라스틱,유리|An aluminum can is a [metal], but it isn’t [iron], so a magnet doesn’t pull it.|plastic,glass",
+"poles":"poles|자석은 [다른] 극끼리 붙고 [같은] 극끼리 밀어내요.|큰|[Opposite] poles pull together, and [the same] poles push apart.|bigger",
+"magthrough":"magthrough|자석의 힘은 종이를 [통과해서] 종이 위의 클립이 [따라] 움직여요.|녹여서,혼자|A magnet’s pull goes [through] paper, so a clip on top [follows] the magnet.|around,melts",
+"magend":"magend|막대자석은 [양 끝]의 힘이 가장 세서 클립이 그곳에 가장 [많이] 붙어요.|가운데,적게|A bar magnet is strongest at its [ends], so the [most] clips stick there.|middle,fewest",
+"float":"float|나무는 물에 [뜨고] 돌멩이는 [가라앉아요].|녹아요|Wood [floats] in water, and a stone [sinks].|melts",
+"heatcond":"heatcond|금속은 열을 [잘 전해서] 뜨거운 국에 넣은 쇠 숟가락이 금방 [뜨거워져요].|막아서,차가워져요|Metal [passes heat along well], so a metal spoon in hot soup soon gets [hot].|blocks heat,cold",
+"material":"material|유리는 [투명해서] 창문을 만들고, 고무는 잘 [늘어나서] 고무줄을 만들어요.|무거워서|Glass is [clear], so we make windows. Rubber [stretches], so we make rubber bands.|heavy",
+"recycle":"recycle|종이, 캔, 유리를 [나눠서] 버리면 [새 물건]으로 다시 만들 수 있어요.|섞어서,음식|When we [sort] paper, cans and glass, they can be made into [new things].|mix,food",
+"electric":"electric|물은 전기가 [통해서] [젖은] 손으로 콘센트를 만지면 위험해요.|막혀서,마른|Electricity [travels through] water, so touching plugs with [wet] hands is dangerous.|stops at,dry",
+"structure":"structure|[삼각형]은 눌러도 모양이 잘 [바뀌지] 않아서 다리에 많이 쓰여요.|사각형,보이지|A [triangle] doesn’t [change shape] easily when pushed, so bridges use it a lot.|square,get wet",
+"circuit":"circuit|전지, 전선, 전구가 [끊기지 않고] 이어져야 [전기]가 흘러 불이 켜져요.|떨어져서,소리|The battery, wires and bulb must make an [unbroken] loop for [electricity] to flow.|open,sound",
+"emag":"emag|쇠못에 전선을 감고 전기를 흘리면 [자석]이 되고, 전기를 [끊으면] 그 힘이 사라져요.|거울,더하면|Run electricity through wire around a nail and it becomes a [magnet]. [Switch it off] and the pull is gone.|mirror,Add more",
+"energy":"energy|햇빛과 바람은 계속 쓸 수 [있지만], 석유와 석탄은 쓰면 다시 채우기 [어려워요].|쉬워요,없지만|Sunlight and wind [won’t run out], but oil and coal [will run out].|will turn into gold",
+"metal":"metal|금속은 전기가 잘 [통해서] 전선을 만들고, 철은 물과 공기를 만나면 [녹이 슬어요].|얼어서,투명해져요|Metal [carries] electricity well, so wires are made of it. Iron [rusts] with air and water.|blocks,turns clear",
+"static":"static|풍선을 머리카락에 [문지르면] 정전기가 생겨서 서로 [끌어당겨요].|적시면,밀어내요|[Rub] a balloon on your hair and static electricity makes them [pull together].|Wet,push apart",
+"transform":"transform|전기는 전구에서 [빛]으로, 스피커에서 [소리]로 바뀌어요.|바람|Electricity turns into [light] in a bulb and [sound] in a speaker.|wind",
+"generate":"generate|바람이나 물이 발전기를 [돌리면] 그 안에서 [전기]가 생겨요.|멈추면,소금|When wind or water [turns] a generator, it makes [electricity].|stops,salt",
+"density":"density|큰 통나무는 [무거워도] 뜨고 작은 동전은 [가벼워도] 가라앉아요. 뜨는 것은 밀도로 정해져요.|투명해도|A big log floats even though it is [heavy]. A coin sinks even though it is [light]. Density decides.|see-through",
+"density2":"density2|밀도가 물보다 [작으면] 뜨고 [크면] 가라앉아요.|같으면|Things [less dense] than water float, and things [denser] than water sink.|as dense",
+"buoy":"buoy|물이 물체를 [위로] 밀어 올려서 물속에서는 물건이 [가볍게] 느껴져요.|아래로,무겁게|Water pushes things [up], so they feel [lighter] underwater.|down,heavier",
+"buoy2":"buoy2|쇠로 만든 배는 속이 [비어] 있어서 배 전체의 [밀도]가 물보다 작아 떠요.|꽉 차,온도|A steel ship is [hollow], so its overall [density] is less than water’s and it floats.|solid,temperature",
+"states":"states|모양이 일정한 얼음은 [고체], 흐르는 물은 [액체], 퍼지는 수증기는 기체예요.|자석|Ice keeps its shape, so it is a [solid]. Water flows, so it is a [liquid]. Steam is a gas.|magnet",
+"melt":"melt|얼음이 열을 [받으면] [녹아서] 물이 돼요.|잃으면,얼어서|When ice [warms up], it [melts] into water.|cools down,freezes",
+"freeze":"freeze|물은 0°C보다 [차가워지면] [얼음]이 돼요.|뜨거워지면,소금|When water gets [colder] than 0°C, it turns to [ice].|hotter,salt",
+"boil":"boil|물은 [100°C]가 되면 끓어서 [수증기]로 변해요.|0°C,얼음 가루|At [100°C] water boils and turns into [water vapor].|0°C,ice",
+"evap":"evap|빨래는 물이 [수증기]가 되어 날아가서 마르고, [바람]이 불면 더 빨리 말라요.|얼음,이불|Laundry dries because its water turns into [vapor], and [wind] makes it faster.|ice,shade",
+"condense":"condense|공기 속 [수증기]가 [차가운] 컵에 닿으면 물방울이 돼요.|먼지,뜨거운|When [water vapor] in the air touches a [cold] cup, it turns into drops.|dust,hot",
+"dissolve":"dissolve|설탕은 물에 [녹아서] 안 보이고, 물이 [따뜻하면] 더 빨리 녹아요.|타서,차가우면|Sugar [dissolves] in water so you can’t see it, and [warm] water makes it faster.|burns,cold",
+"thermo":"thermo|온도계를 보면 뜨겁고 차가운 정도를 [숫자]로 알 수 있고, 0°C보다 [낮으면] 영하예요.|냄새,높으면|A thermometer shows how hot or cold it is with a [number]. [Below] 0°C is “below zero.”|smell,Above",
+"heatflow":"heatflow|열은 언제나 [뜨거운] 쪽에서 [차가운] 쪽으로 이동해요.|무거운|Heat always moves from something [hot] to something [colder].|heavy",
+"fridge":"fridge|세균은 [따뜻한] 곳에서 빨리 늘어나서, 음식을 [차갑게] 두면 덜 상해요.|추운,뜨끈하게|Germs grow fast where it is [warm], so food kept [cold] stays fresh longer.|freezing,hot",
+"gas":"gas|기체는 따뜻해지면 부피가 [커지고], 차가워지면 [작아져요].|단단해져요,딱딱해지고|A gas [takes up more space] when it warms up and [shrinks] when it cools.|turns to stone",
+"microbe":"microbe|곰팡이와 버섯은 [식물]이 아니라 [균류]예요.|세균,곤충류|Molds and mushrooms are not [plants]. They are [fungi].|stones,insects",
+"acidbase":"acidbase|식초와 레몬즙은 [산성]이고 비눗물은 [염기성]이에요.|중성|Vinegar and lemon juice are [acids], and soapy water is a [base].|solid",
+"solution":"solution|같은 양의 물에 설탕을 [많이] 녹일수록 [진한] 용액이 돼요.|적게,묽은~|The [more] sugar you dissolve in the same water, the [stronger] the solution.|less,weaker~",
+"burn":"burn|불이 타려면 탈 물질, [산소], 높은 온도가 필요해서 하나만 [없애도] 꺼져요.|물,늘려도|Fire needs fuel, [oxygen] and heat. [Take away] any one and it goes out.|water,Add",
+"change":"change|얼음이 녹는 것은 물질이 [그대로인] 변화이고, 나무가 타는 것은 [새 물질]이 생기는 변화예요.|사라지는,얼음|Melting ice is [still the same stuff], but burning wood makes [new substances].|gone for good,ice",
+"fizz":"fizz|식초에 베이킹소다를 넣으면 [이산화탄소]라는 [기체]가 생겨서 거품이 나요.|산소,고체|Baking soda in vinegar makes a [gas] called [carbon dioxide], so it fizzes.|oxygen,solid",
+"chemsafe":"chemsafe|세제와 약은 [어른만] 다루고, 모르는 병은 냄새를 [맡지 않아요].|어린이만,꼭 맡아요|Cleaners and medicines are for [grown-ups only], and we [never sniff] an unknown bottle.|children,always sniff",
+"acidlife":"acidlife|신맛이 나는 레몬은 [산성]이고, 미끈미끈한 비눗물은 [염기성]이에요.|중성|Sour lemons are [acids], and slippery soapy water is a [base].|neutral",
+"kitchenchem":"kitchenchem|깎은 사과는 [산소]를 만나 갈색이 되고, [레몬즙]을 바르면 늦출 수 있어요.|헬륨,설탕물|Cut apples turn brown when they meet [oxygen], and [lemon juice] slows it down.|helium,sand",
+"flame":"flame|금속마다 불꽃 [색깔]이 달라서 [불꽃놀이]가 알록달록해요.|크기,눈사람 놀이|Each metal gives a flame its own [color], and that makes [fireworks] colorful.|smell,snowmen",
+"heatmove":"heatmove|데워진 물이 [위로] 올라가며 도는 것은 [대류]이고, 맞닿아 전해지는 것은 전도예요.|아래로,복사|Warm water [rises] and circulates: that is [convection]. Heat passing through touching parts is conduction.|sinks,radiation",
+"separate":"separate|소금물에서 물을 [증발시키면] [소금]을 얻을 수 있어요.|얼리면,철 가루|[Evaporate] the water from salt water and you get the [salt] back.|Freeze,iron",
+"volmass":"volmass|우유가 얼마나 담겼는지는 [mL]로, 얼마나 무거운지는 [g]으로 나타내요.|cm|How much milk a cup holds is measured in [mL], and how heavy it is in [g].|cm",
+"indicators":"indicators|푸른 리트머스 종이는 [산성]에서 붉게, 붉은 리트머스 종이는 [염기성]에서 푸르게 변해요.|중성|Blue litmus turns red in an [acid], and red litmus turns blue in a [base].|neutral liquid",
+"neutral":"neutral|산성 용액에 [염기성] 용액을 조금씩 넣으면 산성이 점점 [약해져요].|소금기,강해져요|Add a [base] little by little and the acid gets [weaker].|rock,stronger",
+"acidpower":"acidpower|달걀 껍데기는 [산성] 용액에서 [거품]을 내며 녹아요.|중성,불꽃|Eggshell in an [acid] dissolves and makes [bubbles].|neutral liquid,sparks",
+"ph":"ph|pH 7은 [중성]이고, 7보다 작을수록 강한 [산성]이에요.|염기성|pH 7 is [neutral]. The lower the number below 7, the stronger the [acid].|base",
+"plantneeds":"plantneeds|식물은 햇빛과 [물], 공기가 있어야 자라고, 물이 너무 [많아도] 좋지 않아요.|모래,적당해도|Plants need sunlight, [water] and air, but [too much] water is bad for them.|sand,clean",
+"plantparts":"plantparts|[뿌리]는 물을 빨아들이고 [잎]은 햇빛으로 양분을 만들어요.|꽃|[Roots] soak up water, and [leaves] make food from sunlight.|Flowers",
+"lifecycle":"lifecycle|나비는 알에서 [애벌레]가 되고, 그다음 [번데기]를 거쳐 나비가 돼요.|올챙이|A butterfly goes from egg to [caterpillar], then [chrysalis], then butterfly.|tadpole",
+"frog":"frog|알에서 나온 [올챙이]는 물속에서 [아가미]로 숨 쉬어요.|애벌레,날개|A [tadpole] hatches from the egg and breathes underwater with [gills].|caterpillar,wings",
+"insect":"insect|곤충은 다리가 [6개]예요. 거미는 다리가 [8개]라서 곤충이 아니에요.|4개|Insects have [6] legs. Spiders have [8], so they are not insects.|4",
+"groups":"groups|[포유류]는 새끼에게 젖을 먹이고 [새]는 깃털이 있어요.|물고기|[Mammals] feed their babies milk, and [birds] have feathers.|Fish",
+"foodchain":"foodchain|먹이 사슬은 대부분 [햇빛]으로 양분을 만드는 [식물]에서 시작해요.|달빛,사자|Most food chains start with [plants], which use [sunlight] to make food.|moonlight,lions",
+"eaters":"eaters|풀을 먹는 토끼는 [초식동물], 풀과 고기를 다 먹는 곰은 [잡식동물]이에요.|육식동물|A rabbit eats plants, so it’s a [herbivore]. A bear eats both, so it’s an [omnivore].|carnivore",
+"seasonlife":"seasonlife|추운 겨울이 오면 기러기는 [따뜻한] 곳으로 날아가고 곰은 [겨울잠]을 자요.|추운,낮잠만|When winter comes, geese fly somewhere [warmer] and bears [sleep] a long time.|colder,swim",
+"decomp":"decomp|지렁이와 버섯은 죽은 잎을 [분해해서] 기름진 [흙]으로 만들어요.|얼려서,돌|Worms and mushrooms [break down] dead leaves into rich [soil].|freeze,rock",
+"habitat":"habitat|북극곰은 [두꺼운] 털로 추위를 견디고, 사막여우는 [큰 귀]로 몸의 열을 내보내요.|얇은,긴 뿔|Polar bears have [thick] fur for the cold, and fennec foxes let heat out through [big ears].|thin,long horns",
+"metamorph":"metamorph|나비처럼 [번데기]를 거치면 완전 탈바꿈, 메뚜기처럼 거치지 않으면 [불완전] 탈바꿈이에요.|올챙이,똑같은|Butterflies go through a [pupa]: complete metamorphosis. Grasshoppers skip it: [incomplete] metamorphosis.|tadpole,double",
+"photosyn":"photosyn|잎은 햇빛과 물, [이산화탄소]로 양분을 만들고 [산소]를 내보내요.|소금|Leaves use sunlight, water and [carbon dioxide] to make food, and they give off [oxygen].|salt",
+"transpire":"transpire|뿌리가 빨아들인 물은 [잎]까지 올라가서 [수증기]가 되어 빠져나가요.|돌,얼음|Water from the roots travels up to the [leaves] and escapes as [water vapor].|rocks,ice",
+"seeds":"seeds|민들레 씨는 [바람]을 타고, 도꼬마리 씨는 [동물 털]에 붙어서 멀리 퍼져요.|달빛|Dandelion seeds ride the [wind], and burrs stick to [animal fur].|moonlight",
+"balance":"balance|[생산자]는 양분을 만들고 [분해자]는 죽은 것을 분해해요.|소비자|[Producers] make food, and [decomposers] break down dead things.|Consumers",
+"plantcycle":"plantcycle|꽃이 진 자리에 [열매]가 열리고, 그 속의 [씨앗]을 심으면 다시 싹이 터요.|뿌리,돌멩이|[Fruit] forms where the flower was, and the [seeds] inside can sprout again.|Roots,stones",
+"vertebrate":"vertebrate|개구리는 [등뼈]가 있는 척추동물이고, 문어는 등뼈가 없는 [무척추동물]이에요.|날개,포유류|A frog has a [backbone], so it’s a vertebrate. An octopus has none, so it’s an [invertebrate].|wing,mammal",
+"cell":"cell|모든 생물은 [세포]로 되어 있고, 식물 세포에는 단단한 [세포벽]이 있어요.|모래,나침반|All living things are made of [cells], and plant cells have a stiff [cell wall].|sand,compass",
+"biodiv":"biodiv|숲이 [사라지면] 생물이 줄어들고, 한번 [멸종한] 생물은 돌아오지 않아요.|넓어지면,잠든|When forests [disappear], living things decline, and an [extinct] species never comes back.|grow,sleepy",
+"dayobs":"dayobs|낮에는 [해]가 떠서 밝고, 밤에는 [달]과 별이 보여요.|무지개|By day the [Sun] is up and it’s bright. At night we see the [Moon] and stars.|rainbow",
+"daynight":"daynight|지구가 하루에 한 바퀴 [돌아서] 해를 바라보는 쪽이 [낮]이 돼요.|멈춰서,밤|Earth [spins] once a day, and the side facing the Sun has [day].|stops,night",
+"sunstar":"sunstar|해는 스스로 빛을 내는 [별]이고, 지구에서 가장 [가까워서] 크게 보여요.|구름,멀어서|The Sun is a [star] that makes its own light, and it looks big because it’s the [closest].|cloud,farthest",
+"moonphase":"moonphase|달은 [햇빛]을 반사해서 빛나고, 보이는 모양이 약 [한 달] 동안 바뀌어요.|번개,하루|The Moon reflects [sunlight], and its shape seems to change over about a [month].|lightning,day",
+"watercycle":"watercycle|바닷물이 [증발해서] 수증기가 되고, 하늘에서 식어 [구름]이 돼요.|얼어서,돌멩이|Seawater [evaporates] into vapor, then cools in the sky into [clouds].|freezes,stones",
+"clouds":"clouds|구름 속 물방울이 커지고 [무거워지면] [비]가 되어 떨어져요.|가벼워지면,해|When the drops in a cloud grow big and [heavy], they fall as [rain].|light,sunshine",
+"rainbow":"rainbow|비 온 뒤 해를 [등지고] 서면 [물방울]이 햇빛을 나눠 무지개가 보여요.|바라보고,모래알|After rain, stand with the Sun [behind you], and [water drops] split its light into a rainbow.|in front of you,grains of sand",
+"thunder":"thunder|빛이 소리보다 [빨라서] [번개]가 먼저 보이고 천둥은 나중에 들려요.|느려서,메아리|Light is [faster] than sound, so we see the [lightning] before we hear the thunder.|slower,echo",
+"seasons":"seasons|여름에는 낮이 [길고] 덥고, 겨울에는 낮이 [짧고] 추워요.|똑같고|In summer the days are [long] and hot. In winter they are [short] and cold.|the same",
+"orbit":"orbit|지구가 [기울어진] 채로 해 둘레를 돌아서 [계절]이 생겨요.|멈춘,무지개|Earth is [tilted] as it travels around the Sun, and that causes the [seasons].|still,rainbow",
+"dress":"dress|추운 날에는 [여러 겹] 입고, 더운 날에는 [모자]와 물을 챙겨요.|아주 얇게,목도리|On cold days wear [layers]. On hot days bring a [hat] and water.|a swimsuit,scarf",
+"climate":"climate|온실가스가 지구를 [이불]처럼 덮어서 지구의 평균 기온이 [올라가요].|얼음,내려가요|Greenhouse gases wrap Earth like a [blanket], so its average temperature [rises].|ice pack,falls",
+"humidity":"humidity|수증기가 차가워진 풀잎에 맺히면 [이슬], 땅 가까이 떠 있으면 [안개]예요.|천둥|Vapor on cold leaves makes [dew], and tiny drops floating near the ground are [fog].|thunder",
+"pressure":"pressure|바람은 기압이 [높은] 곳에서 [낮은] 곳으로 불어요.|어두운|Wind blows from [high] pressure to [low] pressure.|dark",
+"constell":"constell|지구가 해 둘레를 [돌기] 때문에 [계절]마다 보이는 별자리가 달라요.|피하기,요일|Earth [travels around] the Sun, so we see different star patterns each [season].|hides from,weekday",
+"moon":"moon|달에는 [공기]가 없어서 숨을 쉴 수 없고, 돌이 부딪혀 생긴 [크레이터]가 많아요.|모래,바다|The Moon has no [air] to breathe, and it has many [craters] made by space rocks.|rock,oceans",
+"planets":"planets|행성은 해 둘레를 [돌고], 스스로 빛나지 않고 [햇빛]을 반사해요.|덮고,달빛|Planets [travel around] the Sun and reflect [sunlight].|cover,moonlight",
+"space":"space|로켓은 가스를 [아래로] 세차게 뿜어서 그 반작용으로 [위로] 날아올라요.|옆으로|A rocket blasts gas [down], and the reaction pushes it [up].|sideways",
+"stars2":"stars2|[파란] 별이 가장 뜨겁고 [붉은] 별이 온도가 가장 낮아요.|노란|[Blue] stars are the hottest, and [red] stars are the coolest.|Yellow",
+"sound":"sound|북을 치면 북이 [떨려서] [소리]가 나요.|얼어서,냄새|When you hit a drum it [vibrates], and that makes [sound].|freezes,smell",
+"pitch":"pitch|줄이 [짧을수록] 더 [높은] 소리가 나요.|길수록,낮은~|The [shorter] a string is, the [higher] its sound.|longer,lower~",
+"loud":"loud|북을 [세게] 치면 [크게] 떨려서 큰 소리가 나요.|살살,작게|Hit a drum [hard] and it vibrates [a lot], so it’s loud.|gently,a little",
+"soundtravel":"soundtravel|우주에는 [공기]가 없어서 소리가 전해지지 않고, 소리가 산에 [부딪혀] 돌아오면 메아리예요.|별자리,녹아|Space has no [air], so sound can’t travel there. An echo is sound that [bounces] back.|stars,melts",
+"heart":"heart|심장은 [피]를 온몸으로 보내고, 폐는 공기에서 [산소]를 받아들여요.|뼈,소금|The heart pumps [blood] around the body, and the lungs take in [oxygen] from the air.|bones,salt",
+"body":"body|[뼈]는 몸을 받쳐 주고, [근육]은 뼈를 당겨서 몸을 움직여요.|머리카락|[Bones] hold you up, and [muscles] pull on them to move you.|Hairs",
+"germs":"germs|비누 거품은 손에 붙은 [세균]을 감싸서 [물]에 씻겨 나가게 해요.|뼈,햇빛|Soap bubbles wrap around [germs] on your hands so [water] can rinse them away.|bones,sunlight",
+"healthy":"healthy|잠자는 동안 [뇌]는 배운 것을 정리하고, [몸]은 자라면서 지친 근육을 고쳐요.|신발|While you sleep, your [brain] sorts out what you learned and your [body] grows.|shoes",
+"emergency":"emergency|옷에 불이 붙으면 [뛰지 않고] 멈춰서, 엎드리고, [굴러요].|빨리 뛰고,숨어요|If your clothes catch fire, [don’t run]: stop, drop and [roll].|run fast,hide",
+"firstaid":"firstaid|다치면 참지 말고 바로 [어른]에게 알리고, 모르는 버섯은 [먹지 않아요].|인형,맛을 봐요|If you get hurt, tell a [grown-up] right away. [Never eat] a mushroom you don’t know.|toy,Always taste",
+"digest":"digest|영양소는 [작은창자]에서 흡수되고, 물은 [큰창자]에서 흡수돼요.|식도|Nutrients are absorbed in the [small intestine] and water in the [large intestine].|esophagus",
+"breathe":"breathe|폐는 [산소]를 받아들이고 [이산화탄소]를 내보내요.|영양소|The lungs take in [oxygen] and get rid of [carbon dioxide].|nutrients",
+"organteam":"organteam|콩팥은 피 속의 [노폐물]을 걸러 [오줌]을 만들어요.|산소,침|Kidneys filter [waste] out of the blood to make [urine].|oxygen,saliva",
+"nerve":"nerve|눈과 귀가 받아들인 자극은 [신경]을 따라 [뇌]로 전달돼요.|창자,위|What your eyes and ears sense travels along [nerves] to the [brain].|intestines,stomach",
+"nutrient":"nutrient|밥의 [탄수화물]은 움직일 힘을 주고, 고기와 콩의 [단백질]은 근육을 만들어요.|이산화탄소|[Carbohydrates] in rice give you energy, and [protein] in meat and beans builds muscle.|Carbon dioxide",
+"dino":"dino|화석은 아주 [오래전] 생물의 흔적이 [돌]에 남은 거예요.|며칠 전,구름|Fossils are traces of living things from [long ago] saved in [rock].|last week,clouds",
+"soil":"soil|흙은 잘게 부서진 [돌] 알갱이와 [썩은 잎], 물, 공기가 섞인 거예요.|유리,플라스틱|Soil is a mix of tiny bits of [rock], [rotted leaves], water and air.|glass,plastic",
+"rocks":"rocks|[모래]는 아주 작은 돌 알갱이이고, [단단한] 돌은 건물을 짓는 데 쓰여요.|설탕,말랑한|[Sand] is tiny bits of rock, and [hard] rock is used for buildings.|Sugar,squishy",
+"volcano":"volcano|땅속의 녹은 돌은 [마그마], 땅 위로 흘러나오면 [용암]이라고 해요.|빙하|Melted rock underground is [magma]. Once it flows out, it is [lava].|a glacier",
+"quake":"quake|땅이 흔들리면 튼튼한 [책상 밑]으로 들어가 [머리]를 가려요.|엘리베이터,신발|When the ground shakes, get [under a sturdy table] and cover your [head].|into an elevator,shoes",
+"river":"river|흐르는 물은 땅을 [깎고], 느려진 곳에 흙을 [쌓아요].|태워요,얼리고|Running water [wears away] the land and [drops] soil where it slows down.|freezes",
+"igneous":"igneous|땅 위에서 [빨리] 식은 현무암은 알갱이가 작고, 땅속에서 [천천히] 식은 화강암은 알갱이가 커요.|거꾸로|Basalt cools [fast] at the surface, so its grains are small. Granite cools [slowly], so its crystals are big.|sideways",
+"sea":"sea|바다는 육지보다 [넓고], 바닷물은 [짜서] 그냥 마실 수 없어요.|좁고,달아서|Oceans cover [more] of Earth than land, and seawater is too [salty] to drink.|less,sweet",
+"mineral":"mineral|돌은 여러 가지 [광물]로 이루어져 있고, 연필심의 [흑연]도 그중 하나예요.|나뭇잎,고무|Rocks are made of [minerals], and the [graphite] in a pencil is one.|leaves,rubber",
+"strata":"strata|지층은 보통 [아래]에 있는 층이 먼저 쌓여서 더 [오래됐어요].|위,새로워요|In rock layers, the [bottom] layer usually formed first, so it is [older].|top,newer",
+"fossil2":"fossil2|산에서 [조개] 화석이 나오면 그곳이 옛날에 [바다]였다는 뜻이에요.|사자,사막|[Seashell] fossils on a mountain mean the place was once under the [sea].|Lion,desert",
+"rocktypes":"rocktypes|마그마가 식어 굳으면 [화성암], 알갱이가 쌓여 굳으면 [퇴적암]이에요.|변성암|Cooled magma makes [igneous] rock, and layers of grains pressed together make [sedimentary] rock.|metamorphic",
+"quakewhy":"quakewhy|판이 움직이며 쌓인 [힘]을 견디지 못한 바위가 갑자기 [끊어지면] 땅이 흔들려요.|구름,녹으면|Plates move and [pressure] builds up. When the rock suddenly [breaks], the ground shakes.|rain,melts",
+"quakemap":"quakemap|지진은 판과 판이 [만나는] 곳에서 자주 일어나고, 판 [한가운데]에서는 드물어요.|사라지는,가장자리|Earthquakes happen most where plates [meet], and rarely in the [middle] of a plate.|vanish,edge",
+"quake3":"quake3|지진이 시작된 땅속 지점은 [진원], 바로 위 땅은 [진앙]이에요.|규모|The spot underground where a quake starts is the [focus]. Right above it is the [epicentre].|magnitude",
+"earthin":"earthin|지구의 가장 바깥은 얇은 [지각], 가장 안쪽은 철이 많은 [핵]이에요.|맨틀|Earth’s thin outer shell is the [crust], and the iron-rich centre is the [core].|mantle",
+"wingtilt":"wingtilt|기울어진 날개가 공기를 아래로 밀면 공기는 날개를 [위로] 밀어요. 이 힘이 [양력]이에요.|옆으로,중력|A tilted wing pushes air down, and the air pushes the wing [up]. That push is called [lift].|sideways,gravity",
+"streamline":"streamline|뒤가 [길고 가는] 유선형은 공기가 부드럽게 흘러서 항력이 [작아요].|뚝 잘린,커요|A streamlined shape with a [long, thin] back lets air flow smoothly, so there is [little] drag.|cut-off flat,lots of",
+"glider":"glider|균형점이 너무 [뒤]에 있으면 앞머리가 들렸다가 떨어지고, 너무 [앞]에 있으면 곤두박질해요.|안|If the balance point is too far [back], the nose jumps up. If it’s too far [forward], the glider dives.|inside",
+"brace":"brace|네모 틀에 [비스듬한] 막대를 끼우면 [세모] 두 개가 되어 잘 버텨요.|말랑한,동그라미|Add a [slanted] stick to a square frame and it becomes two [triangles], so it holds.|soft,circles",
+"wobble":"wobble|바닥이 [넓고] 아래가 [무거우면] 잘 넘어지지 않아요.|좁고,가벼우면|A [wide] base and a [heavy] bottom keep things from tipping over.|narrow,light",
+"ropebridge":"ropebridge|밧줄은 [당기는] 힘은 버티지만 [누르는] 힘을 받으면 늘어져요.|멈추는|A rope can hold a [pull], but a [squeeze] makes it go slack.|color",
+"energytrack":"energytrack|롤러코스터가 내려오면 [높이] 에너지가 [움직임] 에너지로 바뀌어요.|소리|Going down, a roller coaster turns [height] energy into [motion] energy.|sound",
+"keepwarm":"keepwarm|열은 따뜻한 [집 안]에서 차가운 [바깥]으로 나가고, 단열재가 그것을 늦춰요.|냉장고 속|Heat moves from the warm [inside] of a house to the cold [outside], and insulation slows it.|refrigerator",
+"soildrain":"soildrain|모래는 알갱이가 [커서] 물이 [빨리] 빠져요.|작아서,느리게|Sand has [big] grains, so water runs through [fast].|tiny,slowly",
+"erosion":"erosion|식물의 [뿌리]가 흙을 붙잡아서 비가 와도 흙이 [덜] 쓸려 가요.|씨앗,더 많이|Plants’ [roots] hold the soil, so rain washes [less] of it away.|seeds,more"};
+for(const c in SAY_RAW)QS.push({t:'fill',c,l:1});
+/*FILL:END*/
 const QALL=QS.map((q,k)=>({...q,k,l:qLevel(q,CARD[q.c])}));
 const STAGES=5;
 const SIM_NAMES={compass:['🧭','나침반|Compass'],grid:['🗺️','지도 길 찾기|Map routes'],shadow:['🔦','그림자 실험|Shadow lab'],silhouette:['👤','그림자 맞히기|Whose shadow?'],bus:['🚌','버스 관성 실험|Bus inertia lab'],seesaw:['⚖️','시소 균형|Seesaw balance'],race:['🏁','예상하고 관찰하기|Predict and watch'],magnet:['🧲','자석 뒤집기|Magnet flip'],thermo:['🌡️','온도계|Thermometers'],earth:['🌍','지구 돌리기|Spin the Earth'],thunder:['⚡','천둥 세기|Count the thunder'],pitch:['🎵','소리 실험|Sound lab'],scrub:['🧼','손 씻기 대작전|Hand-washing mission'],indicator:['🧪','지시약 실험|Indicator lab'],flame:['🔥','불꽃 반응|Flame tests'],season:['🌏','계절 실험|Seasons lab'],circuit:['💡','전기 회로|Circuit lab'],water:['♨️','물의 변신|Water changes'],cycle:['🌧️','물의 여행|Water cycle'],layers:['🥛','액체 층 쌓기|Liquid layers'],prism:['🔺','프리즘 실험|Prism lab'],ruler:['📏','자로 재기|Ruler lab'],neutral:['🤝','중화 실험|Neutralization lab'],buoy:['🥚','부력 실험|Buoyancy lab'],fault:['💥','지진 실험|Earthquake lab'],quakemap:['🗺️','지진 지도|Earthquake map']};
@@ -6593,7 +6850,7 @@ const G6=new Set(LANG==='en'?['startrail','southsky','sunalt','flight','airres',
 const DIFF_5={id:'f',icon:'🪴',img:'images/sci-grade-5.webp',name:L('5학년','Grade 5'),sub:L('지층 · 용해 · 우리 몸 · 날씨','Body · matter · energy'),hearts:3,mon:5,boss:12,fin:15,mult:1.3,speed:55};
 const isGentle=p=>!!(p&&p.gentle&&p.diff===2),isFive=p=>!!(p&&p.gentle&&p.diff===3);
 const cardOk=(c,p=S)=>c.lv<=p.diff&&!(isGentle(p)&&c.lv===2&&G4.has(c.id))&&!(isFive(p)&&c.lv===3&&G6.has(c.id));
-const qOk=(q,p=S)=>q.l<=p.diff&&!(isGentle(p)&&q.l===2&&G4.has(q.c))&&!(isFive(p)&&q.l===3&&G6.has(q.c));
+const qOk=(q,p=S)=>(q.t!=='fill'||((p.cards||{})[q.c]||{m:0}).m>=2)&&q.l<=p.diff&&!(isGentle(p)&&q.l===2&&G4.has(q.c))&&!(isFive(p)&&q.l===3&&G6.has(q.c));
 const cardDiff=c=>c.lv===2&&!G4.has(c.id)?DIFF_G:c.lv===3&&!G6.has(c.id)?DIFF_5:DIFFS[c.lv];
 const diffOf=p=>isGentle(p)?DIFF_G:isFive(p)?DIFF_5:DIFFS[p.diff]||DIFFS[2];
 const DIFF_LIST=()=>[DIFFS[1],DIFF_G,DIFFS[2],DIFF_5,DIFFS[3]];
@@ -11609,11 +11866,12 @@ function pickItem(){
  if(PS.fixed&&PS.fixed.length)return PS.fixed.shift();
  let pool=PS.pool.filter(q=>!PS.used.has(q.k));
  if(!pool.length){PS.used.clear();pool=PS.pool.slice()}
+ if((PS.fills||0)>=2){const p2=pool.filter(q=>q.t!=='fill');if(p2.length)pool=p2}
  const rage=PS.foe&&PS.foe.boss&&PS.hp<=PS.maxHp/2&&!PS.rageDone;
  const lw=isGentle(S)?LW_G:isFive(S)?LW_5:LW[S.diff],low=Math.min(...pool.map(q=>q.l));
  const g4=S.diff===2&&!isGentle(S),g6=S.diff===3&&!isFive(S);
  const acc=S.acc==null?.8:S.acc;
- const w=pool.map(q=>{let x=1;x*=lw[q.l]||1;if(acc<.7){x*=q.l===low?1.8:.55;if(q.t==='ox'||q.t==='mc')x*=1.3}else if(acc>.92&&q.l>low)x*=1.3;if(g4&&q.l===2&&G4.has(q.c))x*=1.4;if(g6&&q.l===3&&G6.has(q.c))x*=1.4;if(q.l>low){if((PS.miss||0)>=2)x*=.3;else if(PS.combo>=4)x*=1.3}if(S.weak[q.c])x*=2.2;if(PS.fresh&&PS.fresh.includes(q.c))x*=1.5;if(q.t==='sim')x*=rage?5:1.5;if(q.t===PS.lastT)x*=.25;if(q.c===PS.lastC)x*=.35;x/=1+.35*(S.seenQ[q.k]||0);if(PS.mode==='review'&&S.weak[q.c])x*=2;return x});
+ const w=pool.map(q=>{let x=1;x*=lw[q.l]||1;if(acc<.7){x*=q.l===low?1.8:.55;if(q.t==='ox'||q.t==='mc')x*=1.3}else if(acc>.92&&q.l>low)x*=1.3;if(g4&&q.l===2&&G4.has(q.c))x*=1.4;if(g6&&q.l===3&&G6.has(q.c))x*=1.4;if(q.l>low){if((PS.miss||0)>=2)x*=.3;else if(PS.combo>=4)x*=1.3}if(S.weak[q.c])x*=2.2;if(PS.fresh&&PS.fresh.includes(q.c))x*=1.5;if(q.t==='sim')x*=rage?5:1.5;if(q.t==='fill')x*=1.8;if(q.t===PS.lastT)x*=.25;if(q.c===PS.lastC)x*=.35;x/=1+.35*(S.seenQ[q.k]||0);if(PS.mode==='review'&&S.weak[q.c])x*=2;return x});
  let r=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<pool.length;i++){r-=w[i];if(r<=0){if(rage&&pool[i].t==='sim')PS.rageDone=true;return pool[i]}}return pool[pool.length-1];
 }
 function renderPlay(){
@@ -11645,7 +11903,7 @@ function drawItems(){
 function setFoeSay(t,voice=true){const e=$('foeSay');if(!e)return;e.textContent=t;e.classList.remove('hidden','pop');void e.offsetWidth;e.classList.add('pop');if(voice)speak(t)}
 function nextTurn(){
  if(!PS||PS.over)return;
- const q=pickItem();PS.used.add(q.k);PS.lastT=q.t;PS.lastC=q.c;PS.turn++;if(q.t!=='mix')S.seenQ[q.k]=(S.seenQ[q.k]||0)+1;
+ const q=pickItem();PS.used.add(q.k);PS.lastT=q.t;PS.lastC=q.c;PS.turn++;if(q.t==='fill')PS.fills=(PS.fills||0)+1;if(q.t!=='mix')S.seenQ[q.k]=(S.seenQ[q.k]||0)+1;
  mountQ(q,false);
  if(PS.foe&&PS.turn>1&&Math.random()<.3)setFoeSay(pick(PS.foe.boss?[L('이번 문제는 어렵지롱!','This one is tricky!'),L('엉터리 상식 나간다!','Here comes a silly myth!'),L('과연 맞힐 수 있을까?','Can you get this one?')]:[L('헷갈리지?','Confused yet?'),L('이건 못 맞힐걸!','Bet you can’t get this!'),L('크크, 다음 문제!','Heh, next one!')]),false);
 }
@@ -11767,6 +12025,8 @@ function sgItem(q,ch,ok,info={}){try{
   it.q=sgP(q.q);it.a=bad.length?sgJoin(bad.map(([x])=>to(x,x[2])),', '):sgJoin(q.bins.map(b=>b[1]),', ');if(bad.length)G=sgJoin(bad.map(([x,b])=>to(x,b)),', ')}
  else if(q.t==='order'){it.q=sgP(q.q);it.a=sgJoin(info.seq||q.items.map(x=>x[1]),' → ')}
  else if(q.t==='multi'){it.q=sgP(q.q);it.a=sgJoin(info.want||q.yes.map(x=>x[1]),', ');if(info.pick&&info.pick.length)G=sgJoin(info.pick,', ')}
+ else if(q.t==='fill'){const Fs=[0,1].map(i=>FILLIN.line(SAY_RAW[q.c],!!i));it.q=Fs.map((F,i)=>sgClip((i?'Finish it: ':'설명 완성하기: ')+FILLIN.text(F,[],'( )')));it.a=Fs.map(F=>sgClip(F.a.join(', ')));
+  if(info.ws){const cur=LANG==='en'?1:0,mine=sgClip(info.ws.join(', '));G=[0,1].map(i=>i===cur?mine:['낱말을 다르게 골랐어요','Chose other words'][i])}}
  else{const cur=LANG==='en'?1:0,lab=sgTwo((SIM_NAMES[q.sim]||['',c[4]])[1]).map(sgPlain),title=sgTwo(c[4]).map(sgPlain),ans=ch?sgPlain((info&&info.answer)||ch.answer||''):'',say=ch?sgPlain(ch.say||''):'';
   it.q=[0,1].map(i=>sgClip(i===cur&&say?`${lab[i]}: ${say}`:`${lab[i]===title[i]?['실험','Lab'][i]:lab[i]}: ${title[i]}`));it.a=[0,1].map(i=>i===cur&&ans?sgClip(ans):tip[i])}
  if(!ok&&G)it.g=G;return it}catch(e){}}

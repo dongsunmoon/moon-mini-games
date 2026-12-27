@@ -2677,6 +2677,22 @@ button.wp-seg{cursor:pointer;min-height:44px}
 
 /* three helpers under one problem stay on one line on a phone */
 @media (max-width:430px){.qfoot:has(.wp-open){gap:5px;justify-content:center}.qfoot:has(.wp-open) .hintbtn{padding-left:7px;padding-right:7px;font-size:13px;letter-spacing:-.02em;white-space:nowrap}}
+/* finish the explanation (_src/fill/) */
+.fxi{display:grid;gap:12px;justify-items:center;width:100%;max-width:640px;margin:8px auto 0;justify-self:center}
+.fxi-s{font-size:clamp(18px,4.8vw,22px);font-weight:900;line-height:2.15;text-align:center;word-break:keep-all;overflow-wrap:break-word;max-width:640px}
+.fxi-n{white-space:nowrap}.fxi-n i{font-style:normal}
+.fxi-g{min-width:3.4em;min-height:44px;padding:2px 12px;margin:0 3px;border:3px dashed #8fb3e6;border-radius:14px;background:#f1f7ff;color:#1c3f7c;font:inherit;line-height:1.3;white-space:normal;vertical-align:middle;max-width:78vw}
+.fxi-g.on{border-style:solid;background:#dcebff}
+.fxi-g.good{border-color:#2fa866;background:#d8ffe6;color:#11603a}
+.fxi-g.bad{border-color:#e98a3c;background:#fff0df;color:#8a4408}
+.fxi-t{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.fxi-w{min-height:50px;padding:8px 16px;border:0;border-radius:16px;background:#ffe9a8;color:#5a3d00;box-shadow:0 4px 0 #e2bf5a;font:inherit;font-size:clamp(17px,4.4vw,19px);font-weight:900;line-height:1.25}
+.fxi-w:active{transform:translateY(3px);box-shadow:0 1px 0 #e2bf5a}
+.fxi-w:disabled{opacity:.3;transform:none;box-shadow:none}
+.fxi-m{min-height:0;font-weight:800;text-align:center}
+.fxi-r{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.fxi.done .fxi-t,.fxi.done .fxi-r,.fxi.done .fxi-m{display:none}
+.qcard.sayq{display:block}
 /*COACH:BEGIN*/
 /* Coach Moon: one line inside result windows (.mcoach) and a corner bubble at good moments (#coachPop, never takes taps) */
 .mcoach{display:flex;align-items:flex-end;gap:8px;margin:10px auto 6px;max-width:330px;text-align:left}
@@ -18810,6 +18826,188 @@ STEPS.add('fdiv',(()=>{const K=STFK,{J,ro,FJ,mx,cel,sn,frc,mxd,num,op,seg}=K;
    I('one',mid,'x',T.one);I('inv',f===1?mid+b:f===2?mid*c:f===3?mid/c:mid-b,'x',T.inv);if(f!==2)I('ord',f===1?(v-b)/c:f===3?v*c-b:(v+b)/a,'mid',T.ord);I('fwd',f===1?(v+b)*c:f===2?a-v*c:f===3?v/c+b:a*(v-b),'mid',T.fwd);return out}
   return {name:['거꾸로 계산해서 □ 구하기','working backwards to find □'],plan,like,why,diagnose:K.ndiag(errs,st=>{const q=parse(st);return q?q.x:null}),_errs:errs,_parse:parse,skills:['g5-01']}})());
 })();
+// "Finish the explanation" (_src/fill/): the child completes the idea in a sentence with two gaps by choosing words, instead
+// of picking a ready-made answer. Shared by the science battles (CH.fill) and the math lessons (SAYIT). A line of the data is
+//   id|ko with [gap] twice|ko extra words|en with [gap] twice|en extra words
+// extra words ending in ~ : those words in this order make a true sentence too · ending in = : the two gaps may be swapped.
+const FILLIN=(()=>{'use strict';
+ // the last sound of a Korean word, a number or a unit: 0 none, 8 ㄹ, else 1 (for 을/를 and the like)
+ const DIG=[1,8,0,1,0,0,1,8,8,0],UNIT={g:1,kg:1,t:1};
+ const fin=w=>{w=String(w).replace(/[)\]”’"'\s]+$/,'');const c=w.charCodeAt(w.length-1);if(c>=0xac00&&c<=0xd7a3)return (c-0xac00)%28;
+  const u=(w.match(/[A-Za-z]+$/)||[])[0];if(u)return UNIT[u]||0;if(/0$/.test(w)&&/[1-9]0+$/.test(w))return 1;return /\d$/.test(w)?DIG[+w[w.length-1]]:0};
+ const JOSA=[['은','는'],['을','를'],['과','와'],['이','가'],['이에요','예요']],RX=/^(이에요|예요|은|는|을|를|과|와|이|가|으로|로)(?=[\s,.!?]|$)/;
+ const josa=(p,w)=>{const f=fin(w);if(p==='으로'||p==='로')return f&&f!==8?'으로':'로';const j=JOSA.find(x=>x.includes(p));return j?(f?j[0]:j[1]):p};
+ const both=p=>p==='으로'||p==='로'?'(으)로':p==='이에요'||p==='예요'?'이에요(예요)':(j=>`${j[0]}(${j[1]})`)(JOSA.find(x=>x.includes(p)));
+ function parse(s,extra,ko){const a=[],p=[];let i=0;s.replace(/\[([^\]]+)\]/g,(m,w,o)=>{p.push(s.slice(i,o));a.push(w);i=o+m.length});p.push(s.slice(i));
+  let alt=false,swap=false;if(/~$/.test(extra)){alt=true;extra=extra.slice(0,-1)}if(/=$/.test(extra)){swap=true;extra=extra.slice(0,-1)}
+  const j=['',''];if(ko)[1,2].forEach(k=>{const m=p[k].match(RX);if(m){j[k-1]=m[1];p[k]=p[k].slice(m[1].length)}});
+  return {p,a,j,d:extra.split(',').filter(Boolean),alt,swap}}
+ const line=(raw,en)=>{const x=raw.split('|');return en?parse(x[3],x[4],false):parse(x[1],x[2],true)};
+ // the sentence with these words in it (null = a gap); gap = how a gap is written or said
+ const text=(F,ws,gap)=>F.p[0]+F.a.map((_,k)=>{const w=ws[k]==null?gap:ws[k];return w+(F.j[k]?josa(F.j[k],w):'')+F.p[k+1]}).join('');
+ const full=F=>text(F,F.a,'');
+ // which gaps are right: [true|false, true|false]
+ const judge=(F,ws)=>{const is=(x,y)=>ws[0]===x&&ws[1]===y;if(is(F.a[0],F.a[1])||(F.swap&&is(F.a[1],F.a[0]))||(F.alt&&is(F.d[0],F.d[1])))return [true,true];
+  // with two true versions, a mix of them is put right from the first word the child chose
+  if(F.alt&&ws[0]===F.d[0])return [true,false];const r=[ws[0]===F.a[0],ws[1]===F.a[1]];
+  if(F.swap&&!r[0]&&!r[1]){if(ws[0]===F.a[1])return [true,false];if(ws[1]===F.a[0])return [false,true]}return r};
+ const fix=(F,ws)=>{const r=judge(F,ws);if(r[0]&&r[1])return ws.slice();if(F.alt&&ws[0]===F.d[0])return F.d.slice(0,2);
+  if(F.swap&&((ws[0]===F.a[1]&&ws[1]!==F.a[0])||(ws[1]===F.a[0]&&ws[0]!==F.a[1])))return [F.a[1],F.a[0]];return F.a.slice()};
+ // o: {ko, esc, mix(shuffle), say(text), sfx(name), tries: 1 (one check, the host does the rest) or 2 (a miss keeps the right
+ //  words and gives the others back; the second miss shows the sentence), hint: a line for the first miss, show: a “Show me” button,
+ // keep: [word|null, word|null] already right from an earlier try, onDone(ok,{ws,first,right:[bool,bool]})}
+ function mount(box,F,o){const ko=o.ko,L=(a,b)=>ko?a:b,esc=o.esc,tiles=o.mix([...F.a,...F.d]);const kp=o.keep||[];let ws=[kp[0]||null,kp[1]||null],miss=0,over=false,lock=[!!kp[0],!!kp[1]];
+  const el=document.createElement('div');el.className='fxi';box.appendChild(el);
+  el.innerHTML=`<div class="fxi-s"></div><div class="fxi-t">${tiles.map((w,i)=>`<button type="button" class="fxi-w" data-w="${i}">${esc(w)}</button>`).join('')}</div><div class="fxi-m" aria-live="polite"></div><div class="fxi-r"><button type="button" class="btn green fxi-ok" disabled>${L('확인','Check')} ✔</button>${o.show?`<button type="button" class="btn small ghost fxi-h">🤔 ${L('모르겠어요 · 알려 줘요','Not sure? Show me')}</button>`:''}</div>`;
+  const S=el.querySelector('.fxi-s'),M=el.querySelector('.fxi-m'),ok=el.querySelector('.fxi-ok');
+  const draw=(cls=[])=>{S.innerHTML=esc(F.p[0])+F.a.map((_,k)=>`<span class="fxi-n"><button type="button" class="fxi-g ${ws[k]==null?'':'on'} ${lock[k]?'good':''} ${cls[k]||''}" data-g="${k}" aria-label="${esc(ws[k]==null?L(`${k+1}번째 빈칸`,`Gap ${k+1}`):ws[k])}">${ws[k]==null?'&nbsp;':esc(ws[k])}</button>${F.j[k]?`<i>${ws[k]==null?both(F.j[k]):josa(F.j[k],ws[k])}</i>`:''}</span>${esc(F.p[k+1])}`).join('');
+   el.querySelectorAll('.fxi-w').forEach(b=>{b.disabled=over||ws.includes(tiles[+b.dataset.w]);b.classList.remove('hinted')});ok.disabled=over||ws.includes(null)};
+  const end=(good,x,rt)=>{over=true;el.classList.add('done');draw(x);o.onDone(good,{ws:ws.slice(),first:good&&!miss,right:rt||[good,good]})};
+  el.addEventListener('click',e=>{const w=e.target.closest('.fxi-w'),g=e.target.closest('.fxi-g');if(over)return;
+   if(w&&!w.disabled){const k=ws.indexOf(null);if(k<0){M.textContent=L('빈칸의 낱말을 누르면 다시 고를 수 있어요.','Tap a word in the sentence to take it out.');return}o.sfx('tap');ws[k]=tiles[+w.dataset.w];M.textContent='';draw();if(o.say)o.say(ws[k]);return}
+   if(g){const k=+g.dataset.g;if(lock[k]||ws[k]==null)return;o.sfx('tap');ws[k]=null;draw();return}
+   if(e.target.closest('.fxi-h')){miss=9;ws=fix(F,ws);lock=[true,true];end(false,[]);return}
+   if(e.target.closest('.fxi-ok')&&!ok.disabled){const r=judge(F,ws);
+    if(r[0]&&r[1]){lock=[true,true];end(true,[]);return}
+    miss++;const cls=r.map(x=>x?'':'bad');
+    if(o.tries===1){lock=r.slice();end(false,cls,r);return}
+    if(miss>1){ws=fix(F,ws);lock=[true,true];end(false,[]);return}
+    o.sfx('bad');lock=r.slice();ws=ws.map((x,k)=>r[k]?x:null);draw();M.innerHTML=`💡 ${o.hint||L('맞는 낱말은 그대로 두었어요. 빈칸을 다시 채워 봐요.','The right word stays. Fill the gap again.')}`;if(o.say)o.say(M.textContent.replace('💡',''))}});
+  draw();
+  return {F,help(){if(over)return false;const k=[0,1].find(i=>!lock[i]&&ws[i]!==F.a[i]);if(k==null)return false;const at=ws.indexOf(F.a[k]);if(at>=0)ws[at]=null;ws[k]=F.a[k];lock[k]=true;draw();return true},full:()=>full(F)}}
+ return {line,mount,text,full,judge,fix,josa}})();
+// ---------------------------------------------------------------- ✍️ say what you learned (SAYIT)
+// Solving is one thing, being able to say why is another. After the last problem of the Learn tank, and again after the Challenge,
+// the child finishes one sentence with the idea of the skill (FILLIN, _src/fill/). Nothing is scored, no coin is at stake, "Show
+// me" is always there, and it comes at most once in a lesson.
+const SAYIT={off:false,raw:{"g1-01":"g1-01|하나씩 짚으며 셀 때 [마지막]에 말한 수가 [모두]의 수예요.|처음,반|When you count one by one, the [last] number you say tells [how many] there are.|first,what color",
+"g1-02":"g1-02|셀 때 [뒤에] 나오는 수가 더 [커요].|앞에,작아요~|When we count, numbers that come [later] are [bigger].|earlier,smaller~",
+"g1-03":"g1-03|3과 2를 [모으면] 5가 되고, 5를 3과 2로 [가를] 수도 있어요.|지우면,셀|[Put together] 3 and 2 to make 5. You can also [take apart] 5 into 3 and 2.|Erase,count",
+"g1-04":"g1-04|더할 때는 두 수의 [순서]를 바꾸어도 [합]이 같아요.|크기,모양|When you add, you can change the [order] of the numbers and the [sum] stays the same.|size,shape",
+"g1-05":"g1-05|어떤 수에서 [0]을 빼면 그대로이고, [같은 수]를 빼면 0이에요.|1|Take away [0] and the number stays the same. Take away [the same number] and you get 0.|1",
+"g1-06":"g1-06|공 모양은 [둥글어서] 잘 굴러가고, 상자 모양은 [평평해서] 잘 쌓여요.|뾰족해서|A ball is [round], so it rolls well. A box has [flat] sides, so it stacks well.|pointy",
+"g1-07":"g1-07|길이를 비교할 때는 [한쪽 끝]을 맞추고 [다른 쪽 끝]을 봐요.|가운데,색깔|To compare lengths, line up [one end] and look at the [other end].|middle,color",
+"g1-08":"g1-08|23은 10개씩 묶음 [2개]와 낱개 [3개]예요.|5개,10개|23 is [2] tens and [3] ones.|5,10",
+"g1-09":"g1-09|두 수를 비교할 때 [10개씩 묶음]을 먼저 보고, 같으면 [낱개]를 봐요.|색깔,모양|To compare two numbers, look at the [tens] first. If they match, look at the [ones].|colors,shapes",
+"g1-10":"g1-10|둘씩 짝을 지어 남는 것이 없으면 [짝수], 하나가 남으면 [홀수]예요.|0|Make pairs. If none are left over, it is [even]. If one is left over, it is [odd].|zero",
+"g1-11":"g1-11|몇씩 뛰어 세었는지는 [이웃한] 두 수의 [차이]를 보면 알아요.|제일 먼,색깔|To see what we skip count by, look at the [difference] between two [neighbours].|color,far-away numbers",
+"g1-12":"g1-12|두 자리 수를 더할 때 낱개는 [낱개]끼리, 10개씩 묶음은 [묶음]끼리 더해요.|아무 수|To add 2-digit numbers, add ones to [ones] and tens to [tens].|anything",
+"g1-13":"g1-13|뺄셈이 맞는지는 [덧셈]으로 확인해요. 47 − 15 = 32이면 32 + 15 = [47]이에요.|세기,17|Check subtraction by [adding]. If 47 − 15 = 32, then 32 + 15 = [47].|drawing,17",
+"g1-14":"g1-14|긴바늘이 [12]를 가리키면 몇 시, [6]을 가리키면 몇 시 30분이에요.|3|When the long hand points to [12] it is o’clock. When it points to [6] it is half past.|3",
+"g1-15":"g1-15|세모 모양은 뾰족한 곳이 [3군데], 네모 모양은 [4군데]예요.|0군데|A triangle has [3] corners, and a square has [4].|0",
+"g1-16":"g1-16|3 + 7 + 5는 [10]이 되는 두 수 [3과 7]을 먼저 더하면 쉬워요.|7과 5,1|For 3 + 7 + 5, add [3 and 7] first, because they make [10].|7 and 5,1",
+"g1-17":"g1-17|8 + 5는 5를 [2]와 3으로 갈라 먼저 [10]을 만들고 3을 더해요.|4,20|For 8 + 5, split 5 into [2] and 3. Make [10] first, then add 3.|4,20",
+"g1-18":"g1-18|13 − 5는 먼저 [3]을 빼서 [10]을 만들고 2를 더 빼요.|1,20|For 13 − 5, take away [3] first to get to [10], then take away 2 more.|1,20",
+"g1-19":"g1-19|되풀이되는 [묶음]을 찾으면 [다음]에 올 것을 알 수 있어요.|구멍,어제|Find the part that [repeats], and you know what comes [next].|is missing,yesterday",
+"g1-20":"g1-20|동전은 크기가 아니라 쓰인 [값]을 보고, 값이 [큰] 동전부터 세면 쉬워요.|색깔,반짝이는|Look at the [value] on a coin, not its size, and start with the [biggest] value.|color,shiniest",
+"g2-01":"g2-01|345에서 3은 [300]을, 4는 [40]을 나타내요.|4000,3|In 345, the 3 means [300] and the 4 means [40].|4000,3",
+"g2-02":"g2-02|세 자리 수는 [백의 자리]부터 비교하고, 같으면 [십의 자리]를 봐요.|일의 자리|Compare 3-digit numbers from the [hundreds] place. If they match, look at the [tens].|ones",
+"g2-03":"g2-03|도형은 [변]의 수로 이름을 붙여요. 변이 5개면 [오각형]이에요.|색깔,삼각형|A shape is named by how many [sides] it has. With 5 sides it is a [pentagon].|colors,triangle",
+"g2-04":"g2-04|일의 자리 합이 [10]이거나 넘으면 십의 자리로 [받아올림]해요.|5,받아내림|When the ones add up to [10] or more, [regroup] 10 ones as 1 ten.|5,erase",
+"g2-05":"g2-05|일의 자리끼리 뺄 수 없으면 [십의 자리]에서 [10]을 받아내려요.|백의 자리,1|When there aren’t enough ones, take one from the [tens] and get [10] more ones.|hundreds,1",
+"g2-06":"g2-06|□ + 5 = 12에서 □는 [12]에서 [5]를 빼서 구해요.|17,7|In □ + 5 = 12, find □ by starting at [12] and taking away [5].|17,7",
+"g2-07":"g2-07|물건의 한쪽 끝을 자의 [0]에 맞추고 [다른 쪽 끝]의 눈금을 읽어요.|10,가운데|Line one end up with [0] on the ruler and read the mark at the [other end].|10,middle",
+"g2-08":"g2-08|분류할 때는 누가 해도 [같은] 결과가 나오는 [분명한] 기준을 정해요.|다른,비밀스러운|When we sort, we choose a [clear] rule, so everyone gets the [same] groups.|secret,wrong",
+"g2-09":"g2-09|3씩 4묶음은 3을 [4번] 더한 것이고, [3 × 4]라고 써요.|3번,3 + 4|4 groups of 3 means adding 3 [four times]. We write [4 × 3].|two times,4 + 3",
+"g2-10":"g2-10|6단은 3단의 [2배]예요. 3 × 4 = 12이니까 6 × 4 = [24]예요.|3배,18|The 6s are [double] the 3s. 3 × 4 = 12, so 6 × 4 = [24].|half,18",
+"g2-11":"g2-11|9 × 4는 10 × 4보다 [4] 작아서 [36]이에요.|9,31|9 × 4 is [4] less than 10 × 4, so it is [36].|9,31",
+"g2-12":"g2-12|어떤 수에 [1]을 곱하면 그대로이고, [0]을 곱하면 0이에요.|10|Multiply by [1] and the number stays the same. Multiply by [0] and you get 0.|10",
+"g2-13":"g2-13|100이 [10개]이면 1000이고, 네 자리 수는 [천의 자리]부터 비교해요.|100개,일의 자리|[Ten] hundreds make 1000. Compare 4-digit numbers from the [thousands] place.|One hundred,ones",
+"g2-14":"g2-14|1 m는 [100 cm]이고, m는 [m끼리] 더해요.|10 cm,cm와|1 m is [100 cm], and we add metres to [metres].|10 cm,centimetres",
+"g2-15":"g2-15|긴바늘이 숫자 한 칸을 가면 [5분], 한 바퀴를 돌면 [60분]이에요.|1분,100분|From one number to the next, the long hand takes [5 minutes]. Once around takes [60 minutes].|1 minute,100 minutes",
+"g2-16":"g2-16|그래프에서 가장 [긴] 막대가 가장 [많은] 것이에요.|짧은,적은~|On a bar graph, the [longest] bar shows the [most].|shortest,fewest~",
+"g2-17":"g2-17|3, 5, 7, 9는 [2씩] 커지니까 다음 수는 [11]이에요.|3씩,10|3, 5, 7, 9 goes up by [2] each time, so the next number is [11].|3,10",
+"g2-18":"g2-18|분수는 전체를 [똑같이] 나누었을 때 써요. 4로 나눈 것 중 1은 [4분의 1]이에요.|아무렇게나,1분의 4|We use fractions when the parts are [equal]. One of 4 equal parts is [one fourth].|different,four",
+"g2-19":"g2-19|모자란 돈은 [물건값]에서 [가진 돈]을 빼서 구해요.|거스름돈|To find how much more you need, start with the [price] and take away the [money you have].|change",
+"g2-20":"g2-20|12마리를 3곳에 똑같이 나누면 [4마리]씩이고, [4 × 3] = 12로 확인해요.|9마리,4 + 3|Share 12 fish equally among 3 tanks: [4] in each. Check with [3 × 4] = 12.|9,3 + 4",
+"g3-01":"g3-01|같은 자리끼리 더해서 10이 넘으면 [윗자리]로 [1]을 받아올려요.|아랫자리,10|When a place adds up to 10 or more, carry [1] to the [next place on the left].|10,next place on the right",
+"g3-02":"g3-02|윗자리에서 1을 받아내리면 윗자리는 [1] 작아지고 아랫자리는 [10] 커져요.|100|When you regroup, the next place goes down by [1] and this place goes up by [10].|100",
+"g3-03":"g3-03|선분은 양쪽에 [끝이 있고], 직선은 양쪽으로 [끝없이] 늘어나요.|구부러지고,조금만|A line segment [has two ends], and a line goes on [forever] both ways.|is curved,a little",
+"g3-04":"g3-04|직사각형은 네 각이 모두 [직각]이고, 정사각형은 네 [변]의 길이도 모두 같아요.|둔각,색깔|A rectangle has four [right angles]. A square’s four [sides] are all equal too.|obtuse angles,colors",
+"g3-05":"g3-05|12를 3으로 똑같이 나눈 [몫]은 4예요. [3 × 4] = 12로 알 수 있어요.|나머지,3 + 4|Share 12 equally by 3 and the [quotient] is 4. [3 × 4] = 12 tells you so.|remainder,3 + 4",
+"g3-06":"g3-06|□ ÷ 6 = 7에서 □는 [6 × 7]로 구하니까 [42]예요.|6 + 7,13|In □ ÷ 6 = 7, find □ with [6 × 7], which is [42].|6 + 7,13",
+"g3-07":"g3-07|23 × 3은 [20 × 3]과 [3 × 3]을 더해서 구해요.|2 × 3=|To find 23 × 3, add [20 × 3] and [3 × 3].|2 × 3=",
+"g3-08":"g3-08|1 cm는 [10 mm]이고 1 km는 [1000 m]예요.|100 m|1 cm is [10 mm], and 1 km is [1000 m].|100 m",
+"g3-09":"g3-09|60초는 [1분]이고 60분은 [1시간]이에요.|1일|60 seconds is [1 minute], and 60 minutes is [1 hour].|1 day",
+"g3-10":"g3-10|4분의 3에서 아래의 4는 [분모]이고, 위의 3은 [분자]예요.|몫|In three fourths, the 4 below is the [denominator] and the 3 on top is the [numerator].|quotient",
+"g3-11":"g3-11|1을 똑같이 [10]으로 나눈 것 중의 1이 [0.1]이에요.|100,1.0|Split 1 into [10] equal parts, and one part is [0.1].|100,1.0",
+"g3-12":"g3-12|26 × 14는 [26 × 10]과 [26 × 4]를 더해서 구해요.|26 × 1=|To find 26 × 14, add [26 × 10] and [26 × 4].|26 × 1=",
+"g3-13":"g3-13|나머지는 나누는 수보다 항상 [작아요]. 4로 나누면 나머지는 [3]까지만 될 수 있어요.|커요,4|A remainder is always [less than] the divisor. When you divide by 4, it can be at most [3].|more than,4",
+"g3-14":"g3-14|원의 [중심]을 지나는 지름은 [반지름]의 2배예요.|바깥,둘레|The diameter goes through the [centre] of a circle and is twice the [radius].|outside,circumference",
+"g3-15":"g3-15|[진분수]는 분자가 분모보다 작고, [가분수]는 분자가 분모와 같거나 커요.|대분수|In a [proper] fraction the top is smaller. In an [improper] fraction the top is equal or bigger.|mixed",
+"g3-16":"g3-16|1 L는 [1000 mL]이고, mL가 1000개 모이면 [L]로 바꿔요.|100 mL,kg|1 L is [1000 mL], so when you collect 1000 mL, trade them for 1 [L].|100 mL,kg",
+"g3-17":"g3-17|1 kg은 [1000 g]이고 1 t은 [1000 kg]이에요.|100 kg|1 kg is [1000 g], and 1 t is [1000 kg].|100 kg",
+"g3-18":"g3-18|큰 그림이 [10], 작은 그림이 [1]이면 큰 그림 2개와 작은 그림 3개는 23이에요.|5|If a big picture means [10] and a small one means [1], then 2 big and 3 small show 23.|5",
+"g3-19":"g3-19|[둘레]는 도형을 한 바퀴 두른 길이이고, [넓이]는 도형 안쪽의 크기예요.|높이|The [perimeter] is the distance around a shape. The [area] is the space inside it.|height",
+"g3-20":"g3-20|수의 규칙은 [이웃한] 두 수의 [차]를 보고 찾아요.|가장 먼,색깔|To find a number pattern, look at the [difference] between two [neighbours].|color,strangers",
+"g4-01":"g4-01|큰 수는 [뒤]에서부터 [네] 자리씩 끊어 만, 억으로 읽어요.|앞,두|To read a large number, start at the [right] and group the digits in [threes].|left,twos",
+"g4-02":"g4-02|두 수는 [자리 수]가 많은 쪽이 크고, 같으면 [높은 자리]부터 비교해요.|홀수,일의 자리|The number with more [digits] is bigger. If they match, compare from the [left].|zeros,right",
+"g4-03":"g4-03|90°보다 작은 각은 [예각], 90°보다 크고 180°보다 작은 각은 [둔각]이에요.|직각|An angle smaller than 90° is [acute]. One between 90° and 180° is [obtuse].|right",
+"g4-04":"g4-04|삼각형의 세 각의 합은 [180°], 사각형의 네 각의 합은 [360°]예요.|90°|The angles of a triangle add up to [180°], and those of a quadrilateral to [360°].|90°",
+"g4-05":"g4-05|352 × 24는 [352 × 20]과 [352 × 4]를 더해서 구해요.|352 × 2=|To find 352 × 24, add [352 × 20] and [352 × 4].|352 × 2=",
+"g4-06":"g4-06|나눗셈은 (나누는 수) × [(몫)] + [(나머지)]로 맞는지 확인해요.|(나누어지는 수)|Check division with divisor × [quotient] + [remainder].|dividend",
+"g4-07":"g4-07|밀면 [위치]만 바뀌고, 뒤집으면 [왼쪽과 오른쪽] 또는 위와 아래가 바뀌어요.|크기,색깔과 길이|A slide only changes the [position]. A sideways flip swaps [left and right].|size,colors",
+"g4-08":"g4-08|막대그래프는 먼저 [눈금 한 칸]의 크기를 보고, 막대의 [끝]이 닿는 곳을 읽어요.|종이 한 장,가운데|On a bar graph, first check what [one grid line] is worth, then read the [end] of the bar.|one page,middle",
+"g4-09":"g4-09|3, 7, 11은 [4씩] 커지고, 2, 4, 8은 [2배씩] 커져요.|3배씩|3, 7, 11 goes up by [adding 4]. 2, 4, 8 goes up by [doubling].|adding 3",
+"g4-10":"g4-10|분모가 같은 분수를 더할 때 [분모]는 그대로 두고 [분자]끼리 더해요.|자연수|To add fractions with the same denominator, keep the [denominator] and add the [numerators].|whole numbers",
+"g4-11":"g4-11|1에서 8분의 3을 뺄 때는 1을 [8분의 8]로 바꾸고 [분자]끼리 빼요.|8분의 1,분모|To take 3/8 from 1, change 1 into [8/8] and subtract the [numerators].|1/8,denominators",
+"g4-12":"g4-12|두 변의 길이가 같으면 [이등변삼각형], 세 변이 모두 같으면 [정삼각형]이에요.|직각삼각형|With two equal sides it is an [isosceles] triangle. With three it is [equilateral].|right",
+"g4-13":"g4-13|0.01은 1을 똑같이 [100]으로 나눈 하나이고, 0.001은 [1000]으로 나눈 하나예요.|10|0.01 is one of [100] equal parts of 1, and 0.001 is one of [1000].|10",
+"g4-14":"g4-14|소수를 세로로 더할 때는 [소수점]의 자리를 맞추고, 빈자리에는 [0]을 써요.|오른쪽 끝,1|To add decimals, line up the [decimal points] and write [0] in empty places.|last digits,1",
+"g4-15":"g4-15|두 직선이 [직각]으로 만나면 수직, 아무리 늘여도 [만나지 않으면] 평행해요.|둔각,겹치면|Lines that meet at a [right angle] are perpendicular. Lines that [never meet] are parallel.|wide angle,cross",
+"g4-16":"g4-16|평행사변형은 마주 보는 두 쌍의 변이 [평행]하고, 마름모는 네 변의 [길이]도 같아요.|수직,색깔|A parallelogram has two pairs of [parallel] sides. A rhombus also has four sides of the same [length].|crossing,color",
+"g4-17":"g4-17|꺾은선그래프에서 선이 [올라가면] 늘어난 것이고, 가장 많이 [기울어진] 곳이 가장 크게 변한 때예요.|끊어지면,평평한|On a line graph, a line going [up] means more, and the [steepest] part shows the biggest change.|sideways,flattest",
+"g4-18":"g4-18|대각선은 이웃하지 [않은] 두 [꼭짓점]을 이은 선분이에요.|하는,변|A diagonal joins two [corners] that are [not next to] each other.|sides,right beside",
+"g4-19":"g4-19|직사각형의 넓이는 [가로]와 세로를 [곱해서] 구해요.|둘레,더해서|To find a rectangle’s area, [multiply] the length by the [width].|add,perimeter",
+"g4-20":"g4-20|거스름돈은 [낸 돈]에서 [물건값]을 빼서 구해요.|이자|To find the change, start with the [money you paid] and subtract the [price].|interest",
+"g5-01":"g5-01|계산할 때는 [괄호] 안을 먼저, 그다음 [× ÷], 마지막에 + −를 해요.|=|Work inside the [brackets] first, then do [× and ÷], and + and − last.|equals sign",
+"g5-02":"g5-02|3 × 4 = 12에서 3과 4는 12의 [약수]이고, 12는 3과 4의 [배수]예요.|나머지|In 3 × 4 = 12, 3 and 4 are [factors] of 12, and 12 is a [multiple] of 3 and 4.|remainders",
+"g5-03":"g5-03|공약수 중 가장 [큰] 수가 최대공약수, 공배수 중 가장 [작은] 수가 최소공배수예요.|예쁜|The [greatest] of the common factors is the GCF. The [least] of the common multiples is the LCM.|middle",
+"g5-04":"g5-04|문어 □마리의 다리 수는 [8 × □]이고, 다리가 96개면 문어는 [96 ÷ 8]마리예요.|8 + □,96 × 8|□ octopuses have [8 × □] legs. For 96 legs, there are [96 ÷ 8] octopuses.|8 + □,96 × 8",
+"g5-05":"g5-05|분모와 분자에 [같은] 수를 [곱해도] 분수의 크기는 그대로예요.|다른,더해도|[Multiply] the top and bottom by the [same] number and the fraction keeps its size.|Add to,different",
+"g5-06":"g5-06|분모가 다른 분수를 더할 때는 [통분]한 뒤 [분자]끼리 더해요.|반올림,분모|To add unlike fractions, first find a [common denominator], then add the [numerators].|remainder,denominators",
+"g5-07":"g5-07|3과 4분의 1에서 [1]을 받아내리면 2와 [4분의 5]가 돼요.|4,4분의 2|Regroup [1] from 3 1/4 and it becomes 2 and [5/4].|4,2/4",
+"g5-08":"g5-08|정다각형의 둘레는 [한 변의 길이]에 [변의 수]를 곱해서 구해요.|넓이=|The perimeter of a regular polygon is [one side] times the [number of sides].|area=",
+"g5-09":"g5-09|삼각형의 넓이는 [평행사변형] 넓이의 반이라서 밑변 × 높이를 [2]로 나눠요.|원,4|A triangle is half of a [parallelogram], so divide base × height by [2].|circle,4",
+"g5-10":"g5-10|[이상]과 이하는 그 수를 넣고, [초과]와 미만은 그 수를 빼요.|평균|“[Or more]” and “or less” include the number. “[More than]” and “less than” leave it out.|About",
+"g5-11":"g5-11|반올림할 때 바로 아래 자리 숫자가 [5] 이상이면 올리고, [4] 이하이면 버려요.|9|When rounding, round up if the next digit is [5] or more, and down if it is [4] or less.|9",
+"g5-12":"g5-12|분수끼리 곱할 때는 [분자]끼리 곱하고 [분모]끼리도 곱해요.|자연수=|To multiply fractions, multiply the [tops] together and the [bottoms] together.|whole numbers=",
+"g5-13":"g5-13|[접어서] 겹치면 선대칭도형, [180° 돌려서] 겹치면 점대칭도형이에요.|잘라서|If the halves match when you [fold], it has line symmetry. If it matches after a [half turn], it has point symmetry.|cut",
+"g5-14":"g5-14|1.2 × 0.4는 [12 × 4]로 계산하고, 소수점 아래가 [두 자리]가 되게 점을 찍어요.|12 + 4,한 자리|For 1.2 × 0.4, work out [12 × 4], then make [two] decimal places.|12 + 4,one",
+"g5-15":"g5-15|직육면체는 면이 [6개], 꼭짓점이 [8개]예요.|12개|A rectangular prism has [6] faces and [8] vertices.|12",
+"g5-16":"g5-16|평균은 자료의 [합]을 자료의 [수]로 나눈 값이에요.|차,색깔|The mean is the [sum] of the data divided by [how many] there are.|difference,the biggest",
+"g5-17":"g5-17|절대 일어나지 않을 일의 가능성은 [0], 반드시 일어날 일은 [1]이에요.|100|The probability of something impossible is [0], and of something certain it is [1].|100",
+"g5-18":"g5-18|점의 위치 (3, 4)에서 앞의 수는 [가로], 뒤의 수는 [세로]로 간 칸 수예요.|둘레|In (3, 4), the first number tells how far to go [across] and the second how far [up].|around",
+"g5-19":"g5-19|백분율은 [100]을 기준으로 해서, 50%는 전체의 [반]이에요.|10,5배|Percent means out of [100], so 50% is [half] of the whole.|10,five times",
+"g5-20":"g5-20|이익은 [판매 금액]에서 [들어간 돈]을 뺀 금액이에요.|세금|Profit is the [money from sales] minus the [costs].|tax",
+"g6-01":"g6-01|분수를 4로 나누는 것은 [4분의 1]을 [곱하는] 것과 같아요.|4,더하는|Dividing a fraction by 4 is the same as [multiplying] by [1/4].|adding,4",
+"g6-02":"g6-02|각기둥은 밑면이 [2개]이고, 각뿔은 밑면이 [1개]예요.|3개|A prism has [2] bases, and a pyramid has [1].|3",
+"g6-03":"g6-03|소수를 자연수로 나눌 때 몫의 [소수점]은 나누어지는 수의 소수점 바로 [위]에 찍어요.|나머지,왼쪽|Put the [decimal point] in the quotient right [above] the one in the dividend.|remainder,to the left of",
+"g6-04":"g6-04|비율은 [비교하는 양]을 [기준량]으로 나눈 값이에요.|나머지|The ratio 3 : 5 as a number is [3] divided by [5].|8",
+"g6-05":"g6-05|20% 할인하면 원래 값의 [80%]를 내요. 100%에서 [20%]를 뺐기 때문이에요.|120%|With 20% off, you pay [80%] of the price, because 100% minus [20%] is what is left.|120%",
+"g6-06":"g6-06|원그래프는 전체를 [100%]로 보고, 200명의 40%는 [80명]이에요.|10%,40명|A circle graph shows the whole as [100%], and 40% of 200 people is [80].|10%,40",
+"g6-07":"g6-07|직육면체의 부피는 가로, 세로, [높이]를 모두 [곱해서] 구해요.|둘레,더해서|To find the volume of a box, [multiply] the length, the width and the [height].|add,perimeter",
+"g6-08":"g6-08|직육면체의 겉넓이는 서로 다른 세 면의 [넓이]를 더해 [2배] 한 값이에요.|둘레,3배|For the surface area of a box, add the [areas] of three different faces and [double] it.|edges,triple",
+"g6-09":"g6-09|분수로 나눌 때는 나누는 분수의 [분모와 분자]를 바꾸어 [곱해요].|소수점,더해요|To divide by a fraction, [flip] it and then [multiply].|round,add",
+"g6-10":"g6-10|2.4 ÷ 0.3은 두 수를 똑같이 [10배] 해서 [24 ÷ 3]으로 계산해요.|100배,24 ÷ 0.3|For 2.4 ÷ 0.3, make both numbers [10 times] bigger and work out [24 ÷ 3].|100 times,24 ÷ 0.3",
+"g6-11":"g6-11|쌓기나무를 [위]에서 보면 바닥에 놓인 자리가 보이고, [앞]에서 보면 줄마다 가장 높은 층이 보여요.|속|From [above] you see where cubes stand, and from the [front] you see the tallest stack in each column.|inside",
+"g6-12":"g6-12|비례식에서 [외항]의 곱과 [내항]의 곱은 같아요.|나머지=|In 2 : 3 = 4 : 6, the outer product 2 × 6 [equals] the inner product [3 × 4].|is more than,3 + 4",
+"g6-13":"g6-13|35를 3 : 4로 나누면 모두 [7칸]이고, 한 칸은 [5]예요.|12칸,3|Share 35 in the ratio 3 : 4 and there are [7] parts in all, each worth [5].|12,3",
+"g6-14":"g6-14|원주는 [지름]에 [원주율]을 곱해서 구해요.|넓이=|To find the circumference, multiply the [diameter] by [pi].|area=",
+"g6-15":"g6-15|원의 넓이는 [반지름]을 두 번 곱하고 [원주율]을 곱해서 구해요.|지름|To find a circle’s area, multiply the [radius] by itself, then by [pi].|diameter",
+"g6-16":"g6-16|원기둥은 밑면이 [2개]이고, 원뿔은 밑면이 [1개]예요.|3개|A cylinder has [2] bases, and a cone has [1].|3",
+"g6-17":"g6-17|수직선에서 [오른쪽]에 있을수록 커서, −2는 −8보다 [커요].|왼쪽,작아요|On a number line, numbers to the [right] are greater, so −2 is [greater than] −8.|left,less than",
+"g6-18":"g6-18|(−3, 2)는 원점에서 [왼쪽]으로 3칸, [위]로 2칸 간 점이에요.|아래|To reach (−3, 2) from the origin, go 3 [left] and 2 [up].|down",
+"g6-19":"g6-19|[중앙값]은 크기 순서의 가운데 값이고, [최빈값]은 가장 많이 나온 값이에요.|범위|The [median] is the middle value in order, and the [mode] is the value that appears most.|range",
+"g6-20":"g6-20|속력은 [거리]를 [시간]으로 나눈 값이에요.|무게|Speed is [distance] divided by [time].|weight"},
+ due:L_=>!SAYIT.off&&L_.mode==='stage'&&!L_.warm&&(L_.stage===0||L_.stage===3)&&!L_.said&&!!SAYIT.raw[L_.sk.id],
+ show(L_,then){L_.said=1;L_.cur=null;const body=$('lBody'),F=FILLIN.line(SAYIT.raw[L_.sk.id],LANG==='en'),ask=L('배운 것을 말로 완성해 봐요!','Finish the sentence about what you learned!'),ddb=document.querySelector('.stage.lesson [data-l=doodle]');if(ddb)ddb.classList.add('hidden');DOODLE.attach(null,L_.g);
+  body.scrollTop=0;body.innerHTML=`<div class="rvtag say">✍️ ${L('설명 완성하기','Finish the explanation')}</div><div class="qcard sayq"><div class="qhead"><button type="button" class="spk" aria-label="${L('읽어 주기','Read aloud')}">🔊</button><div class="qtext">${ask}</div></div></div><div class="mooni small" id="lMooni"></div>`;
+  const card=body.querySelector('.sayq'),read=()=>say(speakable(ask)+' '+speechOf(FILLIN.text(F,[],L('빈칸','blank'))),{raw:true});card.querySelector('.spk').addEventListener('click',read);if(S.opt.readQ)setTimeout(()=>{if(LES===L_&&card.isConnected&&!card.querySelector('.fxi-g.on'))read()},250);
+  FILLIN.mount(card,F,{ko:LANG!=='en',esc,mix:shuffle,tries:2,show:true,say:w=>say(speechOf(w),{raw:true}),sfx,onDone:(ok,i)=>{sfx(ok?'good':'tap');
+   const msg=ok?(i.first?L('멋지게 설명했어요!','You explained it well!'):L('스스로 고쳐서 완성했어요!','You fixed it yourself!')):L('이렇게 말할 수 있어요. 소리 내어 읽어 봐요!','This is how to say it. Read it out loud!');
+   $('lMooni').innerHTML=`${MAV}<div class="bub${ok?' good':''}">${msg}</div>`;say(speakable(msg)+' '+speechOf(FILLIN.text(F,i.ws,'')),{raw:true});if(ok)celebrate('stars',12);
+   card.insertAdjacentHTML('beforeend',`<div class="row"><button type="button" class="btn next" data-x="on">${L('다음','Next')} ▶</button></div>`);card.querySelector('[data-x=on]').addEventListener('click',()=>{sfx('tap');hush();if(LES===L_)then()})}})}};
 // ================================================================ lessons: Mooni teaches, the child practises, tanks open
 // Stage 0 learn (slides + 4 guided problems) · 1 practice · 2 practice+ · 3 challenge · 4 mastery show (8 questions, 6 to pass).
 // A wrong answer always shows how to solve it; a fresh problem of the same kind comes back after one other problem, and once
@@ -18963,6 +19161,7 @@ function reviewSkill(exceptId){const ids=reviewIds(exceptId);if(!ids.length)retu
 // · in the same lesson, after one other problem (at most twice per kind; before the lesson ends at the latest)
 // · on a later day, as one problem of a practice tank or the Challenge: first the next day, then four days after a right answer
 // · after a missed Mastery Show, in the warm-up made of the missed kinds
+// · in the daily review (more.js): up to two of the five problems are kinds missed earlier that are due
 // S.redo: [{s: skill id, k: kind (lrKind), lv, due, st: 0|1}], at most REDO.MAX. The skip-ahead check leaves nothing here (those
 // ideas were not taught yet). Nothing about it is a score: the parents' report sees these as ordinary answers.
 const REDO={MAX:12,GAP:4,
@@ -18973,7 +19172,8 @@ const REDO={MAX:12,GAP:4,
  keep(sid,k,lv){const l=REDO.list(),i=l.findIndex(x=>x.s===sid&&x.k===k);if(i>=0)l.splice(i,1);l.push({s:sid,k,lv,due:addDays(dayKey(),1),st:0});while(l.length>REDO.MAX)l.shift()},
  // right on a later day: once more after GAP days, then it is done
  kept(sid,k){const l=REDO.list(),i=l.findIndex(x=>x.s===sid&&x.k===k&&x.due<=dayKey());if(i<0)return;if(l[i].st){l.splice(i,1);return}l[i].st=1;l[i].due=addDays(dayKey(),REDO.GAP)},
- due(){const t=dayKey(),bad=x=>!x||!SKILL_BY[x.s]||!x.k;if(REDO.list().some(bad))S.redo=S.redo.filter(x=>!bad(x));return S.redo.filter(x=>x.due<=t&&nearLevel(x.s)).sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:0)[0]||null},
+ due(){return REDO.dues()[0]||null},
+ dues(){const t=dayKey(),bad=x=>!x||!SKILL_BY[x.s]||!x.k;if(REDO.list().some(bad))S.redo=S.redo.filter(x=>!bad(x));return S.redo.filter(x=>x.due<=t&&nearLevel(x.s)).sort((a,b)=>a.due<b.due?-1:a.due>b.due?1:0)},
  of:sid=>REDO.list().filter(x=>x&&x.s===sid)};
 
 // ---------------------------------------------------------------- the lesson screen
@@ -19031,7 +19231,7 @@ function openMathBook(g){MiniLesson.book({title:['수학 개념 노트','Math co
  items:Array.from({length:gradeLen(gr)},(_,i)=>skillOf(gr,i)).filter(Boolean).map(sk=>({id:sk.id,icon:sk.icon,title:OPT[sk.id]?`${sk.name} · ${optTag(sk.id,1)}`:sk.name,key:moreOf(sk).key||[],lesson:()=>mathLesson(sk,0)}))}))})}
 
 function nextProblem(){const L_=LES,s=L_.spec,body=$('lBody'),ddb=document.querySelector('.stage.lesson [data-l=doodle]');body.onclick=null;body.classList.remove('stp-on');if(ddb)ddb.classList.remove('hidden');if(L_.view){L_.view.destroy();L_.view=null}
- if(s.fixed&&L_.qn>=s.fixed.length){finishStage();return}if(!s.fixed&&L_.right>=s.goal){finishStage();return}
+ if(s.fixed&&L_.qn>=s.fixed.length){finishStage();return}if(!s.fixed&&L_.right>=s.goal){if(SAYIT.due(L_)){SAYIT.show(L_,finishStage);return}finishStage();return}
  let lv=s.fixed?s.fixed[L_.qn]:pick(s.lv),sk=L_.sk,isReview=false;if(!s.fixed&&L_.miss>=2)lv=Math.max(1,lv-1);
  let p=null,back=null;
  // a kind missed in this lesson, or one from an earlier day (REDO above)
@@ -23780,10 +23980,11 @@ function missionChest(){if(S.daily.chest)return;S.daily.chest=true;const c=chest
 // five problems from skills already mastered in this grade and the one before (reviewIds, core.js): the ones due for review
 // first (spaced review), then the oldest
 function dailyReview(){const ids=reviewIds().sort((x,y)=>{const a=dueOf(S.sk[x]),b=dueOf(S.sk[y]);return a!==b?(a<b?-1:1):(S.sk[x].last||'')<(S.sk[y].last||'')?-1:1});if(!ids.length)return;
- const list=Array.from({length:5},(_,k)=>SKILL_BY[ids[k%ids.length]]);let n=0,right=0;
+ // up to two kinds this child missed earlier and that are due again come first (REDO, lesson.js)
+ const old=REDO.dues().slice(0,2),list=Array.from({length:5},(_,k)=>old[k]?{sk:SKILL_BY[old[k].s],x:old[k]}:{sk:SKILL_BY[ids[(k-old.length)%ids.length]]});let n=0,right=0;
  const step=()=>{if(n>=5){S.daily.review=true;S.stats.reviews++;mission('review');const p=right>=4?2:1;S.pearls+=p;const c=Math.round(right*12*Math.pow(tier(S.at.g,S.at.i),.6));earn(c,{pop:false});save();
    modal(`<div class="big">🧠</div><h2>${L(`복습 ${right}/5!`,`Review: ${right}/5!`)}</h2><div class="rew"><span>${PEARL} +${p}</span><span>${COIN} +${short(c)}</span></div><p>${right>=4?L('예전에 배운 것도 다 기억하고 있네요! 머리가 튼튼해요.','You still remember what you learned! Strong brain!'):L('조금 잊었던 것도 다시 보니 기억나죠? 복습하면 오래 기억해요.','Seeing it again brings it back. Reviewing helps you remember for a long time.')}</p>${aqbSay('review')}<button class="btn wide" data-act="close">${L('좋아요!','Great!')}</button>`);renderDailyMini();return}
-  const sk=list[n],p=genSafe(sk,R(1,3));modal(`<h2>🧠 ${L('오늘의 복습','Daily review')} ${n+1}/5</h2><p class="muted">${sk.icon} ${esc(sk.name)}</p><div id="rvQ"></div>`,{cls:'qmodal',closable:true,busy:true,onOpen:box=>{mountProblem(box.querySelector('#rvQ'),p,{g:+sk.id[1],autoRead:S.opt.readQ,onAnswer:(ok,secs,card,v)=>{recordAnswer(sk.id,ok,secs,true,lrItem(sk.id,p,v,ok));S.stats.solved++;if(ok){S.stats.correct++;right++;sfx('good');mission('solve');markPractice()}else{S.stats.wrong++;sfx('bad')}n++;
+  const {sk,x:rx}=list[n],lv=rx?rx.lv:R(1,3),p=(rx&&REDO.make(sk,rx.k,lv))||genSafe(sk,lv);if(!p){n++;step();return}modal(`<h2>🧠 ${L('오늘의 복습','Daily review')} ${n+1}/5</h2><p class="muted">${sk.icon} ${esc(sk.name)}</p>${rx?`<div class="rvtag redo">🔁 ${L('전에 헷갈렸던 문제','A kind that was tricky before')}</div>`:''}<div id="rvQ"></div>`,{cls:'qmodal',closable:true,busy:true,onOpen:box=>{mountProblem(box.querySelector('#rvQ'),p,{g:+sk.id[1],autoRead:S.opt.readQ,onAnswer:(ok,secs,card,v)=>{recordAnswer(sk.id,ok,secs,true,lrItem(sk.id,p,v,ok));if(p.lr&&p.lr.k){if(ok)REDO.kept(sk.id,p.lr.k);else REDO.keep(sk.id,p.lr.k,lv)}S.stats.solved++;if(ok){S.stats.correct++;right++;sfx('good');mission('solve');markPractice()}else{S.stats.wrong++;sfx('bad')}n++;
    card.insertAdjacentHTML('beforeend',`<button class="btn wide" data-act="next">${ok?praise('right'):L('알겠어요!','Got it!')} ▶</button>`)}})},acts:{next:()=>()=>step()}})};step()}
 
 // ---------------------------------------------------------------- after a grand opening: on to the next aquarium, or graduation

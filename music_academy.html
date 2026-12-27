@@ -1142,6 +1142,17 @@ main{width:min(980px,100%);margin:0 auto;padding:14px max(12px,env(safe-area-ins
 .qart.instr .ib{width:90px;height:90px;font-size:62px}.qart.instr .isvg{width:74px;height:74px}
 .qcard .hear{display:flex;margin:-4px auto 10px}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+/* a question that comes back, sounds to compare, and make-it questions (runQuiz) */
+.retag{display:table;margin:0 auto 6px;padding:4px 12px;border-radius:12px;background:#e3f6ec;color:#17694a;font-size:14px;font-weight:900}
+.cmp{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}.cmp span{flex-basis:100%;font-size:14px;color:#5b4a99}.cmp .btn.ping{animation:optping .6s ease-out}
+.mk{display:grid;gap:12px;justify-items:center}
+.mk-s,.mk-t,.mk-r{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center}
+.mk-g,.mk-w{border:0;border-radius:16px;min-width:76px;min-height:76px;padding:6px 10px;font:inherit;font-weight:900;font-size:19px;color:#2b1f5c;display:grid;place-items:center}
+.mk-g{background:#f7f4ff;border:3px dashed #b9a8f2;color:#a99be0}.mk-g.on{border-style:solid;background:#fff;color:#2b1f5c}.mk-g.good{border-color:#2fa866;background:#dcffe9}
+.mk-w{background:#fff3c9;box-shadow:0 4px 0 #e8cd77}.mk-w:active{transform:translateY(3px);box-shadow:0 1px 0 #e8cd77}.mk-w:disabled{opacity:.35;box-shadow:none;transform:none}
+.mk-word{font-size:18px}.mk-staff{width:min(260px,100%)}.mk-staff svg{width:100%;display:block}
+.mk-mv{display:flex;gap:16px}.mk-b{width:76px;height:56px;border:0;border-radius:16px;background:#fff3c9;box-shadow:0 4px 0 #e8cd77;font-size:22px;color:#5a3d00}
+.mk.done .mk-t,.mk.done .mk-r,.mk.done .mk-mv{display:none}
 .opts.n2{grid-template-columns:1fr 1fr}
 .opt{border:0;border-radius:16px;min-height:60px;padding:10px;background:#f1edff;font-weight:900;font-size:16px;box-shadow:0 4px 0 #d6ccfa;line-height:1.25}
 .opt:active{transform:translateY(3px);box-shadow:0 1px 0 #d6ccfa}
@@ -1559,7 +1570,7 @@ button.setrow{flex-wrap:nowrap}
  .quiz .qdots,.keytask .qdots,.nr .qdots{margin:0 0 4px}
  .qcard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"q o" "a o" "h o" "f o" "x o";column-gap:16px;align-items:center}
  .qcard>.qq{grid-area:q;font-size:17px;margin:0 0 4px}.qcard>.qart{grid-area:a;font-size:46px;min-height:0;margin:0 auto 4px}
- .qcard>.hear{grid-area:h;margin:0 auto 4px}.qcard>.opts{grid-area:o}.qcard>.qfb{grid-area:f;margin-top:4px}.qcard>.qhelp{grid-area:x;margin-top:2px}
+ .qcard>.hear{grid-area:h;margin:0 auto 4px}.qcard>.opts,.qcard>.mk{grid-area:o}.cmp span{display:none}.mk{gap:8px}.mk-g,.mk-w{min-width:64px;min-height:60px}.mk-staff svg{max-height:112px}.mk-b{height:48px}.qcard>.qfb{grid-area:f;margin-top:4px}.qcard>.qhelp{grid-area:x;margin-top:2px}
  .qcard .opt{min-height:52px;padding:8px}
  .qart.staffart,.qart.kbdart{width:min(280px,100%)}.qart.staffart svg,.qart.kbdart svg{max-height:min(120px,30vh)}
  .qart.instr .ib{width:64px;height:64px;font-size:44px}.qart.instr .ib .iimg{width:58px;height:58px}.qart.instr .isvg{width:54px;height:54px}
@@ -2528,9 +2539,12 @@ const mc=(q,a,o,extra={})=>({q,a,o,...extra});
 // join two 'ko|en' texts into one; Korean 은/는 after a word
 const pj=(a,b,sep=': ')=>{const [a1,a2]=a.split('|'),[b1,b2]=b.split('|');return `${a1}${sep}${b1}|${a2||a1}${sep}${b2||b1}`};
 const josaKo=(w,x,y)=>{const c=w.charCodeAt(w.length-1);return c>=0xac00&&c<=0xd7a3&&(c-0xac00)%28?x:y};
+// "Hear the difference": what each answer sounds like (runQuiz plays the child's pick, then the right one)
+const lenClip=o=>{const v=VALS.find(x=>x[3]===o);return v?{bar:[v[0]],beats:Math.max(2,Math.ceil(v[1]))}:null};
+const instrClip=o=>{const it=INSTR.find(x=>x[2]===o);return it?{instr:it[0]}:null};
 const QUIZ={
  values(set){const pool=VALS.filter(v=>!set||set.includes(v[0]));const v=pick(pool),other=pool.filter(x=>x!==v);
-  return Math.random()<.6?mc('이 음표는 몇 박일까요?|How many beats does this note last?',v[3],shuffle(VALS.filter(x=>x!==v&&(!set||set.includes(x[0])||Math.random()<.3))).slice(0,3).map(x=>x[3]),{art:{sym:v[0]},why:pj(v[2],v[3])})
+  return Math.random()<.6?mc('이 음표는 몇 박일까요?|How many beats does this note last?',v[3],shuffle(VALS.filter(x=>x!==v&&(!set||set.includes(x[0])||Math.random()<.3))).slice(0,3).map(x=>x[3]),{art:{sym:v[0]},why:pj(v[2],v[3]),cmp:lenClip})
    :mc('이 음표의 이름은?|What is this note called?',v[2],shuffle(other.length>=3?other:VALS.filter(x=>x!==v)).slice(0,3).map(x=>x[2]),{art:{sym:v[0]}})},
  rests(){const v=pick(RESTV);return mc('이 쉼표는 몇 박 쉴까요?|How many beats is this rest?',v[2],RESTV.filter(x=>x!==v).map(x=>x[2]),{art:{sym:v[0]},why:pj(v[1],v[2])})},
  staffbasics(){return pick([
@@ -2550,7 +2564,7 @@ const QUIZ={
   mc('3/4박자는 어떻게 세면 될까요?|How do you count 3/4 time?','쿵-짝-짝, 쿵-짝-짝|Boom-tick-tick, boom-tick-tick',['쿵-짝, 쿵-짝|Boom-tick, boom-tick','쿵-짝-짝-짝|Boom-tick-tick-tick','짝-짝-쿵|Tick-tick-boom']),
   mc('빙글빙글 도는 왈츠는 몇 박자 곡이 많을까요?|Twirling waltzes are usually in…','3박자|3 beats per bar',['2박자|2 beats per bar','5박자|5 beats per bar','7박자|7 beats per bar']),
   mc('4/4박자 한 마디에 2분음표는 몇 개 들어갈까요?|How many half notes fit in a 4/4 bar?','2개|2',['4개|4','1개|1','3개|3'])])},
- drumkit(){const k=pick(['kick','snare','hat']);return Math.random()<.55?mc('들어 보세요! 어떤 드럼 소리일까요?|Listen! Which drum is it?',DRUM_LANES[k].sub,Object.values(DRUM_LANES).filter(x=>x!==DRUM_LANES[k]).map(x=>x.sub),{listen:{drums:[k,k]}})
+ drumkit(){const k=pick(['kick','snare','hat']);return Math.random()<.55?mc('들어 보세요! 어떤 드럼 소리일까요?|Listen! Which drum is it?',DRUM_LANES[k].sub,Object.values(DRUM_LANES).filter(x=>x!==DRUM_LANES[k]).map(x=>x.sub),{listen:{drums:[k,k]},cmp:o=>{const d=Object.keys(DRUM_LANES).find(x=>DRUM_LANES[x].sub===o);return {drums:[d,d]}}})
   :pick([mc('드럼 세트의 베이스 드럼은 무엇으로 칠까요?|How do you play the bass drum in a drum kit?','발로 페달을 밟아요|Press a pedal with your foot',['손바닥으로 쳐요|Slap it with your hand','입으로 불어요|Blow into it','흔들어요|Shake it']),
    mc('하이햇은 무엇으로 이루어져 있을까요?|What is a hi-hat made of?','심벌즈 두 개가 마주 붙어 있어요|Two cymbals facing each other',['나무 막대 여러 개|Several wooden bars','줄 여섯 개|Six strings','큰 가죽 북|A big leather drum']),
    mc('드럼 세트에서 가장 낮고 “쿵” 하는 소리는?|Which part of a drum kit makes the deepest “boom”?','베이스 드럼|Bass drum',['하이햇|Hi-hat','스네어 드럼|Snare drum','트라이앵글|Triangle']),
@@ -2559,9 +2573,9 @@ const QUIZ={
   return Math.random()<.65?mc('이 악기는 어느 가족일까요?|Which family is this instrument in?',f.n,Object.values(FAM).filter(x=>x!==f).map(x=>x.n),{art:{instr:it[0]},why:it[4]})
    :mc(`${it[2].split('|')[0]}${josaKo(it[2].split('|')[0],'은','는')} 어떻게 소리를 낼까요?|How does the ${it[2].split('|')[1]} make its sound?`,f.how,Object.values(FAM).filter(x=>x!==f&&x.how!==f.how).map(x=>x.how),{art:{instr:it[0]},why:it[4]})},
  korean(){return pick([
-  mc('줄 12개를 손가락으로 뜯어 연주하는 우리 악기는?|Which Korean instrument has 12 strings you pluck with your fingers?','가야금|Gayageum',['해금|Haegeum','장구|Janggu','대금|Daegeum'],{art:{instr:'gayageum'},listen:{instr:'gayageum'}}),
-  mc('줄 2개를 활로 켜는 우리 악기는?|Which Korean instrument has 2 strings played with a bow?','해금|Haegeum',['가야금|Gayageum','거문고|Geomungo','꽹과리|Kkwaenggwari'],{art:{instr:'haegeum'},listen:{instr:'haegeum'}}),
-  mc('대나무로 만든 긴 가로 피리는?|Which is a long bamboo flute held sideways?','대금|Daegeum',['단소|Danso','장구|Janggu','징|Jing'],{art:{instr:'daegeum'},listen:{instr:'daegeum'}}),
+  mc('줄 12개를 손가락으로 뜯어 연주하는 우리 악기는?|Which Korean instrument has 12 strings you pluck with your fingers?','가야금|Gayageum',['해금|Haegeum','장구|Janggu','대금|Daegeum'],{art:{instr:'gayageum'},listen:{instr:'gayageum'},cmp:instrClip}),
+  mc('줄 2개를 활로 켜는 우리 악기는?|Which Korean instrument has 2 strings played with a bow?','해금|Haegeum',['가야금|Gayageum','거문고|Geomungo','꽹과리|Kkwaenggwari'],{art:{instr:'haegeum'},listen:{instr:'haegeum'},cmp:instrClip}),
+  mc('대나무로 만든 긴 가로 피리는?|Which is a long bamboo flute held sideways?','대금|Daegeum',['단소|Danso','장구|Janggu','징|Jing'],{art:{instr:'daegeum'},listen:{instr:'daegeum'},cmp:instrClip}),
   mc('허리가 잘록하고 양쪽을 두드리는 우리 북은?|Which Korean drum has a narrow waist and two sides to hit?','장구|Janggu',['북|Buk','징|Jing','꽹과리|Kkwaenggwari'],{art:{instr:'janggu'}}),
   mc('사물놀이에 쓰는 네 악기가 아닌 것은?|Which is NOT one of the four samulnori instruments?','가야금|Gayageum',['꽹과리|Kkwaenggwari','장구|Janggu','징|Jing'],{why:'사물놀이는 꽹과리·징·장구·북으로 해요.|Samulnori uses kkwaenggwari, jing, janggu and buk.'}),
   mc('사물놀이에서 가장 높고 날카로운 소리로 앞장서는 악기는?|In samulnori, which instrument leads with the highest, sharpest sound?','꽹과리|Kkwaenggwari',['징|Jing','북|Buk','장구|Janggu'],{art:{instr:'kkwaenggwari'}}),
@@ -2574,11 +2588,11 @@ const QUIZ={
   mc('금관악기 중에서 가장 낮은 소리를 내는 악기는?|Which brass instrument plays the lowest?','튜바|Tuba',['트럼펫|Trumpet','플루트|Flute','클라리넷|Clarinet'],{art:{instr:'tuba'}}),
   mc('커다란 솥 모양 북으로 음 높이를 맞출 수 있는 악기는?|Which kettle-shaped drum can be tuned to notes?','팀파니|Timpani',['탬버린|Tambourine','트라이앵글|Triangle','실로폰|Xylophone'],{art:{instr:'timpani'}}),
   mc('플루트는 금속으로 만들지만 어느 가족일까요?|The flute is made of metal, but which family is it in?','목관악기|Woodwinds',['금관악기|Brass','현악기|Strings','타악기|Percussion'],{art:{instr:'flute'}})])},
- dyn(){const r=Math.random();if(r<.35){const loud=Math.random()<.5;return mc('들어 보세요! 어떻게 연주했을까요?|Listen! How was it played?',loud?'세게(f)|Loud (f)':'여리게(p)|Soft (p)',[loud?'여리게(p)|Soft (p)':'세게(f)|Loud (f)'],{listen:{dyn:loud?'f':'p'}})}
-  if(r<.5){const up=Math.random()<.5;return mc('들어 보세요! 소리가 어떻게 변했나요?|Listen! How did the sound change?',up?'점점 세게|Getting louder':'점점 여리게|Getting softer',[up?'점점 여리게|Getting softer':'점점 세게|Getting louder','똑같아요|It stayed the same'],{listen:{dyn:up?'cresc':'decresc'}})}
+ dyn(){const r=Math.random();if(r<.35){const loud=Math.random()<.5;return mc('들어 보세요! 어떻게 연주했을까요?|Listen! How was it played?',loud?'세게(f)|Loud (f)':'여리게(p)|Soft (p)',[loud?'여리게(p)|Soft (p)':'세게(f)|Loud (f)'],{listen:{dyn:loud?'f':'p'},cmp:o=>({dyn:/^세게/.test(o)?'f':'p'})})}
+  if(r<.5){const up=Math.random()<.5;return mc('들어 보세요! 소리가 어떻게 변했나요?|Listen! How did the sound change?',up?'점점 세게|Getting louder':'점점 여리게|Getting softer',[up?'점점 여리게|Getting softer':'점점 세게|Getting louder','똑같아요|It stayed the same'],{listen:{dyn:up?'cresc':'decresc'},cmp:o=>({dyn:/^점점 세/.test(o)?'cresc':/^점점 여/.test(o)?'decresc':'same'})})}
   const D=[['p','여리게|Soft'],['f','세게|Loud'],['mp','조금 여리게|Medium soft'],['mf','조금 세게|Medium loud'],['pp','아주 여리게|Very soft'],['ff','아주 세게|Very loud'],['cresc','점점 세게|Gradually louder'],['decresc','점점 여리게|Gradually softer']];
   const v=pick(D);return mc('이 기호는 무슨 뜻일까요?|What does this sign mean?',v[1],shuffle(D.filter(x=>x!==v)).slice(0,3).map(x=>x[1]),{art:{sym:v[0]}})},
- tempo(){const r=Math.random();if(r<.4){const fast=Math.random()<.5;return mc('들어 보세요! 어떤 빠르기일까요?|Listen! What’s the tempo?',fast?'빠르게(알레그로)|Fast (Allegro)':'아주 느리게(아다지오)|Slow (Adagio)',[fast?'아주 느리게(아다지오)|Slow (Adagio)':'빠르게(알레그로)|Fast (Allegro)'],{listen:{tempo:fast?150:58}})}
+ tempo(){const r=Math.random();if(r<.4){const fast=Math.random()<.5;return mc('들어 보세요! 어떤 빠르기일까요?|Listen! What’s the tempo?',fast?'빠르게(알레그로)|Fast (Allegro)':'아주 느리게(아다지오)|Slow (Adagio)',[fast?'아주 느리게(아다지오)|Slow (Adagio)':'빠르게(알레그로)|Fast (Allegro)'],{listen:{tempo:fast?150:58},cmp:o=>({tempo:/^빠/.test(o)?150:58})})}
   return pick([
   mc('알레그로(Allegro)는 무슨 뜻일까요?|What does Allegro mean?','빠르게|Fast',['느리게|Slow','보통 빠르게|Medium','점점 여리게|Getting softer']),
   mc('아다지오(Adagio)는 무슨 뜻일까요?|What does Adagio mean?','아주 느리게|Slow',['빠르게|Fast','세게|Loud','보통 빠르게|Medium']),
@@ -3497,24 +3511,28 @@ function playClip(c,b){const t=AC?AC.currentTime+.08:0;
  if(c.seq){const spb=60/(c.bpm||90);parseMelody(c.seq).forEach(n=>{if(!n.rest)play(c.v||'piano',n.m,t+n.b*spb,n.d*spb*.95,c.vol||.8,b)});return parseMelody(c.seq).reduce((a,n)=>a+n.d,0)*spb}
  if(c.drums){c.drums.forEach((d,i)=>drum(d,t+i*.45,1,b));return c.drums.length*.45}
  if(c.voice){const spb=60/100;['C4','E4','G4','C5','G4','E4','C4'].forEach((p,i)=>play(c.voice,p,t+i*spb*.5,spb*.45,.8,b));return 2.2}
- if(c.dyn){const spb=.32,ns=['C4','E4','G4','E4','C4','E4','G4','C5'];ns.forEach((p,i)=>{const v=c.dyn==='f'?.95:c.dyn==='p'?.18:c.dyn==='cresc'?.12+.85*i/7:.97-.85*i/7;play('piano',p,t+i*spb,spb*.9,v,b)});return 2.8}
+ if(c.dyn){const spb=.32,ns=['C4','E4','G4','E4','C4','E4','G4','C5'];ns.forEach((p,i)=>{const v=c.dyn==='f'?.95:c.dyn==='p'?.18:c.dyn==='cresc'?.12+.85*i/7:c.dyn==='same'?.5:.97-.85*i/7;play('piano',p,t+i*spb,spb*.9,v,b)});return 2.8}
+ if(c.vols){let k=0;c.vols.forEach((v,j)=>['C4','E4','G4'].forEach((p,i)=>play('piano',p,t+(k++)*.3+j*.35,i===2?.5:.28,v,b)));return k*.3+c.vols.length*.35}
+ if(c.speeds){let x=0;c.speeds.forEach(q=>{['C4','D4','E4','C4'].forEach((p,i)=>play('piano',p,t+x+i*60/q,60/q*.85,.8,b));x+=240/q+.35});return x}
+ // notes over a soft tick on every beat, so their length can be heard and counted
+ if(c.bar){const spb=.62;let x=0;c.bar.forEach(k=>{play('flute','G4',t+x*spb,RTOK[k][0]*spb*.93,.75,b);x+=RTOK[k][0]});const n=Math.max(x,c.beats||0);for(let i=0;i<n;i++)drum('hat',t+i*spb,.55,b);return n*spb+.2}
  if(c.tempo){const spb=60/c.tempo,ns=['C4','D4','E4','F4','G4','F4','E4','D4','C4'];ns.forEach((p,i)=>play('piano',p,t+i*spb,spb*.85,.8,b));return ns.length*spb}
  if(c.chord){playChord(c.v||'piano',c.chord,t,1.4,.6,b);return 1.5}
  if(c.pair){c.pair.forEach((m,i)=>play('piano',m,t+i*.75,.65,.85,b));return 1.6}
  return 0}
 // question generators for listening activities
 const LISTEN_GEN={
- hl(){let a=52+rnd(30),b2;do{b2=52+rnd(30)}while(Math.abs(b2-a)<3);return {q:'두 소리를 들어 봐요. 어느 소리가 더 높을까요?|Listen to the two sounds. Which one is higher?',a:a>b2?'첫 번째 소리|The first one':'두 번째 소리|The second one',o:[a>b2?'두 번째 소리|The second one':'첫 번째 소리|The first one'],clip:{pair:[a,b2]},order:['첫 번째 소리|The first one','두 번째 소리|The second one'],art:'🎵❓🎵',keep:true,id:'pitch:higher',hint:'높은 소리는 새소리처럼 가늘고, 낮은 소리는 곰 소리처럼 굵어요.|High sounds are thin like a bird’s tweet; low sounds are deep like a bear’s growl.'}},
- contour(){const kind=pick(['up','down','same']),s=55+rnd(14),st=2+rnd(3),ms=kind==='up'?[s,s+st,s+2*st]:kind==='down'?[s+2*st,s+st,s]:[s,s,s];
+ hl(){let a=52+rnd(30),b2;do{b2=52+rnd(30)}while(Math.abs(b2-a)<3);return {q:'두 소리를 들어 봐요. 어느 소리가 더 높을까요?|Listen to the two sounds. Which one is higher?',a:a>b2?'첫 번째 소리|The first one':'두 번째 소리|The second one',o:[a>b2?'두 번째 소리|The second one':'첫 번째 소리|The first one'],clip:{pair:[a,b2]},cmp:o=>({pair:[/^첫/.test(o)?a:b2]}),order:['첫 번째 소리|The first one','두 번째 소리|The second one'],art:'🎵❓🎵',keep:true,id:'pitch:higher',hint:'높은 소리는 새소리처럼 가늘고, 낮은 소리는 곰 소리처럼 굵어요.|High sounds are thin like a bird’s tweet; low sounds are deep like a bear’s growl.'}},
+ contour(){const kind=pick(['up','down','same']),s=55+rnd(14),st=2+rnd(3),line=kd=>(kd==='up'?[s,s+st,s+2*st]:kd==='down'?[s+2*st,s+st,s]:[s,s,s]).map(m=>`${PC[m%12]}${Math.floor(m/12)-1}/1`).join(' ');
   const A={up:'⬆️ 올라가요|⬆️ Going up',down:'⬇️ 내려가요|⬇️ Going down',same:'➡️ 그대로예요|➡️ Staying the same'};
-  return {q:'소리 세 개가 어떻게 움직일까요?|How do the three sounds move?',a:A[kind],o:Object.values(A).filter(x=>x!==A[kind]),clip:{seq:ms.map(m=>`${PC[m%12]}${Math.floor(m/12)-1}/1`).join(' '),bpm:110},art:'🎶',keep:true,id:'pitch:contour-'+kind,hint:'세 소리를 하나씩 따라 흥얼거려 보면 올라가는지 내려가는지 느낄 수 있어요.|Hum the three sounds one by one to feel whether they climb or fall.'}},
+  return {q:'소리 세 개가 어떻게 움직일까요?|How do the three sounds move?',a:A[kind],o:Object.values(A).filter(x=>x!==A[kind]),clip:{seq:line(kind),bpm:110},cmp:o=>({seq:line(Object.keys(A).find(x=>A[x]===o)),bpm:110}),art:'🎶',keep:true,id:'pitch:contour-'+kind,hint:'세 소리를 하나씩 따라 흥얼거려 보면 올라가는지 내려가는지 느낄 수 있어요.|Hum the three sounds one by one to feel whether they climb or fall.'}},
  family(){const opts={string:'🎻 현악기(줄)|🎻 Strings',wind:'🎺 관악기(불기)|🎺 Wind',perc:'🥁 타악기(두드리기)|🥁 Percussion',key:'🎹 건반악기|🎹 Keyboard'};
   const v=pick([['pluck','string'],['bow','string'],['flute','wind'],['reed','wind'],['brass','wind'],['mallet','perc'],['drumkit','perc']]);
-  return {q:'들어 보세요! 어떤 가족의 악기일까요?|Listen! Which family does this instrument belong to?',a:opts[v[1]],o:Object.values(opts).filter(x=>x!==opts[v[1]]),clip:v[0]==='drumkit'?{drums:['kick','snare','hat','snare']}:{voice:v[0]},art:'👂',keep:true,id:'listen:family-'+v[1],hint:'줄을 뜯거나 켜는 소리인지, 부는 소리인지, 두드리는 소리인지 떠올려 봐요.|Is it a plucked or bowed string, something blown, or something hit?'}},
+  return {q:'들어 보세요! 어떤 가족의 악기일까요?|Listen! Which family does this instrument belong to?',a:opts[v[1]],o:Object.values(opts).filter(x=>x!==opts[v[1]]),clip:v[0]==='drumkit'?{drums:['kick','snare','hat','snare']}:{voice:v[0]},cmp:o=>o===opts[v[1]]?(v[0]==='drumkit'?{drums:['kick','snare','hat','snare']}:{voice:v[0]}):{voice:{string:'bow',wind:'flute',perc:'mallet',key:'piano'}[Object.keys(opts).find(x=>opts[x]===o)]},art:'👂',keep:true,id:'listen:family-'+v[1],hint:'줄을 뜯거나 켜는 소리인지, 부는 소리인지, 두드리는 소리인지 떠올려 봐요.|Is it a plucked or bowed string, something blown, or something hit?'}},
  steps(){const half=Math.random()<.5,cands=[[64,65],[71,72],[60,61],[65,66],[67,68]].concat([[60,62],[62,64],[65,67],[67,69],[69,71]]);const pair=pick(cands.filter(p=>(p[1]-p[0]===1)===half));
-  return {q:'빛나는 두 건반 사이는 반음일까요, 온음일까요?|Are the two glowing keys a half step or a whole step apart?',a:half?'반음|Half step':'온음|Whole step',o:[half?'온음|Whole step':'반음|Half step'],clip:{pair},art:{kbd:{from:60,to:72,hi:{[pair[0]]:'#ffd23f',[pair[1]]:'#ffd23f'}}},keep:true,id:'steps:'+(half?'half':'whole'),why:'바로 옆 건반은 반음, 하나 건너뛰면 온음이에요. 검은 건반도 세어요!|The very next key is a half step; skipping one is a whole step. Count the black keys too!'}},
- majmin(){const i=rnd(MAJMIN_TUNES.length),maj=Math.random()<.5;return {q:'들어 보세요! 밝은 장조일까요, 슬픈 단조일까요?|Listen! Bright major or sad minor?',a:maj?'😊 장조(밝은 느낌)|😊 Major (bright)':'😢 단조(슬픈 느낌)|😢 Minor (sad)',o:[maj?'😢 단조(슬픈 느낌)|😢 Minor (sad)':'😊 장조(밝은 느낌)|😊 Major (bright)'],clip:{seq:MAJMIN_TUNES[i][maj?0:1],bpm:110},art:'🎶',keep:true,id:'scale:'+(maj?'major':'minor'),hint:'밝고 신나는 느낌이면 장조, 슬프거나 어두운 느낌이면 단조예요.|Bright and cheerful is major; sad or dark is minor.'}},
- chordmm(){const root=pick([60,62,65,67,57]),maj=Math.random()<.5;return {q:'이 화음은 밝은 장화음일까요, 슬픈 단화음일까요?|Is this chord a bright major chord or a sad minor chord?',a:maj?'😊 밝은 장화음|😊 Bright major chord':'😢 슬픈 단화음|😢 Sad minor chord',o:[maj?'😢 슬픈 단화음|😢 Sad minor chord':'😊 밝은 장화음|😊 Bright major chord'],clip:{chord:[root,root+(maj?4:3),root+7]},art:'🎹',keep:true,id:'chord:'+(maj?'major':'minor'),hint:'밝게 울리면 장화음, 슬프게 울리면 단화음이에요.|A bright sound is a major chord; a sad sound is a minor chord.'}},
+  return {q:'빛나는 두 건반 사이는 반음일까요, 온음일까요?|Are the two glowing keys a half step or a whole step apart?',a:half?'반음|Half step':'온음|Whole step',o:[half?'온음|Whole step':'반음|Half step'],clip:{pair},cmp:o=>({pair:[pair[0],pair[0]+(/^반음/.test(o)?1:2)]}),art:{kbd:{from:60,to:72,hi:{[pair[0]]:'#ffd23f',[pair[1]]:'#ffd23f'}}},keep:true,id:'steps:'+(half?'half':'whole'),why:'바로 옆 건반은 반음, 하나 건너뛰면 온음이에요. 검은 건반도 세어요!|The very next key is a half step; skipping one is a whole step. Count the black keys too!'}},
+ majmin(){const i=rnd(MAJMIN_TUNES.length),maj=Math.random()<.5;return {q:'들어 보세요! 밝은 장조일까요, 슬픈 단조일까요?|Listen! Bright major or sad minor?',a:maj?'😊 장조(밝은 느낌)|😊 Major (bright)':'😢 단조(슬픈 느낌)|😢 Minor (sad)',o:[maj?'😢 단조(슬픈 느낌)|😢 Minor (sad)':'😊 장조(밝은 느낌)|😊 Major (bright)'],clip:{seq:MAJMIN_TUNES[i][maj?0:1],bpm:110},cmp:o=>({seq:MAJMIN_TUNES[i][/^😊/.test(o)?0:1],bpm:110}),art:'🎶',keep:true,id:'scale:'+(maj?'major':'minor'),hint:'밝고 신나는 느낌이면 장조, 슬프거나 어두운 느낌이면 단조예요.|Bright and cheerful is major; sad or dark is minor.'}},
+ chordmm(){const root=pick([60,62,65,67,57]),maj=Math.random()<.5;return {q:'이 화음은 밝은 장화음일까요, 슬픈 단화음일까요?|Is this chord a bright major chord or a sad minor chord?',a:maj?'😊 밝은 장화음|😊 Bright major chord':'😢 슬픈 단화음|😢 Sad minor chord',o:[maj?'😢 슬픈 단화음|😢 Sad minor chord':'😊 밝은 장화음|😊 Bright major chord'],clip:{chord:[root,root+(maj?4:3),root+7]},cmp:o=>({chord:[root,root+(/^😊/.test(o)?4:3),root+7]}),art:'🎹',keep:true,id:'chord:'+(maj?'major':'minor'),hint:'밝게 울리면 장화음, 슬프게 울리면 단화음이에요.|A bright sound is a major chord; a sad sound is a minor chord.'}},
 };
 // a first miss gives a hint (and, with four choices, takes away one more wrong one); a second miss, or "Show me", shows the
 // answer and explains it. Nothing is ever taken away and a tried answer only fades. The report gets the question as an item.
@@ -3548,20 +3566,87 @@ function quizItem(spec,q,g){const qq=pair2(q.q),d=artDesc(q.art),lis=!!(q.clip||
  const it={id:q.id||`${spec.bank||spec.task||spec.type}:${hashStr(pair2(q.q)[0]+'#'+pair2(q.a)[0]+'#'+JSON.stringify(q.art||''))}`,
   q:[cut(qq[0]+(d?` (${d[0]})`:lis?' (소리 듣기)':'')),cut(qq[1]+(d?` (${d[1]})`:lis?' (listening)':''))],a:pair2(q.a)};
  if(g!=null)it.g=g==='show'?['모르겠어요 (알려 줘요)','Not sure (Show me)']:pair2(g);if(q.why)it.tip=pair2(q.why);return it}
+// ---- "make it" questions: the child builds the answer from what the lesson taught, instead of picking a ready-made one.
+// kind slots: put tiles in n places (reuse: a tile may be used again); ok(ks) checks, miss(ks) says what the child's own answer
+// is, all(ks) is the sound of it. kind staff: move the note up and down to the asked place (go: its key number).
+const MK_LEN={w:4,dh:3,h:2,q:1},MK_VOL={pp:.07,p:.18,mp:.34,mf:.56,f:.82,ff:1},MK_SPD={Adagio:58,Andante:80,Moderato:108,Allegro:152};
+const mkBeats=n=>`${n}박|${n} beat${n===1?'':'s'}`;
+function makeBar(beats,ks,head,id){const sols=[];const walk=(a,left,n)=>{if(!n){if(!left)sols.push(a);return}ks.forEach((k,i)=>{if((!a.length||ks.indexOf(a[a.length-1])<=i)&&MK_LEN[k]<=left)walk([...a,k],left-MK_LEN[k],n-1)})};
+ [2,3].forEach(n=>walk([],beats,n));const sol=pick(sols.filter(a=>new Set(a).size>1||a[0]!=='q')),n=sol.length,sum=a=>a.reduce((x,k)=>x+MK_LEN[k],0),nm=k=>VALS.find(v=>v[0]===k)[2],
+  list=a=>[0,1].map(i=>a.map(k=>pair2(nm(k))[i]).join(' + ')).join('|');
+ const [hk,he]=head.split('|');
+ return {q:`${hk} 음표 ${n}개로 꼭 맞게 채워요!|${he} Fill it with exactly ${n} notes!`,a:list(sol),id:`${id}-${beats}`,make:{kind:'slots',n,reuse:true,sol,tiles:ks.filter(k=>MK_LEN[k]<=beats).map(k=>({k,name:nm(k),html:symbolSVG(k,{size:54})})),
+  ok:a=>sum(a)===beats,list,clip:k=>({bar:[k]}),all:a=>({bar:a,beats}),
+  miss:a=>{const d=beats-sum(a),[k0,e0]=pair2(mkBeats(sum(a))),[k1,e1]=pair2(mkBeats(Math.abs(d)));return d>0?`지금은 모두 ${k0}이에요. ${k1}이 더 필요해요.|Yours lasts ${e0}. It needs ${e1} more.`:`지금은 모두 ${k0}이에요. ${k1}이 넘쳐요.|Yours lasts ${e0}. That’s ${e1} too many.`}}}}
+function makeOrder(sets,val,names,q,id,sound){const set=shuffle(pick(sets).slice()),up=Math.random()<.5,sol=set.slice().sort((a,b)=>(val[a]-val[b])*(up?1:-1)),nm=k=>names[k],list=a=>[0,1].map(i=>a.map(k=>`${k} (${pair2(nm(k))[i]})`).join(' → ')).join('|');
+ return {q:q[up?0:1],a:list(sol),id:`${id}-${up?'up':'down'}`,why:list(sol),make:{kind:'slots',n:set.length,sol,tiles:set.map(k=>({k,name:k,html:`<b class="mk-word">${k}</b>`})),ok:a=>a.join()===sol.join(),list,clip:k=>sound([k]),all:a=>sound(a),keep:a=>a.map((k,i)=>k===sol[i]),
+  miss:a=>{const i=a.findIndex((k,j)=>k!==sol[j]),[k0,e0]=pair2(nm(a[i]));return `${a[i]}${josaKo(MK_READ[a[i]]||a[i],'은','는')} ‘${k0}’예요. 소리를 차례로 들어 보고 자리를 바꿔 봐요.|${a[i]} means “${e0.toLowerCase()}”. Listen to them in order, then move them.`}}}}
+const MK_READ={pp:'피아니시모',p:'피아노',mp:'메조피아노',mf:'메조포르테',f:'포르테',ff:'포르티시모',Adagio:'아다지오',Andante:'안단테',Moderato:'모데라토',Allegro:'알레그로'};
+const MAKE={
+ values:set=>makeBar(4,(set||['w','dh','h','q']).filter(k=>MK_LEN[k]&&k!=='w').sort((a,b)=>MK_LEN[b]-MK_LEN[a]),'4박짜리 빈 마디예요.|This empty bar has 4 beats.','values:make'),
+ sig(){const b=pick([3,4]);return makeBar(b,['dh','h','q'],`${b}/4박자의 한 마디예요.|This is one bar in ${b}/4 time.`,'sig:make')},
+ dyn:()=>makeOrder([['p','mf','f'],['p','mp','f'],['pp','p','f'],['p','f','ff']],MK_VOL,{pp:'아주 여리게|Very soft',p:'여리게|Soft',mp:'조금 여리게|Medium soft',mf:'조금 세게|Medium loud',f:'세게|Loud',ff:'아주 세게|Very loud'},
+  ['여린 것부터 센 것까지 차례로 놓아요!|Put them in order, from softest to loudest!','센 것부터 여린 것까지 차례로 놓아요!|Put them in order, from loudest to softest!'],'dyn:order',a=>({vols:a.map(k=>MK_VOL[k])})),
+ tempo:()=>makeOrder([['Adagio','Andante','Allegro'],['Adagio','Moderato','Allegro'],['Andante','Moderato','Allegro'],['Adagio','Andante','Moderato']],MK_SPD,{Adagio:'아주 느리게|Very slow',Andante:'걷는 듯 느리게|Slow, like walking',Moderato:'보통 빠르게|Medium speed',Allegro:'빠르게|Fast'},
+  ['느린 것부터 빠른 것까지 차례로 놓아요!|Put them in order, from slowest to fastest!','빠른 것부터 느린 것까지 차례로 놓아요!|Put them in order, from fastest to slowest!'],'tempo:order',a=>({speeds:a.map(k=>MK_SPD[k])})),
+ staffbasics(){const [m,qk,qe]=pick([[64,'첫째 줄에','on the first line'],[67,'‘솔(G)’ 자리에','on G (Sol)'],[71,'셋째 줄에','on the third line'],[74,'넷째 줄에','on the fourth line'],[77,'다섯째 줄에','on the fifth line'],[60,'‘가온 도(C)’ 자리에','on middle C']]),i=NR_INFO[nrId(m)];
+  return {q:`음표를 ▲▼로 움직여 ${qk} 놓아요!|Move the note with ▲▼ and put it ${qe}!`,a:i?pj2(i.pl):`${lrNote(m)[0]}|${lrNote(m)[1]}`,id:'staff:put-'+nrId(m),why:m===60||m===67?`${i.tip[0]}!|${i.tip[1]}!`:'줄은 맨 아래부터 세요!|Count the lines from the bottom!',make:{kind:'staff',go:m,from:pick([62,65,69,72].filter(x=>Math.abs(x-m)>2)),
+   miss:x=>{const j=NR_INFO[nrId(x)],w=j?j.pl:lrNote(x);return `지금은 ${w[0]}${josaKo(w[0],'이에요','예요')}. ${m===60?'가온 도는 오선 아래 짧은 덧줄 위에 있어요.':m===67?'높은음자리표가 감싸는 둘째 줄을 찾아봐요.':'맨 아래 줄부터 하나, 둘 세어 봐요.'}|Now it’s ${j?j.w[1]:'at '+w[1]}. ${m===60?'Middle C sits on a short extra line below the staff.':m===67?'Find the second line, where the treble clef curls.':'Count the lines from the bottom: one, two…'}`}}}}};
+const pj2=a=>a[0]+'|'+a[1];
+// the bench of a make-it question. on(ok, answer as [ko,en], line about it) at each check; returns {show(): lay out the answer}
+function mkBench(el,M,{play:hear,on}){let ks=Array(M.n||0).fill(null),lock=ks.map(()=>false),m=M.from,dead=false;
+ const okBtn=`<button class="btn green mk-ok" type="button">${T('확인|Check')} ✔</button>`;
+ if(M.kind==='staff'){const W=[];for(let x=60;x<=77;x++)if(!isBlack(x))W.push(x);
+  el.innerHTML=`<div class="mk-staff"></div><div class="mk-mv"><button class="mk-b" type="button" data-d="1" aria-label="${T('위로|Up')}">▲</button><button class="mk-b" type="button" data-d="-1" aria-label="${T('아래로|Down')}">▼</button></div><div class="mk-r">${okBtn}</div>`;
+  const draw=c=>{el.querySelector('.mk-staff').innerHTML=staffSVG([{m,d:1,col:c||'#6c3ff0'}],{w:220})};draw();
+  el.addEventListener('click',e=>{if(dead)return;const b=e.target.closest('.mk-b');if(b){const i=clamp(W.indexOf(m)+ +b.dataset.d,0,W.length-1);if(W[i]!==m){m=W[i];draw();hear({pair:[m]})}return}
+   if(e.target.closest('.mk-ok')){const ok=m===M.go,a=lrNote(m);if(ok){dead=true;draw('#1f9d55')}on(ok,a,ok?null:M.miss(m))}});
+  return {end(){dead=true;el.classList.add('done')},show(){dead=true;m=M.go;draw('#1f9d55');el.classList.add('done');return hear({pair:[m]})}}}
+ el.innerHTML=`<div class="mk-s"></div><div class="mk-t"></div><div class="mk-r">${okBtn}</div>`;const S1=el.querySelector('.mk-s'),T1=el.querySelector('.mk-t'),okB=el.querySelector('.mk-ok'),by=k=>M.tiles.find(t=>t.k===k);
+ const draw=()=>{S1.innerHTML=ks.map((k,i)=>`<button class="mk-g${k?' on':''}${lock[i]?' good':''}" type="button" data-i="${i}" aria-label="${k?esc(T(by(k).name)):T(`${i+1}번째 자리|Place ${i+1}`)}">${k?by(k).html:i+1}</button>`).join('');
+  T1.innerHTML=M.tiles.map(t=>`<button class="mk-w" type="button" data-k="${t.k}" aria-label="${esc(T(t.name))}"${dead||(!M.reuse&&ks.includes(t.k))?' disabled':''}>${t.html}</button>`).join('');okB.disabled=dead||ks.includes(null)};
+ el.addEventListener('click',e=>{if(dead)return;const w=e.target.closest('.mk-w'),g=e.target.closest('.mk-g');
+  if(w&&!w.disabled){const i=ks.indexOf(null);if(i<0)return;ks[i]=w.dataset.k;draw();hear(M.clip(ks[i]));return}
+  if(g){const i=+g.dataset.i;if(ks[i]&&!lock[i]){ks[i]=null;draw()}return}
+  if(e.target.closest('.mk-ok')&&!okB.disabled){const a=ks.slice(),ok=M.ok(a);if(ok){lock=lock.map(()=>true);dead=true;draw()}else if(M.keep){lock=M.keep(a)}
+   on(ok,pair2(M.list(a)),ok?null:M.miss(a),()=>hear(M.all(a)));if(!ok&&!dead&&M.keep){ks=ks.map((k,i)=>lock[i]?k:null);draw()}}});
+ draw();return {end(){dead=true;el.classList.add('done')},show(){dead=true;ks=M.sol.slice();lock=lock.map(()=>true);draw();el.classList.add('done');return hear(M.all(ks))}}}
+// ---- missed questions come back (S.redo): once in the same activity after another question, then on a later day (the next day,
+// then four days on), in the same activity or in the daily practice. At most 12 are kept; nothing is shown as a debt.
+const MREDO={
+ key:sp=>[sp.type,sp.task||'',sp.bank||''].join(':'),
+ list(){return S.redo=Array.isArray(S.redo)?S.redo.filter(e=>e&&e.sp&&e.sp.type&&e.id&&e.due):[]},
+ day:n=>{const d=new Date();d.setDate(d.getDate()+n);return dayKey(d)},
+ keep(sp,id,v){const l=MREDO.list(),e=l.find(x=>x.id===id&&MREDO.key(x.sp)===MREDO.key(sp));if(e){e.st=0;e.due=MREDO.day(1);if(v!=null)e.v=v}
+  else{const c={};['type','task','bank','set','range','chords'].forEach(k=>{if(sp[k]!=null)c[k]=sp[k]});l.push({sp:c,id,v:v==null?null:v,st:0,due:MREDO.day(1)});if(l.length>12)l.shift()}save()},
+ kept(sp,id){const l=MREDO.list(),i=l.findIndex(x=>x.id===id&&MREDO.key(x.sp)===MREDO.key(sp)&&x.due<=dayKey());if(i<0)return;if(l[i].st>=1)l.splice(i,1);else{l[i].st=1;l[i].due=MREDO.day(4)}save()},
+ dues:sp=>MREDO.list().filter(e=>e.due<=dayKey()&&MREDO.key(e.sp)===MREDO.key(sp)).slice(0,2),
+ // for the daily practice: an activity with a due question, from a lesson the child has finished
+ task(){for(const e of MREDO.list()){if(e.due>dayKey())continue;const l=LESSONS.find(l=>lessonDone(l.id)&&uFree(l.u)&&MREDO.key(l.a)===MREDO.key(e.sp));if(l)return {spec:{...e.sp,count:5},icon:'🔁',t:'헷갈렸던 것 다시|Tricky ones again',teacher:teacherOf(l)}}return null}};
+const reTag=old=>`<div class="retag">🔁 ${old?T('전에 헷갈렸던 문제|A tricky one from before'):T('아까 헷갈린 문제, 한 번 더!|That tricky one, once more!')}</div>`;
 function runQuiz(spec,host,opt){
  const gen=spec.type==='quiz'?()=>QUIZ[spec.bank](spec.set):spec.type==='pitch'?LISTEN_GEN[spec.task]:spec.type==='listen'?LISTEN_GEN.family:spec.type==='steps'?LISTEN_GEN.steps:spec.type==='scale'?LISTEN_GEN.majmin:LISTEN_GEN.chordmm;
- const N=spec.count||6,seen=new Set();let k=0,right=0,stopped=false,bs=bus(1),ended=false,saidQ='';
+ const N=spec.count||6,seen=new Set();let k=0,right=0,stopped=false,bs=bus(1),cb=null,ended=false,saidQ='';
+ // plain: contests and "show me what you know" keep to the plain questions
+ const plain=!!(opt.contest||(RUN&&RUN.kind==='pass')),mk=!plain&&spec.type==='quiz'&&MAKE[spec.bank]?()=>MAKE[spec.bank](spec.set):null,back=[],idOf=q=>quizItem(spec,q,null).id;
+ const again=id=>{const both=mk?[mk,gen]:[gen];for(let i=0;i<240;i++){const q=both[i%both.length]();if(idOf(q)===id)return q}return null};
+ if(!plain)MREDO.dues(spec).forEach((e,i)=>back.push({id:e.id,at:1+2*i,old:true}));
  want(['pluck','bow','flute','reed','brass','mallet','gayageum','daegeum'],0);
  host.innerHTML=`<div class="quiz"><div class="tline">${tface(opt.teacher||'mia')}<div class="tbub"></div></div><div class="qdots">${Array.from({length:N},()=>'<i></i>').join('')}</div><div class="qcard"></div></div>`;
  const card=host.querySelector('.qcard'),dots=[...host.querySelectorAll('.qdots i')];
- const stop=()=>{stopped=true;killBus(bs)};
- const finish=()=>{if(ended)return;ended=true;stop();const acc=right/N;opt.done({acc,stars:starsOf(acc),right,n:N,kind:'quiz'})};
- function next(){if(stopped)return;if(k>=N){finish();return}
-  let q,tries=0;do{q=gen();tries++}while(seen.has(q.q+q.a)&&tries<12);seen.add(q.q+q.a);
-  const opts=q.order?q.order.slice():shuffle([q.a,...shuffle(q.o.slice()).slice(0,3)]);dots[k].classList.add('cur');
-  const clip=q.clip||q.listen,my=k;let miss=0,shown=false,first=null,over=false;
-  card.innerHTML=`<div class="qq">${esc(T(q.q))}</div>${artHTML(q.art,artNamesAnswer(q))}${clip?`<button class="btn ghost small hear" type="button">🔊 ${T('다시 듣기|Play again')}</button>`:''}
-   <div class="opts n${opts.length}">${opts.map((o,i)=>`<button class="opt" type="button" data-i="${i}">${esc(T(o))}</button>`).join('')}</div><div class="qfb" aria-live="polite"></div>
+ const stop=()=>{stopped=true;killBus(bs);killBus(cb)};
+ const finish=()=>{if(ended)return;ended=true;stop();right=Math.min(N,right);const acc=right/N;opt.done({acc,stars:starsOf(acc),right,n:N,kind:'quiz'})};
+ function next(){if(stopped)return;killBus(cb);cb=null;
+  // a missed question that is due, a make-it question (the 3rd and the 5th), or a new one; a missed one may add up to two at the end
+  let q=null,re=null;const bi=back.findIndex(x=>x.at<=k);if(k>=N&&(!back.length||k>=N+2)){finish();return}
+  if(bi>=0||k>=N){re=back.splice(Math.max(0,bi),1)[0];q=again(re.id);if(!q){re=null;if(k>=N){finish();return}}}
+  if(!q&&mk&&(k===2||k===4))q=mk();
+  if(!q){let tries=0;do{q=gen();tries++}while(seen.has(q.q+q.a)&&tries<12)}seen.add(q.q+q.a);
+  if(k>=dots.length){const d=document.createElement('i');host.querySelector('.qdots').appendChild(d);dots.push(d)}
+  const M=q.make||null,qid=idOf(q),opts=M?[q.a]:q.order?q.order.slice():shuffle([q.a,...shuffle(q.o.slice()).slice(0,3)]);dots[k].classList.add('cur');
+  const clip=q.clip||q.listen,my=k;let miss=0,shown=false,first=null,over=false,bench=null;
+  card.innerHTML=`<div class="qq">${re?reTag(re.old):''}${esc(T(q.q))}</div>${artHTML(q.art,artNamesAnswer(q))}${clip?`<button class="btn ghost small hear" type="button">🔊 ${T('다시 듣기|Play again')}</button>`:''}
+   ${M?'<div class="mk"></div>':`<div class="opts n${opts.length}">${opts.map((o,i)=>`<button class="opt" type="button" data-i="${i}">${esc(T(o))}</button>`).join('')}</div>`}<div class="qfb" aria-live="polite"></div>
    <div class="qhelp"><button class="btn ghost small" type="button" data-show>🤔 ${T('모르겠어요 · 알려 줘요|Not sure? Show me')}</button></div>`;
   card.classList.remove('in');void card.offsetWidth;card.classList.add('in');
   const fb=card.querySelector('.qfb'),help=card.querySelector('.qhelp'),btns=[...card.querySelectorAll('.opt')],rightBtn=btns.find(b=>opts[+b.dataset.i]===q.a);
@@ -3571,27 +3656,40 @@ function runQuiz(spec,host,opt){
   if(clip){card.querySelector('.hear').addEventListener('click',()=>{stopVoice();hear()});const qt=T(q.q);
    if(qt!==saidQ){saidQ=qt;speak(qt,{onend:()=>setTimeout(()=>{if(!stopped&&k===my&&!over)hear()},200)})}else setTimeout(()=>{if(!stopped&&k===my)hear()},350)}
   else speak(T(q.q));
-  const record=ok=>{try{LR.ans(ok,lrSkill(spec),quizItem(spec,q,ok?null:first))}catch(e){}};
+  // a miss brings the question back after the next one, and again on a later day
+  const record=ok=>{try{LR.ans(ok,lrSkill(spec),quizItem(spec,q,ok?null:first))}catch(e){}if(opt.contest)return;if(ok){MREDO.kept(spec,qid);return}
+   MREDO.keep(spec,qid);if(!plain&&!re&&my<N-1)back.push({id:qid,at:my+2})};
+  const cplay=c=>{killBus(cb);cb=bus(1);return playClip(c,cb)||1};
+  // hear the difference: buttons for the sound of the child's pick and of the right answer, played one after the other
+  const cmpBox=(o,named)=>{if(!q.cmp||typeof first!=='string'||first==='show')return '';const c=q.cmp(o);return !c?'':`<div class="cmp"><span>👂 ${T('소리를 비교해 봐요|Hear the difference')}</span><button class="btn ghost small" type="button" data-c="0">🔊 ${T('내가 고른 것|My pick')}: ${esc(T(o))}</button><button class="btn ghost small" type="button" data-c="1">🔊 ${named?`${T('정답|Answer')}: ${esc(T(q.a))}`:clip?T('문제의 소리|The question'):T('이 음표|This note')}</button></div>`};
+  const cmpRun=o=>{const bs2=[...fb.querySelectorAll('[data-c]')];if(!bs2.length)return;const cs=[q.cmp(o),q.cmp(q.a)],go=i=>{bs2.forEach(x=>x.classList.remove('ping'));void bs2[i].offsetWidth;bs2[i].classList.add('ping');return cplay(cs[i])};
+   bs2.forEach((x,i)=>x.addEventListener('click',()=>{stopVoice();fb._c=0;go(i)}));const me=fb._c=Math.random();return ()=>{if(stopped||k!==my||over||fb._c!==me||!bs2[0].isConnected)return;const d=go(0);setTimeout(()=>{if(!stopped&&k===my&&!over&&fb._c===me&&bs2[1].isConnected)go(1)},d*1000+350)}};
   const advance=()=>{if(over)return;over=true;k++;next()};
   // shown: the answer glows with its reason; tapping it (or Next) goes on
   function show(){if(shown)return;shown=true;if(first==null)first='show';record(false);dots[my].className='no';help.innerHTML='';
-   btns.forEach(x=>{if(x!==rightBtn)x.disabled=true});rightBtn.classList.add('right','glow');
-   fb.innerHTML=`<div>✅ ${esc(T(q.a))}</div>${q.why?`<div>💡 ${esc(T(q.why))}</div>`:''}<button class="btn gold small nx" type="button">${T('다음 ▶|Next ▶')}</button>`;
-   speak(T(q.why||q.a));fb.querySelector('.nx').addEventListener('click',advance);if(opt.contest)setTimeout(()=>{if(k===my)advance()},1800)}
+   if(M)bench.show();else{btns.forEach(x=>{if(x!==rightBtn)x.disabled=true});rightBtn.classList.add('right','glow')}
+   fb.innerHTML=`<div>✅ ${esc(T(q.a))}</div>${q.why&&q.why!==q.a?`<div>💡 ${esc(T(q.why))}</div>`:''}${cmpBox(first,true)}<button class="btn gold small nx" type="button">${T('다음 ▶|Next ▶')}</button>`;
+   const cr=cmpRun(first);speak(M&&!q.why?T('이렇게 할 수 있어요.|Here’s one way.'):T(q.why||q.a),{onend:()=>{if(cr&&!opt.contest)setTimeout(cr,200)}});fb.querySelector('.nx').addEventListener('click',advance);if(opt.contest)setTimeout(()=>{if(k===my)advance()},1800)}
   help.querySelector('[data-show]').addEventListener('click',()=>{if(!over&&!shown)show()});
+  // the end of a question answered right: el sparkles
+  const won=el=>{over=true;const ok=!miss;record(ok);right+=ok?1:.5;dots[my].className=ok?'ok':'half';help.innerHTML='';
+   SFX.good();bubble(host,ok?pick(PRAISE_SHORT):'잘 찾았어요!|You found it!');sparkle(el);k++;fb.innerHTML=q.why?`💡 ${esc(T(q.why))}`:''};
+  if(M){bench=mkBench(card.querySelector('.mk'),M,{play:cplay,on:(ok,g,line,hearAll)=>{if(over||shown||k!==my)return;
+    if(ok){won(card.querySelector('.mk'));bench.end();const d=hearAll?new Promise(z=>setTimeout(()=>z(hearAll()),250)):Promise.resolve(.5);d.then(x=>setTimeout(next,Math.min(6,Math.max(1.4,x))*1000+300));return}
+    miss++;if(first==null)first=pj2(g);if(miss>=2){show();return}
+    fb.innerHTML=`<div>💡 ${esc(T(line))}</div><div class="sub">${T('바꿔서 다시 해 볼까요?|Want to change it and try again?')}</div>`;bubble(host,'괜찮아요, 다시 해 봐요!|That’s okay, try again!');
+    speak(T(line),{onend:()=>{if(hearAll&&!stopped&&k===my&&!over)setTimeout(()=>{if(!stopped&&k===my&&!over&&!shown)hearAll()},200)}})}});return}
   card.querySelector('.opts').addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b||b.disabled||over||k!==my)return;const pickO=opts[+b.dataset.i];
    if(pickO===q.a){if(shown){advance();return}
-    over=true;const ok=!miss;record(ok);right+=ok?1:.5;btns.forEach(x=>x.disabled=true);b.classList.add('right');dots[my].className=ok?'ok':'half';help.innerHTML='';
-    SFX.good();bubble(host,ok?pick(PRAISE_SHORT):'잘 찾았어요!|You found it!');sparkle(b);k++;
-    if(q.why){fb.innerHTML=`💡 ${esc(T(q.why))}`;setTimeout(next,1700)}else setTimeout(next,950);return}
+    btns.forEach(x=>x.disabled=true);b.classList.add('right');won(b);setTimeout(next,q.why?1700:950);return}
    miss++;if(first==null)first=pickO;b.disabled=true;b.classList.add('tried');
    const left=btns.filter(x=>!x.disabled&&x!==rightBtn);
    if(miss>=2||!left.length){show();return}
    // first miss: a hint, one fewer wrong choice when there were four, and the sound once more
    if(left.length>=2){const x=pick(left);x.disabled=true;x.classList.add('tried')}
    const h=q.hint||BANK_HINT[spec.bank]||(clip?'한 번 더 잘 들어 봐요.|Listen once more.':'천천히 다시 읽어 봐요.|Read it again slowly.');
-   fb.innerHTML=`<div>💡 ${esc(T(h))}</div><div class="sub">${T('다른 답을 골라 볼까요?|Want to pick another one?')}</div>`;bubble(host,'괜찮아요, 다시 해 봐요!|That’s okay, try again!');
-   speak(T(h),{onend:()=>{if(clip&&!stopped&&k===my&&!over)setTimeout(hear,250)}})})}
+   fb.innerHTML=`<div>💡 ${esc(T(h))}</div><div class="sub">${T('다른 답을 골라 볼까요?|Want to pick another one?')}</div>${opt.contest?'':cmpBox(pickO,false)}`;const cr=opt.contest?null:cmpRun(pickO);bubble(host,'괜찮아요, 다시 해 봐요!|That’s okay, try again!');
+   speak(T(h),{onend:()=>{if(cr)setTimeout(cr,250);else if(clip&&!stopped&&k===my&&!over)setTimeout(hear,250)}})})}
  ACT={stop,sim(acc=.9){for(;k<N;k++)if(Math.random()<acc)right++;finish()}};
  next();
 }
@@ -3608,7 +3706,7 @@ function runKeys(spec,host,opt){
  const stop=()=>{stopped=true;killBus(bs)};
  const total=t==='scale'?(spec.keys||[spec.key||'C']).length*7:N;
  $q('.qdots').innerHTML=Array.from({length:Math.min(total,14)},()=>'<i></i>').join('');const dots=[...host.querySelectorAll('.qdots i')];
- const finish=()=>{if(ended)return;ended=true;stop();const acc=score/total;opt.done({acc,stars:starsOf(acc),right:Math.round(score),n:total,kind:t})};
+ const finish=()=>{if(ended)return;ended=true;stop();score=Math.min(score,total);const acc=score/total;opt.done({acc,stars:starsOf(acc),right:Math.round(score),n:total,kind:t})};
  const clearMarks=()=>kb.all().forEach(x=>x.classList.remove('glow','hint','sel','good','bad','start','tried'));
  const markDot=(i,ok)=>{if(dots[i])dots[i].className=ok===1?'ok':ok>0?'half':'no'};
  const hint=m=>{const el=kb.keyEl(m);if(el)el.classList.add('hint')};
@@ -3618,17 +3716,21 @@ function runKeys(spec,host,opt){
  const say=(txt)=>{fb.textContent=txt;speak(txt)};
  // ---- build one question
  const whitesIn=(a,b)=>{const r=[];for(let m=a;m<=b;m++)if(!isBlack(m))r.push(m);return r};
+  // missed keys, notes and steps come back too (chords and "find C and F" go round by themselves; a scale is one long line)
+ const kv=t==='steps'||t==='notes'||(t==='keys'&&spec.task!=='findCF'),plain=!!(opt.contest||(RUN&&RUN.kind==='pass')),back=kv&&!plain?MREDO.dues(spec).filter(e=>e.v!=null).map((e,i)=>({v:+e.v,at:1+2*i,old:true})):[];let re=null;
+ const curV=()=>t==='steps'?cur.from*10+(cur.half?1:2):cur.exact!=null?cur.exact:60+cur.pc,keepKey=ok=>{if(!kv||opt.contest)return;const id=item(null).id;if(ok){MREDO.kept(spec,id);return}MREDO.keep(spec,id,curV());if(!plain&&!re&&k<N-1)back.push({v:curV(),at:k+2})};
  let last=null,scaleSeq=null,scaleIdx=0,scaleKey=0,scaleKeys=spec.keys||[spec.key||'C'];
  const showBtn=()=>{helpEl.innerHTML=`<button class="btn ghost small" type="button">🤔 ${T('모르겠어요 · 알려 줘요|Not sure? Show me')}</button>`;helpEl.querySelector('button').addEventListener('click',()=>{if(!stopped&&!busyQ)reveal(false)})};
  function next(){if(stopped)return;clearMarks();fb.textContent='';stepsEl.innerHTML='';miss=0;shown=false;first=null;busyQ=false;sel.clear();ctl.innerHTML='';showBtn();
-  if(k>=N&&t!=='scale'){finish();return}
+  re=null;if(t!=='scale'){const bi=back.findIndex(x=>x.at<=k);if(k>=N&&(!back.length||k>=N+2)){finish();return}
+   if(bi>=0||k>=N)re=back.splice(Math.max(0,bi),1)[0];if(k>=dots.length&&k>=N){const d=document.createElement('i');host.querySelector('.qdots').appendChild(d);dots.push(d)}}
   if(t==='keys'){if(spec.task==='findCF'){const c=k%2===0?0:5;cur={pc:c,want:whitesIn(range[0],range[1]).filter(m=>m%12===c)};qEl.textContent=c===0?T('“도(C)”를 아무거나 하나 눌러요! (검은 건반 2개의 왼쪽)|Press any Do (C)! (left of the 2 black keys)'):T('“파(F)”를 아무거나 하나 눌러요! (검은 건반 3개의 왼쪽)|Press any Fa (F)! (left of the 3 black keys)')}
-   else if(spec.task==='name'){let m;do{m=pick(whitesIn(60,71))}while(m===last);last=m;cur={pc:m%12,want:whitesIn(range[0],range[1]).filter(x=>x%12===m%12)};qEl.textContent=T(`“${noteName(m,'solfege')}”${josaKo(noteName(m,'solfege'),'을','를')} 찾아 눌러요!|Find and press ${noteName(m,'letter')} (${SOLF_EN[m%12]})!`)}
-   else{let m;do{m=pick([61,63,66,68,70])}while(m===last);last=m;cur={pc:m%12,exact:m};const up=noteName(m-1).split(' ')[0]+'♯',dn=noteName(m+1).split(' ')[0]+'♭';cur.up=up;qEl.textContent=T(`“${up}”(=${dn}) 건반을 눌러요!|Press ${up} (= ${dn})!`)}
+   else if(spec.task==='name'){let m;do{m=re?re.v:pick(whitesIn(60,71))}while(!re&&m===last);last=m;cur={pc:m%12,want:whitesIn(range[0],range[1]).filter(x=>x%12===m%12)};qEl.textContent=T(`“${noteName(m,'solfege')}”${josaKo(noteName(m,'solfege'),'을','를')} 찾아 눌러요!|Find and press ${noteName(m,'letter')} (${SOLF_EN[m%12]})!`)}
+   else{let m;do{m=re?re.v:pick([61,63,66,68,70])}while(!re&&m===last);last=m;cur={pc:m%12,exact:m};const up=noteName(m-1).split(' ')[0]+'♯',dn=noteName(m+1).split(' ')[0]+'♭';cur.up=up;qEl.textContent=T(`“${up}”(=${dn}) 건반을 눌러요!|Press ${up} (= ${dn})!`)}
    art.innerHTML=''}
-  else if(t==='notes'){let m;const pool=whitesIn(spec.range[0],spec.range[1]);do{m=pick(pool)}while(m===last&&pool.length>1);last=m;cur={exact:m};
+  else if(t==='notes'){let m;const pool=whitesIn(spec.range[0],spec.range[1]);do{m=re&&pool.includes(re.v)?re.v:pick(pool)}while(!re&&m===last&&pool.length>1);last=m;cur={exact:m};
    qEl.textContent=T('이 음은 어느 건반일까요? 눌러 봐요!|Which key is this note? Press it!');art.innerHTML=nrAskSVG(m,{lv:3})}
-  else if(t==='steps'){const half=Math.random()<.5;let s;do{s=pick([60,62,64,65,67,69,71].filter(x=>x+(half?1:2)<=72))}while(s===last);last=s;const target=s+(half?1:2);cur={exact:target,from:s,half};
+  else if(t==='steps'){const half=re?re.v%10===1:Math.random()<.5;let s;do{s=re?Math.floor(re.v/10):pick([60,62,64,65,67,69,71].filter(x=>x+(half?1:2)<=72))}while(!re&&s===last);last=s;const target=s+(half?1:2);cur={exact:target,from:s,half};
    mark([s]);
    qEl.textContent=T(`“${noteName(s,'solfege')}”에서 ${half?'반음':'온음'} 위 건반을 눌러요!|Press the key a ${half?'half':'whole'} step above ${noteName(s,'letter')}!`);art.innerHTML='';play('piano',s,0,.5,.7,bs)}
   else if(t==='chord'){const c=spec.chords[k%spec.chords.length];cur={chord:c,set:new Set(TRIADS[c].ms.map(m=>m%12))};
@@ -3637,7 +3739,7 @@ function runKeys(spec,host,opt){
    const steps=maj?['온|W','온|W','반|H','온|W','온|W','온|W','반|H']:['온|W','반|H','온|W','온|W','반|H','온|W','온|W'];cur={steps,maj};
    qEl.textContent=maj?T('도부터 시작해서 장음계를 차례로 눌러요! (온-온-반-온-온-온-반)|Starting on Do, press the major scale in order! (W-W-H-W-W-W-H)'):T('라부터 시작해서 단음계를 차례로 눌러요! (온-반-온-온-반-온-온)|Starting on La, press the minor scale in order! (W-H-W-W-H-W-W)');
    stepsEl.innerHTML=steps.map((s,i)=>`<span class="ss" data-i="${i}">${esc(T(s))}</span>`).join('');const el=kb.keyEl(scaleSeq[0]);if(el)el.classList.add('start','good');play('piano',scaleSeq[0],0,.5,.7,bs);scaleIdx=1}
-  const tb=host.querySelector('.tbub');if(tb)tb.classList.remove('show');speak(qEl.textContent)}
+  const tb=host.querySelector('.tbub');if(tb)tb.classList.remove('show');speak(qEl.textContent);if(re)qEl.insertAdjacentHTML('afterbegin',reTag(re.old))}
  // ---- what the answer is, in keys, and a hint that teaches how to find it
  const answerKeys=()=>t==='chord'?TRIADS[cur.chord].ms:t==='scale'?[scaleSeq[scaleIdx]]:cur.exact!=null?[cur.exact]:cur.want;
  // finding a white key from the landmarks: C left of the two black keys, F left of the three
@@ -3675,7 +3777,7 @@ function runKeys(spec,host,opt){
  // the report counts a key task as right only when it was found on the first try
  const lrAns=(ok,g)=>{try{LR.ans(ok,lrSkill(spec),item(ok?null:g))}catch(e){}};
  // a right answer: full marks the first time, half after a hint, none after the answer was shown (but always praised)
- function right(){const ok=!miss&&!shown,val=ok?1:shown?0:.5;lrAns(ok,first);score+=val;markDot(k,val);SFX.good();busyQ=true;helpEl.innerHTML='';
+ function right(){const ok=!miss&&!shown,val=ok?1:shown?0:.5;lrAns(ok,first);keepKey(ok);score+=val;markDot(k,val);SFX.good();busyQ=true;helpEl.innerHTML='';
   bubble(host,ok?pick(PRAISE_SHORT):'잘했어요! 이렇게 찾는 거예요.|Well done! That’s how you find it.');if(!ok)fb.textContent='👍 '+T('잘했어요! 이렇게 찾는 거예요.|Well done! That’s how you find it.');k++;setTimeout(next,ok?750:1300)}
  // a miss: the first one teaches a way to find it; the second one, or "Show me", lights the answer for the child to press
  function wrong(m){miss++;if(first==null)first=m;tried(m);
@@ -4259,7 +4361,7 @@ function sparkle(el){if(!el)return;const r=el.getBoundingClientRect();for(let i=
 // ---------------------------------------------------------------- save: several players on one device
 const SAVE_KEY='musicAcademy.v1';
 const freshP=()=>({name:L('음악 친구','Music friend'),av:'🧒',xp:0,lvl:1,coins:120,earned:0,lessons:{},songs:{},drums:{},contests:{},stickers:[],ach:[],how:{},
- daily:{day:'',tasks:[],done:[],chest:false},streak:{n:0,best:0,last:'',shields:0,days:0},days:{},stats:{taps:0,perfect:0,plays:0,maxCombo:0,sings:0,secs:0},
+ daily:{day:'',tasks:[],done:[],chest:false},redo:[],streak:{n:0,best:0,last:'',shields:0,days:0},days:{},stats:{taps:0,perfect:0,plays:0,maxCombo:0,sings:0,secs:0},
  owned:['skin-block','stage-night','keys-classic'],equip:{skin:'skin-block',stage:'stage-night',keys:'keys-classic'},intro:false,fails:{},created:dayKey(),
  cnt:{},mic:0,nr:{n:{},r:0,hi:0,last:''}});
 // streak.days: days of practice, which never go down (panel PLAN D: no streak to lose). A save from before starts at the days
@@ -4920,9 +5022,10 @@ function makeDaily(){const D=lessonDone,n=doneCount();const tasks=[];
  if(D('s3'))sk.push({spec:{type:'sing',task:'match',count:3},icon:'🎤',t:'음 따라 부르기|Match the note',teacher:'lala'});
  if(D('g1'))sk.push({spec:{type:'steps',task:'name',count:4},icon:'🪜',t:'반음과 온음|Half and whole steps',teacher:'harmo'});
  const banks=[...new Set(LESSONS.filter(l=>l.a.type==='quiz'&&D(l.id)).map(l=>l.a.bank))];if(banks.length)sk.push({spec:{type:'quiz',bank:pick(banks),count:4},icon:'❓',t:'음악 퀴즈|Music quiz',teacher:'hoot'});
- const due=freshDue();
+ const due0=freshDue(),old=MREDO.task(),due=old&&(!due0||new Date().getDate()%2)?null:due0;
  if(due)tasks.push({spec:{...due.a},icon:ACT_ICON[due.a.type]||'🔁',t:due.t,fresh:due.id,teacher:teacherOf(due)});
  // before "High and low sounds" is taught (U10-11), a second beat at a new speed instead of an untaught high-or-low quiz
+ else if(old)tasks.push(old);
  else tasks.push(sk.length?pick(sk):{spec:{type:'beat',bpm:clamp(84+n,84,116),beats:12},icon:'💓',t:'새 빠르기로 박 치기|Beat at a new speed',teacher:'hop'});
  const two=tasks[1].spec,songs=Object.keys(SONGS).filter(k=>songOpen(k)&&k!==two.song),drums=Object.keys(DRUMS).filter(k=>drumOpen(k)&&k!==two.pattern); // never the same thing twice in a day
  const low=(ids,rec)=>ids.slice().sort((a,b)=>((rec[a]||{}).stars||0)-((rec[b]||{}).stars||0)||Math.random()-.5)[0];

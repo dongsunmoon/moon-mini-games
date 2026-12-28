@@ -1797,6 +1797,19 @@ button.vm.deco{pointer-events:auto;min-width:48px;min-height:48px;cursor:pointer
  .rb-up,.rb-dkb,.rb-bag,.rb-budc{width:50px;min-width:48px;height:50px;padding:0;justify-content:center;display:flex;align-items:center;flex:0 1 50px}.rb-dkb.hidden,.rb-bag.hidden{display:none}.rb-up b,.rb-dkb b,.rb-budc>b{display:none}.rb-up .rbi{width:32px;height:32px}.rb-dkb{font-size:26px}.rb-budc>.mgb-pic{--pz:42px;background:none}.rb-bud{flex:0 1 auto}}
 /* one voice at a time: while Coach Moon's window is open the shop's own line waits */
 body:has(#coachDock.show) .rb-cap{visibility:hidden}
+
+/* 🧑‍🍳 shop helpers: choosing one, and the work note */
+.hrs{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;margin:10px 0 4px}
+.hr1{border:2px solid #e3e8f2;background:#fff;border-radius:18px;padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;font:inherit;color:var(--ink);cursor:pointer;min-height:132px}
+.hr1:hover{border-color:#ffb020}.hr1 img{height:72px;width:100%;object-fit:contain}.hr1 b{font-size:15px}.hr1 small{font-size:12.5px;font-weight:800;color:#1f7a45;line-height:1.3}
+.hr1.cur{border-color:#33c46b;background:#effff4}
+.wnh{display:flex;align-items:center;gap:12px;text-align:left}.wnh img{width:72px;height:72px;object-fit:contain;flex:none}.wnh>div{min-width:0}.wnh h2{margin:0;text-align:left}.wnh p{margin:2px 0 0;font-size:14px;font-weight:700;color:var(--muted)}
+.wnm{display:flex;gap:8px;margin:12px 0 0}.wnm button{flex:1;min-width:0;min-height:48px;border:2px solid #e3e8f2;background:#fff;border-radius:14px;font:inherit;font-weight:800;font-size:14px;color:var(--ink);cursor:pointer;padding:4px 6px}.wnm button.on{border-color:#33c46b;background:#effff4}
+.wnl{list-style:none;margin:10px 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.wnl li{display:flex;align-items:center;gap:6px;background:#fffaf0;border:2px solid #ffe0b0;border-radius:14px;padding:4px 4px 4px 10px;text-align:left}.wnl li>b{flex:1;min-width:0;font-size:15px;line-height:1.25}
+.wnl li button{flex:none;width:44px;height:44px;border:0;border-radius:12px;background:#fff;font-size:16px;color:var(--ink);cursor:pointer}.wnl li button:disabled{opacity:.3;cursor:default}
+.wna{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:0 0 10px}.wna button{min-height:46px;border:2px dashed #9bb4e6;background:#f4f8ff;border-radius:14px;padding:4px 12px;font:inherit;font-weight:800;font-size:14px;color:var(--ink);cursor:pointer}.wna button:disabled{opacity:.4;cursor:default}
+.wnb .code .ct{white-space:normal}.wnb .code .lcap{display:inline-block;white-space:normal}
 /*COACH:BEGIN*/
 /* Coach Moon: one line inside result windows (.mcoach) and a corner bubble at good moments (#coachPop, never takes taps) */
 .mcoach{display:flex;align-items:flex-end;gap:8px;margin:10px auto 6px;max-width:330px;text-align:left}
@@ -6379,6 +6392,8 @@ const AISLES=[1.6,5,8];
 // diners are the island's animal friends (the same 3D pictures as the aquarium staff)
 const CUST_PIC={'🐻':'bear','🦫':'beaver','🐰':'bunny','🐱':'cat','🦌':'deer','🦆':'duck','🦊':'fox','🐸':'frog','🦦':'otter','🦉':'owl','🐧':'penguin','🐶':'puppy','🦝':'raccoon','🦭':'seal','🐿':'squirrel','🐢':'turtle'};
 const PALS=Object.keys(CUST_PIC);
+// a friend who works here does not come in as a guest at the same time
+const pals=()=>{const c=st().crew.slice(0,lvOf('staff')).map(e=>e.k);return c.length?PALS.filter(e=>!c.includes(CUST_PIC[e])):PALS};
 
 // upgrades bought by walking onto floor pads: [id, icon, ko|en name, prices per step, shop level needed per step, pad tile,
 // school missions needed per step (first-time mission clears, Object.keys(S.done).length)]
@@ -6391,7 +6406,9 @@ const UP=[
  ['tray','🍽️','큰 쟁반|Big tray',[200,750],[1,4],[3,9.2],[2,14]],
  ['buddy','🐍','동전 줍는 파이|Py collects coins',[600],[3],[6.2,9.4],[12]],
  ['decor','🪴','화분과 풍선|Plants and balloons',[160,500,1100],[0,2,4],[1,9.4],[0,8,24]],
- ['sign','🌟','반짝 간판|Shiny sign',[250,850],[1,4],[7,10.2],[4,20]]];
+ ['sign','🌟','반짝 간판|Shiny sign',[250,850],[1,4],[7,10.2],[4,20]],
+ ['staff','🧑‍🍳','점원|Shop helper',[300,900,1800],[1,3,5],[10.2,1.2],[2,12,28]],
+ ['train','🎓','점원 교육|Helper training',[400,1000],[2,5],[12,1.6],[8,24],'staff']];   // the 8th field: an upgrade that has to come first
 const UPN={};UP.forEach(u=>UPN[u[0]]=u);
 // boosters (the steady apple sink): [icon, ko|en name, ko|en effect, seconds, price]; kept in S.rb.boost, running ones in S.rb.run
 // a booster's price grows with the shop (×1 at level 0, about ×3.5 at the top), so it keeps costing a real share of the takings
@@ -6407,7 +6424,7 @@ let Y=null;
 // ---------------------------------------------------------------- save
 // filled in place (once per object), so a reference kept across calls never goes stale
 function st(){let r=S.rb;if(!r||typeof r!=='object')r=S.rb={};
- if(!r._ok){const f={lv:0,served:0,robots:[{item:null,code:'',smart:false}],up:{robot:1,tables:2,motor:0,chip:0,shoes:0,tray:0,buddy:0,decor:0,sign:0},skills:{},tut:{},bugs:0,bugAt:0,earned:0};
+ if(!r._ok){const f={lv:0,served:0,robots:[{item:null,code:'',smart:false}],up:{robot:1,tables:2,motor:0,chip:0,shoes:0,tray:0,buddy:0,decor:0,sign:0,staff:0,train:0},skills:{},tut:{},bugs:0,bugAt:0,earned:0};
   for(const k in f)if(r[k]==null)r[k]=f[k];for(const k in f.up)if(r.up[k]==null)r.up[k]=f.up[k];
   // 🎨 decorations (shopdeco.js): own = bought or gifted (never taken away), at = spot → thing, seen = a diner already said something
   if(!r.dc||typeof r.dc!=='object')r.dc={};const dc=r.dc;if(!Array.isArray(dc.own))dc.own=[];dc.own=[...new Set(dc.own.filter(id=>typeof id==='string'))];
@@ -6416,6 +6433,8 @@ function st(){let r=S.rb;if(!r||typeof r!=='object')r=S.rb={};
   if(r.fry!=null&&(typeof r.fry!=='object'||typeof r.fry.code!=='string'))delete r.fry;
   // 📋 recipe cards: book = the cards the child wrote (never taken away; on = hanging on the board), n = requests done, req = the one waiting, at = the next comes at this many guests
   if(r.cards!=null&&typeof r.cards!=='object')delete r.cards;if(r.cards){const c=r.cards;c.book=(Array.isArray(c.book)?c.book:[]).filter(e=>e&&typeof e.code==='string'&&e.code.length<2000&&Number.isInteger(e.id));for(const k of ['n','at'])if(!(c[k]>=0))c[k]=0;if(!c.demo||typeof c.demo!=='object')c.demo={};if(c.req&&(typeof c.req!=='object'||typeof c.req.k!=='string'||!(c.req.seed>=0)))c.req=null}
+  // 🧑‍🍳 shop helpers: who they are (k) and their work note (jobs in order; f = "first things first", an if / elif chain)
+  r.crew=(Array.isArray(r.crew)?r.crew:[]).filter((e,i,a)=>e&&CREW[e.k]&&a.findIndex(x=>x&&x.k===e.k)===i).map(e=>({...e,jobs:(Array.isArray(e.jobs)?e.jobs:[]).filter(j=>JOB[j]).slice(0,NOTE_MAX)}));r.crew.forEach(e=>{if(!e.jobs.length)e.jobs=['carry']});
   if(!r.boost)r.boost={};for(const k of BIDS)r.boost[k]=r.boost[k]||0;if(!r.run)r.run={};
   // a save from before the new pacing keeps the shop level it had (its served count under the old thresholds)
   if(r.eco!==1){let k=0;OLD_LV.forEach((n,i)=>{if(r.served>=n)k=i});r.lvKeep=r.served>0?k:0;r.eco=1}
@@ -6438,7 +6457,7 @@ function hasSkill(k){const s=SKILL[k];if(st().skills[k])return true;const w=WORL
 
 // ---------------------------------------------------------------- pictures
 // painted pictures for the upgrades and the special burgers (emoji until they load)
-const PAD_ART={tables:'rb-table',motor:'rb-motor',chip:'rb-chip',shoes:'rb-shoes',tray:'rb-tray',buddy:'py-hi',decor:'py-deco-flowers',sign:'rb-sign'};
+const PAD_ART={tables:'rb-table',motor:'rb-motor',chip:'rb-chip',shoes:'rb-shoes',tray:'rb-tray',buddy:'py-hi',decor:'py-deco-flowers',sign:'rb-sign',staff:'aq-staff-bunny',train:'sci-shop-train'};
 const padSrc=id=>id==='robot'?robotSrc(lvOf('robot')):`images/${PAD_ART[id]}.webp`;
 const BURGER_ART={classic:'rb-burger-classic',cheese:'rb-burger-cheese',veggie:'rb-burger-veggie',egg:'rb-burger-egg',fish:'rb-burger-fish',tower:'rb-burger-tower',double:'rb-burger-double',rainbow:'rb-burger-rainbow',mess:'rb-burger-mess',fries:'sci-food-fries'};
 // the floor decorations bought with the 🪴 upgrade, in order: a potted plant, flowers, a balloon
@@ -6457,7 +6476,7 @@ function meKey(){const map={'🐰':'bunny','🐻':'bear','🦊':'fox','🐼':'pa
 
 // ---------------------------------------------------------------- open / close
 // the shop keeps running state (diners, dishes on trays) while the child codes a robot; show() brings it back
-function show(host){if(Y&&Y.host===host&&host.contains(Y.el.cv)){dkStop();resize();hud();acts();Y.last=0;if(!Y.ev)Y.evNext=Math.max(Y.evNext,15);greet();return}open(host)}
+function show(host){if(Y&&Y.host===host&&host.contains(Y.el.cv)){dkStop();resize();hud();acts();Y.last=0;Y.idle=0;if(!Y.ev)Y.evNext=Math.max(Y.evNext,15);greet();return}open(host)}
 function open(host){stop();st();
  host.innerHTML=`<div class="rb" id="rb"><canvas class="rb-cv"></canvas>
   <div class="rb-top"><button type="button" class="rb-lv" id="rbLv"></button><button type="button" class="rb-up" id="rbUp" aria-label="${L('업그레이드','Upgrades')}">${tryPic(['py-btn-upgrade'],'🛠️','rbi')} <b>${L('업그레이드','Upgrades')}</b></button><div class="rb-bud" id="rbBud"></div><button type="button" class="rb-dkb hidden" id="rbDk" aria-label="${L('꾸미기','Decorate')}"><span aria-hidden="true">🎨</span><b>${L('꾸미기','Decorate')}</b></button><button type="button" class="rb-bag" id="rbBag" aria-label="${L('내 가방','My bag')}">🎒<i id="rbBagN"></i></button></div>
@@ -6468,9 +6487,9 @@ function open(host){stop();st();
  Y={host,rm:matchMedia('(prefers-reduced-motion: reduce)').matches,dk:null,el:{rb:q('#rb'),dk:q('#rbDkBar'),dkb:q('#rbDk'),cv:q('canvas'),lv:q('#rbLv'),up:q('#rbUp'),bag:q('#rbBag'),bagN:q('#rbBagN'),ev:q('#rbEv'),run:q('#rbRun'),acts:q('#rbActs'),cap:q('#rbCap'),joy:q('#rbJoy'),card:q('#rbCard')},on:[],t:0,last:0,cam:[0,0],
   ev:null,evNext:rnd(60,90),evLast:'',runT:0,schN:schoolN(),
   me:{x:8.6,y:7.6,dir:1,ph:0,moving:false,path:null},bd:{x:8,y:8.2,ph:0},hold:[],joy:null,keys:{},
-  robots:ROBOTS.map(p=>({...p,n:0,t:0,dish:[],puff:[]})),tables:TABLES.map(t=>({...t,coins:0,coinShow:0})),diners:[],fry:{n:0,run:null,puff:[]},spawnT:2,walkers:[],pops:[],fly:[],confetti:[],
+  robots:ROBOTS.map(p=>({...p,n:0,t:0,dish:[],puff:[]})),tables:TABLES.map(t=>({...t,coins:0,coinShow:0})),diners:[],crew:[],idle:0,fry:{n:0,run:null,puff:[]},spawnT:2,walkers:[],pops:[],fly:[],confetti:[],
   im:{me:img(`images/aq-me-${meKey()}.webp`),py:img('images/py-hi.webp'),coach:img('images/coach-moon-hi.webp')},nearPad:null,card:null,capT:0,zone:''};
- for(let k=0;k<3;k++)Y.walkers.push({e:pk(PALS),x:rnd(-1,12),dir:Math.random()<.5?1:-1,sp:rnd(.6,1),ph:rnd(0,6)});
+ for(let k=0;k<3;k++)Y.walkers.push({e:pk(pals()),x:rnd(-1,12),dir:Math.random()<.5?1:-1,sp:rnd(.6,1),ph:rnd(0,6)});
  Y.ctx=Y.el.cv.getContext('2d');resize();listen();hud();
  Y.raf=requestAnimationFrame(frame);
  greet();setTimeout(()=>maybeBug(),rnd(90,150)*1000)}
@@ -6530,10 +6549,10 @@ function robotMakes(R,item){if(!R||!R.code||R.bug)return R&&R.bug?'mess':null;
  return R.item===item?R.item:null}
 // what a diner still waits for: the dish, and a side of fries when one was ordered
 const leftOf=d=>d.got?[]:[...(d.gotMain?[]:[d.item]),...(d.side&&!d.gotSide?[d.side]:[])];
-const friesDue=()=>Y.diners.filter(d=>(d.state==='sit'||d.state==='in')&&leftOf(d).includes('fries')).length-Y.hold.filter(k=>k==='fries').length;
+const friesDue=()=>Y.diners.filter(d=>(d.state==='sit'||d.state==='in')&&leftOf(d).includes('fries')).length-Y.hold.filter(k=>k==='fries').length-crewHas('fries');
 function demand(){const need={};Y.diners.forEach(d=>{if(d.state==='sit'||d.state==='in')leftOf(d).forEach(k=>need[k]=(need[k]||0)+1)});
  if(evIs('deliv')){const e=Y.ev;need[e.dish]=(need[e.dish]||0)+e.need-e.got}
- Y.hold.forEach(h=>{if(need[h])need[h]--});Y.robots.forEach(r=>r.dish.forEach(h=>{if(need[h])need[h]--}));if(need.fries)need.fries=Math.max(0,need.fries-Y.fry.n);return need}
+ Y.hold.forEach(h=>{if(need[h])need[h]--});Y.crew.forEach(s=>s.hold.forEach(h=>{if(need[h])need[h]--}));Y.robots.forEach(r=>r.dish.forEach(h=>{if(need[h])need[h]--}));if(need.fries)need.fries=Math.max(0,need.fries-Y.fry.n);return need}
 function stepRobots(dt){const need=demand(),cs=cookSec();delete need.fries;
  Y.robots.forEach((r,i)=>{const R=st().robots[i];if(!R||i>=lvOf('robot'))return;r.puff=r.puff.map(t=>t+dt).filter(t=>t<1.2);
   if(!R.code||r.dish.length>=3){r.t=0;return}
@@ -6568,7 +6587,7 @@ function spawnDiner(o={}){const free=freeSeats();if(!free.length&&!o.seat)return
  const cards=!o.item&&Math.random()<CARD.rate?pk(cardDishes()):null;
  const fr=!o.item&&!cards&&fryOn()?Math.random():1;
  const [sx,sy]=t.seats[k],aisle=AISLES.reduce((a,b)=>Math.abs(b-sy)<Math.abs(a-sy)?b:a);
- const d={e:pk(PALS),t:t.i,seat:k,x:DOOR[0],y:DOOR[1],route:[[11.5,DOOR[1]-1],[11.5,aisle],[sx,aisle],[sx,sy]],state:'in',item:cards?cards[0]:fr<FRYER.solo?'fries':item,side:cards?cards[1]||null:fr>=FRYER.solo&&fr<FRYER.solo+FRYER.combo?'fries':null,got:false,wait:0,ph:rnd(0,6),eat:0,mood:'',vip:!!o.vip,bday:!!o.bday,special:!!o.special};
+ const d={e:pk(pals()),t:t.i,seat:k,x:DOOR[0],y:DOOR[1],route:[[11.5,DOOR[1]-1],[11.5,aisle],[sx,aisle],[sx,sy]],state:'in',item:cards?cards[0]:fr<FRYER.solo?'fries':item,side:cards?cards[1]||null:fr>=FRYER.solo&&fr<FRYER.solo+FRYER.combo?'fries':null,got:false,wait:0,ph:rnd(0,6),eat:0,mood:'',vip:!!o.vip,bday:!!o.bday,special:!!o.special};
  Y.diners.push(d);return d}
 function stepDiners(dt){if((Y.spawnT-=dt)<0){Y.spawnT=arriveSec()*rnd(.75,1.25);spawnDiner()}
  for(const d of Y.diners){d.ph+=dt*3;if(d.moodT>0&&(d.moodT-=dt)<=0)d.mood='';
@@ -6577,7 +6596,7 @@ function stepDiners(dt){if((Y.spawnT-=dt)<0){Y.spawnT=arriveSec()*rnd(.75,1.25);
   if(d.state==='sit'&&!d.got){d.wait+=dt;if(d.wait>150){d.mood='😴';d.state='out';d.route=[[11.5,d.y],[11.5,DOOR[1]-1],DOOR]}}
   if(d.state==='eat'&&(d.eat-=dt)<=0){const t=Y.tables[d.t],m=MENU[d.item],tip=d.wait<25?3:d.wait<60?1:0;d.ate=true;if(m.pantry&&S.pantry&&S.pantry[m.pantry]>0)S.pantry[m.pantry]--;
    // 🎶 street music: every diner tips 2 more; 🌶️ special sauce: diners pay half as much again
-   let pay=m.price+(d.side==='fries'?FRYER.side:d.side&&MENU[d.side]?MENU[d.side].side||0:0)+tip;if(evIs('music')){pay+=2;Y.ev.tips+=2;Y.pops.push({x:d.x,y:d.y,txt:'🎵',t:-.2})}if(boostOn('sauce')){pay=Math.round(pay*1.5);Y.pops.push({x:d.x,y:d.y,txt:'🌶️',t:-.4})}
+   let pay=m.price+(d.side==='fries'?FRYER.side:d.side&&MENU[d.side]?MENU[d.side].side||0:0)+tip+(d.kind?1:0);if(evIs('music')){pay+=2;Y.ev.tips+=2;Y.pops.push({x:d.x,y:d.y,txt:'🎵',t:-.2})}if(boostOn('sauce')){pay=Math.round(pay*1.5);Y.pops.push({x:d.x,y:d.y,txt:'🌶️',t:-.4})}
    t.coins+=pay;d.state='out';d.mood='😋';d.moodT=1.5;d.route=[[11.5,d.y],[11.5,DOOR[1]-1],DOOR];
    const s=st();s.served++;s.earned+=pay;S.stats.served=(S.stats.served||0)+1;bumpDaily('serve');const before=shopLv();save(true);hud();
    if(shopLv()>before)levelUp()}}
@@ -6610,10 +6629,11 @@ function inZone(dt){const z=zoneAt(),key=z?z.k+(z.r?z.r.i:z.t?z.t.i:z.p?z.p.id:'
  // fries: only as many boxes as guests wait for, so the tray never fills up with spare ones
  if(z.k==='fryer'&&Y.fry.n>0&&Y.hold.length<trayN()&&friesDue()>0){while(Y.fry.n>0&&Y.hold.length<trayN()&&friesDue()>0){Y.fry.n--;Y.hold.push('fries');sfx('tile');fly('fries',[FRYER.x+.5,FRYER.y+.5],'me')}acts()}
  if(z.k==='table')serveTable(z.t,true)}
-function serveTable(t,mine){let did=false;
- for(const d of Y.diners.filter(d=>d.state==='sit'&&d.t===t.i&&!d.got)){const g=leftOf(d).filter(k=>{const i=Y.hold.indexOf(k);if(i<0)return false;Y.hold.splice(i,1);fly(k,'me',[d.x,d.y]);if(k===d.side&&!d.gotSide&&(k!==d.item||d.gotMain))d.gotSide=true;else d.gotMain=true;return true});if(!g.length)continue;did=true;
-  if(leftOf(d).length){sfx('tile');Y.pops.push({x:d.x,y:d.y,txt:'👍',t:0});continue}   // one of the two is here: the bubble ticks it off and waits for the other
+function serveTable(t,mine,who){let did=false;const H=who?who.hold:Y.hold;   // who: a shop helper with its own tray
+ for(const d of Y.diners.filter(d=>d.state==='sit'&&d.t===t.i&&!d.got&&!(who&&evGuest(d)))){const g=leftOf(d).filter(k=>{const i=H.indexOf(k);if(i<0)return false;H.splice(i,1);fly(k,who?[who.x,who.y]:'me',[d.x,d.y]);if(k===d.side&&!d.gotSide&&(k!==d.item||d.gotMain))d.gotSide=true;else d.gotMain=true;return true});if(!g.length)continue;did=true;
+  if(who&&CREW[who.e.k][3]==='kind')d.kind=1;if(leftOf(d).length){sfx('tile');Y.pops.push({x:d.x,y:d.y,txt:'👍',t:0});continue}   // one of the two is here: the bubble ticks it off and waits for the other
   d.got=true;d.state='eat';d.eat=4;d.mood='😍';d.moodT=1.4;sfx('coin');evServed(d)}
+ if(who)return did;
  // a wrong burger: the diner shakes their head; the mess goes in the bin
  const mi=Y.hold.indexOf('mess');if(mi>=0&&Y.diners.some(d=>d.state==='sit'&&d.t===t.i&&!d.got)){Y.hold.splice(mi,1);const d=Y.diners.find(d=>d.state==='sit'&&d.t===t.i&&!d.got);d.mood='😕';d.moodT=2;sfx('oops');caption('🐛',L('“이건 제가 주문한 버거가 아니에요!” 버그 걸린 로봇을 고쳐야 해요.','“That’s not the burger I ordered!” Fix the buggy robot.'),null,false)}
  if(t.coins>0){const n=t.coins;t.coins=0;addApples(n);coinFly(t);did=true}
@@ -6622,10 +6642,10 @@ function coinFly(t){for(let k=0;k<Math.min(6,1+Math.floor(t.coinShow/3));k++)Y.p
 function fly(k,from,to){Y.fly.push({k,from:from==='me'?[Y.me.x,Y.me.y]:from,to,t:0})}
 
 // ---------------------------------------------------------------- upgrades: pads on the floor and a board
-const price=id=>{const u=UPN[id],v=lvOf(id);return u[3][v]};
+const price=id=>{const u=UPN[id],v=lvOf(id);return u[3][v]},needUp=u=>u[7]&&!lvOf(u[7])?u[7]:null;
 // the next step of an upgrade: its price and what it still waits for (a bigger shop, more school missions)
 function stepOf(id){const u=UPN[id],v=lvOf(id);if(v>=u[3].length)return {max:true,v};const sch=(u[6]||[])[v]||0;
- return {v,p:u[3][v],lv:u[4][v],sch,needLv:shopLv()<u[4][v],needSch:Math.max(0,sch-schoolN())}}
+ return {v,p:u[3][v],lv:u[4][v],sch,needUp:needUp(u),needLv:shopLv()<u[4][v]||!!needUp(u),needSch:Math.max(0,sch-schoolN())}}
 const canBuy=id=>{const s=stepOf(id);return !s.max&&s.p>0&&!s.needLv&&!s.needSch&&S.apples>=s.p};
 // a pad shows once the shop is big enough; a step that still waits for school missions shows as a purple 🏫 pad
 function pads(){return UP.map(u=>({u,s:stepOf(u[0])})).filter(({s})=>!s.max&&s.p>0&&!s.needLv).map(({u,s})=>({id:u[0],x:u[5][0],y:u[5][1],u,gated:s.needSch}))}
@@ -6641,20 +6661,21 @@ function upWhat(id){const v=lvOf(id);switch(id){
  case 'chip':return L(`로봇 칩이 ${slots()}줄 → ${slots()+2}줄이 돼요. 더 긴 레시피를 넣어요.`,`Chips grow from ${slots()} to ${slots()+2} lines for longer recipes.`);
  case 'shoes':return L('내가 더 빨리 걸어요.','You walk faster.');case 'tray':return L(`버거를 ${trayN()+1}개까지 들어요.`,`Carry up to ${trayN()+1} burgers.`);
  case 'buddy':return L('파이가 테이블의 사과를 주워 와요.','Py picks up the apples from tables.');case 'decor':return L('가게가 예뻐지고 손님이 더 자주 와요.','The shop looks lovelier and diners come more often.');
+ case 'staff':return L(v?`점원이 ${v+1}명이 돼요. 동물 친구를 한 명 더 채용해요!`:'동물 친구를 점원으로 채용해요. 음식을 손님께 날라 줘요!',v?`${v+1} helpers. Hire one more animal friend!`:'Hire an animal friend as a helper. They carry food to the guests!');case 'train':return L('점원이 더 빨리 걸어요.','Helpers walk faster.');
  case 'sign':return L('반짝 간판으로 손님이 더 자주 와요.','A shiny sign brings diners more often.')}return ''}
 // the card at the bottom when the child stands on a pad (or taps a board row): buy it, or see which school missions it waits for
 function openCard(id,from='pad'){if(!Y)return;const u=UPN[id],s=stepOf(id);if(s.max||s.needLv)return;const p=s.p,can=S.apples>=p;Y.card={id,from};
  const head=`<span class="rbc-ic">${padImg(id,'rbc-img')}</span><b>${T(u[2])} ${s.v>0?L(`${s.v+1}단계`,`lv ${s.v+1}`):''}</b><p>${esc(upWhat(id))}</p>`;
  Y.el.card.innerHTML=s.needSch?`<div class="rbc-in sch">${head}<p class="rbc-sch">${schoolMsg(s.needSch)}<small>${L(`학교 미션 ${schoolN()}/${s.sch} · 그다음 🍎 ${p}`,`School missions ${schoolN()}/${s.sch} · then 🍎 ${p}`)}</small></p>
   <div class="row"><button type="button" class="btn ghost small" data-c="x">${L('나중에','Later')}</button><button type="button" class="btn small" data-c="school">🏫 ${L('학교 가기','Go to school')}</button></div></div>`
- :`<div class="rbc-in">${head}<div class="row"><button type="button" class="btn ghost small" data-c="x">${L('나중에','Later')}</button><button type="button" class="btn small" data-c="buy" ${can?'':'disabled'}>🍎 ${p} ${L('사기','Buy')}</button></div>${can?'':`<small class="muted">${L(`사과가 ${p-S.apples}개 더 필요해요`,`${p-S.apples} more apples needed`)}</small>`}</div>`;
+ :`<div class="rbc-in">${head}<div class="row"><button type="button" class="btn ghost small" data-c="x">${L('나중에','Later')}</button><button type="button" class="btn small" data-c="buy" ${can?'':'disabled'}>🍎 ${p} ${id==='staff'?L('채용하기','Hire'):L('사기','Buy')}</button></div>${can?'':`<small class="muted">${L(`사과가 ${p-S.apples}개 더 필요해요`,`${p-S.apples} more apples needed`)}</small>`}</div>`;
  Y.el.card.classList.remove('hidden')}
 function closeCard(){if(!Y)return;Y.card=null;Y.el.card.classList.add('hidden');Y.el.card.innerHTML=''}
-function buy(id){const p=price(id);if(!canBuy(id)){sfx('oops');return}S.apples-=p;st().up[id]=lvOf(id)+1;st();save();updateHud();sfx('fanfare');celebrate(24);closeCard();hud();
+function buy(id){const p=price(id);if(!canBuy(id)){sfx('oops');return}S.apples-=p;st().up[id]=lvOf(id)+1;st();save();updateHud();sfx('fanfare');celebrate(24);closeCard();hud();if(id==='staff'){checkTrophies();hireNew();return}
  caption(UPN[id][1],id==='robot'?L(`${lvOf('robot')}번 로봇이 왔어요! 로봇을 눌러서 버거 만드는 코드를 가르쳐 줘요.`,`Robot ${lvOf('robot')} is here! Tap it and teach it a burger.`):upWhat(id).replace(/ \(.*\)/,'')+' ✨',true,false);checkTrophies()}
 // the 🛠️ board: every upgrade's next step (with its shop-level or school lock), then the boosters
 function boardBody(){const rows=UP.map(u=>{const s=stepOf(u[0]),off=s.max||s.needLv||!s.p,sch=!s.max&&!s.needLv&&s.needSch;
-  const why=s.max?L('최고!','Max!'):s.needLv?L(`🔒 가게 ${s.lv+1}단계부터`,`🔒 from shop level ${s.lv+1}`)+(s.needSch?`<br>🏫 ${L(`미션 ${s.needSch}개 더`,`${misE(s.needSch).replace(' ',' more ')}`)}`:''):sch?`🏫 ${L(`학교 미션 ${s.needSch}개 더`,`${s.needSch} more school ${s.needSch===1?'mission':'missions'}`)}`:s.p?`🍎 ${s.p}`:'';
+  const why=s.max?L('최고!','Max!'):s.needUp?`🔒 ${L(`${T(UPN[s.needUp][2])} 먼저`,`${T(UPN[s.needUp][2])} first`)}`:s.needLv?L(`🔒 가게 ${s.lv+1}단계부터`,`🔒 from shop level ${s.lv+1}`)+(s.needSch?`<br>🏫 ${L(`미션 ${s.needSch}개 더`,`${misE(s.needSch).replace(' ',' more ')}`)}`:''):sch?`🏫 ${L(`학교 미션 ${s.needSch}개 더`,`${s.needSch} more school ${s.needSch===1?'mission':'missions'}`)}`:s.p?`🍎 ${s.p}`:'';
   return `<button type="button" class="rbb ${s.max?'max':''} ${s.needLv?'lock':''} ${sch?'sch':''}" data-up="${u[0]}" ${off?'disabled':''}><span>${padImg(u[0],'rbb-img')}</span><b>${T(u[2])}</b><small>${why}</small></button>`}).join('');
  const gated=UP.some(u=>{const s=stepOf(u[0]);return !s.max&&s.needSch}),b=st().boost;
  const bst=BIDS.map(k=>{const [ic,nm,fx,sec]=BOOST[k],p=bPrice(k);return `<button type="button" class="rbb bst ${S.apples>=p?'':'poor'}" data-bst="${k}"><span class="bic">${ic}</span><b>${T(nm)}</b><small class="d">${T(fx)} · ${secTxt(sec)}</small><small>🍎 ${p} · ${L(`가진 것 ${b[k]}`,`have ${b[k]}`)}</small></button>`}).join('');
@@ -6890,6 +6911,88 @@ function drawFryBoard(c){const R=Y.fry.run;if(!R||!fryerHere()||Y.card)return;co
  if(pic)c.drawImage(pic,bx+6,by+5+dip,icon,icon*pic.height/pic.width);if(R.ask)emo(c,R.ask,bx+icon-1,by+icon-3,fs*1.25);
  if(!near)return;c.textAlign='center';c.textBaseline='middle';c.font=`900 ${fs}px ${TF}`;c.fillStyle='#8a5a00';c.fillText(`×${R.n}`,bx+6+icon/2,by+hh-fs*.75);
  c.font=`700 ${fs}px ui-monospace,Menlo,Consolas,monospace`;c.textAlign='left';ls.forEach((l,i)=>{const yy=by+6+lh*(i+.5),cur=a+i+1===R.line;if(cur){c.fillStyle='#ffe08a';c.beginPath();c.roundRect(bx+icon+9,yy-lh/2+1,w-icon-14,lh-2,5);c.fill()}c.fillStyle=cur?'#5a3300':'#5f6b8f';c.fillText(l,bx+icon+14,yy)});c.textAlign='center'}
+// ---------------------------------------------------------------- 🧑‍🍳 shop helpers: the child hires an animal friend and writes their work note. The note is real code, run by the same
+// Python runner as the robots: whenever a helper is free, the note runs once and says which jobs come next. Lines one under the other are done in
+// turn; with the ❓ chip the note can be an if / elif chain, so the most urgent job always comes first. A new helper carries food from the start.
+// [emoji, ko, en, what they are good at]
+const CREW={bunny:['🐰','토끼','Bunny','fast'],bear:['🐻','곰','Bear','strong'],cat:['🐱','고양이','Cat','kind'],puppy:['🐶','강아지','Puppy','fast'],penguin:['🐧','펭귄','Penguin','kind'],fox:['🦊','여우','Fox','fast'],beaver:['🦫','비버','Beaver','strong'],otter:['🦦','수달','Otter','kind'],
+ raccoon:['🦝','너구리','Raccoon','strong'],deer:['🦌','사슴','Deer','fast'],owl:['🦉','부엉이','Owl','kind'],seal:['🦭','물범','Seal','strong'],duck:['🦆','오리','Duck','kind'],frog:['🐸','개구리','Frog','fast'],squirrel:['🐿️','다람쥐','Squirrel','fast'],turtle:['🐢','거북이','Turtle','strong']};
+const GOOD={fast:['🏃','발이 빨라요|Walks fast'],strong:['💪','음식을 3개까지 들어요|Carries up to 3 dishes'],kind:['😊','친절해서 손님이 🍎 1개 더 줘요|So kind that guests pay 1 more 🍎']};
+// a job: [icon, ko|en, its line, the question that goes with it, the question in words]
+const JOB={carry:['🍽️','음식 나르기|Carry food','carry()','food_ready()','음식이 있으면|if food is ready'],collect:['🍎','사과 모으기|Collect apples','collect()','apples_left()','사과가 있으면|if apples are left'],greet:['👋','새 손님께 인사|Greet new guests','greet()','new_guest()','새 손님이면|if a guest is new']};
+const NOTE_MAX=5,CREW_REST=90;   // helpers take a break when the child has done nothing for this many seconds: the shop is run together
+const crewNm=k=>L(CREW[k][1],CREW[k][2]),crewImg=(k,cls='')=>`<img class="${cls}" src="images/aq-staff-${k}.webp" alt="" draggable="false" onerror="this.replaceWith('${CREW[k][0]}')">`;
+const crewHas=f=>Y.crew.reduce((a,s)=>a+s.hold.filter(h=>h===f).length,0);
+const noteCode=e=>e.f?e.jobs.map((j,i)=>`${i?'elif':'if'} ${JOB[j][3]}:\n    ${JOB[j][2]}`).join('\n'):e.jobs.map(j=>JOB[j][2]).join('\n');
+function noteCap(l){const j=Object.values(JOB).find(j=>l.includes(j[2])||l.includes(j[3]));if(!j)return null;return l.includes(j[3])?`❓ ${/elif/.test(l)?L('아니면 ','else '):''}${T(j[4])}`:`${j[0]} ${T(j[1])}`}
+// run the note once: the jobs it asks for, in order
+function noteRun(s){const q=[],w={};for(const j in JOB){w[j]=()=>{q.push(j);return null};w[JOB[j][3].slice(0,-2)]=()=>!!crewPlan(j,s)}
+ const r=PY.run(noteCode(s.e),{world:w,maxTrace:1,vars:false});return r.err?['carry']:q}
+const evGuest=d=>!!Y.ev&&(Y.ev.d===d||(Y.ev.ds||[]).includes(d));   // a VIP, a party or a new-dish guest is the child's own to serve
+// the food a guest still waits for that nobody is bringing yet
+function crewNeed(s){const mine=[...Y.hold,...Y.crew.filter(o=>o!==s).flatMap(o=>[...o.hold,...(o.goal&&o.goal.k==='carry'?[o.goal.f]:[])]),...s.hold],out=[];
+ Y.diners.filter(d=>d.state==='sit'&&!d.got&&d.wait>=5&&!evGuest(d)).sort((a,b)=>b.wait-a.wait).forEach(d=>leftOf(d).forEach(k=>{const i=mine.indexOf(k);if(i>=0)mine.splice(i,1);else out.push(k)}));return out}
+// where a job would take this helper now (null = nothing to do)
+function crewPlan(j,s){const dist=(x,y)=>Math.hypot(x-s.x,y-s.y);
+ if(j==='carry'){for(const f of crewNeed(s)){if(f==='fries'){if(Y.fry.n>0)return {k:'carry',f,x:FRYER.zx,y:FRYER.zy};continue}const r=Y.robots.filter((r,i)=>i<lvOf('robot')&&r.dish.includes(f)).sort((a,b)=>dist(a.zx,a.zy)-dist(b.zx,b.zy))[0];if(r)return {k:'carry',f,r,x:r.zx,y:r.zy}}return null}
+ const taken=(k,o)=>Y.crew.some(c=>c!==s&&c.goal&&c.goal.k===k&&c.goal.o===o);
+ if(j==='collect'){const t=Y.tables.filter(t=>t.coins>0&&!taken('collect',t)).sort((a,b)=>dist(a.zx,a.zy)-dist(b.zx,b.zy))[0];return t?{k:'collect',o:t,x:t.zx,y:t.zy}:null}
+ const d=Y.diners.find(d=>d.state==='sit'&&!d.got&&!d.hi&&d.wait<60&&!taken('greet',d));if(!d)return null;const t=Y.tables[d.t];return {k:'greet',o:d,x:t.zx,y:t.zy}}
+function crewGo(s,g){s.path=pathTo(Math.floor(s.x),Math.floor(s.y),g.x,g.y);s.goal=s.path?g:null;return !!s.path}
+// a helper for every hired place (the save keeps who it is; a missing one gets the first free friend)
+function crewSync(){const n=lvOf('staff'),c=st().crew;while(c.length<n)c.push({k:Object.keys(CREW).find(k=>!c.some(e=>e.k===k)),f:false,jobs:['carry']});
+ while(Y.crew.length<n)Y.crew.push({x:9.5+Y.crew.length,y:1.5,hold:[],q:[],path:null,goal:null,job:null,ph:0,dir:1,moving:false,wait:1,drop:0,rest:false});Y.crew.forEach((s,i)=>s.e=c[i])}
+function stepCrew(dt){crewSync();const sp0=[2,2.5,3][lvOf('train')];
+ for(const s of Y.crew){const good=CREW[s.e.k][3],sp=sp0*(good==='fast'?1.3:1),cap=good==='strong'?3:2;s.ph+=dt*(s.moving?11:3);s.moving=false;s.rest=Y.idle>CREW_REST&&!s.goal&&!s.hold.length;
+  if(s.goal){const p=s.path[0];if(p){const dx=p[0]-s.x,dy=p[1]-s.y,d=Math.hypot(dx,dy),v=Math.min(d,sp*dt);if(d<.05)s.path.shift();else{s.x+=dx/d*v;s.y+=dy/d*v;s.moving=true;const sx=dx-dy;if(Math.abs(sx)>.05)s.dir=sx>0?1:-1}continue}
+   const g=s.goal;s.goal=null;
+   if(g.k==='carry'){const take=f=>{const from=g.r?[g.r.x+.5,g.r.y+.5]:[FRYER.x+.5,FRYER.y+.5];if(g.r){const i=g.r.dish.indexOf(f);if(i<0)return false;g.r.dish.splice(i,1)}else{if(f!=='fries'||Y.fry.n<1)return false;Y.fry.n--}s.hold.push(f);fly(f,from,[s.x,s.y]);return true};
+    for(const f of crewNeed(s))if(s.hold.length<cap)take(f)}
+   else if(g.k==='table')serveTable(g.o,false,s);
+   else if(g.k==='collect'){const n=g.o.coins;if(n>0){g.o.coins=0;addApples(n);coinFly(g.o)}}
+   else if(g.k==='greet'&&g.o.state==='sit'&&!g.o.hi){const d=g.o;d.hi=1;d.wait=Math.max(0,d.wait-20);if(!d.got){d.mood='😊';d.moodT=1.6}Y.pops.push({x:s.x,y:s.y,txt:'👋',t:0});s.wait=.5}
+   continue}
+  // food on the tray goes to its guest first
+  if(s.hold.length){const d=Y.diners.filter(d=>d.state==='sit'&&!d.got&&!evGuest(d)&&leftOf(d).some(k=>s.hold.includes(k))).sort((a,b)=>b.wait-a.wait)[0];
+   if(d){s.drop=0;const t=Y.tables[d.t];crewGo(s,{k:'table',o:t,x:t.zx,y:t.zy})}else if((s.drop+=dt)>6){s.drop=0;s.hold=[]}continue}
+  if((s.wait-=dt)>0||s.rest)continue;
+  if(!s.q.length)s.q=noteRun(s);const j=s.q.shift(),g=j&&crewPlan(j,s);
+  if(g&&crewGo(s,g))s.job=j;else{s.wait=s.q.length?.2:.7;if(!s.q.length)s.job=null}}}
+function drawCrew(c,s){const [x,y]=iso(s.x,s.y),e=s.e,bob=s.moving?Math.abs(Math.sin(s.ph))*2.5:Math.sin(s.ph*.4),im=img(`images/aq-staff-${e.k}.webp`);let top;
+ c.strokeStyle='rgba(47,158,91,.55)';c.lineWidth=2.5;c.beginPath();c.ellipse(x,y,19,9.5,0,0,TAU);c.stroke();c.lineWidth=1;shadow(c,x,y,14);legs(c,x,y,s.ph,s.moving,'#1f8a57','#ffffff');
+ if(ok_(im)){const h=54,w=h*im.naturalWidth/im.naturalHeight;c.save();c.translate(x,0);if(s.dir<0)c.scale(-1,1);c.drawImage(im,-w/2,y-12-h-bob,w,h);c.restore();top=y-12-h-bob}else{emo(c,CREW[e.k][0],x,y-36-bob,34);top=y-54-bob}
+ // the guests are the same animals: a white cook's hat shows who works here
+ {const hx=x+s.dir*1,hy=top+9;c.fillStyle='#ffffff';c.strokeStyle='#b9c6d8';c.lineWidth=1.5;c.beginPath();c.moveTo(hx-9,hy);c.lineTo(hx-10,hy-8);c.arc(hx-9,hy-14,7,Math.PI*.6,Math.PI*1.6);c.arc(hx,hy-18,8,Math.PI*1.1,Math.PI*1.9);c.arc(hx+9,hy-14,7,Math.PI*1.4,Math.PI*.4);c.lineTo(hx+9,hy);c.closePath();c.fill();c.stroke();c.fillStyle='#33a865';c.fillRect(hx-9,hy-4,18,4);c.lineWidth=1;top-=14}
+ if(s.hold.length){const tr=img('images/rb-tray.webp');if(ok_(tr))c.drawImage(tr,x-22,top-6,44,44*tr.naturalHeight/tr.naturalWidth);s.hold.forEach((d,k)=>dish(c,d,x+(k-(s.hold.length-1)/2)*14,top+1,16))}
+ s.by=top-(s.hold.length?14:2)}
+// name tags and what a helper is doing, on top of the tables and guests
+function crewTags(c){for(const s of Y.crew){if(!s.by)continue;const e=s.e,[x,y]=iso(s.x,s.y),by=s.by,near=Math.hypot(Y.me.x-s.x,Y.me.y-s.y)<3.2;
+ label(c,`${crewNm(e.k)} ${L('점원','')}`.trim(),x,y+13,'#e6f8ec','#17623a');
+ if(s.rest)bubble(c,x,by,'☕');else if(!e.seen)bubble(c,x,by,'📝');
+ // close by, the line of the note that is running
+ else if(near&&s.job&&!Y.card){const t=JOB[s.job][2],fs=Math.max(12,12/Y.k);c.font=`700 ${fs}px ui-monospace,Menlo,Consolas,monospace`;const w=c.measureText(t).width+14,h=fs*1.7;c.fillStyle='rgba(255,255,255,.96)';c.strokeStyle='#33a865';c.beginPath();c.roundRect(x-w/2,by-h,w,h,8);c.fill();c.stroke();c.fillStyle='#17623a';c.textAlign='center';c.textBaseline='middle';c.fillText(t,x,by-h/2)}}}
+// choosing who to hire (every friend is good at something); nobody is sent away for good: a friend can be asked again any time
+function hireNew(){if(!Y)return;crewSync();Y.hireT=Y.t;hireWin(lvOf('staff')-1,true)}
+function hireWin(i,fresh){const c=st().crew,cur=c[i];if(!cur)return;const free=Object.keys(CREW).filter(k=>k===cur.k||!c.some(e=>e.k===k));
+ modal(`<h2>🧑‍🍳 ${L('누구와 함께 일할까요?','Who will work with you?')}</h2><p class="muted">${L('친구마다 잘하는 일이 달라요. 나중에 다른 친구로 바꿀 수 있어요.','Each friend is good at something. You can change friends later.')}</p>
+  <div class="hrs">${free.map(k=>`<button type="button" class="hr1 ${!fresh&&k===cur.k?'cur':''}" data-act="pick" data-k="${k}">${crewImg(k)}<b>${crewNm(k)}</b><small>${GOOD[CREW[k][3]][0]} ${T(GOOD[CREW[k][3]][1])}</small></button>`).join('')}</div>`,{cls:'wide',acts:{pick:b=>{cur.k=b.dataset.k;return null}},onClose:()=>{save(true);if(!Y)return;crewSync();const nm=crewNm(cur.k);
+   if(fresh){sfx('fanfare');celebrate(24);Y.pops.push({x:Y.crew[i].x,y:Y.crew[i].y,txt:'💚',t:0})}
+   caption(CREW[cur.k][0],L(`${nm} 점원이 일을 시작해요! 점원을 누르면 일 쪽지를 코드로 써 줄 수 있어요.`,`${nm} is starting work! Tap your helper to write their work note in code.`),true,true)}})}
+// the work note: jobs in the child's order, and the code they make
+function noteWin(i){const e=st().crew[i];if(!e||!Y)return;const g=GOOD[CREW[e.k][3]],can=hasSkill('if');e.seen=1;st().tut.note=1;save(true);let jobs=[...e.jobs],f=!!e.f&&can;
+ const body=()=>{const row=(j,n)=>`<li><b>${JOB[j][0]} ${T(JOB[j][1])}</b>${[['up','▲',L('위로','Move up'),!n],['dn','▼',L('아래로','Move down'),n===jobs.length-1],['rm','✕',L('빼기','Take out'),jobs.length<2]].map(([a,t,al,off])=>`<button type="button" data-n="${a}" data-i="${n}" aria-label="${esc(T(JOB[j][1]))}: ${al}" ${off?'disabled':''}>${t}</button>`).join('')}</li>`;
+  return `<div class="wnm" role="group"><button type="button" data-n="seq" class="${f?'':'on'}" aria-pressed="${!f}">🔄 ${L('차례대로 하기','Take turns')}</button><button type="button" data-n="if" class="${f?'on':''}" aria-pressed="${f}">${can?'❓':'🔒 ❓'} ${L('급한 일 먼저','Most urgent first')}</button></div>
+   <ol class="wnl">${jobs.map(row).join('')}</ol>
+   <div class="wna">${Object.keys(JOB).map(j=>`<button type="button" data-n="add" data-j="${j}" ${(f?jobs.includes(j):jobs.length>=NOTE_MAX)?'disabled':''}>＋ ${JOB[j][0]} ${T(JOB[j][1])}</button>`).join('')}</div>
+   ${codeHTML(noteCode({jobs,f}),{capt:captOn()?(k,l)=>noteCap(l):null})}
+   <p class="muted">${f?L('위에서부터 물어보고, 처음으로 맞는 일 하나를 해요. 끝나면 다시 맨 위부터 물어봐요.','It asks from the top and does the first job that fits. Then it starts from the top again.'):L('위에서부터 한 줄씩 하고, 다 하면 처음부터 다시 해요. 지금 할 수 없는 일은 넘어가요.','It does the lines from top to bottom, then starts again. A job that can’t be done now is skipped.')}</p>`};
+ modal(`<div class="wnh">${crewImg(e.k)}<div><h2>📝 ${L(`${crewNm(e.k)} 점원의 일 쪽지`,`${crewNm(e.k)}’s work note`)}</h2><p>${g[0]} ${T(g[1])}</p></div></div><div class="wnb">${body()}</div>
+  <div class="row"><button class="btn ghost" type="button" data-act="swap">🔁 ${L('다른 친구로','Another friend')}</button><button class="btn" type="button" data-act="ok">${L('이대로 일하기','Use this note')}</button></div>`,{cls:'wide',acts:{swap:()=>()=>hireWin(i),
+   ok:()=>{e.jobs=jobs;e.f=f;save(true);if(Y&&Y.crew[i]){Y.crew[i].q=[];Y.crew[i].wait=0}sfx('good');return ()=>caption('📝',L(`${crewNm(e.k)} 점원이 새 쪽지대로 일해요. 어떻게 하는지 지켜봐요!`,`${crewNm(e.k)} now works by your new note. Watch what happens!`),true,true)}},
+  onOpen:box=>box.addEventListener('click',ev=>{const b=ev.target.closest('[data-n]');if(!b||b.disabled)return;const a=b.dataset.n,n=+b.dataset.i;sfx('tap');
+   if(a==='if'&&!can){closeModal(()=>offerSkill('if'));return}
+   if(a==='if'){f=true;jobs=[...new Set(jobs)]}else if(a==='seq')f=false;else if(a==='add')jobs.push(b.dataset.j);else if(a==='rm')jobs.splice(n,1);else{const m=n+(a==='up'?-1:1);[jobs[n],jobs[m]]=[jobs[m],jobs[n]]}
+   box.querySelector('.wnb').innerHTML=body();const nx=box.querySelector(a==='add'?`[data-j="${b.dataset.j}"]`:`[data-n="${a}"]`);if(nx&&!nx.disabled)nx.focus({preventScroll:true})})})}
 // ---------------------------------------------------------------- 📋 the recipe-card board: the child's cards hang on it and the robots cook from them. Guests now and then ask for something on it:
 // a new card, a change to one the child wrote, a set that calls two cards, a card with a slot (cards.js makes them). A request waits as
 // long as it likes; finished cards stay in the book, and the child chooses which ones hang on the board
@@ -6983,7 +7086,7 @@ function startEvent(want){if(!Y||Y.ev)return false;let k=want;
   case 'bday':{const t=fullTable();e.dish=pk(knownDishes());e.ds=[0,1].map(s=>spawnDiner({seat:[t,s],item:e.dish,bday:true}));e.tbl=t.i;e.wait=true;
    line=L(`생일 파티 손님들이 와요! 둘 다 ${dishNmO(e.dish)} 시켰어요. 두 명 모두 드리면 🍎 사과 25개!`,`A birthday party is coming! Both want the ${dishNm(e.dish)}. Serve both for 25 🍎 apples!`);break}
   case 'deliv':e.dish=pk(knownDishes());e.need=pk([2,3]);line=L(`배달 주문! 문 앞 🛵 기사님이 ${dishNm(e.dish)} ${e.need}개를 기다려요. ${e.dur}초 안에 문 앞으로 가져가요!`,`Delivery order! The 🛵 rider at the door needs ${e.need} ${dishNm(e.dish)}s. Bring them to the door within ${e.dur} seconds!`);break;
-  case 'music':e.busker=pk(PALS);Y.spawnT=Math.min(Y.spawnT,1.5);line=L(`가게 앞에서 거리 공연이 시작됐어요! ${e.dur}초 동안 손님이 더 오고, 모두 팁을 🍎 사과 2개씩 더 줘요.`,`Street music outside! For ${e.dur} seconds more diners come, and every diner tips 2 more 🍎 apples.`);break;
+  case 'music':e.busker=pk(pals());Y.spawnT=Math.min(Y.spawnT,1.5);line=L(`가게 앞에서 거리 공연이 시작됐어요! ${e.dur}초 동안 손님이 더 오고, 모두 팁을 🍎 사과 2개씩 더 줘요.`,`Street music outside! For ${e.dur} seconds more diners come, and every diner tips 2 more 🍎 apples.`);break;
   case 'newdish':{e.dish=newDish();e.d=spawnDiner({item:e.dish,special:true});e.wait=true;const f=dishFix(e.dish);e.go=f.go;
    line=L(`새 메뉴 ${dishNmO(e.dish)} 먹고 싶은 손님이 와요! `,`A diner wants the new ${dishNm(e.dish)}! `)+f.line;break}}
  Y.ev=e;sfx('fanfare');caption(EVK[k][0],line,null,false);say(line,{onend:()=>setTimeout(()=>suggestBoost(k),300)});evHud();bagHud();return true}
@@ -7039,11 +7142,11 @@ function update(dt){if(Y.dk){Y.pops=Y.pops.filter(p=>(p.t+=dt)<1.1);return}
  const bd=Y.bd,tc=lvOf('buddy')?Y.tables.find(t=>t.coins>0):null;let gx=me.x-.6*me.dir,gy=me.y+.55;if(tc){gx=tc.zx+.5;gy=tc.zy+.5}
  const ddx=gx-bd.x,ddy=gy-bd.y,dd=Math.hypot(ddx,ddy);if(dd>.12){const v=Math.min(dd,(1.6+dd*2.2)*dt);bd.x+=ddx/dd*v;bd.y+=ddy/dd*v;bd.ph+=dt*12}
  if(tc&&dd<.4){const n=tc.coins;tc.coins=0;addApples(n);coinFly(tc)}
- inZone(dt);stepRobots(dt);stepFryer(dt);stepDiners(dt);stepBoosts(dt);
+ inZone(dt);Y.idle=me.moving?0:Y.idle+dt;stepCrew(dt);stepRobots(dt);stepFryer(dt);stepDiners(dt);stepBoosts(dt);
  if(Y.ev)stepEvent(dt);else if((Y.evNext-=dt)<=0&&!(evReady()&&startEvent()))Y.evNext=6;
  // ~8 minutes in the shop without a school mission: Coach Moon may point to school
  if(schoolN()!==Y.schN){Y.schN=schoolN();Y.runT=0}if((Y.runT+=dt)>=480&&!Y.ev){Y.runT=420;schoolNudge()}
- for(const w of Y.walkers){w.x+=w.dir*w.sp*dt;w.ph+=dt*9;if(w.x>MW+3){w.dir=-1;w.e=pk(PALS)}else if(w.x<-3){w.dir=1;w.e=pk(PALS)}}
+ for(const w of Y.walkers){w.x+=w.dir*w.sp*dt;w.ph+=dt*9;if(w.x>MW+3){w.dir=-1;w.e=pk(pals())}else if(w.x<-3){w.dir=1;w.e=pk(pals())}}
  Y.tables.forEach(t=>t.coinShow+=(t.coins-t.coinShow)*Math.min(1,dt*6));
  Y.pops=Y.pops.filter(p=>(p.t+=dt)<1.1);Y.fly=Y.fly.filter(f=>(f.t+=dt*3)<1);
  if(Y.capT&&Y.t-Y.capT>9&&!(Y.capStay&&Y.capStay())){Y.capT=0;Y.el.cap.classList.remove('show')}
@@ -7060,6 +7163,7 @@ function nudge(){if(Y.capT&&Y.t-Y.capT<9)return;const s=st(),n=lvOf('robot'),wai
  if(backToday())return schoolTip(true);
  {const q=cardsHere()&&pyOpen(7)?cardReq():null;if(q&&!q.told){q.told=1;save(true);return caption('📋',L('레시피 카드 판에 새 부탁이 왔어요! 왼쪽 벽 앞 📋 판을 눌러 봐요.','A new request is on the recipe-card board! Tap the 📋 board by the left wall.'),null,true)}}
  if(Y.fry.n&&!Y.hold.includes('fries')&&wait.some(d=>d.wait>15&&leftOf(d).includes('fries')))return caption('🍟',L('감자튀김이 다 됐어요! 튀김기 앞에서 받아 손님께 가져다줘요.','The fries are ready! Pick them up at the fryer and take them to the diner.'));
+ if(!s.tut.note&&lvOf('staff')&&Y.t-(Y.hireT||0)>40){s.tut.note=1;save(true);return caption('📝',L('점원을 누르면 일 쪽지를 써 줄 수 있어요. 점원은 내가 쓴 코드대로 일해요!','Tap a helper to write their work note. They work by the code you write!'),null,true)}
  const ready=Y.robots.some((r,i)=>i<n&&r.dish.some(d=>d!=='mess'));
  if(wait.some(d=>d.wait>20)&&ready&&!Y.hold.length)return caption('🍔',L('로봇 앞 주황색 바닥으로 가면 버거를 받아요. 그다음 손님 테이블로!','Walk onto the orange floor by a robot to pick up burgers, then to the diners!'));
  if(Y.hold.length&&wait.some(d=>leftOf(d).some(k=>Y.hold.includes(k))&&d.wait>25))return caption('🏃',L('들고 있는 버거를 손님 테이블 옆으로 가져가요!','Carry the burgers to the diner’s table!'));
@@ -7071,19 +7175,21 @@ const backToday=()=>!Y.toldSchool&&Y.t>20&&Object.keys(S.done).length>0&&!(daily
 // A* on tiles for tap-to-walk; `then` runs on arrival
 function route(tx,ty,then){const me=Y.me,sx=Math.floor(me.x),sy=Math.floor(me.y);tx=cl(Math.floor(tx),0,MW-1);ty=cl(Math.floor(ty),0,MH-1);
  if(blocked(tx,ty)){let best=null,bd=9;for(const [a,b] of [[0,1],[1,0],[-1,0],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){const x=tx+a,y=ty+b;if(x<0||y<0||x>=MW||y>=MH||blocked(x,y))continue;const d=Math.hypot(x+.5-me.x,y+.5-me.y);if(d<bd){bd=d;best=[x,y]}}if(!best)return;[tx,ty]=best}
+ const out=pathTo(sx,sy,tx,ty);if(!out)return;me.path=out;Y.arrive=then||null;Y.ripple={x:tx+.5,y:ty+.5,t:Y.t}}
+function pathTo(sx,sy,tx,ty){
  const key=(x,y)=>y*MW+x,g=new Map([[key(sx,sy),0]]),came=new Map(),open=[[sx,sy]],done=new Set();
  while(open.length){open.sort((a,b)=>(g.get(key(...a))+Math.hypot(a[0]-tx,a[1]-ty))-(g.get(key(...b))+Math.hypot(b[0]-tx,b[1]-ty)));const [x,y]=open.shift();if(done.has(key(x,y)))continue;done.add(key(x,y));if(x===tx&&y===ty)break;
   for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const nx=x+a,ny=y+b;if(nx<0||ny<0||nx>=MW||ny>=MH||blocked(nx,ny))continue;if(a&&b&&(blocked(x+a,y)||blocked(x,y+b)))continue;
    const ng=g.get(key(x,y))+(a&&b?1.42:1);if(ng<(g.get(key(nx,ny))??1e9)){g.set(key(nx,ny),ng);came.set(key(nx,ny),[x,y]);open.push([nx,ny])}}}
- if(!(tx===sx&&ty===sy)&&!came.has(key(tx,ty)))return;
- const out=[];let cur=[tx,ty];while(cur&&!(cur[0]===sx&&cur[1]===sy)){out.unshift([cur[0]+.5,cur[1]+.5]);cur=came.get(key(...cur))}if(!out.length)out.push([tx+.5,ty+.5]);
- me.path=out;Y.arrive=then||null;Y.ripple={x:tx+.5,y:ty+.5,t:Y.t}}
+ if(!(tx===sx&&ty===sy)&&!came.has(key(tx,ty)))return null;
+ const out=[];let cur=[tx,ty];while(cur&&!(cur[0]===sx&&cur[1]===sy)){out.unshift([cur[0]+.5,cur[1]+.5]);cur=came.get(key(...cur))}if(!out.length)out.push([tx+.5,ty+.5]);return out}
 // a tap on a picture means that thing
 function thingAt(px,py){const sx=(px-Y.cw/2)/Y.k+Y.cam[0],sy=(py-Y.ch*.5)/Y.k+Y.cam[1],hits=[];
  const box_=(x,y,hw,top,bot,o)=>{const [cx,cy]=iso(x,y);if(Math.abs(sx-cx)<hw&&sy>cy-top&&sy<cy+bot)hits.push([Math.hypot((sx-cx)/hw,(sy-cy)/((top+bot)/2)),o])};
  Y.robots.forEach((r,i)=>{if(i<lvOf('robot'))box_(r.x+.5,r.y+.5,40,96,20,{k:'robot',i})});
  Y.tables.forEach(t=>{if(t.n<=lvOf('tables'))box_(t.x+.5,t.y+.5,44,74,16,{k:'table',t})});
  box_(SCHOOL.x+.5,SCHOOL.y+.5,40,96,20,{k:'school'});if(fryerHere())box_(FRYER.x+.5,FRYER.y+.5,42,72,24,{k:'fryer'});if(cardsHere())box_(CARD.x+.5,CARD.y+.5,36,60,20,{k:'cards'});
+ Y.crew.forEach((s,i)=>box_(s.x,s.y,22,66,6,{k:'crew',i}));
  for(const o of dkOn()){if(DK_FLAT.has(o.id))continue;const a=dkAt(o.slot),b=DK_BOX[o.id]||[50,50,0],hw=Math.max(24,b[0]/2),cy=a.y+b[2];
   if(Math.abs(sx-a.x)<hw&&Math.abs(sy-cy)<Math.max(24,b[1]/2))hits.push([Math.hypot((sx-a.x)/hw,(sy-cy)/Math.max(24,b[1]/2))+.15,{k:'deco',slot:o.slot,id:o.id}])}
  hits.sort((a,b)=>a[0]-b[0]);return hits.length?hits[0][1]:null}
@@ -7092,7 +7198,7 @@ function goThing(o){if(o.k==='robot'){const r=Y.robots[o.i],R=st().robots[o.i],h
   // a robot with burgers ready: walk over and pick them up; standing there (or nothing ready) opens its program
   if(r.dish.length&&!R.bug&&!here&&Y.hold.length<trayN()){route(r.zx+.5,r.zy+.5);return}robotTap(o.i);return}
  if(o.k==='fryer'){const here=Math.floor(Y.me.x)===FRYER.zx&&Math.floor(Y.me.y)===FRYER.zy;if(Y.fry.n&&!here&&friesDue()>0&&Y.hold.length<trayN())route(FRYER.zx+.5,FRYER.zy+.5);else fryerTap();return}
- if(o.k==='cards'){cardsTap();return}
+ if(o.k==='cards'){cardsTap();return}if(o.k==='crew'){sfx('tap');noteWin(o.i);return}
  if(o.k==='table'){route(o.t.x+.5,o.t.y+.5);return}
  if(o.k==='school'){route(SCHOOL.zx+.5,SCHOOL.zy+.5,()=>go('school'));return}
  if(o.k==='deco'){dkPoke(o.slot,o.id);dkCard(o.id)}}
@@ -7172,6 +7278,7 @@ function draw(){const c=Y.ctx,me=Y.me,dec=lvOf('decor'),sg=lvOf('sign');c.lineJo
  DK.forEach(o=>{if((o.slot[0]==='f'||o.slot[0]==='o')&&!DK_FLAT.has(o.id)){const a=dkAt(o.slot);D.push([a.tx+a.ty-(o.slot[0]==='o'?.5:.15),()=>dkSlotDraw(c,o)])}});
  Y.diners.forEach(d=>D.push([d.x+d.y+(d.state==='sit'||d.state==='eat'?.02:0),()=>drawDiner(c,d)]));
  Y.walkers.forEach(w=>D.push([w.x+MH+.9,()=>{const [x,y]=iso(w.x,MH+1.3+(w.dir>0?0:.9));person(c,x,y,w.e,w.ph,true)}]));
+ Y.crew.forEach(s=>D.push([s.x+s.y-.01,()=>drawCrew(c,s)]));
  D.push([me.x+me.y,()=>drawMe(c)]);D.push([Y.bd.x+Y.bd.y,()=>drawPy(c)]);
  D.push([MW+1.05-.45,()=>drawSign(c)]);
  // event props: the delivery scooter at the door, the street musician outside
@@ -7179,7 +7286,7 @@ function draw(){const c=Y.ctx,me=Y.me,dec=lvOf('decor'),sg=lvOf('sign');c.lineJo
  if(evIs('music'))D.push([5+MH+1.6,()=>{const [x,y]=iso(5,MH+1.6);person(c,x,y,Y.ev.busker,Y.t*2,false);emo(c,'🎸',x+14,y-26,24);
   for(let k=0;k<3;k++){const p=(Y.t*.7+k/3)%1;c.globalAlpha=1-p;emo(c,k%2?'🎵':'🎶',x+18+Math.sin((p+k)*6)*8,y-60-p*50,18)}c.globalAlpha=1}]);
  D.sort((a,b)=>a[0]-b[0]).forEach(o=>o[1]());
- drawFryBoard(c);drawCardBoard(c);DK.filter(o=>o.slot[0]==='c').forEach(o=>dkSlotDraw(c,o));dkSpark(c);dkMarks(c);
+ crewTags(c);drawFryBoard(c);drawCardBoard(c);DK.filter(o=>o.slot[0]==='c').forEach(o=>dkSlotDraw(c,o));dkSpark(c);dkMarks(c);
  {const g=guide();if(g){const [x,y]=iso(g[0],g[1]),ax=x,ay=y-g[2],l=Y.cam[0]-hw+24,r=Y.cam[0]+hw-24,tp=Y.cam[1]-hh+(66+18)/Y.k,bt=Y.cam[1]+hh-(Y.capT?86:24)/Y.k,px=cl(ax,l,r),py=cl(ay,tp,bt),b=Math.sin(Y.t*6)*5;
   // the next step is out of the picture (a turned phone): the arrow waits at the edge and points the way
   if(Math.abs(px-ax)<2&&ay>=tp-30/Y.k&&ay<=bt+20)emo(c,'⬇️',x,Math.max(ay,tp-30/Y.k)+b,26);
@@ -7439,7 +7546,7 @@ function dkShot(){const dc=st().dc;dc.own=SDECO.map(x=>x.id);dc.at={f1:'cactus',
 
 // ---------------------------------------------------------------- input: drag anywhere to walk, tap a thing or a spot, arrow keys
 function listen(){const cv=Y.el.cv,on=(t,ev,fn,o)=>{t.addEventListener(ev,fn,o);Y.on.push([t,ev,fn,o])};
- on(cv,'pointerdown',e=>{if(!Y)return;e.preventDefault();const r=cv.getBoundingClientRect();if(Math.abs(r.width-Y.cw)>1||Math.abs(r.height-Y.ch)>1)resize();Y.joy={id:e.pointerId,x0:e.clientX,y0:e.clientY,lx:e.clientX,ly:e.clientY,dx:0,dy:0,on:false,t0:performance.now(),px:e.clientX-r.left,py:e.clientY-r.top};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+ on(cv,'pointerdown',e=>{if(!Y)return;Y.idle=0;e.preventDefault();const r=cv.getBoundingClientRect();if(Math.abs(r.width-Y.cw)>1||Math.abs(r.height-Y.ch)>1)resize();Y.joy={id:e.pointerId,x0:e.clientX,y0:e.clientY,lx:e.clientX,ly:e.clientY,dx:0,dy:0,on:false,t0:performance.now(),px:e.clientX-r.left,py:e.clientY-r.top};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
  on(cv,'pointermove',e=>{const j=Y&&Y.joy;if(!j||j.id!==e.pointerId)return;const dx=e.clientX-j.x0,dy=e.clientY-j.y0,d=Math.hypot(dx,dy);
   if(Y.dk){if(d>10)j.on=true;if(j.on){Y.dk.off[0]-=(e.clientX-j.lx)/Y.k;Y.dk.off[1]-=(e.clientY-j.ly)/Y.k}j.lx=e.clientX;j.ly=e.clientY;return}
   if(!j.on&&d>10){j.on=true;Y.me.path=null;Y.arrive=null;Y.el.joy.style.left=j.px+'px';Y.el.joy.style.top=j.py+'px';Y.el.joy.classList.remove('hidden')}
@@ -7470,6 +7577,7 @@ return {open,show,stop,done,robotTap,fryerTap,fryerTask,fryOn,FRYER,CARD,cardsTa
   end:win=>{if(Y&&Y.ev)endEvent(!!win)},
   step:(sec,f)=>{if(!Y)return;for(let t=0;t<sec;t+=.05){Y.t+=.05;if(f)f(Y);update(.05)}},draw:()=>{if(Y)draw()},xy:(x,y)=>{const r=Y.el.cv.getBoundingClientRect(),[a,b]=scr(x,y,0);return [r.left+a,r.top+b]},
   fry:()=>{const f=Y&&Y.fry,R=f&&f.run;return f?{here:fryerHere(),on:fryOn(),n:f.n,run:R?{line:R.line,n:R.n,need:R.need,st:R.st,ask:R.ask}:null}:null},
+  crew:()=>({n:lvOf('staff'),list:st().crew.map(e=>({...e,code:noteCode(e)})),run:Y?Y.crew.map(s=>({x:s.x,y:s.y,hold:[...s.hold],job:s.job,rest:s.rest})):[]}),hire:()=>hireNew(),note:i=>noteWin(i),
   cards:()=>{const c=cds();return {here:cardsHere(),lit:cardLit(),n:c.n,at:c.at,req:c.req&&{...c.req},book:c.book.map(e=>({...e})),dishes:cardDishes().map(x=>[...x])}},
   // 🎨 decorations: what is where, the placing state, and where a spot (or a placed thing) is on the screen, in page pixels
   dk:()=>{const dc=st().dc;return {own:[...dc.own],at:{...dc.at},seen:Object.keys(dc.seen),code:!!dc.code,on:!!(Y&&Y.dk),id:Y&&Y.dk?Y.dk.id:null,i:Y&&Y.dk?Y.dk.i:null,list:Y&&Y.dk?[...Y.dk.list]:[],rm:!!(Y&&Y.rm),cap:Y?Y.el.cap.textContent:''}},

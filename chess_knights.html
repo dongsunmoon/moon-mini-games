@@ -2107,6 +2107,8 @@ button.duorow .duotip{margin:2px 0 0}
 /*COACH:END*/
 /*MAKE-CSS-START*/
 /* 🔧 puzzle workshop */
+/* the coach's corner bubble would cover the sentence above the board: it stays away while a puzzle is being made or solved */
+body:has(#v-make:not(.hidden) .mk) #coachPop{display:none}
 .tile.t-make{grid-column:1/-1}.hgrp .tiles .tile.tile.t-make{flex-direction:row;justify-content:center;gap:10px;min-height:56px;background:linear-gradient(160deg,#fff6dc,#ffe6a6)}.hgrp .tile.t-make .ic{font-size:30px;height:40px}.hgrp .tile.t-make div{align-items:flex-start;text-align:left}
 .khpick .khopt.wide{grid-column:1/-1;flex-direction:row;justify-content:center;min-height:72px;gap:12px}.khopt.wide .pic{width:48px;height:48px;font-size:38px}
 .mkhero{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;margin-bottom:12px}.mkhero .ic,.mkhero .ic .ei{width:68px;height:68px;font-size:52px;line-height:68px;text-align:center}.mkhero b{display:block;font-size:19px;font-weight:900;word-break:keep-all}.mkhero small{font-size:15px;font-weight:800;color:var(--muted)}.mkhero .cta{grid-column:1/-1;min-height:56px;font-size:19px}
@@ -2140,6 +2142,7 @@ button.duorow .duotip{margin:2px 0 0}
 @media (orientation:landscape){.mk{grid-template-columns:auto minmax(0,440px);grid-template-rows:auto auto 1fr;justify-content:center;align-items:start;gap:10px 18px}.mk .mkboard{grid-column:1;grid-row:1/4;--mks:min(56vw,calc(100dvh - 100px),660px)!important;width:var(--mks)}.mk .mksay,.mk .mkmid,.mk .mkbtns{grid-column:2;width:100%}.mkkey{justify-content:flex-start}}
 @media (orientation:landscape) and (max-height:500px){main:has(.mkplay){padding-top:6px;padding-bottom:6px}.mk{gap:6px 14px}.mk .mkboard{--mks:min(50vw,calc(100dvh - 74px))!important}.mksay{min-height:86px;padding:7px 11px}.mksay p{font-size:15.5px}.mkpass{margin:6px auto;padding:12px}.mkpass .big{font-size:48px}.mkwhy ul,.mkneed{font-size:14px}}
 @media (min-width:881px) and (min-height:501px) and (orientation:landscape){.mksay p{font-size:19px}.mkneed,.mkwhy ul{font-size:17px}.mkchip,.mkturn{height:58px}.mkchip{width:66px}.mkchip .pc{width:54px;height:54px}}
+@media (max-width:379px) and (max-height:680px) and (orientation:portrait){.n3 .mkboard{--mks:min(100%,calc(100dvh - 386px))!important}}
 /*MAKE-CSS-END*/
 </style>
 </head>
@@ -6280,15 +6283,18 @@ function judge(fen){const bad=issues(fen);if(bad.length)return {kind:'bad',bad,a
 
 // ---- what makes one answer work
 const ring=k=>AL.map(d=>k+d).filter(on).sort((a,b)=>a-b);
-function facts(fen,u){const pos=new Position(fen),m=pos.fromUci(u);if(!m)return null;const me=pos.turn,op=me^8,b=pos.b;pos.make(m);
+function facts(fen,u,light){const pos=new Position(fen),m=pos.fromUci(u);if(!m)return null;const me=pos.turn,op=me^8,b=pos.b;pos.make(m);
  const k=pos.ks[op>>3],F={u,p:T(m.pr||m.p),f:m.f,t:m.t,cap:T(m.c),pr:T(m.pr),mate:pos.inCheck()&&!pos.legal().length,check:pos.inCheck(),king:k};
+ const mv=V[F.p];
+ // hitx, pinx: attacked or pinned as anyone would see it, also when that wins nothing
+ F.hitx=list(b,(p,s)=>C(p)===op&&att(b,s,me).includes(m.t)&&(T(p)===6||V[T(p)]>=3));F.pinx=null;
+F.free=F.cap?!pos.legal().some(r=>r.t===m.t):false;F.pin=null;
+ if([3,4,5].includes(F.p))for(const d of F.p===3?DG:F.p===4?OR:AL){let s=m.t+d;while(on(s)&&!b[s])s+=d;if(!on(s)||C(b[s])!==op||T(b[s])===6||V[T(b[s])]<3)continue;const x=s;s+=d;while(on(s)&&!b[s])s+=d;
+   if(on(s)&&C(b[s])===op&&(T(b[s])===6||V[T(b[s])]>V[T(b[x])])){if(!F.pinx)F.pinx=[x,s];if(V[T(b[x])]>mv||!att(b,x,op).length){F.pin=F.pinx=[x,s];break}}}
  if(F.mate){F.by=att(b,k,me);F.own=[];F.cover=[];for(const s of ring(k)){if(b[s]&&C(b[s])===op)F.own.push(s);else F.cover.push([s,att(b,s,me,k)])}
   const c=F.by[0];F.near=F.by.length===1&&ring(k).includes(c);F.prot=F.by.length===1?att(b,c,me):[]}
- else{const mv=V[F.p];F.hit=list(b,(p,s)=>C(p)===op&&att(b,s,me).includes(m.t)&&(T(p)===6||(V[T(p)]>=3&&(V[T(p)]>mv||!att(b,s,op).length))));
-  F.free=F.cap?!pos.legal().some(r=>r.t===m.t):false;F.pin=null;
-  if([3,4,5].includes(F.p))for(const d of F.p===3?DG:F.p===4?OR:AL){let s=m.t+d;while(on(s)&&!b[s])s+=d;if(!on(s)||C(b[s])!==op||T(b[s])===6||V[T(b[s])]<3)continue;const x=s;s+=d;while(on(s)&&!b[s])s+=d;
-   if(on(s)&&C(b[s])===op&&(T(b[s])===6||V[T(b[s])]>V[T(b[x])])&&(V[T(b[x])]>mv||!att(b,x,op).length)){F.pin=[x,s];break}}
-  F.val=value(new Position(fen),m).v}
+ else{F.hit=list(b,(p,s)=>C(p)===op&&att(b,s,me).includes(m.t)&&(T(p)===6||(V[T(p)]>=3&&(V[T(p)]>mv||!att(b,s,op).length))));
+  if(!light)F.val=value(new Position(fen),m).v}
  return F}
 // the names that fit an answer: br back rank, qh queen with a helper, la two rooks, sm smothered; fk fork, pn pin, hg hanging piece
 function patterns(fen,u){const F=facts(fen,u);if(!F)return [];const pos=new Position(fen);pos.make(pos.fromUci(u));const b=pos.b,op=pos.turn,me=op^8,o=[],k=F.king,r=k>>4,c=k&7;
@@ -6306,25 +6312,45 @@ function patterns(fen,u){const F=facts(fen,u);if(!F)return [];const pos=new Posi
 // ---- why there is no answer yet: the check that comes closest to a checkmate, with every way out
 function outs(fen,u){const pos=new Position(fen),m=pos.fromUci(u);if(!m)return null;return after(pos,m,()=>{const k=pos.ks[pos.turn>>3],o={u,check:pos.inCheck(),run:[],take:[],block:[]};
  for(const x of pos.legal()){if(x.f===k){if(!o.run.includes(x.t))o.run.push(x.t)}else{const l=x.c?o.take:o.block;if(!l.some(y=>y[0]===x.f&&y[1]===x.t))l.push([x.f,x.t])}}return o})}
-function near(fen){const pos=new Position(fen);let b=null,n=1e9;for(const m of pos.legal()){if(!after(pos,m,()=>pos.inCheck()))continue;const o=outs(fen,pos.uci(m)),c=o.run.length*2+o.take.length+o.block.length;if(c&&c<n){n=c;b=o}}return b}
+function near(fen,pt){const pos=new Position(fen),L=pt?tries(pt,fen):pos.legal();let b=null,n=1e9;for(const m of L){if(!after(pos,m,()=>pos.inCheck()))continue;const o=outs(fen,pos.uci(m)),c=o.run.length*2+o.take.length+o.block.length;if(c&&c<n){n=c;b=o}}return b}
 // their best answer to a move and what my move is then worth
 function reply(fen,u){const pos=new Position(fen),m=pos.fromUci(u);if(!m)return null;const {v,r}=value(pos,m);if(!r)return {v,r:null};return after(pos,m,()=>({v,r:pos.uci(r)}))}
-// a move that looks like a fork, a pin or a free piece but wins nothing yet, with their answer
-function nearWin(fen,pt){const pos=new Position(fen);let b=null,n=0;for(const m of pos.legal()){if(m.pr&&T(m.pr)!==5)continue;const u=pos.uci(m),F=facts(fen,u);if(F.mate)continue;
-  const fk=F.hit.length>=2?6:F.hit.length,x=(pt==='fk'?fk*3:fk)+(F.pin?pt==='pn'?18:5:0)+(V[F.cap]>=3?pt==='hg'?18:4:0);if(x>n){n=x;b={u,F}}}
+// a move that looks like a fork, a pin or a free piece (with pt: the best of the moves that do what the pattern asks), with
+// their answer and what is left
+function nearWin(fen,pt){if(pt){let b=null;for(const m of tries(pt,fen)){const u=new Position(fen).uci(m),w=reply(fen,u);if(!b||w.v>b.v)b={u,...w}}return b?{...b,F:facts(fen,b.u,true)}:null}
+ const pos=new Position(fen);let b=null,n=0;for(const m of pos.legal()){if(m.pr&&T(m.pr)!==5)continue;const u=pos.uci(m),F=facts(fen,u,true);if(F.mate)continue;
+  const x=(F.hit.length>=2?6:F.hit.length)+(F.pin?5:0)+(V[F.cap]>=3?4:0);if(x>n){n=x;b={u,F}}}
  return b?{...b,...reply(fen,b.u)}:null}
 
+// is a checkmate near that the count of points does not see? Forced ones only: check after check, the last move any mate.
+// left: how many boards may still be looked at (0 at the end = not sure, and then nothing is said)
+const forced=(pos,n,left)=>{const L=pos.legal();for(const m of L){if(--left.n<0)return null;if(isMate(pos,m))return m}if(n<2)return null;
+ for(const m of L){pos.make(m);let ok=pos.inCheck();if(ok)for(const r of pos.legal()){pos.make(r);const x=forced(pos,n-1,left);pos.undo();if(!x){ok=false;break}}pos.undo();if(left.n<0)return null;if(ok)return m}return null};
+// after my move u: {lose:their move} when they can force checkmate, {win:true} when I can, whatever they do
+function soon(fen,u,o={}){const pos=new Position(fen),m=pos.fromUci(u);if(!m)return {};pos.make(m);const L=pos.legal();if(!L.length)return {};const left={n:o.n||9000},x=forced(pos,o.lose||3,left);if(x)return {lose:pos.uci(x)};
+ left.n=o.n||9000;let win=true;for(const r of L){pos.make(r);const y=forced(pos,o.win||2,left);pos.undo();if(!y){win=false;break}}return win?{win}:{}}
+// a check that forces checkmate within three moves
+function mateSoon(fen){const pos=new Position(fen),m=forced(pos,3,{n:14000});return m?pos.uci(m):null}
+
 // ---- the three small steps of a pattern that can be seen before the puzzle is tested
-function needs(pt,fen){const pos=new Position(fen),b=pos.b,me=pos.turn,op=me^8,K=list(b,p=>p===(6|op)),k=K.length===1?K[0]:-1,r=k>>4,c=k&7,has=(...t)=>list(b,p=>C(p)===me&&t.includes(T(p)));
- const ok=list(b,p=>p===(6|me)).length===1&&k>=0,ms=ok?pos.legal():[],R=k>=0?ring(k):[],kn=T;
- if(pt==='br')return [k>=0&&r===(op?0:7),k>=0&&R.filter(s=>(s>>4)!==r&&b[s]&&C(b[s])===op).length>=2,r===(op?0:7)&&ms.some(m=>after(pos,m,()=>att(pos.b,k,me).some(s=>[4,5].includes(kn(pos.b[s]))&&(s>>4)===r)))];
- if(pt==='qh'){const go=ms.some(m=>(T(m.p)===5||T(m.pr)===5)&&R.includes(m.t)&&after(pos,m,()=>att(pos.b,m.t,me).length>0));return [has(5).length>0||go,go||R.some(s=>att(b,s,me).some(x=>T(b[x])!==5)),go]}
- if(pt==='la'){const E=k<0?[]:[[r===0||r===7,s=>s>>4],[c===0||c===7,s=>s&7]].filter(x=>x[0]).map(x=>x[1]),rk=has(4,1);return [E.length>0,E.some(l=>rk.some(s=>l(s)===(l(k)===0?1:6))),E.some(l=>ms.some(m=>T(m.pr||m.p)===4&&l(m.t)===l(k)&&rk.some(s=>s!==m.f&&l(s)===(l(k)===0?1:6))))]}
- if(pt==='sm')return [k>=0&&R.every(s=>b[s]&&C(b[s])===op),has(1,2).length>0,ms.some(m=>T(m.pr||m.p)===2&&after(pos,m,()=>pos.inCheck()))];
- if(pt==='fk'){const go=ok&&ms.some(m=>V[T(m.c)]<2&&(facts(fen,pos.uci(m)).hit||[]).length>=2);return [list(b,p=>C(p)===op&&(T(p)===6||V[T(p)]>=3)).length>=2,go||has(1,2,3,4,5).length>0,go]}
- if(pt==='pn'){let ln=false;each(b,(s,p)=>{if(C(p)!==op||V[T(p)]<3)return;for(const d of AL){let q=s+d;while(on(q)&&!b[q])q+=d;if(on(q)&&C(b[q])===op&&(T(b[q])===6||V[T(b[q])]>V[T(p)]))ln=true}});return [ln,has(1,3,4,5).length>0,ok&&ms.some(m=>V[T(m.c)]<2&&!!facts(fen,pos.uci(m)).pin)]}
- const lo=list(b,(p,s)=>C(p)===op&&V[T(p)]>=3&&!att(b,s,op).length),go=ok&&ms.some(m=>V[T(m.c)]>=3&&facts(fen,pos.uci(m)).free);return [list(b,p=>C(p)===op&&V[T(p)]>=3).length>0,go||lo.length>0,go||ms.some(m=>lo.includes(m.t))]}
-return {V,issues,judge,facts,patterns,near,nearWin,outs,reply,needs,att,isMate,WIN,MATED}})();
+const big=(b,op,s)=>b[s]&&C(b[s])===op&&V[T(b[s])]>=3;
+const edges=k=>k<0?[]:[[(k>>4)===0||(k>>4)===7,s=>s>>4],[(k&7)===0||(k&7)===7,s=>s&7]].filter(x=>x[0]).map(x=>x[1]);
+// the moves that do what the third step says (they need not win anything)
+function tries(pt,fen){const pos=new Position(fen),b=pos.b,me=pos.turn,op=me^8,K=list(b,p=>p===(6|op)),k=K[0],R=K.length===1?ring(k):[],r=k>>4;if(K.length!==1||list(b,p=>p===(6|me)).length!==1||att(b,k,me).length)return [];
+ const light=m=>facts(fen,pos.uci(m),true),t=m=>T(m.pr||m.p);
+ return pos.legal().filter(m=>pt==='br'?r===(op?0:7)&&after(pos,m,()=>att(b,k,me).some(s=>[4,5].includes(T(b[s]))&&(s>>4)===r))
+  :pt==='qh'?t(m)===5&&R.includes(m.t)&&after(pos,m,()=>att(b,m.t,me).length>0)
+  :pt==='la'?after(pos,m,()=>edges(k).some(l=>{const n=l(k)===0?1:6,q=att(b,k,me).filter(s=>T(b[s])===4&&l(s)===l(k));return q.length&&list(b,p=>p===(4|me)).some(s=>l(s)===n)}))
+  :pt==='sm'?t(m)===2&&after(pos,m,()=>pos.inCheck()):pt==='fk'?V[T(m.c)]<2&&light(m).hitx.length>1:pt==='pn'?V[T(m.c)]<2&&!!light(m).pinx:V[T(m.c)]>=3&&light(m).free)}
+function needs(pt,fen){const pos=new Position(fen),b=pos.b,me=pos.turn,op=me^8,K=list(b,p=>p===(6|op)),k=K.length===1?K[0]:-1,r=k>>4,has=(...t)=>list(b,p=>C(p)===me&&t.includes(T(p))).length>0,R=k>=0?ring(k):[],go=tries(pt,fen).length>0;
+ if(pt==='br')return [k>=0&&r===(op?0:7),R.filter(s=>(s>>4)!==r&&b[s]&&C(b[s])===op).length>=2,go];
+ if(pt==='qh')return [has(5)||go,go||R.some(s=>att(b,s,me).some(x=>T(b[x])!==5)),go];
+ if(pt==='la')return [edges(k).length>0,go||edges(k).some(l=>list(b,p=>p===(4|me)).some(s=>l(s)===(l(k)===0?1:6))),go];
+ if(pt==='sm')return [k>=0&&R.every(s=>b[s]&&C(b[s])===op),has(2)||go,go];
+ if(pt==='fk')return [list(b,(p,s)=>C(p)===op&&(T(p)===6||V[T(p)]>=3)).length>=2,go||has(1,2,3,4,5),go];
+ if(pt==='pn'){let ln=false;each(b,s=>{if(!big(b,op,s))return;for(const d of AL){let q=s+d;while(on(q)&&!b[q])q+=d;if(on(q)&&C(b[q])===op&&(T(b[q])===6||V[T(b[q])]>V[T(b[s])]))ln=true}});return [go||ln,go||has(3,4,5),go]}
+ return [list(b,(p,s)=>big(b,op,s)).length>0,go||list(b,(p,s)=>big(b,op,s)&&!att(b,s,op).length).length>0,go]}
+return {V,issues,judge,facts,patterns,near,nearWin,tries,soon,mateSoon,outs,reply,needs,att,isMate,WIN,MATED}})();
 /*MAKE-CORE-END*/
 /*MAKE-WORDS-START*/
 // The words and marks for a tested board. Everything said here is read off ChMake's facts; the test reads the sentences back.
@@ -6365,26 +6391,51 @@ function noMate(fen,o,tried){const pos=new Position(fen);if(!o)return {t:['지�
  else if(o.take.length){const [f,x]=o.take[0],y=at(fen,f);t=[`상대 ${P(y,'이','가')} 내 ${P(p,'을','를')} 잡아요.`,`their ${EN[y]} can take your ${EN[p]}.`];a.push([f,x,'r'])}
  else{const [f,x]=o.block[0],y=at(fen,f);t=[`상대 ${P(y,'이','가')} ${N(x)} 칸에서 막아요.`,`their ${EN[y]} can block on ${N(x)}.`];a.push([f,x,'r'])}
  return {t:[h[0]+t[0],h[1]+t[1]],a,q}}
-const ASK={fk:['한 기물이 상대 기물 두 개를 한꺼번에 공격하는 수가 있어야 해요.','There must be a move where one piece attacks two enemy pieces at once.'],pn:['상대 기물 뒤에 킹이나 더 큰 기물이 한 줄로 서 있어야 해요.','An enemy piece must stand in line with its king or a bigger piece behind it.'],hg:['아무도 지키지 않는 상대 기물을 내 기물이 잡을 수 있어야 해요.','One of your pieces must be able to take an enemy piece that nobody guards.'],'':['아직 체크메이트도, 기물을 얻는 수도 없어요.','There is no checkmate and no way to win a piece yet.']};
-// a move that nearly wins something, with their answer
-function noWin(fen,w,pt){if(!w)return {t:ASK[pt||'']||ASK[''],a:[],q:[]};const m=mvOf(fen,w.u),F=w.F,p=T(m.p),a=[[m.f,m.t,'o']],q=[];let h;
+// what to do for the first step of a pattern that is not there yet
+const DO={br:[['흑 킹을 맨 윗줄에 놓아요.','Put the black king on the top row.'],['킹 앞 칸을 흑 기물로 2곳 이상 막아요.','Block 2 or more squares in front of the king with black pieces.'],['룩이나 퀸이 다음 수에 맨 윗줄에서 체크할 수 있게 놓아요.','Place a rook or queen so that its next move gives check on the top row.']],
+ qh:[['퀸을 하나 놓아요.','Place a queen.'],['흑 킹 옆 칸을 지켜 주는 도우미를 놓아요.','Place a helper that covers a square next to the black king.'],['도우미가 지키는 킹 옆 칸으로 퀸이 한 번에 갈 수 있게 해요.','Let the queen reach a square next to the king that the helper covers, in one move.']],
+ la:[['흑 킹을 판 끝줄에 놓아요.','Put the black king on an edge of the board.'],['룩 하나로 킹 바로 안쪽 줄을 지켜요.','Let one rook cover the line next to the king’s line.'],['다른 룩이 다음 수에 킹이 있는 줄에서 체크할 수 있게 해요.','Let the other rook give check on the king’s line with its next move.']],
+ hg:[['나이트나 더 큰 흑 기물을 하나 놓아요.','Place a black knight or a bigger black piece.'],['흑 기물을 다른 흑 기물이 지키고 있어요. 아무도 지키지 않게 해 봐요.','Another black piece guards it. Change the board so that nobody does.'],['지키는 기물이 없는 흑 기물을 내 기물이 다음 수에 잡을 수 있게 해요.','Let one of your pieces take the black piece that nobody guards, on its next move.']],
+ fk:[['노릴 흑 기물을 놓아요. 킹까지 해서 2개가 있어야 해요. 폰은 빼고요.','Place a black piece to attack. You need two targets, and the king counts. Pawns don’t.'],['공격할 내 기물을 놓아요.','Place a piece of yours to attack with.'],['내 기물이 다음 수에 둘을 한꺼번에 공격할 수 있게 해요.','Let your piece attack both of them with its next move.']],
+ pn:[['폰이 아닌 흑 기물 뒤에 킹이나 더 큰 기물을 한 줄로 세워요.','Line up a black piece (not a pawn) with its king or a bigger piece behind it.'],['룩, 비숍, 퀸 중 하나를 놓아요.','Place a rook, a bishop or a queen.'],['내 기물이 다음 수에 그 줄로 들어가서 앞의 기물을 공격할 수 있게 해요. 길이 막혔는지도 봐요.','Let your piece move onto that line and attack the front piece. Check that nothing is in its way.']],
+ sm:[['흑 킹 옆 칸을 모두 흑 기물로 막아요.','Block every square next to the black king with black pieces.'],['나이트를 하나 놓아요.','Place a knight.'],['나이트가 다음 수에 체크할 수 있게 놓아요.','Place the knight so that its next move gives check.']]};
+const todo=(pt,i)=>({t:[`아직이에요. ${DO[pt][i][0]}`,`Not yet. ${DO[pt][i][1]}`],a:[],q:[]});
+const ASK=['아직 한 수 만에 체크메이트하는 수도, 기물을 얻는 수도 없어요.','No move gives checkmate or wins a piece yet.'];
+// what a move sets up, before their answer
+function head(fen,w){const m=mvOf(fen,w.u),F=w.F,p=T(m.p),q=[];let h;
  if(V(m.c)>=3)h=[`${P(p,'이','가')} ${N(m.t)} 칸의 ${P(T(m.c),'을','를')} 잡을 수 있어요.`,`Your ${EN[p]} can take the ${EN[T(m.c)]} on ${N(m.t)}.`];
- else if(F.hit.length>1){h=[`${P(p,'이','가')} ${N(m.t)} 칸에서 기물 ${F.hit.length}개를 한꺼번에 공격해요.`,`Your ${EN[p]} on ${N(m.t)} attacks ${F.hit.length} pieces at once.`];F.hit.forEach(s=>q.push([s,'r']))}
- else if(F.pin){h=[`${P(p,'이','가')} ${N(m.t)} 칸에서 ${P(at(fen,F.pin[0]),'을','를')} 핀으로 묶을 수 있어요.`,`Your ${EN[p]} on ${N(m.t)} can pin the ${EN[at(fen,F.pin[0])]}.`];q.push([F.pin[0],'r'],[F.pin[1],'r'])}
- else{h=[`${P(p,'이','가')} ${N(m.t)} 칸에서 공격할 수 있어요.`,`Your ${EN[p]} can attack from ${N(m.t)}.`];F.hit.forEach(s=>q.push([s,'r']))}
- return {...join(h,answer(fen,w.u,w)),a:a.concat(w.r?[[...ft(fen,w.u,w.r),'r']]:[]),q}}
-const V=c=>[0,1,3,3,5,9,0][T(c)],join=(h,t)=>({t:[h[0]+' '+t[0],h[1]+' '+t[1]]});
+ else if(F.hitx.length>1){h=[`${P(p,'이','가')} ${N(m.t)} 칸에서 기물 ${F.hitx.length}개를 한꺼번에 공격할 수 있어요.`,`Your ${EN[p]} on ${N(m.t)} can attack ${F.hitx.length} pieces at once.`];F.hitx.forEach(s=>q.push([s,'r']))}
+ else if(F.pinx){h=[`${P(p,'이','가')} ${N(m.t)} 칸에서 ${P(at(fen,F.pinx[0]),'을','를')} 핀으로 묶을 수 있어요.`,`Your ${EN[p]} on ${N(m.t)} can pin the ${EN[at(fen,F.pinx[0])]}.`];q.push([F.pinx[0],'r'],[F.pinx[1],'r'])}
+ else{h=[`${P(p,'이','가')} ${N(m.t)} 칸에서 공격할 수 있어요.`,`Your ${EN[p]} can attack from ${N(m.t)}.`];F.hitx.forEach(s=>q.push([s,'r']))}
+ return {h,q,a:[[m.f,m.t,'o']]}}
+function noWin(fen,w,pt){if(!w)return {t:ASK,a:[],q:[]};const H=head(fen,w),A=answer(fen,w.u,w);
+ // pinned, but well guarded: nothing is won, and that is the reason
+ if(/^(zero|plus)$/.test(A.k)&&w.F.hitx.length<2&&w.F.pinx){const p=new Position(fen);p.make(p.fromUci(w.u));const x=w.F.pinx[0],g=ChMake.att(p.b,x,p.turn),me=T(mvOf(fen,w.u).p);
+  if(g.length&&ChMake.V[T(p.b[x])]<=ChMake.V[me]){const y=T(p.b[g[0]]);return {t:[`${H.h[0]} 그런데 상대 ${P(y,'이','가')} ${P(T(p.b[x]),'을','를')} 지켜 줘요. 그래서 바로 얻는 점수가 없어요.`,`${H.h[1]} But their ${EN[y]} guards the ${EN[T(p.b[x])]}, so you win no points right away.`],a:[...H.a,[g[0],x,'r']],q:H.q,k:'guard',r:null}}}
+ return {...A,t:[H.h[0]+' '+A.t[0],H.h[1]+' '+A.t[1]],a:H.a.concat(A.r?[[...ft(fen,w.u,A.r),'r']]:[]),q:H.q}}
+// the pattern is there, but another move wins more
+function better(fen,w,u){const H=head(fen,w),b=mvW(fen,u),m=mvOf(fen,u);return {t:[`${H.h[0]} 그런데 더 좋은 수가 있어요: ${b[0]}. 그 길을 막아 봐요.`,`${H.h[1]} But another move wins more: ${b[1]}. Try to close that way.`],a:[...H.a,[m.f,m.t,'g']],q:H.q}}
+// the move wins something, but one of its targets is well guarded, so it is not a real fork or pin
+function guarded(fen,w,pt){const H=head(fen,w),p=new Position(fen),mv=ChMake.V[w.F.p];p.make(p.fromUci(w.u));const x=(pt==='pn'?[w.F.pinx[0]]:w.F.hitx).find(s=>T(p.b[s])!==6&&ChMake.V[T(p.b[s])]<=mv&&ChMake.att(p.b,s,p.turn).length),g=ChMake.att(p.b,x,p.turn)[0],a=T(p.b[g]),b=T(p.b[x]);
+ return {t:[`${H.h[0]} 그런데 ${N(x)} 칸의 ${P(b,'은','는')} 상대 ${P(a,'이','가')} 지켜요. 지키는 기물이 없거나 더 큰 기물을 노려 봐요.`,`${H.h[1]} But their ${EN[a]} guards the ${EN[b]} on ${N(x)}. Aim at a piece that is not guarded, or at a bigger one.`],a:[...H.a,[g,x,'r']],q:H.q}}
+// a piece can be taken at once, so nothing is left for the fork or the pin
+function already(fen,u,pt){const m=mvOf(fen,u),p=T(m.p),c=T(m.c);return {t:[`${P(p,'이','가')} 벌써 ${P(c,'을','를')} 공격해요. ${pt==='fk'?'다음 수에 둘을 한꺼번에 공격해야 해요.':'다음 수에 핀으로 묶어야 해요.'}`,`Your ${EN[p]} already attacks the ${EN[c]}. ${pt==='fk'?'The next move has to attack two pieces at once.':'The next move has to make the pin.'}`],a:[[m.f,m.t,'o']],q:[]}}
+const V=c=>[0,1,3,3,5,9,0][T(c)];
 const ft=(fen,u,r)=>{const p=new Position(fen);p.make(p.fromUci(u));const m=p.fromUci(r);return [m.f,m.t]};
-// their best answer r to my move u, and what is left for me
-function answer(fen,u,{v,r}){if(!r)return v>=ChMake.MATED?['체크메이트예요!','That is checkmate!']:['그러면 상대가 둘 수가 없어서 비겨요.','Then they have no move, and it is a draw.'];const p=new Position(fen);p.make(p.fromUci(u));const m=p.fromUci(r),y=T(m.p),mate=ChMake.isMate(p,m);
- if(mate)return [`그런데 상대 ${P(y,'이','가')} ${N(m.t)} 칸에서 체크메이트해요!`,`But their ${EN[y]} checkmates you on ${N(m.t)}!`];
- const end=v<=0?['그러면 나는 점수를 얻지 못해요.','Then you win nothing.']:[`그러면 ${v}점만 얻어요.`,`Then you win only ${v} point${v>1?'s':''}.`];
- return m.c?[`그런데 상대 ${P(y,'이','가')} ${N(m.t)} 칸의 내 ${P(T(m.c),'을','를')} 잡아요. ${end[0]}`,`But their ${EN[y]} takes your ${EN[T(m.c)]} on ${N(m.t)}. ${end[1]}`]:[`그런데 상대 ${P(y,'이','가')} ${N(m.t)} 칸으로 가요. ${end[0]}`,`But their ${EN[y]} goes to ${N(m.t)}. ${end[1]}`]}
+// their best answer r to my move u, and what is left for me: {t, r the answer shown, k what is said about the end}
+// far: 'win' or 'lose' when the strong engine has seen a forced checkmate further ahead (far.r their move)
+function answer(fen,u,{v,r},far){if(!r)return {k:v>=ChMake.MATED?'mate':'stale',r:null,t:v>=ChMake.MATED?['체크메이트예요!','That is checkmate!']:['그러면 상대가 둘 수가 없어서 비겨요.','Then they have no move, and it is a draw.']};const p=new Position(fen);p.make(p.fromUci(u));let m=p.fromUci(r);
+ if(ChMake.isMate(p,m))return {k:'mated',r,t:[`그런데 상대 ${P(T(m.p),'이','가')} ${N(m.t)} 칸에서 체크메이트해요!`,`But their ${EN[T(m.p)]} checkmates you on ${N(m.t)}!`]};
+ let S=ChMake.soon(fen,u);if(!S.win&&!S.lose&&far)S=far;
+ if(S.win)return {k:'win',r:null,t:['이 수도 이겨요! 곧 체크메이트할 수 있거든요. 하지만 여기서는 바로 얻는 점수만 세어요.','This wins too: checkmate comes soon! But here only the points you win right away count.']};
+ if(S.lose){r=S.lose;m=p.fromUci(r)}const y=T(m.p),k=S.lose||v<=-ChMake.MATED?'lose':v<0?'minus':v<1?'zero':'plus';
+ const end={lose:['그러면 나는 곧 체크메이트를 당해요.','Then they soon checkmate you.'],minus:[`그러면 나는 ${-v}점을 잃어요.`,`Then you lose ${-v} point${v<-1?'s':''}.`],zero:['그러면 바로 얻는 점수가 없어요.','Then you win no points right away.'],plus:[`그러면 ${v}점만 얻어요.`,`Then you win only ${v} point${v>1?'s':''}.`]}[k];
+ return {k,r,t:m.c?[`그런데 상대 ${P(y,'이','가')} ${N(m.t)} 칸의 내 ${P(T(m.c),'을','를')} 잡아요. ${end[0]}`,`But their ${EN[y]} takes your ${EN[T(m.c)]} on ${N(m.t)}. ${end[1]}`]:[`그런데 상대 ${P(y,'이','가')} ${N(m.t)} 칸으로 가요. ${end[0]}`,`But their ${EN[y]} goes to ${N(m.t)}. ${end[1]}`]}}
 
 // a try that is not the answer: what they do about it
-function tried(fen,u,mate){if(mate){const o=ChMake.outs(fen,u),n=o.run.length+o.take.length+o.block.length;if(!n)return {t:['상대가 둘 수 있는 수가 없는데 체크도 아니에요. 스테일메이트라서 비겨요.','They have no move, but it is not check. That is stalemate, a draw.'],a:[],q:[]};
+function tried(fen,u,mate,far){if(mate){const o=ChMake.outs(fen,u),n=o.run.length+o.take.length+o.block.length;if(!n)return {t:['상대가 둘 수 있는 수가 없는데 체크도 아니에요. 스테일메이트라서 비겨요.','They have no move, but it is not check. That is stalemate, a draw.'],a:[],q:[]};
   return o.check?{...noMate(fen,o,true)}:{t:['체크가 아니에요. 킹을 공격하는 수를 찾아봐요.','That is not check. Look for a move that attacks the king.'],a:[],q:[]}}
- const w=ChMake.reply(fen,u),t=answer(fen,u,w);return {t:[t[0].replace(/^그런데 /,''),t[1].replace(/^But their/,'Their')],a:w.r?[[...ft(fen,u,w.r),'r']]:[],q:[]}}
+ const w=ChMake.reply(fen,u),A=answer(fen,u,w,far);return {...A,t:[A.t[0].replace(/^그런데 /,'')+(A.k==='plus'?' 더 많이 얻는 수가 있어요.':''),A.t[1].replace(/^But their/,'Their')+(A.k==='plus'?' Another move wins more.':'')],a:A.r?[[...ft(fen,u,A.r),'r']]:[],q:[]}}
 // two answers or more: numbered on the board; the first is the one that fits the pattern asked for
 function many(fen,ans,mate,pt){const L=ans.map(x=>x.u);if(pt)L.sort((x,y)=>ChMake.patterns(fen,y).includes(pt)-ChMake.patterns(fen,x).includes(pt));
  const [a,b]=[mvW(fen,L[0]),mvW(fen,L[1])],n=L.length,w=mate?['체크메이트','checkmate']:['좋은 수','winning move'];
@@ -6408,7 +6459,23 @@ function why(fen,u){const F=ChMake.facts(fen,u),pt=ChMake.patterns(fen,u),L=[],a
   L.push(F.val>=ChMake.MATED?['상대가 어떻게 막아도 곧 체크메이트예요.','Whatever they do, checkmate follows.']:[`상대가 가장 잘 막아도 ${F.val}점을 얻어요.`,`Even after their best defence you win ${F.val} points.`])}
  return {L,a,q,pt,F}}
 const P2=(w,a,b)=>w+(bat(w)?a:b);
-return {NAME,KO,EN,bad,noMate,noWin,answer,tried,many,why,mvW,ASK,J,koL,enL}})();
+// ---- the whole verdict on a board. n the step (1 to 4), want: '' anything, 'm' any mate in one, or the id of a pattern.
+// {ok, j, r what to say and draw, how which case, and when ok: u the answer to play, many}
+const pat=(w,q)=>[`${w[0]} 모양은 아니에요.${q?` 이 모양의 이름은 “${NAME[q][0]}”${bat(NAME[q][0])?'이에요':'예요'}.`:''}`,`not a ${w[1].toLowerCase()}.${q?` This one is called “${NAME[q][1]}”.`:''}`];
+function test(fen,t,n,want){const j=ChMake.judge(fen),mateG=/^(m|br|qh|la|sm)$/.test(want),pt=want==='m'?'':want,no=(how,r)=>({ok:false,j,how,r});if(j.kind==='bad')return no('bad',bad(j.bad[0],t));
+ // the first step of the pattern that is missing on the board
+ const gap=pt?ChMake.needs(pt,fen).findIndex(x=>!x):-1,miss=()=>no('todo'+gap,todo(pt,gap)),mate=j.kind==='mate';
+ if(mateG&&!mate)return gap>=0?miss():no('nomate',noMate(fen,ChMake.near(fen,pt)));
+ if(!mateG&&want&&mate){const m=mvOf(fen,j.ans[0].u);return no('ismate',{t:[`여기에는 체크메이트가 있어요! 멋지지만 이번에는 ${NAME[pt][0]}${bat(NAME[pt][0])?'이':'가'} 답이어야 해요. 체크메이트하는 길을 막아 봐요.`,`There is a checkmate here! Nice, but this time the answer has to be a ${NAME[pt][1].toLowerCase()}. Close the way to checkmate.`],a:[[m.f,m.t,'o']],q:[]})}
+ if(j.kind==='none'){if(pt&&gap>=0)return miss();const o=pt?null:ChMake.near(fen),w=ChMake.nearWin(fen,pt);if(!pt&&o&&(!w||o.run.length+o.take.length+o.block.length<3))return no('nomate',noMate(fen,o));return no('nowin',noWin(fen,w,pt))}
+ const fit=j.ans.filter(a=>!pt||ChMake.patterns(fen,a.u).includes(pt)),one=j.ans.length===1,u=j.ans[0].u,m=mvOf(fen,u);
+ if(!fit.length){if(/^(fk|pn)$/.test(pt)&&V(m.c)>=3)return no('already',already(fen,u,pt));if(gap>=0)return miss();
+  if(!mateG){const w=ChMake.nearWin(fen,pt);if(j.ans.some(a=>a.u===w.u))return no('guarded',guarded(fen,w,pt));return w.v>=ChMake.WIN?no('better',better(fen,w,u)):no('nowin',noWin(fen,w,pt))}
+  const s=pat(NAME[pt],ChMake.patterns(fen,u)[0]);return no('other',{t:[`체크메이트는 돼요! 그런데 ${s[0]}`,`It is checkmate, but ${s[1]}`],a:[[m.f,m.t,'o']],q:[]})}
+ if(n===1)return {ok:true,j,u:fit[0].u,fen,many:j.ans.length};
+ if(!one)return no('many',many(fen,j.ans,mate,pt));
+ return {ok:true,j,u,fen,many:1}}
+return {NAME,KO,EN,DO,bad,noMate,noWin,answer,tried,many,why,mvW,ASK,J,koL,enL,test}})();
 /*MAKE-WORDS-END*/
 </script>
 <script>
@@ -7112,7 +7179,7 @@ function renderHome(){
   ${tile('ladder','t-ladder',modePic('ladder','🪜'),L('기술 사다리','Skill ladders'),`✅ ${num(PZOK.size)}`)}
   ${tile('rush','t-rush',modePic('rush','⚡'),L('번개 퍼즐','Lightning'),`${L('최고','Best')} ${S.rushBest}`)}
   ${tile('learn','t-bag',modePic('learn','📒'),L('개념 노트','Notebook'),`✅ ${Object.keys(CH_LS).filter(chSeen).length}/${Object.keys(CH_LS).length}`)}
-  ${tile('make','t-make','🔧',L('퍼즐 공방','Puzzle workshop'),L('내가 퍼즐을 만들어요','Make your own puzzles'))}
+  ${tile('make','t-make','🔧',L('퍼즐 공방','Puzzle workshop'),mkTileSub())}
  </div></section>
  <section class="card hgrp"><h2 class="h2">${L('한 판 두기','Play a game')}</h2><div class="tiles n4">
   ${tile('battle','t-battle',modePic('battle','♟️'),L('AI 대결','AI match'),`${bots+botBudN()}/${BOTS.length+BUDS.length} ${L('상대','rivals')}`)}
@@ -8203,41 +8270,42 @@ $('v-grow').addEventListener('click',e=>{
 });
 
 /*MAKE-TASKS-START*/
-// Step 1: one piece is missing (p the board, tray, g what must become possible: m mate in one, hg, fk or pn; s one way, h a hint).
+// Step 1: one piece is missing (p the board, tray, g what must become possible: m mate in one, hg, fk or pn; s one way, h a hint, w why that way works).
+// A hint is a promise: every placing that does what it says works, and the test tries them all.
 // Step 2: a puzzle that is broken (s one change that mends it: piece+square adds, x+square takes away, from-to moves).
 // White moves in all of them. _src/dev/u1232/chess-make-core.js tries every piece on every square and counts the ways.
 const MK_ONE=[
- {id:'a1',p:'7k/6pp/8/8/8/8/8/K7',tray:'R',g:'m',s:'Re1',t:['흑 킹이 자기 폰들 뒤에 갇혔어요. 룩 하나를 놓아서, 다음 수에 체크메이트가 되게 해요!','The black king is stuck behind its own pawns. Place the rook so that White can checkmate in one move!'],h:['룩은 맨 윗줄로 한 번에 가야 해요. 위로 쭉 올라갈 수 있는 칸에 놓아요.','The rook has to reach the top row in one move. Put it where it can run straight up.']},
- {id:'a2',p:'k7/8/1K6/8/8/8/8/8',tray:'R',g:'m',s:'Rh1',t:['내 킹이 흑 킹의 앞길을 막아 줘요. 룩 하나를 놓아서 한 수 만에 체크메이트가 되게 해요!','Your king closes the way out. Place the rook so that White can checkmate in one move!'],h:['내 킹이 a7, b7 칸을 지켜요. 룩이 맨 윗줄로 가면 끝나요.','Your king covers a7 and b7. The rook must get to the top row.']},
- {id:'a3',p:'6k1/5ppp/8/8/8/8/8/K7',tray:'RBN',g:'m',s:'Rd1',t:['이번에는 기물도 골라요. 어떤 기물이 이 킹을 한 수 만에 체크메이트할 수 있을까요?','Now choose the piece too. Which one can checkmate this king in one move?'],h:['맨 윗줄 전체를 한꺼번에 공격하는 기물이 필요해요.','You need a piece that attacks the whole top row at once.']},
- {id:'a4',p:'6k1/R7/8/8/8/8/8/6K1',tray:'R',g:'m',s:'Rb1',t:['첫 번째 룩이 일곱째 줄을 지켜요. 두 번째 룩을 놓아서 한 수 만에 체크메이트가 되게 해요!','The first rook covers the seventh row. Place a second rook so that White can checkmate in one move!'],h:['새 룩은 맨 윗줄로 가야 해요. 첫 번째 룩에 막히지 않는 칸에 놓아요.','The new rook has to reach the top row without being blocked by the first one.']},
- {id:'a5',p:'6k1/8/7P/8/8/8/8/K7',tray:'Q',g:'m',s:'Qd4',t:['폰이 g7 칸을 지켜 줘요. 퀸을 놓아서 한 수 만에 체크메이트가 되게 해요!','The pawn protects g7. Place the queen so that White can checkmate in one move!'],h:['퀸이 킹 바로 앞 g7 칸으로 가면, 폰이 지켜 주니까 킹이 잡을 수 없어요.','If the queen lands on g7, right in front of the king, the pawn protects her.']},
- {id:'a6',p:'4k3/8/8/3r4/8/8/8/4K3',tray:'B',g:'hg',s:'Bg2',t:['흑 룩을 아무도 지키지 않아요. 비숍을 놓아서 공짜로 잡을 수 있게 해요!','Nobody guards the black rook. Place the bishop so that it can take the rook for free!'],h:['비숍은 대각선으로 가요. d5 칸을 대각선으로 바라보고, 흑에게 먼저 체크를 주지 않는 칸을 찾아요.','A bishop moves diagonally. Find a square that looks at d5 along a diagonal.']},
- {id:'a7',p:'r3k3/8/8/8/8/8/8/4K3',tray:'N',g:'fk',s:'Nd5',t:['나이트를 놓아서, 다음 수에 킹과 룩을 한꺼번에 공격하게 해요. 포크예요!','Place the knight so that its next move attacks the king and the rook at once. That is a fork!'],h:['나이트가 c7 칸에 가면 e8의 킹과 a8의 룩을 함께 공격해요. c7로 뛸 수 있는 칸은 어디일까요?','On c7 a knight attacks both the king on e8 and the rook on a8. Where can it jump to c7 from?']},
- {id:'a8',p:'6rk/6pp/8/8/8/8/8/K7',tray:'N',g:'m',s:'Ng5',t:['흑 킹이 자기 기물에 꽉 막혔어요. 나이트를 놓아서 한 수 만에 체크메이트가 되게 해요!','The black king is boxed in by its own pieces. Place the knight so that White can checkmate in one move!'],h:['나이트가 f7 칸에서 체크하면 끝나요. f7로 뛸 수 있는 칸에 놓아요.','A knight check on f7 ends it. Place the knight where it can jump to f7.']},
- {id:'a9',p:'6bk/7p/7K/8/8/8/8/8',tray:'B',g:'m',s:'Bd6',t:['비숍만으로도 체크메이트할 수 있어요. 비숍을 놓아서 한 수 만에 체크메이트가 되게 해요!','A bishop can checkmate too. Place it so that White can checkmate in one move!'],h:['a1에서 h8까지 가는 긴 대각선으로 들어가면 체크예요. 그 대각선과 같은 색 칸에 놓아요.','Moving onto the long diagonal from a1 to h8 gives check. Use a square of that same color.']},
- {id:'b1',p:'6k1/8/8/8/2r5/8/8/K7',tray:'B',g:'fk',s:'Bf3',t:['흑 룩과 킹이 같은 대각선에 서 있어요. 비숍을 놓아서 다음 수에 포크가 되게 해요!','The black rook and king stand on one diagonal. Place the bishop so that its next move is a fork!'],h:['비숍이 룩과 킹 사이의 d5 칸으로 들어가면 양쪽을 다 공격해요.','On d5, between the rook and the king, a bishop attacks both of them.']},
- {id:'b2',p:'4k3/3p4/8/4q3/8/8/5K2/8',tray:'R',g:'pn',s:'Ra1',t:['흑 퀸 뒤에 킹이 서 있어요. 룩을 놓아서 다음 수에 퀸을 핀으로 묶어요!','The black king stands behind its queen. Place the rook so that its next move pins the queen!'],h:['룩이 e줄로 들어가면 퀸이 비킬 수 없어요. 룩이 잡히지 않게 내 킹 옆으로 가요.','On the e-file the rook pins the queen. Go next to your king, so the rook is protected.']},
- {id:'b3',p:'3k4/8/8/8/8/7R/8/K7',tray:'R',g:'m',s:'Ra7',t:['되는 칸이 딱 4개뿐이에요. 룩을 하나 더 놓아서 한 수 만에 체크메이트가 되게 해요!','Only 4 squares work here. Place one more rook so that White can checkmate in one move!'],h:['h3의 룩은 맨 윗줄로 갈 수 있어요. 그러면 새 룩은 어느 줄을 막아야 할까요?','The rook on h3 can go to the top row. So which row should the new rook close?']}];
+ {id:'a1',p:'7k/6pp/8/8/8/8/8/K7',tray:'R',g:'m',s:'Re1',t:['흑 킹이 자기 폰들 뒤에 갇혔어요. 룩 하나를 놓아서, 다음 수에 체크메이트가 되게 해요!','The black king is stuck behind its own pawns. Place the rook so that White can checkmate in one move!'],h:['a, b, c, d, e, f 세로줄 중 한 곳에 놓으면 룩이 맨 윗줄까지 올라갈 수 있어요. 맨 윗줄에 바로 놓으면 안 돼요.','From any of the files a to f the rook can run up to the top row. Don’t put it on the top row yet.'],w:['룩이 e8로 올라가면 맨 윗줄을 모두 공격하고, 폰들이 킹의 길을 막아요.','The rook goes up to e8 and attacks the whole top row, and the pawns block their king.']},
+ {id:'a2',p:'k7/8/1K6/8/8/8/8/8',tray:'R',g:'m',s:'Rh1',t:['내 킹이 흑 킹의 앞길을 막아 줘요. 룩 하나를 놓아서 한 수 만에 체크메이트가 되게 해요!','Your king closes the way out. Place the rook so that White can checkmate in one move!'],h:['내 킹이 a7, b7 칸을 지켜요. 룩은 c줄부터 h줄 사이에서, 맨 윗줄보다 아래에 놓아요.','Your king covers a7 and b7. Put the rook on one of the files c to h, below the top row.'],w:['룩이 h8로 가면 맨 윗줄을 모두 공격하고, 아래 칸은 내 킹이 지켜요.','The rook goes to h8 and attacks the whole top row, and your king covers the squares below.']},
+ {id:'a3',p:'6k1/5ppp/8/8/8/8/8/K7',tray:'RBN',g:'m',s:'Rd1',t:['이번에는 기물도 골라요. 어떤 기물이 이 킹을 한 수 만에 체크메이트할 수 있을까요?','Now choose the piece too. Which one can checkmate this king in one move?'],h:['맨 윗줄을 모두 공격하는 기물은 룩이에요. a줄부터 e줄 사이에서, 맨 윗줄보다 아래에 놓아요.','The rook is the piece that attacks the whole top row. Put it on one of the files a to e, below the top row.'],w:['룩이 d8로 올라가면 맨 윗줄을 모두 공격하고, 폰들이 킹의 길을 막아요.','The rook goes up to d8 and attacks the whole top row, and the pawns block their king.']},
+ {id:'a4',p:'6k1/R7/8/8/8/8/8/6K1',tray:'R',g:'m',s:'Rb1',t:['첫 번째 룩이 일곱째 줄을 지켜요. 두 번째 룩을 놓아서 한 수 만에 체크메이트가 되게 해요!','The first rook covers the seventh row. Place a second rook so that White can checkmate in one move!'],h:['새 룩은 맨 윗줄로 올라가야 해요. b, c, d, e 세로줄 중 한 곳에, 맨 윗줄보다 아래에 놓아요.','The new rook has to go up to the top row. Put it on one of the files b to e, below the top row.'],w:['새 룩이 b8에서 체크하고, 첫 번째 룩이 일곱째 줄을 지켜서 킹이 내려올 수 없어요.','The new rook gives check on b8, and the first rook covers the seventh row, so the king can’t come down.']},
+ {id:'a5',p:'6k1/8/7P/8/8/8/8/K7',tray:'Q',g:'m',s:'Qd4',t:['폰이 g7 칸을 지켜 줘요. 퀸을 놓아서 한 수 만에 체크메이트가 되게 해요!','The pawn protects g7. Place the queen so that White can checkmate in one move!'],h:['퀸이 다음 수에 g7 칸으로 갈 수 있는 곳에 놓아요. 놓자마자 체크가 되는 칸은 안 돼요.','Put the queen where her next move can reach g7. She must not give check already.'],w:['퀸이 g7로 가면 킹 바로 앞이지만, h6의 폰이 지켜 줘서 킹이 못 잡아요.','The queen goes to g7, right next to the king, and the pawn on h6 protects her.']},
+ {id:'a6',p:'4k3/8/8/3r4/8/8/8/4K3',tray:'B',g:'hg',s:'Bg2',t:['흑 룩을 아무도 지키지 않아요. 비숍을 놓아서 공짜로 잡을 수 있게 해요!','Nobody guards the black rook. Place the bishop so that it can take the rook for free!'],h:['비숍은 대각선으로 가요. d5 칸을 대각선으로 바라보고, 흑에게 먼저 체크를 주지 않는 칸을 찾아요.','A bishop moves diagonally. Find a square that looks at d5 along a diagonal and does not give check already.'],w:['비숍이 대각선으로 d5의 룩을 잡아요. 되잡을 수 있는 기물이 없어요.','The bishop takes the rook on d5 along the diagonal, and nothing can take back.']},
+ {id:'a7',p:'r3k3/8/8/8/8/8/8/4K3',tray:'N',g:'fk',s:'Nd5',t:['나이트를 놓아서, 다음 수에 킹과 룩을 한꺼번에 공격하게 해요. 포크예요!','Place the knight so that its next move attacks the king and the rook at once. That is a fork!'],h:['나이트가 c7 칸에 가면 킹과 룩을 함께 공격해요. c7로 한 번에 뛸 수 있는 칸에 놓아요.','On c7 a knight attacks both the king and the rook. Place it where it can jump to c7.'],w:['나이트가 c7에서 체크해요. 킹이 피하면 a8의 룩을 잡아요.','The knight gives check on c7. When the king moves, it takes the rook on a8.']},
+ {id:'a8',p:'6rk/6pp/8/8/8/8/8/K7',tray:'N',g:'m',s:'Ng5',t:['흑 킹이 자기 기물에 꽉 막혔어요. 나이트를 놓아서 한 수 만에 체크메이트가 되게 해요!','The black king is boxed in by its own pieces. Place the knight so that White can checkmate in one move!'],h:['나이트가 f7 칸에서 체크하면 끝나요. f7로 뛸 수 있는 칸에 놓아요.','A knight check on f7 ends it. Place the knight where it can jump to f7.'],w:['나이트가 f7에서 체크하는데, 킹 옆 칸은 모두 자기 기물로 막혔어요.','The knight gives check on f7, and every square next to the king is blocked by its own pieces.']},
+ {id:'a9',p:'6bk/7p/7K/8/8/8/8/8',tray:'B',g:'m',s:'Bd6',t:['비숍만으로도 체크메이트할 수 있어요. 비숍을 놓아서 한 수 만에 체크메이트가 되게 해요!','A bishop can checkmate too. Place it so that White can checkmate in one move!'],h:['a1에서 h8까지 가는 긴 대각선으로 들어가면 체크예요. 그 대각선과 같은 색 칸에 놓되, 대각선 위는 피해요.','Moving onto the long diagonal from a1 to h8 gives check. Use a square of that same color, but not on the diagonal itself.'],w:['비숍이 e5로 가면 긴 대각선으로 체크해요. g7 칸은 내 킹이 지켜요.','The bishop goes to e5 and gives check along the long diagonal. Your king covers g7.']},
+ {id:'b1',p:'6k1/8/8/8/2r5/8/8/K7',tray:'B',g:'fk',s:'Bf3',t:['흑 룩과 킹이 같은 대각선에 서 있어요. 비숍을 놓아서 다음 수에 포크가 되게 해요!','The black rook and king stand on one diagonal. Place the bishop so that its next move is a fork!'],h:['다음 수에 룩과 킹 사이의 d5 칸으로 들어가면 양쪽을 다 공격해요. 지금 룩이나 킹을 공격하는 칸은 안 돼요.','If its next move goes to d5, between the rook and the king, the bishop attacks both. It must not attack the rook or the king already.'],w:['비숍이 d5로 가면 킹과 룩을 한꺼번에 공격해요. 킹이 피하면 룩을 잡아요.','On d5 the bishop attacks the king and the rook at once. When the king moves, it takes the rook.']},
+ {id:'b2',p:'4k3/3p4/8/4q3/8/8/5K2/8',tray:'R',g:'pn',s:'Ra1',t:['흑 퀸 뒤에 킹이 서 있어요. 룩을 놓아서 다음 수에 퀸을 핀으로 묶어요!','The black king stands behind its queen. Place the rook so that its next move pins the queen!'],h:['룩이 다음 수에 e1, e2, e3 중 한 칸으로 가면 퀸을 묶고, 내 킹이 룩을 지켜요. 지금은 e줄에 놓지 않아요.','If the rook’s next move goes to e1, e2 or e3, it pins the queen and your king protects it. Don’t put it on the e-file yet.'],w:['룩이 e1로 가면 퀸은 킹 때문에 이 줄을 못 벗어나요. 룩은 내 킹이 지켜요.','On e1 the rook pins the queen to her king, and your king protects the rook.']},
+ {id:'b3',p:'3k4/8/8/8/8/7R/8/K7',tray:'R',g:'m',s:'Ra7',t:['되는 칸이 딱 4개뿐이에요. 룩을 하나 더 놓아서 한 수 만에 체크메이트가 되게 해요!','Only 4 squares work here. Place one more rook so that White can checkmate in one move!'],h:['새 룩으로 일곱째 줄을 막아요. 흑 킹 바로 옆 칸과 h줄은 피해요.','Close the seventh row with the new rook. Stay away from the squares next to the black king and from the h-file.'],w:['새 룩이 일곱째 줄을 막아요. 이제 h3의 룩이 h8로 가면 체크메이트예요.','The new rook closes the seventh row. Now the rook on h3 goes to h8, and it is checkmate.']}];
 const MK_FIX=[
- {id:'a1',p:'R5k1/5ppp/8/8/8/8/8/K7',tray:'',g:'m',s:'a8-e1',h:['룩은 다음 수에 맨 윗줄로 가야 해요. 지금은 아래쪽에서 기다리게 해요.','The rook should go to the top row on its next move. Let it wait lower down.']},
- {id:'a2',p:'6k1/5pp1/8/8/8/8/8/R6K',tray:'pN',g:'m',s:'ph7',h:['킹이 h7 칸으로 도망가요. 그 칸을 막거나 지켜 봐요.','The king runs to h7. Block that square or cover it.']},
- {id:'a3',p:'6k1/R4ppp/8/8/8/8/8/K3R3',tray:'p',g:'m',s:'xe1',h:['룩 두 개가 모두 체크메이트를 할 수 있어요. 하나만 할 수 있게 바꿔요.','Both rooks can checkmate. Change it so that only one of them can.']},
- {id:'a4',p:'3r2k1/5ppp/8/8/8/8/8/K3R3',tray:'',g:'m',s:'xd8',h:['흑 룩이 맨 윗줄을 지키고 있어요.','The black rook is guarding the top row.']},
- {id:'a5',p:'6rk/6p1/8/6N1/8/8/8/K7',tray:'pb',g:'m',s:'ph7',h:['스머더드 메이트가 되려면 킹 옆 칸이 모두 막혀야 해요. 어디가 비었나요?','For a smothered mate every square next to the king must be blocked. Which one is empty?']},
- {id:'a6',p:'r3k1r1/8/8/3N4/8/8/8/4K3',tray:'pb',g:'fk',s:'xg8',h:['나이트가 포크할 수 있는 칸이 c7과 f6, 두 곳이에요. 하나만 남겨요.','The knight can fork on c7 and on f6. Keep just one of them.']},
- {id:'a7',p:'6k1/5ppp/8/8/8/2Q5/1B6/K7',tray:'rn',g:'m',s:'rd8',h:['퀸이 c8로도, g7로도 갈 수 있어요. 흑에게 지키는 기물을 하나 줘 봐요.','The queen can go to c8 or to g7. Give Black a guard for one of them.']},
- {id:'a8',p:'6k1/5p1p/8/4Q3/8/8/8/K7',tray:'PNB',g:'m',s:'Bf8',h:['퀸이 킹 옆으로 가려면 지켜 주는 기물이 있어야 해요. g7 칸이나 e8 칸을 지켜 봐요.','A queen next to the king needs a helper. Try to cover g7 or e8.']},
- {id:'a9',p:'r3k3/8/3b4/3N4/8/8/8/4K3',tray:'',g:'fk',s:'xd6',h:['나이트가 c7에서 포크해도 비숍이 잡아요. 비숍이 c7을 못 보게 해요.','After the fork on c7, the bishop takes the knight. Make sure the bishop doesn’t see c7.']},
- {id:'b1',p:'4k3/8/8/4q3/8/8/8/R5K1',tray:'PN',g:'pn',s:'Ng2',h:['룩이 e1에서 퀸을 묶어도 퀸이 룩을 잡아요. e1을 지켜 주는 기물이 필요해요.','On e1 the rook pins the queen, but she takes it. Something has to protect e1.']}];
+ {id:'a1',p:'R5k1/5ppp/8/8/8/8/8/K7',tray:'',g:'m',s:'a8-e1',h:['룩을 맨 윗줄보다 아래로 옮겨요. a, b, c, d, e 세로줄이면 다음 수에 다시 올라갈 수 있어요.','Move the rook below the top row. On one of the files a to e it can go up again on its next move.'],w:['룩이 e1에서 기다리다가 e8로 올라가면 체크메이트예요.','The rook waits on e1 and then goes up to e8 for checkmate.']},
+ {id:'a2',p:'6k1/5pp1/8/8/8/8/8/R6K',tray:'pN',g:'m',s:'ph7',h:['킹이 h7 칸으로 도망가요. 그 칸에 새 흑 폰을 놓아서 막아 봐요.','The king runs to h7. Block that square with a new black pawn.'],w:['이제 h7이 막혀서, 룩이 a8에서 체크하면 킹이 도망갈 곳이 없어요.','Now h7 is blocked. When the rook gives check on a8, the king has nowhere to go.']},
+ {id:'a3',p:'6k1/R4ppp/8/8/8/8/8/K3R3',tray:'p',g:'m',s:'xe1',h:['룩 두 개가 모두 체크메이트를 할 수 있어요. 룩을 하나 빼 봐요.','Both rooks can checkmate. Take one of them away.'],w:['룩이 하나만 남아서, 답은 a8로 올라가는 수 하나예요.','Only one rook is left, so the only answer is going up to a8.']},
+ {id:'a4',p:'3r2k1/5ppp/8/8/8/8/8/K3R3',tray:'',g:'m',s:'xd8',h:['흑 룩이 맨 윗줄을 지키고 있어요. 그 룩을 빼 봐요.','The black rook is guarding the top row. Take it away.'],w:['맨 윗줄을 지키는 룩이 없으니, 내 룩이 e8로 가도 잡히지 않아요.','With no rook guarding the top row, nobody can take your rook on e8.']},
+ {id:'a5',p:'6rk/6p1/8/6N1/8/8/8/K7',tray:'pb',g:'m',s:'ph7',h:['스머더드 메이트가 되려면 킹 옆 칸이 모두 막혀야 해요. 비어 있는 칸에 새 흑 기물을 놓아요.','For a smothered mate every square next to the king must be blocked. Put a new black piece on the empty one.'],w:['h7이 막혔어요. 나이트가 f7에서 체크하면 킹이 갈 곳이 없어요.','Now h7 is blocked. When the knight gives check on f7, the king has nowhere to go.']},
+ {id:'a6',p:'r3k1r1/8/8/3N4/8/8/8/4K3',tray:'pb',g:'fk',s:'xg8',h:['나이트가 포크할 수 있는 칸이 c7과 f6, 두 곳이에요. 흑 룩을 하나 빼면 한 곳만 남아요.','The knight can fork on c7 and on f6. Take one black rook away and only one of them is left.'],w:['오른쪽 룩이 없으니, 킹과 룩을 함께 공격하는 칸은 c7 하나뿐이에요.','Without the rook on the right, c7 is the only square that attacks king and rook.']},
+ {id:'a7',p:'6k1/5ppp/8/8/8/2Q5/1B6/K7',tray:'rn',g:'m',s:'rd8',h:['퀸이 c8로도, g7로도 갈 수 있어요. c8과 흑 킹 사이의 맨 윗줄 칸에 흑 룩을 놓아 봐요.','The queen can go to c8 or to g7. Put a black rook on the top row between c8 and the black king.'],w:['흑 룩이 c8을 지켜요. 이제 g7에서만 체크메이트할 수 있어요.','The black rook guards c8. Now only g7 is checkmate.']},
+ {id:'a8',p:'6k1/5p1p/8/4Q3/8/8/8/K7',tray:'PNB',g:'m',s:'Bf8',h:['g7 칸을 지키면서 맨 윗줄의 길도 막아야 답이 하나예요. 흑 킹의 왼쪽 맨 윗줄에, g7을 지키는 기물을 놓아요.','For one answer, cover g7 and close the top row too. On the top row, left of the black king, put a piece that covers g7.'],w:['비숍이 g7에 가는 퀸을 지켜 줘요. b8과 e8에서 오는 체크는 비숍이 막아서 답이 하나예요.','The bishop protects the queen on g7. It also blocks her checks from b8 and e8, so one answer is left.']},
+ {id:'a9',p:'r3k3/8/3b4/3N4/8/8/8/4K3',tray:'',g:'fk',s:'xd6',h:['나이트가 c7에서 포크해도 비숍이 잡아요. 그 비숍을 빼 봐요.','After the fork on c7, the bishop takes the knight. Take that bishop away.'],w:['비숍이 없으니 c7의 나이트를 잡을 기물이 없어요.','Without the bishop, nothing can take the knight on c7.']},
+ {id:'b1',p:'4k3/8/8/4q3/8/8/8/R5K1',tray:'PN',g:'pn',s:'Ng2',h:['룩이 e1에서 퀸을 묶어도 퀸이 룩을 잡아요. 나이트로 e1을 지켜요. 나이트가 퀸을 공격하는 칸은 피해요.','On e1 the rook pins the queen, but she takes it. Cover e1 with a knight that does not attack the queen itself.'],w:['나이트가 e1을 지켜요. 퀸이 룩을 잡으면 나이트가 되잡아요.','The knight covers e1. If the queen takes the rook, the knight takes her back.']}];
 // Step 3: a named pattern (m a finished example; s three things to look at while building)
 const MK_PAT=[
- {id:'br',ic:'🔒',img:'images/ch-th-backrank.webp',m:'6k1/5ppp/8/8/8/8/8/K3R3',d:['킹이 자기 폰들 뒤에 갇힌 체크메이트','Checkmate on a king stuck behind its own pawns'],s:[['흑 킹이 맨 윗줄에 있어요','Black king on the top row'],['킹 앞 칸 2곳 이상을 자기 기물이 막아요','2 or more squares in front blocked by its own pieces'],['룩이나 퀸이 맨 윗줄로 갈 수 있어요','A rook or queen can reach the top row']]},
- {id:'qh',ic:'👸',img:'images/ch-th-mate.webp',m:'6k1/8/7P/8/8/8/1Q6/K7',d:['다른 기물이 지켜 주는 퀸이 킹 바로 옆에서 체크메이트','The queen mates right next to the king, protected by a helper'],s:[['퀸이 있어요','There is a queen'],['도우미가 흑 킹 옆 칸을 지켜요','A helper covers a square next to the king'],['퀸이 그 칸으로 갈 수 있어요','The queen can go to that square']]},
- {id:'la',ic:'🪜',img:'images/chess-mode-ladder.webp',m:'4k3/R7/8/8/8/8/8/1R5K',d:['룩 하나는 길을 막고, 다른 룩은 체크메이트','One rook closes the way, the other one mates'],s:[['흑 킹이 판 끝줄에 있어요','Black king on an edge of the board'],['룩 하나가 바로 안쪽 줄을 지켜요','One rook covers the next line'],['다른 룩이 킹이 있는 줄로 갈 수 있어요','The other rook can reach the king’s line']]},
- {id:'hg',ic:'🎁',img:'images/dt-gift-red.webp',m:'4k3/8/8/3r4/8/8/6B1/4K3',d:['아무도 지키지 않는 기물 잡기','Take a piece that nobody guards'],s:[['나이트나 더 큰 흑 기물이 있어요','A black knight or a bigger piece'],['그 기물을 아무도 지키지 않아요','Nobody guards it'],['내 기물이 그걸 잡을 수 있어요','One of your pieces can take it']]},
+ {id:'br',ic:'🔒',img:'images/ch-th-backrank.webp',m:'6k1/5ppp/8/8/8/8/8/K3R3',d:['킹이 자기 폰들 뒤에 갇힌 체크메이트','Checkmate on a king stuck behind its own pawns'],s:[['흑 킹이 맨 윗줄에 있어요','Black king on the top row'],['킹 앞 칸 2곳 이상을 자기 기물이 막아요','2 or more squares in front blocked by its own pieces'],['룩이나 퀸이 맨 윗줄에서 체크할 수 있어요','A rook or queen can give check on the top row']]},
+ {id:'qh',ic:'👸',img:'images/ch-th-mate.webp',m:'6k1/8/7P/8/8/8/1Q6/K7',d:['다른 기물이 지켜 주는 퀸이 킹 바로 옆에서 체크메이트','The queen mates right next to the king, protected by a helper'],s:[['퀸이 있어요','There is a queen'],['도우미가 흑 킹 옆 칸을 지켜요','A helper covers a square next to the king'],['퀸이 도우미가 지키는 칸으로 갈 수 있어요','The queen can go to a square the helper covers']]},
+ {id:'la',ic:'🪜',img:'images/chess-mode-ladder.webp',m:'4k3/R7/8/8/8/8/8/1R5K',d:['룩 하나는 길을 막고, 다른 룩은 체크메이트','One rook closes the way, the other one mates'],s:[['흑 킹이 판 끝줄에 있어요','Black king on an edge of the board'],['룩 하나가 바로 안쪽 줄을 지켜요','One rook covers the next line'],['다른 룩이 킹이 있는 줄에서 체크할 수 있어요','The other rook can give check on the king’s line']]},
+ {id:'hg',ic:'🎁',img:'images/dt-gift-red.webp',m:'4k3/8/8/3r4/8/8/6B1/4K3',d:['아무도 지키지 않는 기물 잡기','Take a piece that nobody guards'],s:[['나이트나 더 큰 흑 기물이 있어요','A black knight or a bigger piece'],['그중에 아무도 지키지 않는 것이 있어요','Nobody guards one of them'],['내 기물이 그걸 잡을 수 있어요','One of your pieces can take it']]},
  {id:'fk',ic:'🍴',img:'images/ch-th-fork.webp',m:'r3k3/8/8/3N4/8/8/8/4K3',d:['한 기물로 두 개를 한꺼번에 공격','One piece attacks two at once'],s:[['킹이나 큰 흑 기물이 2개 있어요','Two targets: the king or bigger pieces'],['공격할 내 기물이 있어요','You have a piece to attack with'],['한 번에 둘을 공격하는 칸이 있어요','One move attacks both']]},
- {id:'pn',ic:'📌',img:'images/ch-th-pin.webp',m:'4k3/3p4/8/4q3/8/8/5K2/R7',d:['뒤에 킹이나 더 큰 기물이 있어서 못 비키는 기물 공격','Attack a piece that has its king or a bigger piece behind it'],s:[['흑 기물 뒤에 킹이나 더 큰 기물이 한 줄로 있어요','A black piece in line with a bigger one behind it'],['룩, 비숍, 퀸 중 하나가 있어요','You have a rook, a bishop or a queen'],['그 줄로 들어가서 공격할 수 있어요','It can move onto that line']]},
+ {id:'pn',ic:'📌',img:'images/ch-th-pin.webp',m:'4k3/3p4/8/4q3/8/8/5K2/R7',d:['뒤에 킹이나 더 큰 기물이 있어서 못 비키는 기물 공격','Attack a piece that has its king or a bigger piece behind it'],s:[['흑 기물(폰 말고) 뒤에 킹이나 더 큰 기물이 한 줄로 있어요','A black piece (not a pawn), a bigger one in line behind it'],['룩, 비숍, 퀸 중 하나가 있어요','You have a rook, a bishop or a queen'],['그 줄로 들어가서 공격할 수 있어요','It can move onto that line']]},
  {id:'sm',ic:'🐴',img:'',m:'6rk/6pp/8/6N1/8/8/8/K7',d:['자기 기물에 꽉 막힌 킹을 나이트로 체크메이트','A knight mates a king boxed in by its own pieces'],s:[['흑 킹 옆 칸이 모두 자기 기물로 막혔어요','Every square next to the king is blocked by its own pieces'],['나이트가 있어요','There is a knight'],['나이트가 체크할 수 있어요','The knight can give check']]}];
 /*MAKE-TASKS-END*/
 /*MAKE-UI-START*/
@@ -8261,6 +8329,8 @@ function mkSt(){let m=S.mk;if(m&&m===MK_SEEN)return m;const o=x=>x&&typeof x==='
  for(const k in o(m.ok))if(m.ok[k])f.ok[k]=1;for(const k in o(m.min))if(m.min[k]>0&&m.min[k]<33)f.min[k]=m.min[k]|0;for(const k in o(m.dr)){const d=o(m.dr[k]);if(mkPlOK(d.p))f.dr[k]={p:d.p,t:d.t?8:0}}
  if(Array.isArray(m.book))for(const b of m.book.slice(0,MK_MAX)){if(!b||!mkPlOK(b.p))continue;const by=o(b.by),y={};for(const k in by)if(by[k]===0||by[k]===1)y[k]=by[k];f.book.push({id:b.id|0,p:b.p,t:b.t?8:0,s:MK_PICS[b.s]?b.s|0:0,nm:ChMakeSay.NAME[b.nm]?b.nm:'',k:b.k==='w'?'w':'m',d:typeof b.d==='string'?b.d.slice(0,10):'',by:y})}
  f.n=Math.max(f.n,...f.book.map(b=>b.id));S.mk=MK_SEEN=f;return f}
+// the line under the workshop on the home screen
+const mkTileSub=()=>{const d=MK_STEPS.reduce((a,s)=>a+mkDoneN(s),0),of=MK_ONE.length+MK_FIX.length+MK_PAT.length,b=mkSt().book.length;return `${L('내가 퍼즐을 만들어요','Make your own puzzles')} · ${d<of?'':'✅ '}${d}/${of}${b?` · 📔 ${b}`:''}`};
 const mkKey=(n,id)=>n+id,mkDone=(n,id)=>!!mkSt().ok[mkKey(n,id)],mkDoneN=s=>s.of?s.of.filter(x=>mkDone(s.n,x.id)).length:0;
 const mkNm=b=>tx(ChMakeSay.NAME[b.nm]||(b.k==='m'?['체크메이트','Checkmate']:['기물 얻기','Win a piece']));
 const mkFen=(p,t)=>p+(t?' b':' w')+' - - 0 1',mkCount=p=>p.replace(/[^a-z]/gi,'').length;
@@ -8300,19 +8370,14 @@ function mkTask(n,i,from){const s=MK_STEPS[n-1],x=s.of?s.of[i]:{id:'f'},m=mkSt()
 const mkGoal=()=>{const {n,x}=ED;if(n===1)return x.t;if(n===2)return ['고장 난 퍼즐이에요. 답이 딱 하나가 되게 고쳐 봐요!','This puzzle is broken. Mend it so that it has exactly one answer!'];return ['기물을 놓고 “해 보기”를 눌러요. 답이 딱 하나면 완성이에요!','Place pieces, then tap “Test it”. It is done when there is exactly one answer!']};
 const mkTitle=()=>{const {n,i,x}=ED,s=MK_STEPS[n-1];return n===3?`${x.ic} ${tx(ChMakeSay.NAME[x.id])}`:`${s.ic} ${tx(s.nm)}${s.of?` ${i+1}/${s.of.length}`:''}`};
 // is this board what the task asks for? r: what to say and draw; u: the answer to play
-function mkJudge(p=ED.p,t=ED.t){const {n,x}=ED,fen=mkFen(p,t),j=ChMake.judge(fen),W=ChMakeSay,want=n<3?x.g:n===3?x.id:'',mateG=want==='m'||/^(br|qh|la|sm)$/.test(want),pt=/^(m|)$/.test(want)?'':want,fit=j.ans.filter(a=>!pt||ChMake.patterns(fen,a.u).includes(pt)),no=r=>({ok:false,j,r});
- if(j.kind==='bad')return no(W.bad(j.bad[0],t));
- if(j.kind==='none'){const o=ChMake.near(fen);if(mateG)return no(W.noMate(fen,o));const w=ChMake.nearWin(fen,pt);if(!pt&&o&&(!w||o.run.length+o.take.length+o.block.length<3))return no(W.noMate(fen,o));return no(W.noWin(fen,w,pt))}
- const one=j.ans.length===1,m0=new Position(fen).fromUci(j.ans[0].u),arrow=[[m0.f,m0.t,'o']];
- if(want&&mateG!==(j.kind==='mate')){if(mateG){const o=ChMake.near(fen),r=W.noMate(fen,o);return no(r)}return no({t:[`여기에는 체크메이트가 있어요! 멋지지만 이번에는 ${W.NAME[pt][0]}만 남겨 봐요.`,`There is a checkmate here! Nice, but this time leave only a ${W.NAME[pt][1].toLowerCase()}.`],a:arrow,q:[]})}
- if(n===1&&fit.length)return {ok:true,j,u:fit[0].u,fen,many:j.ans.length};
- if(!one)return no(W.many(fen,j.ans,j.kind==='mate',pt));
- if(!fit.length){const q=ChMake.patterns(fen,j.ans[0].u)[0];return no({t:[`답은 딱 하나예요! 그런데 ${W.NAME[pt][0]} 모양은 아니에요.${q?` 이 모양의 이름은 “${W.NAME[q][0]}”예요.`.replace(/”예요/,()=>/[가-힣]$/.test(W.NAME[q][0])&&(W.NAME[q][0].charCodeAt(W.NAME[q][0].length-1)-0xac00)%28?'”이에요':'”예요'):''}`,`Exactly one answer! But it is not a ${W.NAME[pt][1].toLowerCase()}.${q?` This one is called “${W.NAME[q][1]}”.`:''}`],a:arrow,q:[]})}
- return {ok:true,j,u:j.ans[0].u,fen,many:1}}
-// a win of material is looked at once more by the strong engine, further ahead than the rule of the workshop (steps 3 and 4)
-function mkDeep(v){return askEngine('tryMove',v.fen,v.u,{ms:500}).then(d=>{if(!d||d.wd==null||d.wd<=.12)return null;const q=new Position(v.fen),b=d.best&&d.best!==v.u?q.fromUci(d.best):null;
- if(b&&d.bs-d.ps>150&&d.ps>-100){const w=ChMakeSay.mvW(v.fen,d.best);return {t:[`점수를 얻는 수예요. 그런데 더 멀리 보면 더 좋은 수가 있어요: ${w[0]}. 그 길을 막아 봐요.`,`That wins points. But looking further ahead, ${w[1]} is even better. Try to close that way.`],a:[[b.f,b.t,'g']],q:[]}}
- if(!d.reply)return null;q.make(q.fromUci(v.u));const r=q.fromUci(d.reply);if(!r)return null;const y=typeOf(r.p);return {t:[`가까이 보면 이기는 수예요. 그런데 더 멀리 보면 상대 ${ChMakeSay.J(ChMakeSay.KO[y],'이','가')} ${Chess.sqName(r.t)} 칸으로 가는 좋은 답이 있어요.`,`It wins at first. But looking further ahead, they have a strong answer: ${ChMakeSay.EN[y]} to ${Chess.sqName(r.t)}.`],a:[[r.f,r.t,'r']],q:[]}}).catch(()=>null)}
+const mkJudge=(p=ED.p,t=ED.t)=>ChMakeSay.test(mkFen(p,t),t,ED.n,ED.n<3?ED.x.g:ED.n===3?ED.x.id:'');
+// a win of points is looked at once more, further ahead than the rule of the workshop (steps 3 and 4): first for a forced
+// checkmate, then by the strong engine. d: what it found (tryMove). Null when the counted answer is good.
+function mkDeepSay(v,d){const q=new Position(v.fen),W=ChMakeSay,more=(u,mate)=>{const b=q.fromUci(u),w=W.mvW(v.fen,u);return {t:mate?[`점수를 얻는 수예요. 그런데 더 멀리 보면 체크메이트로 가는 길이 있어요: ${w[0]}. 그 길을 막아 봐요.`,`That wins points. But looking further ahead, ${w[1]} leads to checkmate. Try to close that way.`]:[`점수를 얻는 수예요. 그런데 더 멀리 보면 더 좋은 수가 있어요: ${w[0]}. 그 길을 막아 봐요.`,`That wins points. But looking further ahead, ${w[1]} is even better. Try to close that way.`],a:[[b.f,b.t,'g']],q:[]}};
+ const S=ChMake.soon(v.fen,v.u),M=ChMake.mateSoon(v.fen);if(S.win||M===v.u)return null;if(M)return more(M,true);
+ if(!S.lose&&(!d||d.wd==null))return null;const gap=d?d.bs-d.ps:0,better=d&&d.best&&d.best!==v.u;if(better&&!S.lose&&d.ps>-100&&(d.wd>.12||gap>=200))return more(d.best,d.bs>Chess.MATE-200);
+ const re=S.lose||(d.wd>.12?d.reply:null);if(!re)return null;q.make(q.fromUci(v.u));const r=q.fromUci(re);if(!r)return null;const y=typeOf(r.p);return {t:[`가까이 보면 점수를 얻는 수예요. 그런데 더 멀리 보면 상대 ${W.J(W.KO[y],'이','가')} ${Chess.sqName(r.t)} 칸으로 가는 좋은 답이 있어요.${S.lose?' 그러면 곧 체크메이트를 당해요.':''}`,`It wins points at first. But looking further ahead, they have a strong answer: ${W.EN[y]} to ${Chess.sqName(r.t)}.${S.lose?' Then they soon checkmate you.':''}`],a:[[r.f,r.t,'r']],q:[]}}
+const mkDeep=v=>askEngine('tryMove',v.fen,v.u,{ms:500}).catch(()=>null).then(d=>{try{return mkDeepSay(v,d)}catch(e){return null}});
 
 const mkTray=()=>ED.n<3?[...ED.x.tray]:[...'PNBRQpnbrq'];
 const mkFixed=s=>ED.n===1&&s!==ED.at; // step 1: only the child's own piece can be moved
@@ -8328,7 +8393,7 @@ function mkEdit(){const {n,x,ph,r,sel}=ED,fen=mkFen(ED.p,ED.t),tray=mkTray();let
   const row=tray.map(chip);mid=`<div class="mktray t${n<3?1:2}">${n===4?row.slice(0,5).join('')+`<button type="button" class="mkturn" data-mk="turn" aria-label="${ED.t?L('흑이 둘 차례','Black to move'):L('백이 둘 차례','White to move')}">${ED.t?'⚫':'⚪'}<small>${L('차례','to move')}</small></button>`+row.slice(5).join('')+`<span></span>`:n===3?row.join(''):row.join('')||`<small>${L('기물을 누르고, 옮길 칸을 눌러요','Tap a piece, then a new square')}</small>`}</div>`;
   const pickd=sel&&sel.s!=null&&!/k/i.test(MK_CH[new Position(fen).b[sel.s]]||'')&&!mkFixed(sel.s);
   btn=ib('undo','↩️',L('되돌리기','Undo'),!ED.u.length)+(pickd?ib('del','🗑️',L('이 기물 빼기','Take this piece away')):ib('reset','↺',L('처음 판으로','Start over'),ED.p===ED.p0))+ib('help','💡',L('도와줘요','Help me'))+`<button class="btn green mkgo" type="button" data-mk="test">▶ ${L('해 보기','Test it')}</button>`}
- $('v-make').innerHTML=`<div class="mk p-${ph} n${n}"><div class="card mksay" aria-live="polite"><small>${esc(mkTitle())}${n===4||ph==='play'?` · ${sideName(ED.t)} ${L('차례','to move')}`:''}</small>${say}</div><div class="mkboard" id="mkBoard"></div><div class="mkmid">${mid}</div><div class="mkbtns">${btn}</div></div>`;
+ $('v-make').innerHTML=`<div class="mk p-${ph} n${n}" data-coach-quiet><div class="card mksay" aria-live="polite"><small>${esc(mkTitle())}${n===4||ph==='play'?` · ${sideName(ED.t)} ${L('차례','to move')}`:''}</small>${say}</div><div class="mkboard" id="mkBoard"></div><div class="mkmid">${mid}</div><div class="mkbtns">${btn}</div></div>`;
  const box=$('mkBoard');
  if(ph==='edit'||ph==='busy'){MKB=mkDraw(box,fen,{edit:true});mkSvg(MKB,r);if(sel&&sel.s!=null)MKB.mark('sel',[sel.s]);if(ED.glow!=null)MKB.mark('hintT',[ED.glow])}
  else if(ph==='play'){MKB=mkDraw(box,fen);mkPlay(MKB,fen,ED.v.j.ans.filter(a=>n===1||a.u===ED.v.u),ED.v.j.kind==='mate',mkWon,mkSayOnly)}
@@ -8353,6 +8418,11 @@ function mkTap(s){if(!ED||ED.ph!=='edit')return;const c=mkAt(s),q=ED.sel;
  if(q&&q.ch){mkPut(q.ch,s);return}
  if(c)mkNo(['이 기물은 그대로 둬요. 아래에 있는 기물을 놓아요.','This piece stays where it is. Place the one below the board.']);else if(ED.n===1&&ED.x.tray.length===1)mkPut(ED.x.tray,s);else mkNo(mkTray().length?['먼저 아래에서 기물을 골라요.','First choose a piece below the board.']:['먼저 옮길 기물을 눌러요.','First tap the piece you want to move.'])}
 
+// a wrong try in a puzzle about points: the strong engine looks for a checkmate further ahead, so that a move that mates in a few
+// moves is not called worthless, nor one that gets mated harmless. Without the engine the count itself is said.
+function mkTried(fen,u,mate){const T=far=>ChMakeSay.tried(fen,u,mate,far);if(mate)return Promise.resolve(T());const E=askEngine('tryMove',fen,u,{ms:250}).catch(()=>null),M=Chess.MATE-200;
+ return Promise.race([E,new Promise(r=>setTimeout(r,1800,null))]).then(d=>T(d&&d.ps>M?{win:true}:d&&d.ps<-M&&d.reply?{lose:d.reply}:null)).catch(()=>T())}
+
 // ---- testing, and playing the answer
 function mkTest(){const v=mkJudge();ED.sel=null;ED.glow=null;
  if(!v.ok){ED.r=v.r;SFX.bad();mkRender();speak(tx(v.r.t));return}
@@ -8363,7 +8433,8 @@ function mkTest(){const v=mkJudge();ED.sel=null;ED.glow=null;
 // play one of the answers on board B; every other move is answered, explained and taken back
 function mkPlay(B,fen,ans,mate,done,say_){let sel=-1,busy=false,undo=null;const un=()=>{sel=-1;B.clear('sel','mv','cap')};
  const mv=m=>{un();const u=B.pos.uci(m),hit=ans.find(a=>a.u.slice(0,4)===u.slice(0,4));if(hit){busy=true;m=B.pos.fromUci(hit.u);B.play(m);B.mark('good',[m.t]);B.over=true;lbLater(()=>SFX.good(),150);lbLater(()=>done(hit.u),900);return}
-  busy=true;const r=ChMakeSay.tried(fen,u,mate);B.play(m);B.mark('bad',[m.t]);SFX.bad();say_(r.t);B.miss=(B.miss||0)+1;lbLater(()=>mkSvg(B,r),350);const back=()=>{if(!undo)return;clearTimeout(undo);undo=null;mkSvg(B,null);B.undo();busy=false};undo=lbLater(back,3600);B.back=back};
+  busy=true;B.play(m);B.mark('bad',[m.t]);SFX.bad();B.miss=(B.miss||0)+1;let out=true;const back=()=>{if(!out)return;out=false;clearTimeout(undo);undo=null;mkSvg(B,null);B.undo();busy=false};B.back=back;
+  mkTried(fen,u,mate).then(r=>{if(MKB!==B||B.over||!out)return;say_(r.t);lbLater(()=>mkSvg(B,r),350);undo=lbLater(back,4200)})};
  B.tap=s=>{if(B.over)return;if(busy){if(undo&&B.back)B.back();return}if(sel>=0){const L=B.pos.legal().filter(m=>m.f===sel&&m.t===s);if(L.length){mv(L.find(m=>ans.some(a=>a.u===B.pos.uci(m)))||L[0]);return}}
   const c=B.pos.b[s];if(c&&colorOf(c)===B.pos.turn){if(sel===s){un();return}un();sel=s;SFX.click();B.mark('sel',[s]);B.dots([s])}else{un();if(c)say_(['그건 상대 기물이에요. 내 기물을 먼저 눌러요.','That is the other side’s piece. Tap one of yours first.'])}};
  B.drag=(f,s)=>{if(B.over||busy)return;const m=B.pos.legal().find(m=>m.f===f&&m.t===s);if(m)mv(B.pos.legal().find(x=>x.f===f&&x.t===s&&ans.some(a=>a.u===B.pos.uci(x)))||m)};
@@ -8376,7 +8447,7 @@ function mkEx(first){const f=mkFen(ED.x.m,0),j=ChMake.judge(f);ED.exf=f;ED.exu=j
 function mkHelp(){const {n,x}=ED;ED.help++;if(n===3){mkEx();mkRender();speak(ED.why.L.map(tx).join(' '));return}
  if(n===4){ED.r={t:['생각해 봐요. 흑 킹이나 큰 기물을 먼저 놓고, 어떻게 공격할지 정해요. 3번 작전을 섞어도 좋아요!','Try this: place the black king or a big piece first, then decide how to attack it. You can mix in the patterns of step 3!'],a:[],q:[]};mkRender();speak(tx(ED.r.t));return}
  if(ED.help===1){ED.r={t:x.h,a:[],q:[]};if(n===1){const f=mkWith0(x.s),v=mkJudge(f,0);ED.glow=v.ok?Chess.sqOf(v.u.slice(2,4)):null}else ED.glow=Chess.sqOf(x.s.slice(-2));mkRender();speak(tx(x.h));return}
- ED.help=0;const p=mkWith0(x.s);ED.u.push([ED.p,ED.at,ED.t]);ED.p=p;ED.at=n===1?Chess.sqOf(x.s.slice(1)):-1;ED.sel=null;ED.glow=ED.n===2&&x.s[0]==='x'?null:Chess.sqOf(x.s.slice(-2));ED.r={t:['이렇게 하면 돼요. “해 보기”를 눌러서 확인해 봐요!','Here is one way. Tap “Test it” and see!'],a:[],q:[]};SFX.hint();mkRender();speak(tx(ED.r.t))}
+ ED.help=0;const p=mkWith0(x.s);ED.u.push([ED.p,ED.at,ED.t]);ED.p=p;ED.at=n===1?Chess.sqOf(x.s.slice(1)):-1;ED.sel=null;ED.glow=ED.n===2&&x.s[0]==='x'?null:Chess.sqOf(x.s.slice(-2));ED.r={t:[`이렇게 하면 돼요. ${x.w[0]}`,`Here is one way. ${x.w[1]}`],a:[],q:[]};SFX.hint();mkRender();speak(tx(ED.r.t))}
 // the task's own solution written on its first board: "Re1" adds, "xe1" takes away, "a8-e1" moves
 function mkWith0(s){const q=new Position(mkFen(ED.p0,0));if(s[0]==='x')q.b[Chess.sqOf(s.slice(1))]=0;else if(s.includes('-')){const [a,b]=s.split('-').map(Chess.sqOf);q.b[b]=q.b[a];q.b[a]=0}else q.b[Chess.sqOf(s.slice(1))]=mkPc(s[0]);return q.fen().split(' ')[0]}
 
@@ -8396,14 +8467,14 @@ function mkBudAsk(b){modal(`<h2>🤖 ${L('누구에게 낼까요?','Who should t
 function mkPass(){const b=mkBk(MK.id);if(!b){MK={scr:'book'};mkRender();return}
  $('v-make').innerHTML=`<div class="card mkpass"><div class="big">${MK_PICS[b.s]}</div><h2>${L('기기를 건네줘요','Hand over the device')}</h2><p>${L('친구나 가족에게 내 퍼즐을 내요. 답은 숨겨 뒀어요!','Let a friend or someone in your family try your puzzle. The answer is hidden!')}</p><button class="btn green cta" type="button" data-mk="ready">▶ ${L('풀 준비 됐어요','I’m ready to solve')}</button></div>`}
 function mkSolve(){const b=mkBk(MK.id);if(!b){MK={scr:'book'};mkRender();return}const fen=mkFen(b.p,b.t),j=ChMake.judge(fen),o=MK.bot!=null?botOf(MK.bot):null,ask=b.k==='m'?['한 수 만에 체크메이트!','Checkmate in one move!']:['기물을 얻는 가장 좋은 수를 찾아요!','Find the best move that wins points!'];
- const F=(sub,say,mid,btn)=>{$('v-make').innerHTML=`<div class="mk p-solve"><div class="card mksay" aria-live="polite"><small>${sub}</small>${say}</div><div class="mkboard" id="mkBoard"></div><div class="mkmid">${mid}</div><div class="mkbtns">${btn}</div></div>`},top=`${MK_PICS[b.s]} ${L(`${b.id}번 퍼즐`,`Puzzle ${b.id}`)} · ${sideName(b.t)} ${L('차례','to move')}`;
+ const F=(sub,say,mid,btn)=>{$('v-make').innerHTML=`<div class="mk p-solve" data-coach-quiet><div class="card mksay" aria-live="polite"><small>${sub}</small>${say}</div><div class="mkboard" id="mkBoard"></div><div class="mkmid">${mid}</div><div class="mkbtns">${btn}</div></div>`},top=`${MK_PICS[b.s]} ${L(`${b.id}번 퍼즐`,`Puzzle ${b.id}`)} · ${sideName(b.t)} ${L('차례','to move')}`;
  if(!j.ans.length){MK={scr:'book'};mkRender();return}const back=`<button class="btn ghost mkgo" type="button" data-mk="book">📔 ${L('책으로','Book')}</button>`,flip=!!b.t;
  const why=(u,head)=>{const W=ChMakeSay.why(fen,u);F(top,`<div class="mkwhy"><b class="mkname">${head}</b><ul>${W.L.map(t=>`<li>${esc(tx(t))}</li>`).join('')}</ul></div>`,mkKeyHTML(W),back+(o?`<button class="btn green mkgo" type="button" data-mk="bud" data-id="${b.id}">🤖 ${L('다른 친구','Another friend')}</button>`:''));const q=new Position(fen),m=q.fromUci(u);q.make(m);MKB=mkDraw($('mkBoard'),q.fen(),{flip,last:Chess.sqName(m.f)+Chess.sqName(m.t)});mkSvg(MKB,W);SFX.win();speak(W.L.map(tx).join(' '))};
  if(!o){F(top,`<p>${esc(tx(ask))}</p>`,'',`<button class="btn ghost mkgo" type="button" data-mk="showme">🤔 ${L('알려 줘요','Show me')}</button>`);MKB=mkDraw($('mkBoard'),fen,{flip});mkPlay(MKB,fen,j.ans,j.kind==='mate',(u,shown)=>why(u,shown?'💡 '+L('이렇게 풀어요','This is how'):'🎉 '+L('풀었어요!','Solved!')),mkSayOnly);speak(tx(ask));return}
  const nm=esc(o.name),T=MK;F(top,`<p>${pic(o.img,o.icon)} ${L(`${jo(nm,'이','가')} 생각하고 있어요…`,`${nm} is thinking…`)}</p>`,'',back);MKB=mkDraw($('mkBoard'),fen,{flip});const B=MKB,t0=Date.now();
  aiMove(new Position(fen),o.ai).then(u=>setTimeout(()=>{if(MK!==T||VIEW!=='make'||MKB!==B||!u)return;const m=B.pos.fromUci(u),ok=j.ans.some(a=>a.u.slice(0,4)===u.slice(0,4)&&(j.kind!=='mate'||ChMake.isMate(new Position(fen),m)));B.play(m);B.mark(ok?'good':'bad',[m.t]);if(mkBk(b.id)){b.by[o.id]=ok?1:b.by[o.id]?1:0;save()}
-  lbLater(()=>{if(ok){why(u,`${o.icon} ${L('찾았어요!','Found it!')}`);return}const r=ChMakeSay.tried(fen,u,j.kind==='mate'),w=ChMakeSay.mvW(fen,u);SFX.good();const t=[`${o.nm[0]}: “${w[0]}!” 답이 아니에요. ${r.t[0].replace(' 킹을 공격하는 수를 찾아봐요.','')}`,`${o.nm[1]}: “${w[1]}!” That is not the answer. ${r.t[1].replace(' Look for a move that attacks the king.','')}`];
-   const p=document.querySelector('#v-make .mksay p');if(p)p.innerHTML=`${pic(o.img,o.icon)} ${esc(tx(t))}`;mkSvg(B,r);speak(tx(t));document.querySelector('#v-make .mkbtns').innerHTML=back+`<button class="btn ghost mkib" type="button" data-mk="rebud" aria-label="${L('한 번 더 해 보라고 하기','Let them try again')}">↺</button><button class="btn green mkgo" type="button" data-mk="bud" data-id="${b.id}">🤖 ${L('다른 친구','Another friend')}</button>`},900)},Math.max(0,900-(Date.now()-t0))))}
+  lbLater(()=>{if(ok){why(u,`${o.icon} ${L('찾았어요!','Found it!')}`);return}mkTried(fen,u,j.kind==='mate').then(r=>{if(MK!==T||MKB!==B)return;const w=ChMakeSay.mvW(fen,u);SFX.good();const t=[`${o.nm[0]}: “${w[0]}!” 답이 아니에요. ${r.t[0].replace(' 킹을 공격하는 수를 찾아봐요.','')}`,`${o.nm[1]}: “${w[1]}!” That is not the answer. ${r.t[1].replace(' Look for a move that attacks the king.','')}`];
+   const p=document.querySelector('#v-make .mksay p');if(p)p.innerHTML=`${pic(o.img,o.icon)} ${esc(tx(t))}`;mkSvg(B,r);speak(tx(t));document.querySelector('#v-make .mkbtns').innerHTML=back+`<button class="btn ghost mkib" type="button" data-mk="rebud" aria-label="${L('한 번 더 해 보라고 하기','Let them try again')}">↺</button><button class="btn green mkgo" type="button" data-mk="bud" data-id="${b.id}">🤖 ${L('다른 친구','Another friend')}</button>`})},900)},Math.max(0,900-(Date.now()-t0))))}
 
 // ---------------- taps, drags and keys
 $('v-make').addEventListener('click',e=>{const sq=e.target.closest('.mkb .sq');if(sq){if(e.detail===0)mkSq(+sq.dataset.sq);return}

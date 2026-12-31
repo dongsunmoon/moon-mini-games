@@ -2193,7 +2193,7 @@ const INSTR_DEMO={
  drum:{h:[['kick',0],['hat',.25],['snare',.5],['hat',.75],['kick',1],['kick',1.25],['snare',1.5],['crash',1.9]]},
  tambourine:{h:[['tamb',0],['tamb',.3],['tamb',.6],['tamb',.75],['tamb',.9]]},triangle:{h:[['triangle',0],['triangle',.7]]},
  timpani:{h:[['timpani',0],['timpani',.5],['timpani',1]]},
- janggu:{h:[['jangguL',0],['jangguH',.45],['jangguH',.67],['jangguL',.9],['jangguH',1.35]]},
+ janggu:{h:[['jangguD',0],['jangguH',.45],['jangguH',.67],['jangguL',.9],['jangguH',1.35]]},
  buk:{h:[['buk',0],['buk',.5],['buk',.75],['buk',1]]},
  kkwaenggwari:{h:[['kkwaeng',0],['kkwaeng',.22],['kkwaeng',.44],['kkwaeng',.88]]},
  jing:{h:[['jing',0]]},
@@ -2796,7 +2796,7 @@ function playSample(S,v,m,t,dur,vol,out){
 // drum and percussion recordings: kind -> [file, gain, reverb]
 const DRUM_KIT={kick:['kick',1.4],snare:['snare',.8,.12],hat:['hihat',.6],ohat:['hihat-open',.5],tom:['tom',1.3,.1],crash:['cymbal',.6,.2],clap:['clap',.9,.1],
  wood:['woodblock',.6],shaker:['shaker',.65],tamb:['tambourine',.6,.1],triangle:['triangle',.6,.25],timpani:['timpani',1,.2],
- jangguL:['darbuka-low',.95,.12],jangguH:['darbuka-high',.8,.1],buk:['framedrum',1.2,.15],kkwaeng:['brakedrum',.7,.12],jing:['gong',.5,.25]};
+ buk:['framedrum',1.2,.15],kkwaeng:['brakedrum',.7,.12],jing:['gong',.5,.25]};
 let OPEN_HAT=null;
 function drumSample(k,t,vol,out){const P=SETS.perc,e=DRUM_KIT[k];if(!e||!P.buf)return false;const B=P.buf[e[0]];if(!B)return false;
  const g=AC.createGain();g.gain.value=vol*e[1];g.connect(out);if(e[2])send(g,e[2],out);
@@ -2834,8 +2834,9 @@ function synth(v,m,t,dur,vol,out){const f=hz(m),end=t+Math.max(.08,dur);
 const playChord=(v,ms,when,dur,vol,dest)=>ms.forEach(m=>play(v,m,when,dur,vol,dest));
 
 // ---------------------------------------------------------------- drums
-const DRUM_SYN={tamb:'shaker',timpani:'tom',jangguL:'tom',buk:'kick',jangguH:'wood'};
+const DRUM_SYN={tamb:'shaker',timpani:'tom',buk:'kick'};
 function drum(k,when,vol=.9,dest){const a=audioCtx();if(!a||!SND.on)return;const t=at(when),out=dest||MASTER;
+ const jg=k==='jangguD'?'D':k==='jangguL'?'K':k==='jangguH'?'d':'';if(jg){rwHit('janggu',jg,t,vol,out);return} // the janggu sounds the same everywhere
  if(DRUM_KIT[k]){try{if(drumSample(k,t,vol,out))return}catch(e){}if(!SETS.perc.buf)loadSet('perc')}
  if(k==='triangle'||k==='kkwaeng'||k==='jing'){synth('bell',k==='triangle'?100:k==='kkwaeng'?86:50,t,.1,vol*.6,out);return}
  try{switch(DRUM_SYN[k]||k){
@@ -5137,7 +5138,7 @@ RENDER.free=()=>{stopMetro();want([FREE.voice,'perc'],0);const lo=60+FREE.oct*12
    <div class="freekeys" id="freeKeys"></div>`
   :`<div class="kit">${[['kick','💥','쿵|Boom'],['snare','🥁','짝|Snare'],['hat','✨','칫|Hi-hat'],['ohat','💫','치이|Open hat'],['tom','🪘','둥|Tom'],['crash','🌟','챙|Crash'],['clap','👏','짝짝|Clap'],['wood','🪵','딱|Wood block'],['shaker','🧂','착착|Shaker']].map(([k,ic,n])=>`<button type="button" class="kpad" data-k="${k}"><span>${ic}</span><small>${esc(T(n))}</small></button>`).join('')}</div>
    <h3 class="kith">${L('여러 나라 타악기','Percussion from around the world')}</h3>
-   <div class="kit">${[['tamb','tambourine','탬버린|Tambourine'],['triangle','triangle','트라이앵글|Triangle'],['timpani','timpani','팀파니|Timpani'],['jangguL','janggu','장구 쿵|Janggu low'],['jangguH','janggu','장구 덕|Janggu high'],['buk','buk','북|Buk'],['kkwaeng','kkwaenggwari','꽹과리|Kkwaenggwari'],['jing','jing','징|Jing']].map(([k,i,n])=>`<button type="button" class="kpad kpad2" data-k="${k}"><span>${instrPic(i)}</span><small>${esc(T(n))}</small></button>`).join('')}</div>`}
+   <div class="kit">${[['tamb','tambourine','탬버린|Tambourine'],['triangle','triangle','트라이앵글|Triangle'],['timpani','timpani','팀파니|Timpani'],['jangguD','janggu','장구 덩|Janggu both'],['jangguL','janggu','장구 쿵|Janggu low'],['jangguH','janggu','장구 덕|Janggu high'],['buk','buk','북|Buk'],['kkwaeng','kkwaenggwari','꽹과리|Kkwaenggwari'],['jing','jing','징|Jing']].map(([k,i,n])=>`<button type="button" class="kpad kpad2" data-k="${k}"><span>${instrPic(i)}</span><small>${esc(T(n))}</small></button>`).join('')}</div>`}
   <div class="card metro"><button class="btn ${FREE.metro?'gold':'ghost'} small" id="metBtn" type="button">⏱️ ${L('메트로놈','Metronome')} ${FREE.metro?L('켜짐','On'):L('꺼짐','Off')}</button><input type="range" id="bpm" min="50" max="160" value="${FREE.bpm}"><b id="bpmV">${FREE.bpm}</b></div></div>`;
  const v=$('v-free');v.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{FREE.tab=b.dataset.tab;RENDER.free()}));
  if(FREE.tab==='keys'){v.querySelectorAll('[data-voice]').forEach(b=>b.addEventListener('click',()=>{FREE.voice=b.dataset.voice;v.querySelectorAll('.vc').forEach(x=>x.classList.toggle('on',x===b));want([FREE.voice],2000).then(()=>play(FREE.voice,67+freeShift(),0,.6,.8))}));
@@ -5798,16 +5799,19 @@ function rwS(){let R=S.rw;if(!R||typeof R!=='object'||Array.isArray(R))R=S.rw={}
 const RW_PATH={D:'M20 6a14 14 0 1 0 .01 0M20 1V39',K:'M20 6a14 14 0 1 0 .01 0',d:'M20 5V35',g:'M13 9V19M22 5V35',r:'M20 3c-8 4-8 5 0 8.500s8 5 0 8.500s-8 5 0 8.500s8 5 0 8.500'};
 const rwSym=(i,k,cls='')=>i==='janggu'&&RW_PATH[k]?`<svg class="rwsym ${cls}" viewBox="0 0 40 40" aria-hidden="true"><path d="${RW_PATH[k]}" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>`:'';
 // ---- sound. The janggu is synthesized: the left head low and round, the right head high and dry (bamboo stick on thin skin)
-function rwKung(t,v,out){const e=env(t,v*.8,.003,0,.11,out);send(e,.12,out);const o=osc('sine',120,t,t+.75,e);o.frequency.setValueAtTime(138,t);o.frequency.exponentialRampToValueAtTime(92,t+.09);
- const e2=env(t,v*.3,.002,0,.05,out);osc('sine',196,t,t+.4,e2);osc('triangle',312,t,t+.25,e2,.35);const n=env(t,v*.35,.001,0,.012,out);noiseSrc(t,.08,filt('lowpass',700,.6,n))}
-function rwDeok(t,v,out){const n=env(t,v*.8,.0008,0,.011,out);noiseSrc(t,.09,filt('bandpass',2700,.8,n));const e=env(t,v*.42,.001,0,.038,out);send(e,.14,out);const o=osc('triangle',430,t,t+.3,e);o.frequency.setValueAtTime(470,t);o.frequency.exponentialRampToValueAtTime(385,t+.05);
- osc('sine',905,t,t+.2,e,.45);const c=env(t,v*.16,.0008,0,.007,out);osc('square',1750,t,t+.04,c)}
-const RW_VOL=.72; // keeps the fullest loop with a child playing on top below clipping
+// A small phone speaker plays almost nothing under about 400 Hz, so the left head also gets overtones of its low note (the ear
+// still hears it as low) and rings on; the stick side is high and over at once. So 덩 = attack + long ring, 쿵 = soft and long, 덕 = short and dry.
+function rwKung(t,v,out){const e=env(t,v*.5,.004,0,.12,out);send(e,.12,out);const o=osc('sine',116,t,t+.85,e);o.frequency.setValueAtTime(134,t);o.frequency.exponentialRampToValueAtTime(108,t+.09);
+ [[2,.2,.14],[3,.16,.13],[4,.15,.12],[5,.1,.1],[6,.05,.07]].forEach(([k,g,d])=>{const x=osc('sine',112*k,t,t+d*6,env(t,v*g,.005,0,d,out));x.frequency.setValueAtTime(130*k,t);x.frequency.exponentialRampToValueAtTime(110*k,t+.08)});
+ const n=env(t,v*.22,.001,0,.014,out);noiseSrc(t,.08,filt('lowpass',600,.6,n))}
+function rwDeok(t,v,out){const n=env(t,v*.8,.0008,0,.009,out);noiseSrc(t,.07,filt('bandpass',3400,.8,n));const e=env(t,v*.42,.001,0,.024,out);send(e,.08,out);const o=osc('triangle',800,t,t+.16,e);o.frequency.setValueAtTime(860,t);o.frequency.exponentialRampToValueAtTime(740,t+.04);
+ osc('sine',1630,t,t+.12,e,.5);const c=env(t,v*.16,.0008,0,.006,out);osc('square',2300,t,t+.04,c)}
+const RW_VOL=.62; // keeps the fullest loop with a child playing on top below clipping
 // one stroke. dur: how long a roll lasts. live: the child's own tap (the grace note of 기덕 sounds at once, its main stroke a moment later)
 function rwHit(i,k,when,vol=1,dest,dur=.4,live=false){const a=audioCtx();if(!a||!SND.on)return;const x=rwI(i).s[k];if(!x)return;
  if(i!=='janggu'){const v=vol*(x.v||1);if(x.m)play('mallet',x.m,when,.5,v*.75,dest);else drum(x.d,when,v*.85,dest);return}
  const t=at(when),out=dest||MASTER;try{
-  if(k==='K'||k==='D')rwKung(t,vol*(k==='D'?.92:1),out);if(k==='D'||k==='d')rwDeok(t,vol*(k==='D'?.85:.95),out);
+  if(k==='K'||k==='D')rwKung(t,vol,out);if(k==='D'||k==='d')rwDeok(t,vol*(k==='D'?1:.95),out);
   if(k==='g'){const g=.065;if(live){rwDeok(t,vol*.4,out);rwDeok(t+g,vol,out)}else{if(t-g>a.currentTime)rwDeok(t-g,vol*.4,out);rwDeok(t,vol,out)}}
   if(k==='r'){const d=Math.min(.85,Math.max(.2,dur));[[0,.85],[.27,.5],[.52,.44],[.75,.38]].forEach(([f,v])=>rwDeok(t+f*d,vol*v,out))}}catch(e){}}
 // a roll lasts two boxes when the next one in its group is free, else one
@@ -5970,7 +5974,7 @@ RENDER.rws=()=>{rwStop();if(RW.offP){RW.offP();RW.offP=null}const s=RW.s=RW.s||r
  const line=ear?[s.i===s.steps.findIndex(x=>x.k==='ear')?'이제 귀로 맞혀요. 잘 듣고 똑같이 쳐 봐요! 천천히 해도 돼요.':'한 번 더! 잘 듣고 똑같이 쳐 봐요.',s.i===s.steps.findIndex(x=>x.k==='ear')?'Now use your ears. Listen, then play the same sounds. Take your time!':'One more! Listen, then play the same sounds.']:RW_MEET[q.s];
  v.innerHTML=`<div class="rw rwstroke"><div class="rwsteps" aria-hidden="true">${s.steps.map((x,i)=>`<i class="${i<s.i?'done':i===s.i?'on':''}"></i>`).join('')}</div><div class="card">${rwTalk('boom',L(...line))}
   <div class="rwshow">${ear?`<div class="rwear">${s.seq.map((_,i)=>`<span class="rwc" data-e="${i}">?</span>`).join('')}</div>`:`<div class="rwbig" style="--c:${RW_I.janggu.s[q.s].c}">${rwSym('janggu',q.s)}<b>${esc(rwNm('janggu',q.s))}</b></div>${instrPic('janggu')}`}</div>
-  <div class="tw-btns"><button class="btn ghost small" type="button" data-rw="hear">🔊 ${L('다시 듣기','Hear it again')}</button>${ear?`<button class="btn ghost small" type="button" data-rw="showme">👀 ${L('알려 줘요','Show me')}</button>`:`<span class="rwtaps" aria-hidden="true"><i></i><i></i><i></i></span>`}<button class="btn green small hidden" type="button" data-rw="next">${s.i===s.steps.length-1?L('다 했어요!','Done!'):L('다음 ▶','Next ▶')}</button></div></div>
+  <div class="tw-btns"><button class="btn ghost small" type="button" data-rw="hear">🔊 ${L('다시 듣기','Hear it again')}</button>${ear?`<button class="btn ghost small" type="button" data-rw="showme">👀 ${L('알려 줘요','Show me')}</button><button class="btn ghost small" type="button" data-rw="cmp">👂 ${L('소리 비교하기','Compare the sounds')}</button>`:`<span class="rwtaps" aria-hidden="true"><i></i><i></i><i></i></span>`}<button class="btn green small hidden" type="button" data-rw="next">${s.i===s.steps.length-1?L('다 했어요!','Done!'):L('다음 ▶','Next ▶')}</button></div></div>
   <p class="sub rwseat">🪑 ${L('앉아서 본 장구: 왼쪽 북편 · 오른쪽 채편','The drum as you see it when you sit and play')}</p><div class="hw rwpadbox">${rwPads('janggu',s.used)}</div></div>`;
  RW.offP=rwPadsOn(v.querySelector('.rwpadbox'),'janggu',s.used,rwsTap);
  if(!ear)v.querySelector(`.rwpad[data-k="${q.s}"]`).classList.add('glow');
@@ -5987,10 +5991,11 @@ function rwsTap(k){const s=RW.s;if(!s)return;const q=s.steps[s.i],pf=performance
  if(!hit&&want==='D'&&'Kd'.includes(k)&&!two){clearTimeout(s.tm);s.tm=setTimeout(()=>{if(VIEW==='rws'&&RW.s===s&&s.steps[s.i]===q&&s.seq[s.ok]==='D')rwsWrong(k,'D')},170);return}clearTimeout(s.tm);
  if(hit){rwsFill(s.ok,want);s.ok++;if(s.ok===s.seq.length){SFX.good();rwSay('맞았어요! 귀가 정말 좋네요.','You got it! What good ears.');next()}return}
  rwsWrong(k,want)}
-function rwsWrong(k,want){const nm=x=>rwNm('janggu',x),low=x=>x==='K',tip=low(want)?['낮아요','low']:want==='D'?['낮은 소리와 높은 소리가 함께 나요','low and high together']:want==='r'?['또르르 굴러요','a rolling sound']:want==='g'?['높은 소리 앞에 아주 짧은 소리가 붙어요','high, with a tiny sound just before']:['높은 소리 하나예요','one high sound'];
+function rwsWrong(k,want){const nm=x=>rwNm('janggu',x),low=x=>x==='K',tip=low(want)?['낮고 길게 울려요','low, and it rings on']:want==='D'?['‘딱’ 하는 높은 소리와 낮은 울림이 함께 나요','a high tap and a low ring together']:want==='r'?['또르르 굴러요','a rolling sound']:want==='g'?['높은 소리 앞에 아주 짧은 소리가 붙어요','high, with a tiny sound just before']:['높고 짧아요','high and short'];
  rwSay(`친 소리는 ${nm(k)}. 이번 소리는 ${tip[0]}. 다시 들어 봐요!`,`You played ${nm(k)}. This one is ${tip[1]}. Listen again!`);const s=RW.s;setTimeout(()=>{if(VIEW==='rws'&&RW.s===s&&s.ok<s.seq.length)rwsHear()},LANG==='en'?3600:3900)}
 $('v-rws').addEventListener('click',e=>{const b=e.target.closest('[data-rw]');if(!b||!RW.s)return;const a=b.dataset.rw,s=RW.s;
  if(a==='hear'){stopVoice();rwsHear()}
+ else if(a==='cmp'){stopVoice();rwStop();const my=RWN,ks=s.used;ensureAudio().then(()=>ks.forEach((k,i)=>setTimeout(()=>{if(my!==RWN||VIEW!=='rws'||RW.s!==s)return;rwHit('janggu',k,0,1,null,.45);const p=document.querySelector(`#v-rws .rwpad[data-k="${k}"]`);if(p){p.classList.add('glow');setTimeout(()=>p.classList.remove('glow'),700)}},i*900)))}
  else if(a==='showme'){stopVoice();s.show=true;s.seq.forEach((k,i)=>{if(i>=s.ok)rwsFill(i,k,true)});rwsHear()}
  else if(a==='next'){SFX.click();if(s.i<s.steps.length-1){s.i++;RENDER.rws();return}
   const R=rwS(),was=R.st|0,to=was<3?3:5;R.st=Math.max(was,to);RW.s=null;mbLearnt(['장구 소리와 치는 법','Janggu strokes']);const af=RW.after;RW.after=null;const nj=af&&RW_J[af].st<=R.st?af:was<3?'jajin':'gut';

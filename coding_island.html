@@ -25,7 +25,9 @@ const L=(ko,en)=>LANG==='en'?en:ko;
 // LR keeps the learning record that the parents' report (report.html) reads. Each game has one record per player,
 // stored under its save prefix + "learn", so the profile script files it as "...@profileId". It holds:
 // · days: play time in seconds and right/wrong answers per day (the last 120 days). Time counts only while the
-//   page is visible and the player touched or typed in the last 2 minutes.
+//   page is visible and the player touched or typed in the last 2 minutes. Answers marked on a paper worksheet are kept
+//   apart as .pr / .pw, and the worksheet studio (?paper=1, a grown-up's page) counts no time; ps: the day this began
+//   (report.html takes them out of older days with the sheets' history).
 // · sum: the game's own summary of skills, built by the function passed to LR.set() (see _src/report/SPEC.md).
 // · when: the day each skill first reached "mastered" ('' = before the record started).
 // · sk: right/wrong counts per skill, from coachAnswer(ok,skillId); skw: the same per week (Monday's date, 12 weeks).
@@ -58,8 +60,8 @@ if(MG_SHOT&&!window.__mgShotShim){window.__mgShotShim=1;try{const P=Storage.prot
 const LR=(()=>{const f=(location.pathname.split('/').pop()||'').replace(/\.html$/,'');
  const KEY={math_aquarium:'mathAquarium.learn',science_guardians:'scienceGuardians.learn',music_academy:'musicAcademy.learn',chess_knights:'chessKnights.learn',detective_game:'little-detective-learn',marble_rush_3d:'marbleRush.learn',coding_island:'pythonIsland.learn',python_island:'pythonIsland.learn'}[f];
  const day=()=>new Date().toLocaleDateString('en-CA'),dnum=d=>Math.round(Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10))/864e5),week=(n=0)=>{const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7-7*n);return d.toLocaleDateString('en-CA')};
- const two=x=>Array.isArray(x)?x.slice(0,2).map(v=>String(v==null?'':v).slice(0,140)):undefined;let R=null,fn=null,off=!KEY||!!MG_SHOT,dirty=false,last=0,watching=false;
- const load=()=>{if(R)return R;try{R=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}if(!R||R.v!==1)R={v:1,days:{},when:{}};return R};
+ const two=x=>Array.isArray(x)?x.slice(0,2).map(v=>String(v==null?'':v).slice(0,140)):undefined;let R=null,fn=null,off=!KEY||!!MG_SHOT,desk=(()=>{try{return new URLSearchParams(location.search).get('paper')==='1'}catch(e){return false}})(),dirty=false,last=0,watching=false;
+ const load=()=>{if(R)return R;try{R=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}if(!R||R.v!==1)R={v:1,days:{},when:{}};if(!R.ps)R.ps=day();return R};
  const today=()=>{const r=load(),d=day();return r.days[d]||(r.days[d]={s:0,r:0,w:0})};
  const save=()=>{if(off)return;const r=load();
   if(fn){try{const s=fn();if(s){const first=!r.sum,d=day();r.sum=s;(s.areas||[]).forEach(a=>(a.skills||[]).forEach(k=>{if(k.st===2&&r.when[k.id]==null)r.when[k.id]=first?'':d}))}}catch(e){}}
@@ -67,11 +69,11 @@ const LR=(()=>{const f=(location.pathname.split('/').pop()||'').replace(/\.html$
   const old=week(12);if(r.mem&&r.mem.w)for(const w in r.mem.w)if(w<old)delete r.mem.w[w];for(const k in r.skw||{}){for(const w in r.skw[k])if(w<old)delete r.skw[k][w];if(!Object.keys(r.skw[k]).length)delete r.skw[k]}
   r.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(r))}catch(e){}dirty=false};
  ['pointerdown','keydown','touchstart','wheel'].forEach(e=>addEventListener(e,()=>{last=Date.now()},{passive:true,capture:true}));
- setInterval(()=>{if(off||document.hidden||Date.now()-last>(watching?300000:120000))return;const t=today();if(watching)t.v=(t.v|0)+10;else t.s+=10;dirty=true},10000);
+ setInterval(()=>{if(off||desk||document.hidden||Date.now()-last>(watching?300000:120000))return;const t=today();if(watching)t.v=(t.v|0)+10;else t.s+=10;dirty=true},10000);
  setInterval(()=>{if(dirty)save()},30000);
  addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden&&dirty)save()});
  return {
-  ans(ok,skill,item,src){if(off)return null;const t=today(),r=load(),i=ok?0:1;ok?t.r++:t.w++;let chk=null;
+  ans(ok,skill,item,src){if(off)return null;const t=today(),r=load(),i=ok?0:1,ct=src==='p'?(ok?'pr':'pw'):ok?'r':'w';t[ct]=(t[ct]|0)+1;let chk=null;
    if(skill!=null){const d=day(),ld=r.ld||(r.ld={}),prev=ld[skill],had=(r.sk&&r.sk[skill]?r.sk[skill][0]:0)||(r.kn&&r.kn[skill]?1:0);
     if(prev&&prev<d&&had>0){const gap=dnum(d)-dnum(prev),m=r.mem||(r.mem={b:{},w:{},lg:[],st:0}),b=gap<=2?1:gap<=6?3:gap<=20?7:21,w=week();
      (m.b[b]||(m.b[b]=[0,0]))[i]++;(m.w[w]||(m.w[w]=[0,0]))[i]++;if(ok)m.st++;m.lg.push([d,String(skill).slice(0,40),gap,ok?1:0,src==='p'?'p':'g']);if(m.lg.length>150)m.lg.splice(0,m.lg.length-150);chk={gap,ok:!!ok}}
@@ -1820,6 +1822,9 @@ button.rbm:hover{border-color:#ffb020}.rbm b{font-size:14px;line-height:1.25}.rb
 .modal.sdbuy{--mg-accent:var(--leaf);--mg-accent-dk:var(--leaf-d)}.modal.sdbuy .mg-buy-no{background:#e9f6f3;color:var(--deep)}.modal.sdbuy .mg-buy-pic .em{font-size:64px;line-height:1}.modal.sdbuy .mg-buy-name{margin-bottom:2px}.modal.sdbuy .sdkind{margin:0 0 10px;font-size:14px;font-weight:800}
 @media (max-width:420px){.dk-t b{font-size:14px}.sdgrid{grid-template-columns:repeat(auto-fill,minmax(100px,1fr))}}
 @media (max-height:500px){.dk-in{padding:5px 8px;gap:4px 6px}.dk-pic,.dk-pic .dkimg{width:38px;height:38px}.dk-t small{display:none}}
+/* a turned phone: the placing bar stands at the left side, so that no spot lies under it (robotshop.js dkFit) */
+@media (max-height:500px) and (min-width:560px){.rb-dk{right:auto;bottom:8px;width:214px;align-items:flex-start}.dk-in{max-height:100%;overflow-y:auto;border-width:2px;border-radius:16px;padding:5px 7px;gap:4px 6px;box-sizing:border-box}.dk-pic,.dk-pic .dkimg{width:30px;height:30px}.dk-t{flex:1 1 90px}.dk-t b{font-size:14px;line-height:1.15}
+ .dk-nav{flex:1 1 100%;justify-content:space-between}.dk-acts{flex:1 1 100%;gap:4px}.dk-acts .btn{min-height:44px;padding:4px 8px;font-size:14px;line-height:1.15}.dk-code{font-size:11.5px;padding:3px 5px;border-width:1px}}
 @media (prefers-reduced-motion:reduce){.rb-dkb.new,.sdc.gift,.dk-in{animation:none}}
 /* village decorations (shop.js vdeco*): tap one on the map to move it; while moving, every plot glows with its number */
 button.vm.deco{pointer-events:auto;min-width:48px;min-height:48px;cursor:pointer;z-index:2}
@@ -7430,7 +7435,7 @@ function stop(){if(!Y)return;document.body.style.removeProperty('--mg-toast-top'
 // zoom: phones see part of the room and the camera follows the child; a screen 600px or wider (a tablet, even upright)
 // zooms out until the whole room, its sign and the tables fit the width (about 930 room pixels), but never below .8;
 // there the name tags grow so they still show at 12px or more
-function resize(){if(!Y)return;const r=Y.el.cv.getBoundingClientRect(),cw=Math.max(1,r.width),ch=Math.max(1,r.height);Y.cw=cw;Y.ch=ch;Y.k=cl(Math.min(cw/330,ch/600),.8,1.35);if(cw>=600)Y.k=Math.max(ch<300?.66:.8,Math.min(Y.k,cw/930));Y.big=cw>=600;   // a turned phone is only about 200px high here: zoom out so a robot and the tables show together
+function resize(){if(!Y)return;const r=Y.el.cv.getBoundingClientRect(),cw=Math.max(1,r.width),ch=Math.max(1,r.height);Y.cw=cw;Y.ch=ch;Y.k=cl(Math.min(cw/330,ch/600),.8,1.35);if(cw>=600)Y.k=Math.max(ch<300?.66:.8,Math.min(Y.k,cw/930));Y.k0=Y.k;Y.big=cw>=600;   // a turned phone is only about 200px high here: zoom out so a robot and the tables show together
  
  const dpr=Math.min(window.devicePixelRatio||1,2);Y.dpr=dpr;Y.el.cv.width=Math.round(cw*dpr);Y.el.cv.height=Math.round(ch*dpr);Y.still0=0}
 const iso=(x,y)=>[(x-y)*TW/2,(x+y)*TH/2];
@@ -8161,8 +8166,9 @@ function tutFocus(hw,hh){const s=st(),r=Y.robots[0];if(Y.walked||s.tut.taught||!
  const [rx,ry]=iso(r.x+.5,r.y+.5),[px,py]=iso(Y.me.x,Y.me.y),ty=ry-40;
  return Math.abs(px-rx)<hw*1.5&&Math.abs(py-ty)<hh*1.4?[(px+rx)/2,(py+ty)/2]:[rx,ty]}
 function draw(){const c=Y.ctx,me=Y.me,dec=lvOf('decor'),sg=lvOf('sign');c.lineJoin='round';if(me.moving||(Y.joy&&Y.joy.on))Y.walked=1;
- const hw=Y.cw/2/Y.k,hh=Y.ch/2/Y.k,[mx,my]=dkFocus()||tutFocus(hw,hh)||iso(me.x,me.y),x0=-MH*TW/2+hw-40,x1=MW*TW/2-hw+120,y0=-110+hh-90,y1=(MW+MH)*TH/2-hh+(Y.dk?110:28);
- const wx=x0>x1?(x0+x1)/2:cl(mx,x0,x1),wy=y0>y1?(y0+y1)/2:cl(my,y0,y1);Y.cam[0]+=(wx-Y.cam[0])*.1;Y.cam[1]+=(wy-Y.cam[1])*.1;
+ {const f=dkFit(),k=f?f.k:Y.k0;Y.k=Y.rm||Math.abs(k-Y.k)<.004?k:Y.k+(k-Y.k)*.18}
+ const hw=Y.cw/2/Y.k,hh=Y.ch/2/Y.k,[mx,my]=dkFocus()||tutFocus(hw,hh)||iso(me.x,me.y),x0=-MH*TW/2+hw-40,x1=MW*TW/2-hw+120,y0=-110+hh-90-(Y.dk?(Y.el.dk.offsetHeight||0)/Y.k:0),y1=(MW+MH)*TH/2-hh+(Y.dk?110:28);
+ const fit=!!dkFit(),wx=fit?mx:x0>x1?(x0+x1)/2:cl(mx,x0,x1),wy=fit?my:y0>y1?(y0+y1)/2:cl(my,y0,y1);Y.cam[0]+=(wx-Y.cam[0])*.1;Y.cam[1]+=(wy-Y.cam[1])*.1;
  c.setTransform(Y.dpr,0,0,Y.dpr,0,0);c.fillStyle='#7fd6c2';c.fillRect(0,0,Y.cw,Y.ch);
  c.setTransform(Y.dpr*Y.k,0,0,Y.dpr*Y.k,Y.dpr*(Y.cw/2-Y.cam[0]*Y.k),Y.dpr*(Y.ch*.5-Y.cam[1]*Y.k));
  // sandy path and grass outside, island style
@@ -8404,8 +8410,14 @@ function dkMarks(c){const d=Y.dk;if(!d)return;const pulse=Y.rm?.7:.5+.5*Math.sin
   const r=foc?17:14;c.fillStyle=foc?'#ffd23f':mine?'#33c46b':'#ffffff';c.beginPath();c.arc(x,y,r,0,TAU);c.fill();c.strokeStyle=foc?'#a36a00':'rgba(0,0,0,.18)';c.lineWidth=2;c.stroke();c.lineWidth=1;
   c.fillStyle=mine&&!foc?'#ffffff':'#24304a';c.font=`900 ${foc?18:15}px ${TF}`;c.textAlign='center';c.textBaseline='middle';c.fillText(mine?'✓':String(i+1),x,y+1);
   if(foc&&!Y.rm)emo(c,'⬇️',x,y-r-16+Math.sin(Y.t*6)*4,20)})}
+// on a low screen (a turned phone) the placing bar stands at the left side (robotshop.css has the same rule) and the camera shows every spot
+// of this kind beside it at once: {k: the zoom, x, y: where the camera looks}; null on other screens
+const DK_LOW=matchMedia('(max-height:500px) and (min-width:560px)');
+function dkFit(){const d=Y.dk;if(!d||!DK_LOW.matches)return null;const p=d.list.map(dkAt).filter(Boolean).map(dkTapXY),xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ const bar=Y.el.dk.firstElementChild,side=bar?bar.offsetWidth+16:0,k=Math.min(Y.k0,(Y.cw-side-76)/(x1-x0||1),(Y.ch-84)/(y1-y0||1));   // room for the numbers, and for the arrow above the chosen one
+ return {k,x:(x0+x1)/2-side/2/k,y:(y0+y1)/2-10/k}}
 // the camera looks at the chosen spot while placing, and at a just-placed thing for a moment
-function dkFocus(){const d=Y.dk,sh=Y.dkShow;let slot=null,off=[0,0];if(d){slot=d.list[d.i];off=d.off}else if(sh&&Y.t<sh.until)slot=sh.slot;else return null;const a=dkAt(slot);if(!a)return null;const [x,y]=dkTapXY(a),bar=d?(Y.el.dk.offsetHeight||0)/2/Y.k:0;return [x+off[0],y+off[1]+(a.k==='c'?40:0)-bar]}
+function dkFocus(){const d=Y.dk,sh=Y.dkShow,f=dkFit();if(f)return [f.x+d.off[0],f.y+d.off[1]];let slot=null,off=[0,0];if(d){slot=d.list[d.i];off=d.off}else if(sh&&Y.t<sh.until)slot=sh.slot;else return null;const a=dkAt(slot);if(!a)return null;const [x,y]=dkTapXY(a),bar=d?(Y.el.dk.offsetHeight||0)/2/Y.k:0;return [x+off[0],y+off[1]+(a.k==='c'?40:0)-bar]}
 // ---- placing
 function dkStart(id,tries=0){if(!SD_BY[id]||!st().dc.own.includes(id))return false;
  if(VIEW!=='home'||!Y){if(tries>3)return false;if(VIEW!=='home')go('home');setTimeout(()=>dkStart(id,tries+1),450);return true}
@@ -8421,7 +8433,7 @@ function dkBar(keep){const d=Y.dk;if(!d)return;const it=SD_BY[d.id],s=d.list[d.i
   ${dc.code?`<code class="dk-code">${esc(sdLine(d.id,s))}</code>`:''}</div>`;
  if(keep){const b=Y.el.dk.querySelector(`[data-dk=${keep}]`);if(b)try{b.focus({preventScroll:true})}catch(e){}}
  // toasts go under the placing bar while it covers the shop's top bar
- const r=Y.el.dk.getBoundingClientRect();if(r.height)document.body.style.setProperty('--mg-toast-top',Math.round(r.bottom+8)+'px')}
+ const r=Y.el.dk.getBoundingClientRect();if(r.height&&!DK_LOW.matches)document.body.style.setProperty('--mg-toast-top',Math.round(r.bottom+8)+'px')}
 function dkAct(a){const d=Y.dk;if(!d)return;
  if(a==='prev'||a==='next'){sfx('tap');d.i=(d.i+(a==='next'?1:d.list.length-1))%d.list.length;d.off=[0,0];dkBar(a);return}
  if(a==='put'){dkPut(d.id,d.list[d.i]);return}

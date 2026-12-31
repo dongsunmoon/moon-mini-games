@@ -25,7 +25,9 @@ const L=(ko,en)=>LANG==='en'?en:ko;
 // LR keeps the learning record that the parents' report (report.html) reads. Each game has one record per player,
 // stored under its save prefix + "learn", so the profile script files it as "...@profileId". It holds:
 // · days: play time in seconds and right/wrong answers per day (the last 120 days). Time counts only while the
-//   page is visible and the player touched or typed in the last 2 minutes.
+//   page is visible and the player touched or typed in the last 2 minutes. Answers marked on a paper worksheet are kept
+//   apart as .pr / .pw, and the worksheet studio (?paper=1, a grown-up's page) counts no time; ps: the day this began
+//   (report.html takes them out of older days with the sheets' history).
 // · sum: the game's own summary of skills, built by the function passed to LR.set() (see _src/report/SPEC.md).
 // · when: the day each skill first reached "mastered" ('' = before the record started).
 // · sk: right/wrong counts per skill, from coachAnswer(ok,skillId); skw: the same per week (Monday's date, 12 weeks).
@@ -58,8 +60,8 @@ if(MG_SHOT&&!window.__mgShotShim){window.__mgShotShim=1;try{const P=Storage.prot
 const LR=(()=>{const f=(location.pathname.split('/').pop()||'').replace(/\.html$/,'');
  const KEY={math_aquarium:'mathAquarium.learn',science_guardians:'scienceGuardians.learn',music_academy:'musicAcademy.learn',chess_knights:'chessKnights.learn',detective_game:'little-detective-learn',marble_rush_3d:'marbleRush.learn',coding_island:'pythonIsland.learn',python_island:'pythonIsland.learn'}[f];
  const day=()=>new Date().toLocaleDateString('en-CA'),dnum=d=>Math.round(Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10))/864e5),week=(n=0)=>{const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7-7*n);return d.toLocaleDateString('en-CA')};
- const two=x=>Array.isArray(x)?x.slice(0,2).map(v=>String(v==null?'':v).slice(0,140)):undefined;let R=null,fn=null,off=!KEY||!!MG_SHOT,dirty=false,last=0,watching=false;
- const load=()=>{if(R)return R;try{R=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}if(!R||R.v!==1)R={v:1,days:{},when:{}};return R};
+ const two=x=>Array.isArray(x)?x.slice(0,2).map(v=>String(v==null?'':v).slice(0,140)):undefined;let R=null,fn=null,off=!KEY||!!MG_SHOT,desk=(()=>{try{return new URLSearchParams(location.search).get('paper')==='1'}catch(e){return false}})(),dirty=false,last=0,watching=false;
+ const load=()=>{if(R)return R;try{R=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}if(!R||R.v!==1)R={v:1,days:{},when:{}};if(!R.ps)R.ps=day();return R};
  const today=()=>{const r=load(),d=day();return r.days[d]||(r.days[d]={s:0,r:0,w:0})};
  const save=()=>{if(off)return;const r=load();
   if(fn){try{const s=fn();if(s){const first=!r.sum,d=day();r.sum=s;(s.areas||[]).forEach(a=>(a.skills||[]).forEach(k=>{if(k.st===2&&r.when[k.id]==null)r.when[k.id]=first?'':d}))}}catch(e){}}
@@ -67,11 +69,11 @@ const LR=(()=>{const f=(location.pathname.split('/').pop()||'').replace(/\.html$
   const old=week(12);if(r.mem&&r.mem.w)for(const w in r.mem.w)if(w<old)delete r.mem.w[w];for(const k in r.skw||{}){for(const w in r.skw[k])if(w<old)delete r.skw[k][w];if(!Object.keys(r.skw[k]).length)delete r.skw[k]}
   r.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(r))}catch(e){}dirty=false};
  ['pointerdown','keydown','touchstart','wheel'].forEach(e=>addEventListener(e,()=>{last=Date.now()},{passive:true,capture:true}));
- setInterval(()=>{if(off||document.hidden||Date.now()-last>(watching?300000:120000))return;const t=today();if(watching)t.v=(t.v|0)+10;else t.s+=10;dirty=true},10000);
+ setInterval(()=>{if(off||desk||document.hidden||Date.now()-last>(watching?300000:120000))return;const t=today();if(watching)t.v=(t.v|0)+10;else t.s+=10;dirty=true},10000);
  setInterval(()=>{if(dirty)save()},30000);
  addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden&&dirty)save()});
  return {
-  ans(ok,skill,item,src){if(off)return null;const t=today(),r=load(),i=ok?0:1;ok?t.r++:t.w++;let chk=null;
+  ans(ok,skill,item,src){if(off)return null;const t=today(),r=load(),i=ok?0:1,ct=src==='p'?(ok?'pr':'pw'):ok?'r':'w';t[ct]=(t[ct]|0)+1;let chk=null;
    if(skill!=null){const d=day(),ld=r.ld||(r.ld={}),prev=ld[skill],had=(r.sk&&r.sk[skill]?r.sk[skill][0]:0)||(r.kn&&r.kn[skill]?1:0);
     if(prev&&prev<d&&had>0){const gap=dnum(d)-dnum(prev),m=r.mem||(r.mem={b:{},w:{},lg:[],st:0}),b=gap<=2?1:gap<=6?3:gap<=20?7:21,w=week();
      (m.b[b]||(m.b[b]=[0,0]))[i]++;(m.w[w]||(m.w[w]=[0,0]))[i]++;if(ok)m.st++;m.lg.push([d,String(skill).slice(0,40),gap,ok?1:0,src==='p'?'p':'g']);if(m.lg.length>150)m.lg.splice(0,m.lg.length-150);chk={gap,ok:!!ok}}
@@ -265,7 +267,7 @@ function coachChip(mode){if(MG_SHOT)return;let c=document.getElementById('mgRtmC
    coachRtmSet(false);coachRtmPend=null;const u=coachRtmU;coachRtmU=null;if(u){try{speechSynthesis.cancel()}catch(x){}}c.dataset.off='1';c.textContent='🔇 '+L('읽어 주기 꺼짐 · ↩ 다시 켜기','Read to me is off · ↩ Turn back on');c._t=setTimeout(()=>c.remove(),5000)})}
  clearTimeout(c._t);delete c.dataset.off;c.disabled=false;c.textContent='🔇 '+L('읽어 주기 끄기','Turn off Read to me');
  const a=document.getElementById('mgAgain'),r=a&&coachVis(a)?a.getBoundingClientRect():null;
- c.style.top=r?Math.round(r.bottom+6)+'px':'';c.style.right=r?Math.max(8,Math.round(innerWidth-r.right))+'px':'';c.style.left='';try{coachChipFree(c)}catch(e){} /* the window under the chip may change while it is read: find a free place again */ clearInterval(c._p);const sig=()=>{const d=coachTopDialog();return d?d.textContent.length+'|'+d.querySelectorAll('button').length:''};let k=sig();c._p=setInterval(()=>{if(!c.isConnected)return clearInterval(c._p);const s=sig(),q=c.getBoundingClientRect(),d=coachTopDialog(),on=d&&[...d.querySelectorAll('button,a,input,[role="button"],[tabindex="0"]')].some(e=>{const r=e.getBoundingClientRect();return r.width>1&&r.left<q.right&&r.right>q.left&&r.top<q.bottom&&r.bottom>q.top&&coachVis(e)});if(s!==k||(on&&c._n<40)){k=s;if(on)c._n++;try{coachChipFree(c)}catch(e){}}},180);c._n=0} function coachChipFree(c){const d=coachTopDialog();if(!d)return;const R=[],add=(r,k)=>{if(r.width>1&&r.height>1)R.push([r.left,r.top,r.right,r.bottom,k])},w=document.createTreeWalker(d,NodeFilter.SHOW_TEXT);let n,i=0;while((n=w.nextNode())&&i++<400){if(!n.data.trim()||!coachVis(n.parentElement))continue;const g=document.createRange();g.selectNodeContents(n);for(const r of g.getClientRects())add(r,2)} for(const e of d.querySelectorAll('button,a,input,select,[role="button"],[tabindex="0"]'))if(coachVis(e))add(e.getBoundingClientRect(),4); /* the chip sits over an open window: take the place that hides the fewest words and buttons, nearest to its usual place */ const q=c.getBoundingClientRect(),W=q.width,H=q.height;let best=null;for(let y=4;y<=innerHeight-H-4;y+=6)for(const x of [innerWidth-W-8,8,(innerWidth-W)/2]){let k=0;for(const b of R)k+=Math.max(0,Math.min(x+W+3,b[2])-Math.max(x-3,b[0]))*Math.max(0,Math.min(y+H+3,b[3])-Math.max(y-3,b[1]))*b[4];k+=(Math.abs(y-q.top)+Math.abs(x-q.left)*.3)*.6;if(!best||k<best[0])best=[k,x,y]} if(best){c.style.right='auto';c.style.left=Math.round(best[1])+'px';c.style.top=Math.round(best[2])+'px'}}
+ c.style.top=r?Math.round(r.bottom+6)+'px':'';c.style.right=r?Math.max(8,Math.round(innerWidth-r.right))+'px':'';c.style.left='';try{coachChipFree(c)}catch(e){} /* the window under the chip may change while it is read: find a free place again */ clearInterval(c._p);const sig=()=>{const d=coachTopDialog();return d?d.textContent.length+'|'+d.querySelectorAll('button').length:''};let k=sig();c._p=setInterval(()=>{if(!c.isConnected)return clearInterval(c._p);if(k&&!coachTopDialog()&&!c.dataset.off){clearInterval(c._p);return c.remove()} /* the window it stood on has closed: do not stay over the tiles behind it */ const s=sig(),q=c.getBoundingClientRect(),d=coachTopDialog(),on=d&&[...d.querySelectorAll('button,a,input,[role="button"],[tabindex="0"]')].some(e=>{const r=e.getBoundingClientRect();return r.width>1&&r.left<q.right&&r.right>q.left&&r.top<q.bottom&&r.bottom>q.top&&coachVis(e)});if(s!==k||(on&&c._n<40)){k=s;if(on)c._n++;try{coachChipFree(c)}catch(e){}}},180);c._n=0} function coachChipFree(c){const d=coachTopDialog();if(!d)return;const R=[],add=(r,k)=>{if(r.width>1&&r.height>1)R.push([r.left,r.top,r.right,r.bottom,k])},w=document.createTreeWalker(d,NodeFilter.SHOW_TEXT);let n,i=0;while((n=w.nextNode())&&i++<400){if(!n.data.trim()||!coachVis(n.parentElement))continue;const g=document.createRange();g.selectNodeContents(n);for(const r of g.getClientRects())add(r,2)} for(const e of d.querySelectorAll('button,a,input,select,[role="button"],[tabindex="0"]'))if(coachVis(e))add(e.getBoundingClientRect(),4); /* the chip sits over an open window: take the place that hides the fewest words and buttons, nearest to its usual place */ const q=c.getBoundingClientRect(),W=q.width,H=q.height;let best=null;for(let y=4;y<=innerHeight-H-4;y+=6)for(const x of [innerWidth-W-8,8,(innerWidth-W)/2]){let k=0;for(const b of R)k+=Math.max(0,Math.min(x+W+3,b[2])-Math.max(x-3,b[0]))*Math.max(0,Math.min(y+H+3,b[3])-Math.max(y-3,b[1]))*b[4];k+=(Math.abs(y-q.top)+Math.abs(x-q.left)*.3)*.6;if(!best||k<best[0])best=[k,x,y]} if(best){c.style.right='auto';c.style.left=Math.round(best[1])+'px';c.style.top=Math.round(best[2])+'px'}}
 function coachRtmSay(text){if(!text||!('speechSynthesis' in window))return false;try{const u=new SpeechSynthesisUtterance(text);u.lang=L('ko-KR','en-US');u.__mgRtm=1;const v=coachVoicePick();if(v)u.voice=v;
  const end=()=>{if(coachRtmU===u){coachRtmU=null;coachChip(false)}};u.addEventListener('end',end);u.addEventListener('error',end);
  coachRtmU=u;if(coachRtmN()>=3)coachChip(true);speechSynthesis.speak(u);setTimeout(()=>{if(coachRtmU===u&&!speechSynthesis.speaking&&!speechSynthesis.pending)end()},Math.min(20000,1500+text.length*120));return true}catch(e){return false}}
@@ -2503,16 +2505,18 @@ html:lang(ko) #paper.pk{word-break:keep-all;overflow-wrap:anywhere}
 .pk-gs>i{font-style:normal;width:30px;height:26px;border:1.5px solid #9aa3c0;border-radius:5px;display:grid;place-items:center;font-size:11px;font-weight:800;color:#535c80;font-variant-numeric:tabular-nums}
 .pk-scl{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:flex-end;font-size:13.5px;font-weight:800;margin:10px 0 0}
 .pk-r.k{border-bottom:1px solid #edf0f6}
-.pk-k{display:flex;gap:8px;padding:6px 0;font-size:13.5px;min-width:0}.pk-k i{font-style:normal;font-weight:900;min-width:22px;color:#535c80;font-variant-numeric:tabular-nums}
-.pk-k>div{min-width:0}.pk-k b svg,.pk-k b .vis,.pk-k b img{max-height:44px;width:auto;vertical-align:middle}.pk-k b{color:#1a6a40;font-size:15px}.pk-k small{color:#6b7499;font-weight:700;font-size:11.5px}
+.pk-k{display:flex;gap:8px;padding:6px 0;font-size:13.5px;min-width:0}.pk-k>i{font-style:normal;font-weight:900;min-width:22px;color:#535c80;font-variant-numeric:tabular-nums}
+.pk-k>div{min-width:0}.pk-k b svg,.pk-k b .vis,.pk-k b img{max-height:44px;width:auto;vertical-align:middle}.pk-k>div>b{color:#1a6a40;font-size:15px}.pk-k small{color:#6b7499;font-weight:700;font-size:11.5px}
 .pk-exp{font-size:12px;color:#3a4366;line-height:1.45;margin-top:2px}.pk-exp svg{max-width:100%;height:auto;max-height:150px}
 .pk-kf{font-size:13px;padding:4px 0;font-variant-numeric:tabular-nums;white-space:nowrap}.pk-kf i{font-style:normal;color:#8a93b3;font-size:10px;margin-right:3px}.pk-kf b{color:#1a6a40}
 /* what goes inside a problem (written by the games: math paper.js, science paper-sci.js) */
 .pp-qt{font-weight:700}
-.pp-vis{margin:6px 0}.pp-vis svg.vis,.pp-vis .vis{max-width:100%;max-height:140px;height:auto;margin:2px 0}
+.pp-vis{margin:6px 0}.pp-vis .vis{max-width:100%;margin:2px 0}.pp-vis svg{max-width:100%;height:auto;overflow:visible}.pp-vis svg.vis{max-height:140px}   /* a table or a row of pictures keeps its own height: a limit would let it run over the answer */
 .pp-a{margin-top:8px;display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px}
 .pp-bl{display:inline-block;width:96px;height:26px;border-bottom:2px solid #1d2340}.pp-bl.s{width:50px}
-.pp-fr{display:inline-flex;flex-direction:column;align-items:center;gap:2px}.pp-fr i{display:block;width:56px;border-top:2px solid #1d2340}
+.pp-a.f{align-items:center}
+.pp-fr{display:inline-flex;flex-direction:column;align-items:center;gap:5px}.pp-fr i{display:block;width:60px;border-top:2.5px solid #1d2340}
+.pp-fr .pp-bl,.pp-fr .pp-bl.s,.pp-w .pp-bl.s{width:50px;height:34px;border:1.5px solid #7d86a8;border-radius:6px}.pk-page.big .pp-fr .pp-bl.s,.pk-page.big .pp-w .pp-bl.s{width:62px;height:42px}
 .pp-lab{display:inline-flex;flex-direction:column;align-items:center}.pp-lab small{font-size:11.5px;color:#535c80}
 .pp-ch{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:6px}.pp-ch span{display:inline-flex;align-items:center;gap:5px}.pp-ch i{font-style:normal;font-size:17px}
 .pp-emo img{width:34px;height:34px;object-fit:contain;vertical-align:middle}
@@ -3457,7 +3461,7 @@ const QS=[
  {c:'metamorph',l:2,t:'order',q:'메뚜기가 자라는 순서대로 눌러요.|Tap how a grasshopper grows, in order.',items:[['🥚','알|Egg'],['🦗','애벌레(허물을 벗어요)|Young nymph (sheds its skin)'],['🌿','날개가 다 자란 어른 메뚜기|Adult grasshopper with full wings']]},
  {c:'metamorph',l:2,t:'mc',q:'개구리, 나비와 달리 강아지는 어떻게 자랄까요?|Unlike frogs and butterflies, how do puppies grow?',art:'🐕',a:'어미와 닮은 모습으로 태어나 몸만 커져요|They’re born looking like their mother and just get bigger',o:['알에서 올챙이로 태어나요|They hatch as tadpoles','번데기를 만들어요|They make a pupa','애벌레로 태어나요|They’re born as larvae'],y:['올챙이로 태어나는 것은 개구리예요. 강아지는 알에서 나오지 않아요.|Frogs start as tadpoles. Puppies don’t hatch from eggs.','번데기를 만드는 것은 나비 같은 곤충이에요.|Insects such as butterflies make a pupa.','애벌레로 태어나는 것은 나비 같은 곤충이에요.|Insects such as butterflies start life as larvae.']},
  {c:'photosyn',l:3,t:'multi',q:'잎이 양분을 만들 때 필요한 것을 모두 골라요.|Pick everything a leaf needs to make food.',art:'🍃',yes:[['@sun','햇빛|Sunlight'],['💧','물|Water'],['💨','이산화탄소|Carbon dioxide']],no:[['🍬','설탕|Sugar'],['🌑','깜깜한 어둠|Darkness'],['🧂','소금|Salt']],n:[3,2]},
- {c:'photosyn',l:3,t:'mc',q:'식물이 광합성을 할 때 내보내서, 우리가 숨 쉬는 데 쓰는 기체는?|Plants give off a gas during photosynthesis that we breathe. Which one?',art:'🌳💨',a:'산소|Oxygen',o:['이산화탄소|Carbon dioxide','헬륨|Helium','연기|Smoke'],y:['이산화탄소는 식물이 광합성을 할 때 빨아들이는 기체예요.|Carbon dioxide is the gas plants take in for photosynthesis.','헬륨은 풍선을 띄우는 기체예요. 식물은 만들지 않아요.|Helium makes balloons float. Plants don’t make it.','연기는 무언가 탈 때 나와요. 마시면 몸에 해로워요.|Smoke comes from burning things. It is bad for us to breathe.']},
+ {c:'photosyn',l:3,t:'mc',q:'식물이 광합성을 할 때 내보내서, 우리가 숨 쉬는 데 쓰는 기체는?|Plants give off a gas during photosynthesis that we breathe. What is it called?',art:'🌳💨',a:'산소|Oxygen',o:['이산화탄소|Carbon dioxide','헬륨|Helium','연기|Smoke'],y:['이산화탄소는 식물이 광합성을 할 때 빨아들이는 기체예요.|Carbon dioxide is the gas plants take in for photosynthesis.','헬륨은 풍선을 띄우는 기체예요. 식물은 만들지 않아요.|Helium makes balloons float. Plants don’t make it.','연기는 무언가 탈 때 나와요. 마시면 몸에 해로워요.|Smoke comes from burning things. It is bad for us to breathe.']},
  {c:'photosyn',l:3,t:'mc',q:'식물이 자라는 데 쓰는 양분(녹말)은 어디에서 만들어질까요?|Where is a plant’s food (starch) made?',art:'🌱',a:'잎에서 햇빛을 받아 만들어요|In the leaves, using sunlight',o:['뿌리가 흙 속의 녹말을 그대로 먹어요|The roots eat starch straight from the soil','꽃이 벌레를 잡아먹어 만들어요|The flowers catch bugs','빗물에 녹말이 들어 있어요|Rainwater brings starch'],y:['뿌리는 물과 거름기를 빨아들여요. 흙에서 녹말을 먹지는 않아요.|Roots take in water and minerals. They don’t eat starch from the soil.','꽃은 곤충을 먹지 않아요. 곤충은 꽃가루를 옮겨 줘요.|Flowers don’t eat bugs. Bugs carry pollen for them.','빗물에는 녹말이 없어요. 식물은 녹말을 스스로 만들어요.|There is no starch in rain. A plant makes its own.']},
  {c:'photosyn',l:3,t:'ox',s:'빛을 가린 잎에서는 녹말이 잘 만들어지지 않는다.|A leaf kept in the dark doesn’t make much starch.',v:1,why:'광합성에는 빛이 꼭 필요해요. 그래서 빛을 가린 잎에 아이오딘 용액을 떨어뜨려도 색이 잘 안 변해요.|Photosynthesis needs light, so iodine on a covered leaf barely changes color.'},
  {c:'transpire',l:3,t:'mc',q:'잎이 달린 가지와 잎을 딴 가지에 비닐봉지를 씌웠어요. 물방울이 더 많이 맺히는 쪽은?|You cover a leafy twig and a bare twig with plastic bags. Which bag gets more droplets?',art:'🛍️🌿',a:'🌿 잎이 달린 가지|🌿 The leafy twig',o:['🪵 잎을 딴 가지|🪵 The bare twig','둘 다 똑같아요|Both the same','둘 다 안 맺혀요|Neither'],y:['잎을 따면 물이 빠져나갈 곳이 거의 없어져요.|With the leaves gone, water has almost no way out of the twig.','두 가지는 다른 점이 하나 있어요. 그러면 나오는 물의 양도 달라져요.|The two twigs differ in one way, so they don’t give off the same amount of water.','식물은 물을 수증기로 내보내요. 봉지 안에서 다시 물방울이 돼요.|Plants give off water vapor. Inside a bag it turns back into droplets.']},
@@ -6708,11 +6712,13 @@ const FILLIN=(()=>{'use strict';
  const fin=w=>{w=String(w).replace(/[)\]”’"'\s]+$/,'');const c=w.charCodeAt(w.length-1);if(c>=0xac00&&c<=0xd7a3)return (c-0xac00)%28;
   const u=(w.match(/[A-Za-z]+$/)||[])[0];if(u)return UNIT[u]||0;if(/0$/.test(w)&&/[1-9]0+$/.test(w))return 1;return /\d$/.test(w)?DIG[+w[w.length-1]]:0};
  const JOSA=[['은','는'],['을','를'],['과','와'],['이','가'],['이에요','예요']],RX=/^(이에요|예요|은|는|을|를|과|와|이|가|으로|로)(?=[\s,.!?]|$)/;
- const josa=(p,w)=>{const f=fin(w);if(p==='으로'||p==='로')return f&&f!==8?'으로':'로';const j=JOSA.find(x=>x.includes(p));return j?(f?j[0]:j[1]):p};
- const both=p=>p==='으로'||p==='로'?'(으)로':p==='이에요'||p==='예요'?'이에요(예요)':(j=>`${j[0]}(${j[1]})`)(JOSA.find(x=>x.includes(p)));
+ // endings of ‘to be’ (이고, 이라고, 이지만…): the 이 goes after a word that ends in a vowel (용암이라고, 마그마라고)
+ const COP=/^(이고|이라고|이라는|이라서|이지만|이거나|이면|라고|라는|라서)(?=[\s,.!?]|$)/;
+ const josa=(p,w)=>{const f=fin(w);if(COP.test(p)){const t=p.replace(/^이/,'');return (f||/(서|[^가-힣A-Za-z0-9])$/.test(w)?'이':'')+t}if(p==='으로'||p==='로')return f&&f!==8?'으로':'로';const j=JOSA.find(x=>x.includes(p));return j?(f?j[0]:j[1]):p};
+ const both=p=>COP.test(p)?'(이)'+p.replace(/^이/,''):p==='으로'||p==='로'?'(으)로':p==='이에요'||p==='예요'?'이에요(예요)':(j=>`${j[0]}(${j[1]})`)(JOSA.find(x=>x.includes(p)));
  function parse(s,extra,ko){const a=[],p=[];let i=0;s.replace(/\[([^\]]+)\]/g,(m,w,o)=>{p.push(s.slice(i,o));a.push(w);i=o+m.length});p.push(s.slice(i));
   let alt=false,swap=false;if(/~$/.test(extra)){alt=true;extra=extra.slice(0,-1)}if(/=$/.test(extra)){swap=true;extra=extra.slice(0,-1)}
-  const j=['',''];if(ko)[1,2].forEach(k=>{const m=p[k].match(RX);if(m){j[k-1]=m[1];p[k]=p[k].slice(m[1].length)}});
+  const j=['',''];if(ko)[1,2].forEach(k=>{const m=p[k].match(RX)||(fin(a[k-1])||!/^이/.test(p[k])?p[k].match(COP):null);if(m){j[k-1]=m[1];p[k]=p[k].slice(m[1].length)}});
   return {p,a,j,d:extra.split(',').filter(Boolean),alt,swap}}
  const line=(raw,en)=>{const x=raw.split('|');return en?parse(x[3],x[4],false):parse(x[1],x[2],true)};
  // the sentence with these words in it (null = a gap); gap = how a gap is written or said
@@ -7457,7 +7463,8 @@ function sgReport(){
    const st=!got?0:gold===ids.length?2:1,k={id:kid,name:two(kn),st,p:st===2?1:Math.round(pts/(9*ids.length)*100)/100};
    if(r||w){k.r=r;k.w=w}if(ksch)k.school=two(ksch);skills.push(k);info.push({k,last,got})}
   if(skills.length){const a={id:aid,name:two(an),icon,skills};if(asch)a.school=two(asch);areas.push(a)}}
- const level=isGentle(S)?['3학년','Grade 3']:isFive(S)?['5학년','Grade 5']:S.diff===1?['1~2학년','Grades 1–2']:S.diff===3?['6학년','Grade 6']:['4학년','Grade 4'];
+ // a new save starts at a middle grade: until the child has picked one (or played), no grade is claimed
+ const level=!(S.intro||S.gradeSplit||S.gradeSplit56||Object.keys(S.cards).length)?['학년 고르기 전','Grade not chosen yet']:isGentle(S)?['3학년','Grade 3']:isFive(S)?['5학년','Grade 5']:S.diff===1?['1~2학년','Grades 1–2']:S.diff===3?['6학년','Grade 6']:['4학년','Grade 4'];
  const ok=gCards(),got=ok.filter(c=>S.cards[c.id]).length,gold=goldCards(),bw=S.bossWins.length,stk=stkCount(),served=S.shopX&&S.shopX.served||0,facts=[];
  if(got)facts.push(['📚',`배운 과학 카드 ${got}장 (이 학년 단계 ${ok.length}장 중)`,`${got} of ${ok.length} science cards learned at this level`]);
  if(gold)facts.push(['🥇',`완전히 익힌 골드 카드 ${gold}장`,`${pl(gold,'card')} mastered (gold)`]);
@@ -11853,6 +11860,20 @@ function unit(lay,it,no){if(lay==='fact')return `<div class="pk-f"><i>${no}</i><
  return `<div class="pk-q${lay==='pz'?' pz':''}"><i class="pk-no">${no}</i><div class="pk-qb">${it.h}${lay==='pz'?`<div class="pk-scr">${Lx('생각 공간','Thinking space')}</div>`:''}</div></div>`}
 function kunit(lay,it,no){if(lay==='fact')return `<span class="pk-kf"><i>${no}</i>${it.h} <b>${it.a}</b></span>`;
  return `<div class="pk-k"><i>${no}</i><div><b>${it.a}</b>${it.tag?` <small>${E(it.tag)}</small>`:''}${it.exp?`<div class="pk-exp">${it.exp}</div>`:''}</div></div>`}
+// Rows of `cols` problems each. A picture whose numbers would print too small (under 9 px, large print 11.5) is drawn bigger; when
+// its column has no room for that, or the problem is wider than its column, the problem gets a row of its own.
+const VIS_MAX=300;
+function fitVis(el,big){const T=big?11.5:9;let ok=true;el.querySelectorAll('.pp-vis svg,.pk-exp svg').forEach(v=>{const r=v.getBoundingClientRect(),m=v.getScreenCTM();if(!r.width||!m)return;
+  let f=1e9;v.querySelectorAll('text').forEach(t=>{if(/[0-9A-Za-z가-힣]/.test(t.textContent)){const c=t.getScreenCTM();f=Math.min(f,parseFloat(getComputedStyle(t).fontSize)*Math.hypot((c||m).a,(c||m).b))}});
+  if(f===1e9||f>=T)return;const vb=v.viewBox&&v.viewBox.baseVal,sc=Math.hypot(m.a,m.b),w=vb&&vb.width?vb.width*sc:r.width,h=vb&&vb.height?vb.height*sc:r.height,room=v.parentElement.getBoundingClientRect().width,k=Math.min(T/f,room/w,Math.max(1,VIS_MAX/h));
+  if(k>1.02){v.style.cssText+=`;width:${Math.floor(w*k)}px;height:${Math.floor(h*k)}px;max-height:none`}
+  if(f*k<T*.97&&room/w<T/f)ok=false});return ok}
+function split(us,cols,W,big,key){if(cols!==2&&cols!==1)return Array.from({length:Math.ceil(us.length/cols)},(_,i)=>({c:cols,u:us.slice(i*cols,i*cols+cols)}));
+ const box=document.createElement('div');box.className='pk-page pk-meas'+(big?' big':'');box.style.width=W+'px';
+ const lay=(list,c)=>{box.innerHTML=`<div class="pk-r${key?' k':''} c${c}">${list.join('')}</div>`;root.appendChild(box);const out=[...box.firstChild.children].map(el=>{const ok=fitVis(el,big),q=el.querySelector('.pk-qb')||el.lastElementChild||el;return {h:el.outerHTML,ok:ok&&q.scrollWidth<=q.clientWidth+1}});box.remove();return out};
+ const a=lay(us,cols);if(cols===1)return a.map(x=>({c:1,u:[x.h]}));
+ const wide=us.filter((u,i)=>!a[i].ok),w=wide.length?lay(wide,1):[],out=[];let wi=0,row=null;
+ a.forEach(x=>{if(!x.ok){out.push({c:1,u:[w[wi++].h]});row=null;return}if(row&&row.u.length<2)row.u.push(x.h);else{row={c:2,u:[x.h]};out.push(row)}});return out}
 // emoji drawn at many different sizes can make Chrome's whole-document printing fail (headless, Android): every
 // decorative emoji on a page goes through ei() and is drawn at one size; the footer has none
 const ei=x=>x?`<i class="pk-e">${x}</i>`:'';
@@ -11860,16 +11881,16 @@ function pages(e,b){const g=GEO[e.opt.ps]||GEO.letter,W=g.w,PH=g.h-6,H=PH-40,big
  const kid=[],par=[],foot=`${E(ttlOf(e))} · ${E(dFmt(e.d))}`;let no=0;const R=[];
  kid.push({h:`<header class="pk-hd"><div class="pk-tt"><b>${ei(subj(e.g).ic)} ${E(ttlOf(e))}</b><span>${E(dFmt(e.d,1))}</span></div><div class="pk-nm"><span>${Lx('이름','Name')}</span><span class="pk-bl nm">${E(nm)}</span></div></header>
   <p class="pk-tip">${ei('✏️')} ${E(T2(A.tip||['연필로 풀어요. 바로 떠오르지 않아도 괜찮아요. 잠깐 생각해서 떠올리는 그 순간에 기억이 튼튼해져요.','Use a pencil. It’s okay if an answer doesn’t come right away: working to remember it is what makes the memory strong.']))}</p>`});
- b.forEach(x=>{const lay=x.K.lay||'q',cols=lay==='fact'?(big?2:3):lay==='pz'||big?1:2,from=no+1,us=x.it.map(it=>unit(lay,it,++no)),to=no;R.push([from,to]);
+ b.forEach(x=>{const lay=x.K.lay||'q',cols=lay==='fact'?(big?2:3):lay==='pz'||big?1:2,from=no+1,us=x.it.map(it=>unit(lay,it,++no)),to=no,rows=split(us,cols,W,big);R.push([from,to]);
   const ct={h:`<div class="pk-sh ct"><h3>${ei(x.K.ic)} ${E(T2(x.K.nm))} <small>${Lx('이어서','continued')}</small></h3></div>`};
   kid.push({h:`<div class="pk-sh"><h3>${ei(x.K.ic)} ${E(T2(x.K.nm))} <small>${rng(from,to)}</small></h3>${x.K.kid?`<p>${E(T2(x.K.kid))}</p>`:''}</div>`,keep:1});
-  for(let i=0;i<us.length;i+=cols)kid.push({h:`<div class="pk-r c${cols}${lay==='fact'?' f':''}">${us.slice(i,i+cols).join('')}</div>`,ct})});
+  rows.forEach(z=>kid.push({h:`<div class="pk-r c${z.c}${lay==='fact'?' f':''}">${z.u.join('')}</div>`,ct}))});
  let home=[];if(e.opt.home&&A.home){try{home=A.home(e,b)||[]}catch(z){console.warn(z)}}
  if(home.length)kid.push({h:`<div class="pk-home"><h3>${ei('🏡')} ${E(T2(A.homeT||['집에서 해 봐요 (어른과 함께)','Try it at home (with a grown-up)']))}</h3>${home.map(a=>`<div class="pk-ha"><b>${ei(a.ic)} ${E(T2(a.t))}</b><p>${E(T2(a.d))}</p>${a.safe?`<p class="pk-hs">${ei('⚠️')} ${E(T2(a.safe))}</p>`:''}<div class="pk-hw"><span>${Lx('내가 본 것','What I saw')}</span><span class="pk-bl w"></span></div></div>`).join('')}</div>`,keep:1});   // stays on the page with the closing line
  kid.push({h:`<p class="pk-end">${ei('🌟')} ${E(T2(A.end||['다 풀었으면 보호자에게 보여 주세요. 끝까지 해낸 것이 멋져요!','All done? Show a grown-up. Finishing is something to be proud of!']))}</p>`});
  if(e.opt.key){const sl=b.map((x,i)=>`<tr><td>${ei(x.K.ic)} <b>${E(T2(x.K.nm))}</b></td><td class="num">${rng(...R[i])}</td><td>${E(T2(x.K.about))}</td></tr>`).join('');
   par.push({h:`<header class="pk-hd par"><div class="pk-tt"><b>${ei('👨‍👩‍👧')} ${Lx('보호자용 안내와 정답','For grown-ups: guide and answers')}</b><span>${foot} · ${Lx(`${e.n}문제`,`${e.n} problems`)} · ${mins(e.secs)}</span></div></header>`});
-  par.push({h:`<h4 class="pk-h4">${Lx('이 학습지에 담긴 것','What is on this sheet')}</h4><table class="pk-tbl">${sl}</table><p class="pk-sm">${E(T2(A.why||['모두 게임에서 배우고 맞힌 것만 나와요. 새로운 것은 종이에 나오지 않아요.','Only what your child has learned and got right in the game. Nothing new is put on paper.']))}</p>`});
+  par.push({h:`<h4 class="pk-h4">${Lx('이 학습지에 담긴 것','What is on this sheet')}</h4><table class="pk-tbl">${sl}</table><p class="pk-sm">${E(T2((typeof A.why==='function'?A.why(e):A.why)||['모두 게임에서 배우고 맞힌 것만 나와요. 새로운 것은 종이에 나오지 않아요.','Only what your child has learned and got right in the game. Nothing new is put on paper.']))}</p>`});
   const help=[['아이용 쪽만 아이에게 주세요. 시간 제한은 없어요. 연필과 지우개면 충분해요.','Give your child only the child’s pages. There is no time limit; a pencil and an eraser are all it takes.'],['막히면 답을 알려 주기 전에 “어떻게 생각했어?” 하고 물어봐 주세요. 그림이나 표를 그려 보게 해도 좋아요.','If your child gets stuck, ask “How are you thinking about it?” before giving the answer. Drawing a picture or a table helps.'],...(A.help||[]),['다 풀면 정답을 보고 틀린 번호에 표시해 두세요. 아래 채점표를 써도 좋아요.','When it’s done, check it with the answers and mark the wrong numbers; the grid below helps.'],['앱의 ‘학습지 › 기록 › 점수 입력’에서 틀린 번호만 누르면, 게임이 그 기술을 며칠 안에 다시 연습시켜요.','In the app, open Worksheets › History › Score and tap only the wrong numbers: the game practises those skills again within days.'],['점수보다 끝까지 떠올려 본 것을 칭찬해 주세요. 틀린 문제는 함께 다시 풀어 보면 가장 많이 배워요.','Praise the effort to remember more than the score. Going over a missed one together teaches the most.']];
   par.push({h:`<h4 class="pk-h4">${Lx('이렇게 도와주세요','How to help')}</h4><ol class="pk-ol">${help.map(x=>`<li>${E(T2(x))}</li>`).join('')}</ol>`});
   let tips=[];try{tips=(A.tips&&A.tips(e,b))||[]}catch(z){console.warn(z)}
@@ -11881,7 +11902,7 @@ function pages(e,b){const g=GEO[e.opt.ps]||GEO.letter,W=g.w,PH=g.h-6,H=PH-40,big
   b.forEach((x,i)=>{const lay=x.K.lay||'q',cols=lay==='fact'?5:lay==='pz'?1:2,ks=x.it.map((it,j)=>kunit(lay,it,R[i][0]+j));
    const ct={h:`<div class="pk-sh ct key"><h3>${ei('✅')} ${ei(x.K.ic)} ${E(T2(x.K.nm))} <small>${Lx('이어서','continued')}</small></h3></div>`};
    par.push({h:`<div class="pk-sh key"><h3>${ei('✅')} ${Lx('정답','Answers')} · ${ei(x.K.ic)} ${E(T2(x.K.nm))} <small>${rng(...R[i])}</small></h3>${x.K.keyNote?`<p>${E(T2(x.K.keyNote))}</p>`:''}</div>`,keep:1});
-   for(let j=0;j<ks.length;j+=cols)par.push({h:`<div class="pk-r k c${cols}">${ks.slice(j,j+cols).join('')}</div>`,ct})})}
+   split(ks,cols,W,big,1).forEach(z=>par.push({h:`<div class="pk-r k c${z.c}">${z.u.join('')}</div>`,ct}))})}
  // measure every block (and each section's "continued" head) at the page width, then pack
  const all=[...kid,...par],cts=[...new Set(all.map(x=>x.ct).filter(Boolean))],box=document.createElement('div');
  box.className='pk-page pk-meas'+(big?' big':'');box.style.width=W+'px';box.innerHTML=[...all,...cts].map(x=>`<div class="pk-bk">${x.h}</div>`).join('');root.appendChild(box);
@@ -12071,14 +12092,14 @@ function open(ad){A=ad;document.body.classList.add('pp-mode');root=document.getE
  if(q.get('tab')==='hist'){C=cNew('');V='hist';render();return}
  if(kind&&K(kind)&&!why(K(kind))){const Kd=K(kind),n=+q.get('n');C=cNew('',[{k:kind,n:Kd.sizes.includes(n)?n:Kd.sizes[0],pick:q.get('sk')||q.get('set')||''}]);const d=draft(cSecs(),'');if(d){preview(d.e,d.b);return}}
  C=cNew(pre||'');V='make';render()}
-return {open,plain,E,Lx,T2,_state:()=>({V,D,C,O,MK,RES}),_pages:()=>D&&D.P}
+return {open,plain,E,Lx,T2,_state:()=>({V,D,C,O,MK,RES}),_pages:()=>D&&D.P,_lay:e=>pages(e,build(e))}
 })();
 
 // ---------------------------------------------------------------- 📝 the science worksheet (?paper=1): the science side of the studio
 // The studio (making, the pages, PDF and print, the history, scores) is shared with the math game: _src/paper/kit.js.
 // Only cards this child has learned and got right (Bronze or better) are used, the ones due for review and the mistake
 // monsters first, so nothing new is ever on paper (teach before test).
-// · Writing is remembering: a Silver or Gold card with a short answer is printed with NO choices, just a line to write
+// · Writing is remembering: a Silver or Gold card whose question is in PPS_WRITE (one clear answer) is printed with NO choices, just a line to write
 //   on; other questions keep their choices (①②③④), O/X gets a box, order gets boxes for 1·2·3, sort gets ㉮㉯㉰ to write.
 // · Sections: 🧠 mix: the review mix (10 or 20); 👾 weak: questions from the mistake monsters' cards (5 or 10). Each keeps
 //   {seed, plan:[{k: QALL index, c: card, w: write it}]}: a reprint shows the same sheet.
@@ -12092,7 +12113,58 @@ const ppsShuf=(a,r)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const k=Math.flo
 const ppsPlain=s=>T(s).replace(/^[^\p{L}\p{N}]+/u,'').trim();
 const ppsSeed=()=>1+Math.floor(Math.random()*2e9);
 // a short answer to write: a word or two, not a sentence (Korean up to 6 letters, English up to 14)
-const ppsShort=q=>q.t==='mc'&&(()=>{const a=ppsPlain(q.a);return a&&!/[.?!,]/.test(a)&&a.length<=(LANG==='en'?14:6)})();
+// Questions a child who knows the card can answer in writing without seeing the choices (each read by hand, both
+// languages): one clear answer. Key: card + ':' + the first 24 letters of the Korean question; value: other right words,
+// 'Korean|English', printed in the key. ‘Which of these…’ questions never belong here. Not in the list = printed with choices.
+const PPS_WRITE={"dir4:지도에서 위쪽은 보통 어느 방향일까요?":"북|N", "dir4:북쪽을 보고 섰어요. 오른손은 어느 쪽을 가":"동|E", "dir4:남쪽을 보고 섰어요. 오른쪽은 어느 방향일까":"서|W",
+ "dir4:지도에서 오른쪽은 보통 어느 방향일까요?":"동|E", "sunrise:아침에 해는 어느 쪽에서 떠오를까요?":"동|E", "sunrise:저녁노을을 보려면 어느 쪽 하늘을 봐야 할까":"서|W",
+ "sunrise:한낮에 해는 어느 쪽 하늘에 있을까요? (한":"남|S", "compass:나침반 바늘의 빨간 끝(N)은 어느 쪽을 가":"북|N", "mapread:지도에서 “N” 화살표는 무엇을 알려줄까요?":"북|which way is north",
+ "dir8:북쪽과 동쪽 사이의 방향은?":"동북쪽|NE", "dir8:남쪽과 서쪽 사이의 방향은?":"서남쪽|SW", "dir8:북동쪽의 정반대 방향은?":"서남쪽|SW",
+ "noonshadow:한국, 캐나다, 미국 대부분 지역에서 한낮에":"북|N", "noonshadow:저녁에 내 그림자가 내 앞으로 길게 생겼어요":"동|E", "polaris:북반구(우리나라)에서 밤새 거의 움직이지 않":"폴라리스|Polaris",
+ "startrail:북반구(우리나라)에서 북쪽 하늘의 별들은 무":"하늘의 북극|Polaris, the north celestial pole", "mapscale:지도의 축척이 “1cm = 1km”예요. 지":"3000m|3000 m", "mapscale:축척이 “1cm = 500m”인 지도에서 4":"2000m|2000 m",
+ "measure:1m는 몇 cm일까요?":"|", "prefix:1km는 몇 m일까요?":"|", "prefix:1cm는 몇 mm일까요?":"|",
+ "prefix:단위 앞에 킬로(k)가 붙으면 어떤 뜻일까요":"천 배|a thousand", "prefix:2.5km는 몇 m일까요?":"|", "prefix:센티(c)는 100분의 1이에요. 그렇다면 ":"|",
+ "shopp:해를 등지고 서면 내 그림자는 어디에 있을까":"앞쪽|in front", "shlow:밤에 가로등에서 멀어지면서 걸어가요. 내 그":"|longer", "shsun:아침에 나무 그림자는 어느 쪽으로 생길까요?":"서|W",
+ "shshape:동그란 원통 모양 컵을 바로 위에서 비추면 ":"원|a round shape", "mirror:잠망경으로 벽 너머를 볼 때 쓰는 것은?":"거울|mirrors", "inertia:버스가 왼쪽으로 휙 돌면 내 몸은 어느 쪽으":"오른편|to the right",
+ "inertia2:멈춰 있던 버스가 갑자기 출발하면 서 있던 ":"뒤로 넘어져요|they fall backward", "speed:자전거로 2시간 동안 30km를 갔어요. 속":"|15 km/h", "inertia3:달리다가 돌부리에 발이 걸리면 몸은 어느 쪽":"앞쪽|forwards",
+ "inertia3:같은 빠르기로 달리던 자전거와 큰 트럭 중,":"트럭|", "pushback:보트에서 노로 물을 뒤로 밀면 보트는 어느 ":"앞쪽|forwards", "springscale:용수철에 추 1개를 매달면 2cm 늘어나요.":"|",
+ "springscale:추 1개에 3cm 늘어나는 용수철에 사과를 ":"3|3", "gears:톱니가 30개인 큰 톱니바퀴가 한 바퀴 돌면":"3번|3", "poles:자석의 N극과 S극을 가까이 대면 어떻게 될":"붙어요, 서로 끌어당겨요|",
+ "magend:막대자석에서 클립이 가장 많이 붙는 곳은?":"양 끝, N극과 S극|the ends, the poles", "circuit:전지 1개 대신 전지 2개를 한 줄로 이으면":"밝아져요|", "generate:바람의 힘으로 전기를 만드는 것은?":"풍차|a windmill",
+ "freeze:물은 몇 도에서 얼까요?":"0도|32°F", "boil:물은 몇 도에서 끓을까요?":"100도|212°F", "evap:바닷물을 햇볕에 바싹 말리면 무엇이 남을까요":"|",
+ "thermo:건강한 사람의 몸 온도(체온)는 대략?":"36.5°C|98.6°F, 36.5°C to 37.5°C", "heatflow:뜨거운 코코아를 식탁에 그대로 두면?":"식어요, 미지근해져요|", "fridge:남은 음식을 덜 상하게 보관하는 곳은?":"냉동실|the freezer",
+ "gas:탄산음료 속 뽀글뽀글 거품은 어떤 기체일까요":"CO₂|CO₂", "acidbase:푸른색 리트머스 종이에 식초를 묻히면 어떻게":"빨간색이 돼요|red, pink", "acidbase:보라색 적양배추 물에 레몬즙을 넣으면 무슨 ":"|red, pink",
+ "solution:진한 소금물과 맹물 중 달걀이 둥둥 뜨는 곳":"소금물|", "burn:모닥불을 끌 때 흙을 덮는 것은 무엇을 막는":"산소, 공기|oxygen, air", "states:얼음, 물, 수증기 중 알갱이 사이가 가장 ":"기체|water vapour, gas",
+ "fizz:식초와 베이킹소다가 만나서 생기는 기체는?":"CO₂|CO₂", "flame:구리를 불꽃에 넣으면 어떤 색 불꽃이 날까요":"|green, blue", "flame:보라색 불꽃을 내는 금속은?":"|",
+ "volmass:1L 우유 팩에 들어 있는 우유는 몇 mL일":"|", "volmass:1kg은 몇 g일까요?":"|", "volmass:물 300mL와 물 700mL를 합치면 모두":"|1 L, 1000 mL",
+ "volmass:물 500mL의 무게는 대략 얼마일까요?":"0.5kg|0.5 kg", "indicators:어떤 용액에 BTB 용액을 넣었더니 노란색이":"산|an acid", "indicators:적양배추 물, 리트머스 종이, BTB 용액처":"|acid-base indicators",
+ "acidpower:어떤 용액에 삶은 달걀 흰자를 넣었더니 흐물":"염기성|", "acidpower:식초 속 달걀 껍데기에서 생기는 거품은 어떤":"CO₂|CO₂", "ph:pH가 7인 용액은 어떤 성질일까요?":"|",
+ "ph:음식을 소화하는 위액은 pH가 약 2예요. ":"산성|", "plantparts:흙 속에서 물을 빨아들이는 부분은?":"|", "plantparts:햇빛을 받아 양분을 만드는 부분은?":"|",
+ "frog:올챙이는 자라서 무엇이 될까요?":"두꺼비|a toad", "insect:곤충의 다리는 몇 개일까요?":"여섯 개|six", "eaters:식물만 먹는 동물을 무엇이라고 할까요?":"|",
+ "eaters:뾰족한 송곳니가 있는 동물은 주로 무엇을 먹":"다른 동물|other animals", "seasonlife:메이플 시럽은 무엇으로 만들까요?":"|maple sap, sap", "photosyn:식물이 광합성을 할 때 내보내서, 우리가 숨":"O₂|O₂",
+ "transpire:잎이 달린 가지와 잎을 딴 가지에 비닐봉지를":"|the one with leaves", "balance:먹이 사슬 여러 개가 그물처럼 얽혀 이어진 ":"|", "plantcycle:강낭콩 싹이 틀 때 가장 먼저 나오는 것은?":"|",
+ "vertebrate:거북은 어느 무리일까요?":"|", "cell:세포를 관찰하려면 어떤 도구가 필요할까요?":"|", "sunstar:해의 가족(태양계)에서 가장 큰 행성은?":"|",
+ "sunstar:지구는 해에서 몇 번째로 가까운 행성일까요?":"세 번째|third", "moonphase:보름달이 다시 보름달이 되기까지 얼마나 걸릴":"29~30일, 4주|29 to 30 days, 4 weeks", "clouds:땅 가까이 내려온 구름을 무엇이라고 할까요?":"|mist",
+ "rainbow:무지개를 보려면 해가 어디에 있어야 할까요?":"등 뒤|behind my back", "thunder:번개가 번쩍! 6초 뒤에 천둥이 쳤어요. 번":"|", "seasons:낮이 가장 긴 계절은?":"|",
+ "orbit:지구가 해 둘레를 한 바퀴 도는 데 걸리는 ":"365일, 12달|365 days, 12 months", "orbit:캐나다가 여름일 때 남반구의 호주는 무슨 계":"|", "dayobs:해가 지면 공기는 보통 어떻게 될까요?":"시원해져요, 추워져요|colder",
+ "watercycle:추운 겨울, 구름에서 비 대신 내리는 것은?":"진눈깨비|sleet", "moonphase:낮에 달이 해를 가려서 해가 안 보이는 것을":"개기 일식|", "rainbow:무지개에서 가장 바깥쪽 가장자리는 무슨 색일":"빨강|",
+ "planets:아름다운 고리로 유명한 행성은?":"|", "planets:“붉은 행성”이라고 불리는 행성은?":"|", "planets:2006년부터 행성이 아니라 왜소행성으로 분":"|",
+ "space:멀리 있는 별과 행성을 크게 보는 도구는?":"쌍안경|binoculars", "space:국제 우주 정거장은 하루에 지구를 몇 바퀴쯤":"15~16바퀴|15 to 16", "stars2:해(태양)는 어떤 색의 별일까요?":"노란색, 흰색|yellow, white",
+ "stars2:해와 수많은 별이 모여 있는, 우리가 사는 ":"은하수|", "stars2:태양계와 은하 중 더 큰 것은?":"|", "sound:소리가 나는 물체는 어떤 상태일까요?":"|shaking",
+ "sound:기타 줄을 튕기면 소리가 나요. 그때 줄은 ":"|it shakes", "pitch:기타 줄을 더 팽팽하게 감으면 소리는 어떻게":"높은 소리가 나요|the pitch goes up", "soundtravel:종이컵 실 전화기가 잘 들리려면 실을 어떻게":"|tight, stretched",
+ "heart:온몸에 피를 보내는 곳은 어디일까요?":"|", "body:냄새를 맡는 곳은?":"|", "body:머리뼈가 보호하는 것은?":"|",
+ "germs:비누로 몇 초 넘게 문지르면 세균이 대부분 ":"20초|30 seconds", "emergency:캐나다나 미국에서 불이 나거나 크게 다쳤을 ":"|", "emergency:한국에서 불이 나거나 크게 다쳤을 때 거는 ":"|",
+ "digest:음식의 영양소를 가장 많이 흡수하는 곳은?":"소장|", "breathe:피를 온몸으로 실어 나르는 길은?":"핏줄, 동맥, 정맥|arteries, veins", "organteam:피 속의 노폐물을 걸러 오줌을 만드는 기관은":"신장|",
+ "organteam:오줌이 몸 밖으로 나가기 전에 잠시 모이는 ":"|", "nerve:감각 기관이 받은 자극을 뇌로 전하고, 뇌의":"신경계|the nervous system", "nutrient:근육과 몸을 만드는 데 가장 많이 쓰이는 영":"|",
+ "rocks:모래는 무엇이 아주 작게 부서진 것일까요?":"바위, 암석|stone, minerals", "volcano:화산에서 흘러나오는 뜨겁게 녹은 돌을 무엇이":"|", "river:흐르는 물이 흙과 돌을 깎아 내는 것을 무엇":"침식 작용|",
+ "igneous:제주도 돌하르방을 만든, 검고 구멍이 송송 ":"|", "sea:바닷물이 하루에 두 번쯤 들어왔다 나갔다 하":"조석|", "sea:썰물 때 드러나는 넓은 진흙 땅으로, 조개와":"|a tidal flat",
+ "mineral:연필심을 만드는 광물은?":"|", "strata:지층에서 보통 가장 오래된 층은?":"맨 밑의 층|", "fossil2:석탄은 무엇이 땅속에 묻혀서 만들어졌을까요?":"|plants, trees",
+ "rocktypes:높은 열과 누르는 힘을 받아 모습이 바뀐 돌":"|", "rocktypes:석회암이나 대리암에 묽은 염산(또는 식초)을":"|it bubbles", "quakemap:태평양을 빙 둘러싸고 있는, 지진과 화산이 ":"환태평양 지진대|",
+ "quake3:지진이 처음 시작된 땅속 지점을 무엇이라고 ":"|the hypocentre", "quake3:바다 밑에서 큰 지진이 나서 거대한 파도가 ":"|", "earthin:지구의 가장 바깥쪽 얇은 층은?":"|",
+ "earthin:지구를 삶은 달걀에 비유하면 노른자에 해당하":"|", "southsky:남반구에서 남쪽 하늘을 보고 있어요. 별들은":"시계 바늘이 도는 쪽|", "southsky:남반구에서 밤에 남쪽을 찾을 때 길잡이가 되":"남십자성|",
+ "wingtilt:날개는 그대로인데 바람이 2배 빨라지면 양력":"4배|4 times", "glider:날개 뒤쪽 끝을 조금 위로 접으면 비행기 앞":"들려요, 올라가요|up", "brace:2층 뼈대를 흔들 때 더 튼튼하게 만들어야 ":"1층|",
+ "wobble:책장에 책을 꽂을 때 무거운 책은 어디에 두":"아래 칸|"};
+const ppsKey=q=>q.c+':'+q.q.split('|')[0].slice(0,24),ppsAlso=q=>(PPS_WRITE[ppsKey(q)]||'|').split('|')[LANG==='en'?1:0];
+const ppsShort=q=>q.t==='mc'&&PPS_WRITE[ppsKey(q)]!=null&&(()=>{const a=ppsPlain(q.a);return a&&!/[.?!,]/.test(a)&&a.length<=(LANG==='en'?14:6)})();
 const ppsOk=id=>!!(CARD[id]&&cardOk(CARD[id]));
 function ppsCards(){const rl=reviewList(),first=[...rl.weak,...rl.due];
  const rest=Object.keys(S.cards).filter(id=>ppsOk(id)&&S.cards[id].m>=2&&!first.includes(id)).sort((x,y)=>(S.cards[x].d||'')<(S.cards[y].d||'')?-1:1);
@@ -12106,14 +12178,14 @@ function ppsPlan(ids,n,seed,used=new Set()){const r=ppsRand(seed),plan=[];
   plan.push({k:q.k,c:q.c,w:ppsShort(q)&&(S.cards[q.c]||{m:0}).m>=5?1:0})}
  return plan.length?plan:null}
 function ppsX(sp,i){const p=sp.plan[i],q=QALL[p.k];if(!q||(p.c&&q.c!==p.c))return null;const r=ppsRand(sp.seed+i*7919);
- return {q,write:!!p.w,opts:q.t==='mc'?ppsShuf([q.a,...q.o],r):null,ord:q.t==='order'?ppsShuf(q.items.map((x,j)=>j),r):null,srt:q.t==='sort'?ppsShuf(q.items.map((x,j)=>j),r):null}}
+ return {q,write:!!p.w&&ppsShort(q),opts:q.t==='mc'?ppsShuf([q.a,...q.o],r):null,ord:q.t==='order'?ppsShuf(q.items.map((x,j)=>j),r):null,srt:q.t==='sort'?ppsShuf(q.items.map((x,j)=>j),r):null}}
 const ppsBl=c=>`<span class="pp-bl${c?' '+c:''}"></span>`;
 function ppsQ(x){const q=x.q,A=`<b>${L('답','Answer')}</b>`,art=q.art&&typeof q.art==='string'?`<div class="pp-vis pp-emo">${q.art[0]==='@'?icon(q.art):esc(q.art)}</div>`:'';
  if(q.t==='ox')return `<div class="pp-qt">${esc(T(q.s))}</div><div class="pp-a">${L('맞으면 O, 틀리면 X','O if true, X if false')} <span class="pp-box"></span></div>`;
  if(q.t==='mc')return `<div class="pp-qt">${esc(T(q.q))}</div>${art}${x.write?`<div class="pp-a">${A} ${ppsBl()}</div><small class="pp-wr">✍️ ${L('보기 없이 직접 써 봐요','No choices: write it yourself')}</small>`:`<div class="pp-ch">${x.opts.map((o,k)=>`<span><i>${PPS_DIG[k]||k+1}</i>${esc(T(o))}</span>`).join('')}</div>`}`;
  if(q.t==='order')return `<div class="pp-qt">${esc(T(q.q)).replace(/(눌러요|Tap)/,L('번호를 써요','Number'))}</div><ul class="pp-rows">${x.ord.map(j=>`<li><span class="pp-box"></span>${icon(q.items[j][0])} ${esc(T(q.items[j][1]))}</li>`).join('')}</ul><small class="pp-wr">✍️ ${L('먼저 일어나는 것부터 1, 2, 3…을 써요','Write 1, 2, 3… starting with what comes first')}</small>`;
  return `<div class="pp-qt">${esc(T(q.q))}</div><div class="pp-bins">${q.bins.map((b,k)=>`<span><b>${PPS_BIN[k]}</b> ${icon(b[0])} ${esc(T(b[1]))}</span>`).join('')}</div><ul class="pp-rows">${x.srt.map(j=>`<li><span class="pp-box"></span>${icon(q.items[j][0])} ${esc(T(q.items[j][1]))}</li>`).join('')}</ul><small class="pp-wr">✍️ ${L(`알맞은 곳의 글자(${PPS_BIN.slice(0,q.bins.length).join(' ')})를 써요`,`Write the letter (${PPS_BIN.slice(0,q.bins.length).join(' ')}) of where each belongs`)}</small>`}
-function ppsAns(x){const q=x.q;if(q.t==='ox')return q.v?'O':'X';if(q.t==='mc')return (x.write?'':PPS_DIG[x.opts.indexOf(q.a)]+' ')+T(q.a);
+function ppsAns(x){const q=x.q;if(q.t==='ox')return q.v?'O':'X';if(q.t==='mc')return (x.write?'':PPS_DIG[x.opts.indexOf(q.a)]+' ')+T(q.a)+(x.write&&ppsAlso(q)?` (${L('이것도 맞아요','also right')}: ${ppsAlso(q)})`:'');
  if(q.t==='order')return x.ord.map(j=>j+1).join(' · ');return x.srt.map(j=>PPS_BIN[q.items[j][2]]).join(' · ')}
 function ppsItems(sp){return (sp.plan||[]).map((p,i)=>{const x=ppsX(sp,i);if(!x)return null;const c=CARD[x.q.c];
  return {h:ppsQ(x),q:ppsPlain(x.q.t==='ox'?x.q.s:x.q.q).slice(0,90),a:esc(ppsAns(x)),exp:x.q.why?esc(T(x.q.why)):'',tag:c?c.title:'',m:{k:x.q.k,c:x.q.c}}}).filter(Boolean)}

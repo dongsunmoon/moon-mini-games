@@ -265,7 +265,7 @@ function coachChip(mode){if(MG_SHOT)return;let c=document.getElementById('mgRtmC
    coachRtmSet(false);coachRtmPend=null;const u=coachRtmU;coachRtmU=null;if(u){try{speechSynthesis.cancel()}catch(x){}}c.dataset.off='1';c.textContent='🔇 '+L('읽어 주기 꺼짐 · ↩ 다시 켜기','Read to me is off · ↩ Turn back on');c._t=setTimeout(()=>c.remove(),5000)})}
  clearTimeout(c._t);delete c.dataset.off;c.disabled=false;c.textContent='🔇 '+L('읽어 주기 끄기','Turn off Read to me');
  const a=document.getElementById('mgAgain'),r=a&&coachVis(a)?a.getBoundingClientRect():null;
- c.style.top=r?Math.round(r.bottom+6)+'px':'';c.style.right=r?Math.max(8,Math.round(innerWidth-r.right))+'px':'';c.style.left='';try{coachChipFree(c)}catch(e){}} function coachChipFree(c){const d=coachTopDialog();if(!d)return;const R=[],add=(r,k)=>{if(r.width>1&&r.height>1)R.push([r.left,r.top,r.right,r.bottom,k])},w=document.createTreeWalker(d,NodeFilter.SHOW_TEXT);let n,i=0;while((n=w.nextNode())&&i++<400){if(!n.data.trim()||!coachVis(n.parentElement))continue;const g=document.createRange();g.selectNodeContents(n);for(const r of g.getClientRects())add(r,2)} for(const e of d.querySelectorAll('button,a,input,select'))if(coachVis(e))add(e.getBoundingClientRect(),4); /* the chip sits over an open window: take the place that hides the fewest words and buttons, nearest to its usual place */ const q=c.getBoundingClientRect(),W=q.width,H=q.height;let best=null;for(let y=4;y<=innerHeight-H-4;y+=6)for(const x of [innerWidth-W-8,8,(innerWidth-W)/2]){let k=0;for(const b of R)k+=Math.max(0,Math.min(x+W+3,b[2])-Math.max(x-3,b[0]))*Math.max(0,Math.min(y+H+3,b[3])-Math.max(y-3,b[1]))*b[4];k+=(Math.abs(y-q.top)+Math.abs(x-q.left)*.3)*.6;if(!best||k<best[0])best=[k,x,y]} if(best){c.style.right='auto';c.style.left=Math.round(best[1])+'px';c.style.top=Math.round(best[2])+'px'}}
+ c.style.top=r?Math.round(r.bottom+6)+'px':'';c.style.right=r?Math.max(8,Math.round(innerWidth-r.right))+'px':'';c.style.left='';try{coachChipFree(c)}catch(e){} /* the window under the chip may change while it is read: find a free place again */ clearInterval(c._p);const sig=()=>{const d=coachTopDialog();return d?d.textContent.length+'|'+d.querySelectorAll('button').length:''};let k=sig();c._p=setInterval(()=>{if(!c.isConnected)return clearInterval(c._p);const s=sig(),q=c.getBoundingClientRect(),d=coachTopDialog(),on=d&&[...d.querySelectorAll('button,a,input,[role="button"],[tabindex="0"]')].some(e=>{const r=e.getBoundingClientRect();return r.width>1&&r.left<q.right&&r.right>q.left&&r.top<q.bottom&&r.bottom>q.top&&coachVis(e)});if(s!==k||(on&&c._n<40)){k=s;if(on)c._n++;try{coachChipFree(c)}catch(e){}}},180);c._n=0} function coachChipFree(c){const d=coachTopDialog();if(!d)return;const R=[],add=(r,k)=>{if(r.width>1&&r.height>1)R.push([r.left,r.top,r.right,r.bottom,k])},w=document.createTreeWalker(d,NodeFilter.SHOW_TEXT);let n,i=0;while((n=w.nextNode())&&i++<400){if(!n.data.trim()||!coachVis(n.parentElement))continue;const g=document.createRange();g.selectNodeContents(n);for(const r of g.getClientRects())add(r,2)} for(const e of d.querySelectorAll('button,a,input,select,[role="button"],[tabindex="0"]'))if(coachVis(e))add(e.getBoundingClientRect(),4); /* the chip sits over an open window: take the place that hides the fewest words and buttons, nearest to its usual place */ const q=c.getBoundingClientRect(),W=q.width,H=q.height;let best=null;for(let y=4;y<=innerHeight-H-4;y+=6)for(const x of [innerWidth-W-8,8,(innerWidth-W)/2]){let k=0;for(const b of R)k+=Math.max(0,Math.min(x+W+3,b[2])-Math.max(x-3,b[0]))*Math.max(0,Math.min(y+H+3,b[3])-Math.max(y-3,b[1]))*b[4];k+=(Math.abs(y-q.top)+Math.abs(x-q.left)*.3)*.6;if(!best||k<best[0])best=[k,x,y]} if(best){c.style.right='auto';c.style.left=Math.round(best[1])+'px';c.style.top=Math.round(best[2])+'px'}}
 function coachRtmSay(text){if(!text||!('speechSynthesis' in window))return false;try{const u=new SpeechSynthesisUtterance(text);u.lang=L('ko-KR','en-US');u.__mgRtm=1;const v=coachVoicePick();if(v)u.voice=v;
  const end=()=>{if(coachRtmU===u){coachRtmU=null;coachChip(false)}};u.addEventListener('end',end);u.addEventListener('error',end);
  coachRtmU=u;if(coachRtmN()>=3)coachChip(true);speechSynthesis.speak(u);setTimeout(()=>{if(coachRtmU===u&&!speechSynthesis.speaking&&!speechSynthesis.pending)end()},Math.min(20000,1500+text.length*120));return true}catch(e){return false}}
@@ -887,7 +887,7 @@ code{font-family:var(--mono);background:#eef6f3;border-radius:6px;padding:1px 5p
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 .pyline{display:flex;align-items:flex-end;gap:8px;margin:6px 0;text-align:left}
 .bubble{position:relative;flex:1;background:#fff;border:2px solid #cfe9e3;border-radius:18px 18px 18px 4px;padding:9px 50px 9px 13px;box-shadow:0 4px 12px rgba(10,80,80,.08);min-height:48px}
-.bubble p{margin:2px 0;font-weight:700;font-size:15.5px;line-height:1.45}
+.bubble p{word-break:keep-all;overflow-wrap:anywhere;margin:2px 0;font-weight:700;font-size:15.5px;line-height:1.45}
 .bubble .sayb{position:absolute;right:3px;top:3px;width:44px;height:44px;border:0;border-radius:50%;background:#eef8f6;font-size:16px}
 .bubble details{margin-top:4px;font-size:13px}.bubble summary{cursor:pointer;color:var(--muted);font-weight:700;min-height:28px}
 .pyerr{display:block;white-space:pre-wrap;margin-top:4px;background:#fff1f1;color:#a2202f}
@@ -2050,18 +2050,27 @@ const JOSA={은:['은','는'],는:['은','는'],이:['이','가'],가:['이','�
 const J=(w,p)=>{const s=String(w).replace(/\s*\([^)]*\)\s*$/,''),c=s.charCodeAt(s.length-1),pr=JOSA[p],ro=pr[0]==='으로';let j=null;
  if(c>=0xAC00&&c<=0xD7A3)j=(c-0xAC00)%28;else if(/[0-9]$/.test(s))j=[21,8,0,16,0,0,1,8,8,0][+s.slice(-1)];
  if(j===null)return w+pr[0]+'('+pr[1]+')';return w+(ro?(j===0||j===8?pr[1]:pr[0]):(j?pr[0]:pr[1]))};
-const near=(a,b)=>{if(a===b)return 0;const m=a.length,n=b.length;if(Math.abs(m-n)>2)return 9;let p=[...Array(n+1).keys()];for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]};
-const guess=(name,pool)=>{const lo=name.toLowerCase();let best=null,bd=9;for(const c of pool){if(c===name||c.startsWith('_'))continue;const d=c.toLowerCase()===lo?0:near(name,c);if(d<bd&&d<=(name.length<=3?1:2)){bd=d;best=c}}return best};
+// how many slips turn a into b (a letter lost, added or changed, or two neighbours swapped)
+const near=(a,b)=>{if(a===b)return 0;const m=a.length,n=b.length;if(Math.abs(m-n)>2)return 9;let q=null,p=[...Array(n+1).keys()];for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++){c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])c[j]=Math.min(c[j],q[j-2]+1)}q=p;p=c}return p[n]};
+const guess=(name,pool)=>{const lo=name.toLowerCase();let best=null,bd=9;for(const c of pool){if(c===name||c.startsWith('_'))continue;const d=c.toLowerCase()===lo?0:near(name,c);if(d<bd&&d<=(name.length<3?0:name.length<6?1:2)){bd=d;best=c}}return best};
+// the ready-made names the missions teach: only these are ever suggested to a child
+const TAUGHT=new Set(['print','input','len','range','str','int','set','sorted']);
+// … and the drawing commands among all those that `from turtle import *` brings
+const DRAWING=new Set(['forward','backward','left','right','color','penup','pendown','pensize','circle','dot','goto','begin_fill','end_fill','bgcolor','write']);
+const HEADS=['if','elif','else','for','while','def','class'],TIMES={'×':'*','✕':'*','÷':'/','−':'-','–':'-','≥':'>=','≤':'<=','≠':'!=','；':';'};
 const FULL={'（':'(','）':')','：':':','，':',','＝':'=','［':'[','］':']','＋':'+','－':'-','＊':'*','／':'/','．':'.','；':';','｛':'{','｝':'}','＜':'<','＞':'>'};
 
 // ---------------------------------------------------------------- tokens
 const OPS=['**=','//=','>>=','<<=','==','!=','<=','>=','+=','-=','*=','/=','%=','&=','|=','^=','//','**','->','<<','>>','+','-','*','/','%','<','>','=','(',')','[',']','{','}',',',':','.',';','&','|','^','~','@'];
 const OPEN={'(':')','[':']','{':'}'},CLOSE={')':'(',']':'[','}':'{'};
 const NAME_RE=/[\p{L}\p{Nl}_][\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}]*/uy,NUM_RE=/(?:\d[\d_]*\.?[\d_]*(?:[eE][+-]?\d+)?|\.\d[\d_]*(?:[eE][+-]?\d+)?)/y,STR_RE=/([fFrRuU]{0,2})(['"])/y;
-function badChar(c,line){const cp='U+'+c.codePointAt(0).toString(16).toUpperCase().padStart(4,'0'),msg=`invalid character '${c}' (${cp})`;
+function badChar(c,line,before='',after=''){const cp='U+'+c.codePointAt(0).toString(16).toUpperCase().padStart(4,'0'),msg=`invalid character '${c}' (${cp})`;
  if('“”‘’'.includes(c))return syn(msg,line,`둥근 따옴표 ${c} 는 파이썬이 몰라요. 키보드의 곧은 따옴표 " 나 ' 를 써요.`,`Python doesn’t know curly quotes like ${c}. Use the straight quote " or ' key.`);
+ if(TIMES[c])return syn(msg,line,`파이썬에서는 ‘${c}’ 기호를 ${TIMES[c]} 로 써요.`,`In Python, ‘${c}’ is written ${TIMES[c]}.`);
  if(FULL[c])return syn(msg,line,`‘${c}’ 기호는 한글 자판으로 쓴 기호예요. 영어 자판의 ${FULL[c]} 기호를 써요.`,`‘${c}’ is a full-width symbol. Use the plain ${FULL[c]} key.`);
  if(/\p{Extended_Pictographic}/u.test(c))return syn(msg,line,`이모지 ${c} 는 따옴표 안에서만 쓸 수 있어요. 예: "${c}"`,`Emoji like ${c} can only go inside quotes, like "${c}".`);
+ if((c==='!'||c==='?')&&after[0]!=='='){const m=/[(,]\s*([^"'()]*[\p{L}\p{N}])\s*$/u.exec(before);if(m){const t=(m[1]+c+(/^[!?]*/.exec(after)[0])).trim();return syn('invalid syntax',line,`글자는 따옴표로 감싸요: "${t}"`,`Text goes inside quotes: "${t}"`)}
+  if(c==='!'&&/^\s*[\p{L}(]/u.test(after)&&!/=\s*$/.test(before))return syn('invalid syntax',line,'“~가 아니면”은 ! 대신 not 으로 써요. 예: not at_goal()','For “not”, Python writes the word not, e.g. not at_goal()')}
  if(c==='!'||c==='?'||c==='$')return syn('invalid syntax',line,`‘${c}’ 기호는 여기서 쓸 수 없어요.${c==='!'?' “같지 않다”는 != 로 써요.':''}`,`The ‘${c}’ sign can’t go here.${c==='!'?' “Not equal” is written !=.':''}`);
  return syn(msg,line,`파이썬이 모르는 글자 ‘${c}’ 때문에 멈췄어요.`,`Python doesn’t know the character ‘${c}’.`)}
 function lex(src){src=String(src).replace(/\r\n?/g,'\n');
@@ -2071,7 +2080,7 @@ function lex(src){src=String(src).replace(/\r\n?/g,'\n');
   if(bol&&!br.length){let w=0,q=p;while(q<n&&(src[q]===' '||src[q]==='\t')){w+=src[q]==='\t'?4:1;q++}
    if(q>=n)break;
    if(src[q]==='\n'||src[q]==='#'){while(q<n&&src[q]!=='\n')q++;p=q+1;line++;continue}
-   if(w>ind[ind.length-1]){ind.push(w);tok('indent',w)}
+   if(w>ind[ind.length-1]){T.push({t:'indent',v:w,by:w-ind[ind.length-1],tab:src.slice(p,q).includes('\t'),line});ind.push(w)}
    else{while(w<ind[ind.length-1]){ind.pop();tok('dedent',w)}
     if(w!==ind[ind.length-1])throw syn('unindent does not match any outer indentation level',line,'들여쓰기 칸 수가 위의 줄들과 맞지 않아요. 같은 묶음 안의 줄은 똑같이 들여 써요.','This line’s indent doesn’t line up with the lines above. Lines in the same block need the same indent.','IndentationError')}
    p=q;bol=false;continue}
@@ -2082,7 +2091,12 @@ function lex(src){src=String(src).replace(/\r\n?/g,'\n');
   if(c==='\\'&&src[p+1]==='\n'){p+=2;line++;continue}
   STR_RE.lastIndex=p;let m=STR_RE.exec(src);
   if(m&&/^(|f|r|u|fr|rf)$/i.test(m[1])){const pre=m[1].toLowerCase(),q=m[2],L0=line;let s=p+m[1].length;const tri=src.substr(s,3)===q+q+q;s+=tri?3:1;let out='';
-   const unterminated=()=>syn(tri?'unterminated triple-quoted string literal':'unterminated string literal (detected at line '+L0+')',L0,`따옴표 ${q} 를 열었는데 닫지 않았어요. 글자 끝에도 ${q} 를 붙여요.`,`You opened a quote ${q} but didn’t close it. Put ${q} at the end of the text too.`);
+   const unterminated=()=>{const a=src.lastIndexOf('\n',p-1)+1,z=src.indexOf('\n',p),before=src.slice(a,p),after=src.slice(p+1,z<0?n:z),msg='unterminated string literal (detected at line '+L0+')',o=q==='"'?"'":'"';
+    if(!tri){const w=/(?:^|[(\[{,:=]|\bprint\s)\s*([^"'(\[{,:=\s][^"'(\[{,:=]*)$/.exec(before),k=after.lastIndexOf(o);
+     if(w&&/^[\s)\]},:]*(#.*)?$/.test(after)&&!/^(if|elif|while|for|return|print|in|and|or|not)$/.test(w[1].trim()))return syn(msg,L0,`글자 앞에 따옴표 ${q} 가 빠졌어요. 이렇게 감싸요: ${q}${w[1].trim()}${q}`,`The quote ${q} before the text is missing. Wrap it like this: ${q}${w[1].trim()}${q}`);
+     if(k>=0&&/^[\s)\]},:]*$/.test(after.slice(k+1))&&!before.includes(o)&&!after.slice(0,k).includes(o))return syn(msg,L0,`${q} 로 열고 ${o} 로 닫았어요. 앞뒤에 똑같은 따옴표를 써요: ${o}${after.slice(0,k)}${o}`,`It opens with ${q} but closes with ${o}. Use the same quote on both sides: ${o}${after.slice(0,k)}${o}`);
+     if(q==="'"&&/'[^']*'\S+.*$/.test(before)&&!before.includes('"'))return syn(msg,L0,`글자 안에 ' 가 들어 있어요. 이럴 때는 바깥을 " 로 감싸요.`,`There is a ' inside the text. Then put " around the whole text.`)}
+    return syn(tri?'unterminated triple-quoted string literal':msg,L0,`따옴표 ${q} 를 열었는데 닫지 않았어요. 글자 끝에도 ${q} 를 붙여요.`,`You opened a quote ${q} but didn’t close it. Put ${q} at the end of the text too.`)};
    for(;;){if(s>=n)throw unterminated();const ch=src[s];
     if(!tri&&ch==='\n')throw unterminated();
     if(tri?src.substr(s,3)===q+q+q:ch===q){s+=tri?3:1;break}
@@ -2103,7 +2117,7 @@ function lex(src){src=String(src).replace(/\r\n?/g,'\n');
     if(!b)throw syn(`unmatched '${op}'`,line,`닫는 괄호 ${op} 가 하나 더 있어요. 여는 괄호와 짝을 맞춰요.`,`There’s an extra closing ${op}. Match it with an opening one.`);
     if(b[0]!==CLOSE[op])throw syn(`closing parenthesis '${op}' does not match opening parenthesis '${b[0]}'`,line,`${b[0]} 로 열었으면 ${OPEN[b[0]]} 로 닫아야 해요.`,`What opens with ${b[0]} must close with ${OPEN[b[0]]}.`)}
    tok('op',op);p+=op.length;continue}
-  throw badChar(String.fromCodePoint(src.codePointAt(p)),line)}
+  {const g=String.fromCodePoint(src.codePointAt(p)),a=src.lastIndexOf('\n',p-1)+1,z=src.indexOf('\n',p);throw badChar(g,line,src.slice(a,p),src.slice(p+g.length,z<0?n:z))}}
  if(br.length){const b=br[br.length-1];throw syn(`'${b[0]}' was never closed`,b[1],`${b[0]} 괄호를 열었는데 닫지 않았어요. 짝이 되는 ${OPEN[b[0]]} 를 붙여요.`,`You opened ${b[0]} but never closed it. Add the matching ${OPEN[b[0]]}.`)}
  if(T.length&&T[T.length-1].t!=='nl')tok('nl');
  while(ind.length>1){ind.pop();tok('dedent')}
@@ -2118,19 +2132,59 @@ function parse(src,lineBase=0){const T=lex(src);if(lineBase)T.forEach(t=>t.line+
  const peek=(k=0)=>T[Math.min(i+k,T.length-1)],next=()=>T[i++];
  const isOp=(v,k=0)=>{const t=peek(k);return t.t==='op'&&t.v===v},isKw=(v,k=0)=>{const t=peek(k);return t.t==='name'&&t.v===v};
  const tokText=t=>t.t==='nl'?'줄 끝|end of line':t.t==='eof'?'코드 끝|end of code':t.t==='indent'||t.t==='dedent'?'들여쓰기|indent':String(t.v);
- const generic=(t,ctx)=>{const w=tokText(t).split('|'),ko=w[0],en=w[1]||w[0];
+ // for the advice: the rest of this line, how code looks, and the names this program makes itself
+ const rest=(k=i)=>{const o=[];while(T[k]&&!['nl','eof'].includes(T[k].t))o.push(T[k++]);return o};
+ const show=a=>a.map((t,k)=>(t.t==='str'||t.t==='fstr'?(t.t==='fstr'?'f':'')+JSON.stringify(t.v):String(t.v))+(t.v===','&&k<a.length-1?' ':'')).join('').replace(/([\p{L}\p{N}_])\s*(?=(and|or|in|not)\b)/gu,'$1');
+ const mine=new Set();T.forEach((t,k)=>{if(t.t==='name'&&!KW.has(t.v)){const a=T[k-1],b=T[k+1];if(b&&b.t==='op'&&(b.v==='='||AUG.has(b.v))||a&&a.t==='name'&&/^(for|def|class|import|as)$/.test(a.v))mine.add(t.v)}});
+ T.forEach((t,k)=>{if(t.t==='name'&&t.v==='def')for(let j=k+3;T[j]&&T[j].v!==')'&&T[j].t!=='nl'&&T[j].t!=='eof';j++)if(T[j].t==='name')mine.add(T[j].v)});
+ const strange=t=>t&&t.t==='name'&&!mine.has(t.v)&&!TAUGHT.has(t.v)&&!KW.has(t.v);
+ // words next to each other that are no names: the child wanted text
+ const words=k=>{let a=k,b=k;const w=t=>t&&(t.t==='name'||t.t==='num');while(w(T[a-1])&&T[a-1].line===T[k].line)a--;while(w(T[b+1]))b++;return T.slice(a,b+1).map(t=>String(t.v)).join(' ')};
+ const quoteIt=(t,msg='invalid syntax. Perhaps you forgot a comma?')=>syn(msg,t.line,`글자는 따옴표로 감싸요: "${words(T.indexOf(t))}"`,`Text goes inside quotes: "${words(T.indexOf(t))}"`);
+ const inBr=(line,name,a,msg='invalid syntax')=>syn(msg,line,`${name} 뒤에 괄호 ( ) 가 필요해요: ${name}(${show(a)})`,`${name} needs brackets ( ) after it: ${name}(${show(a)})`);
+ const generic=(t,ctx)=>{const b=T[T.indexOf(t)-1];
+  if(!ctx&&t.t==='op'&&b){
+   if((t.v==='&'||t.v==='|')&&b.t==='op'&&b.v===t.v)return syn('invalid syntax',t.line,`파이썬에서는 ${t.v}${t.v} 대신 ${t.v==='&'?'and':'or'} 로 써요.`,`In Python, write ${t.v==='&'?'and':'or'} instead of ${t.v}${t.v}.`);
+   if(CMP.has(t.v)&&b.t==='name'&&/^(and|or|not)$/.test(b.v)){const k=T.indexOf(t),n=T.slice(0,k-1).filter(x=>x.line===t.line&&x.t==='name'&&!KW.has(x.v)).pop(),v=T[k+1];if(n&&v&&(v.t==='num'||v.t==='name'))return syn('invalid syntax',t.line,`${b.v} 뒤에는 무엇을 비교하는지 다시 써요: ${b.v} ${n.v} ${t.v} ${v.v}`,`After ${b.v}, write again what you compare: ${b.v} ${n.v} ${t.v} ${v.v}`)}}
+  const w=tokText(t).split('|'),ko=w[0],en=w[1]||w[0];
   if(t.t==='nl'||t.t==='eof')return syn('invalid syntax',t.line,ctx?ctx[0]:'줄이 덜 끝났어요. 빠진 값이나 괄호가 없는지 봐요.',ctx?ctx[1]:'This line stops too early. Check for a missing value or bracket.');
   return syn('invalid syntax',t.line,ctx?ctx[0]:`‘${ko}’ 근처의 문법이 조금 이상해요. 빠진 쉼표, 괄호, 따옴표가 없는지 봐요.`,ctx?ctx[1]:`Something is off near ‘${en}’. Look for a missing comma, bracket or quote.`)};
  const colon=(head,line)=>{if(isOp(':'))return next();const t=peek();
   if(isOp('='))throw syn('invalid syntax. Maybe you meant \'==\' or \':=\' instead of \'=\'?',t.line,'같은지 비교할 때는 = 가 아니라 == 를 써요.','To check if two things are equal, use == not =.');
+  const R=rest(),later=R.some(x=>x.t==='op'&&x.v===':'),b=T[i-1];
+  if(head==='else'&&t.t==='name'&&t.v==='if')throw syn("expected ':'",line,`else if 는 파이썬에서 한 낱말로 써요: elif${later?' '+R.slice(1).map(x=>x.t==='str'?JSON.stringify(x.v):x.v).join(' ').replace(/ ([:().])/g,'$1').replace(/([(.]) /g,'$1'):''}`,`Python writes else if as one word: elif${later?' '+R.slice(1).map(x=>x.t==='str'?JSON.stringify(x.v):x.v).join(' ').replace(/ ([:().])/g,'$1').replace(/([(.]) /g,'$1'):''}`);
+  if(head==='else'&&later)throw syn("expected ':'",line,'else 뒤에는 조건을 쓰지 않아요. 조건이 있으면 elif, 없으면 else: 만 써요.','else has no question after it. With a question, write elif; without one, just else:');
+  if(t.t==='name'&&/^(then|do)$/i.test(t.v))throw syn('invalid syntax',line,`파이썬에는 ‘${t.v}’ 낱말이 없어요. ${head} 줄 끝에는 콜론(:)만 써요.`,`Python doesn’t use the word ${t.v}. End the ${head} line with just a colon (:).`);
+  if(isOp(';'))throw syn('invalid syntax',line,`${head} 줄 끝에는 세미콜론(;)이 아니라 콜론(:)을 써요.`,`End the ${head} line with a colon (:), not a semicolon (;).`);
+  if(b&&b.t==='name'&&!KW.has(b.v)&&['num','str','fstr','name'].includes(t.t)&&!KW.has(t.v)&&TAUGHT.has(b.v)&&!mine.has(b.v))throw inBr(line,b.v,R.slice(0,later?R.findIndex(x=>x.v===':'):R.length));
+  if(later)throw generic(t);
   throw syn("expected ':'",line,`${head} 줄 끝에 콜론(:)이 필요해요.`,`The ${head} line needs a colon (:) at the end.`)};
  function block(head,line){
   if(peek().t!=='nl')return [simpleLine()];
   next();
+  if(peek().t==='eof')throw syn(`expected an indented block after '${head}' statement on line ${line}`,line,`${head} 안에 들어갈 줄이 아직 없어요. 다음 줄에 들여 써서 넣어요.`,`There is no line inside the ${head} yet. Add one below it, indented.`,'IndentationError');
   if(peek().t!=='indent')throw syn(`expected an indented block after '${head}' statement on line ${line}`,peek().line,`${head} 다음 줄은 들여 써야(보통 스페이스 4칸) ${head} 안에 들어가요.`,`The line after ${head} must be indented (usually 4 spaces) to belong to it.`,'IndentationError');
   next();const body=[];while(peek().t!=='dedent'&&peek().t!=='eof')body.push(stmt());if(peek().t==='dedent')next();return body}
+ // the first word of a line: a Python word with a capital letter, a word from another language, or a slip of the finger
+ function oddHead(t){const n1=peek(1),R=rest(),opens=R.length>1&&R[R.length-1].v===':',lo=t.v.toLowerCase(),val=['name','num','str','fstr'].includes(n1.t);
+  if(KW.has(t.v)){if(!['True','False','None'].includes(t.v)&&n1.t==='op'&&n1.v==='=')throw syn('invalid syntax',t.line,`‘${t.v}’ 낱말은 파이썬이 이미 쓰고 있어서 변수 이름으로 쓸 수 없어요. 다른 이름을 지어요.`,`Python already uses the word ‘${t.v}’, so it can’t be a variable name. Pick another name.`);return}
+  if(mine.has(t.v)&&!(opens&&KW.has(lo)))return;
+  if(/^(else?if|elsif|elf)$/.test(lo)&&(opens||val))throw syn('invalid syntax',t.line,`${t.v} 는 파이썬에서 elif 라고 써요.`,`Python writes ${t.v} as elif.`);
+  if(KW.has(lo)&&!['true','false','none'].includes(lo)&&(opens||val||R.length===1&&/^(pass|break|continue|return)$/.test(lo)))throw syn('invalid syntax',t.line,`파이썬 낱말은 작은 글자로 써요: ${t.v} → ${lo}`,`Python words are written in small letters: ${t.v} → ${lo}`);
+  if(/^(repeat|loop)$/.test(lo)&&n1.t==='num')throw syn('invalid syntax',t.line,`파이썬에는 ${t.v} 명령이 없어요. 되풀이는 이렇게 써요: for i in range(${n1.v}):`,`Python has no ${t.v}. To repeat, write for i in range(${n1.v}):`);
+  const w=opens?HEADS.find(h=>near(lo,h)===1&&(h==='else')===(R.length===2)):n1.t==='name'&&['import','from'].find(h=>near(lo,h)===1);if(w)throw syn('invalid syntax',t.line,`‘${t.v}’ 낱말은 파이썬이 몰라요. 혹시 ‘${w}’ 말인가요?`,`Python doesn’t know ‘${t.v}’. Did you mean ‘${w}’?`)}
+ // a name followed by something that cannot follow it
+ function afterName(id,t){const R=rest(),lo=id.toLowerCase(),n1=peek(1);
+  if(lo==='print'&&!mine.has(id)){const all=R.length&&R.every(x=>strange(x)||x.t==='num')&&R.some(strange),a=all?`"${R.map(x=>x.v).join(' ')}"`:show(R);return syn("Missing parentheses in call to 'print'. Did you mean print(...)?",t.line,`print 뒤에 괄호 ( ) 가 필요해요${all?'. 글자는 따옴표로 감싸요':''}: print(${a})`,`print needs brackets ( ) after it${all?', and text needs quotes':''}: print(${a})`)}
+  if(t.t==='name'&&!KW.has(t.v)){const k=R.findIndex(x=>x.t!=='name');if(k>0&&R[k].v==='='&&!R.slice(0,k).some(x=>KW.has(x.v))){const w=[id,...R.slice(0,k).map(x=>x.v)].join('_');return syn('invalid syntax',t.line,`변수 이름에는 빈칸을 넣을 수 없어요. 밑줄 _ 로 이어요: ${w}`,`A variable name can’t have a space in it. Join the words with _ : ${w}`)}
+   if(n1.t==='op'&&n1.v==='('&&mine.has(id))return syn('invalid syntax',t.line,`${id} 와 ${t.v} 사이에 점(.)이 빠졌어요: ${id}.${show(R)}`,`The dot (.) between ${id} and ${t.v} is missing: ${id}.${show(R)}`);
+   if(!mine.has(id)&&strange(t)&&!TAUGHT.has(id)&&R.every(x=>strange(x)||x.t==='num'||KW.has(x.v)))return syn('invalid syntax',t.line,`파이썬은 이 낱말들을 몰라요. 글자를 보여 주려면 이렇게 써요: print("${[id,...R.map(x=>x.v)].join(' ')}")`,`Python can’t read these words. To show text, write print("${[id,...R.map(x=>x.v)].join(' ')}")`)}
+  if(!mine.has(id)&&R.every(x=>x.t!=='op'||x.v===','))return TAUGHT.has(id)?inBr(t.line,id,R):syn('invalid syntax',t.line,`‘${id}’ 뒤에 무언가 빠졌어요. 명령이라면 괄호를 써요: ${id}(${show(R)}). 변수라면 = 를 써요: ${id} = ${show(R)}`,`Something is missing after ‘${id}’. If it is a command, use brackets: ${id}(${show(R)}). If it is a variable, use = : ${id} = ${show(R)}`);
+  return syn('invalid syntax',t.line,`‘${id}’ 뒤에 무언가 빠졌어요. 괄호 ( )나 = 기호, 쉼표가 필요한지 봐요.`,`Something is missing after ‘${id}’: brackets ( ), an = sign, or a comma?`)}
  function stmt(){const t=peek();
-  if(t.t==='indent')throw syn('unexpected indent',t.line,'이 줄은 들여 쓸 필요가 없어요. 위의 줄과 같은 칸에서 시작해요.','This line shouldn’t be indented. Start it where the line above starts.','IndentationError');
+  if(t.t==='indent'){const top=T.indexOf(t)===0,n=t.by,ko=t.tab?'탭':`빈칸 ${n}개`,en=t.tab?'a tab':n===1?'1 extra space':`${n} extra spaces`;
+   throw syn('unexpected indent',t.line,`이 줄 앞에 ${ko}${t.tab?'이':'가'} 더 있어요. ${top?'맨 왼쪽에서':'위의 줄과 같은 칸에서'} 시작해요.`,`There ${n===1||t.tab?'is':'are'} ${en} before this line. Start it ${top?'at the left edge':'where the line above starts'}.`,'IndentationError')}
+  if(t.t==='name')oddHead(t);
   if(t.t==='name'){
    if(t.v==='if')return ifStmt('if');
    if(t.v==='while'){next();const c=test();colon('while',t.line);const body=inLoop(()=>block('while',t.line));if(isKw('else'))throw syn('while-else',peek().line,'이 게임의 파이썬은 while 다음 else를 아직 몰라요.','This Python doesn’t know while-else yet.');return {k:'While',c,body,line:t.line}}
@@ -2153,7 +2207,7 @@ function parse(src,lineBase=0){const T=lex(src);if(lineBase)T.forEach(t=>t.line+
  function simpleLine(){const out=[small()];while(isOp(';')){next();if(peek().t==='nl'||peek().t==='eof')break;out.push(small())}
   const t=peek();if(t.t==='nl')next();else if(t.t!=='eof'&&t.t!=='dedent'){
    const s=out[out.length-1];
-   if(s.k==='Expr'&&s.x.k==='Name'&&(t.t==='str'||t.t==='num'||t.t==='name'||t.t==='fstr'))throw syn(s.x.id==='print'?"Missing parentheses in call to 'print'. Did you mean print(...)?":'invalid syntax',t.line,s.x.id==='print'?'print 다음에는 괄호 ( ) 안에 써요. 예: print("안녕")':`‘${s.x.id}’ 뒤에 무언가 빠졌어요. 괄호 ( )나 = 기호, 쉼표가 필요한지 봐요.`,s.x.id==='print'?'Put what print shows inside brackets: print("hi")':`Something is missing after ‘${s.x.id}’: brackets ( ), an = sign, or a comma?`);
+   if(s.k==='Expr'&&s.x.k==='Name'&&(t.t==='str'||t.t==='num'||t.t==='name'||t.t==='fstr'))throw afterName(s.x.id,t);
    throw generic(t)}
   return out.length===1?out[0]:{k:'Seq',body:out,line:out[0].line}}
  const atEnd=()=>{const t=peek();return t.t==='nl'||t.t==='eof'||isOp(';')};
@@ -2177,21 +2231,26 @@ function parse(src,lineBase=0){const T=lex(src);if(lineBase)T.forEach(t=>t.line+
  function checkTarget(x,aug){
   if(x.k==='Name'||x.k==='Attr'||x.k==='Sub')return;
   if(!aug&&(x.k==='Tuple'||x.k==='List')){x.el.forEach(z=>checkTarget(z));return}
-  const what=x.k==='Call'?['함수를 부르는 곳','a function call']:x.k==='Num'||x.k==='Str'||x.k==='Const'?['값','a value']:['계산식','an expression'];
+  if(!aug&&x.k==='Bin'&&x.op==='-'&&x.a.k==='Name'&&x.b.k==='Name')throw syn("cannot assign to expression here. Maybe you meant '==' instead of '='?",x.line,`변수 이름에는 - 를 넣을 수 없어요. 밑줄 _ 로 이어요: ${x.a.id}_${x.b.id}`,`A variable name can’t have - in it. Use _ : ${x.a.id}_${x.b.id}`);
+  const what=x.k==='Call'?['함수를 부르는 곳','a function call']:x.k==='Num'||x.k==='Str'||x.k==='Const'?['숫자나 글자','a value']:['계산식','an expression'];
   throw syn(x.k==='Call'?"cannot assign to function call here. Maybe you meant '==' instead of '='?":'cannot assign to '+(x.k==='Num'||x.k==='Str'?'literal':'expression')+" here. Maybe you meant '==' instead of '='?",x.line,`= 왼쪽에는 이름(변수)이 와야 해요. ${what[0]}에는 값을 넣을 수 없어요. 같은지 비교하려면 == 를 써요.`,`The left side of = must be a name (variable), not ${what[1]}. To compare, use ==.`)}
  function targetList(){const first=bitor();if(!isOp(','))return first;const el=[first];while(isOp(',')){next();if(isKw('in'))break;el.push(bitor())}return {k:'Tuple',el,line:first.line}}
  function exprList(){const first=expr();if(!isOp(','))return first;const el=[first];while(isOp(',')){next();const t=peek();if(t.t==='nl'||t.t==='eof'||isOp('=')||isOp(')')||isOp(';')||(t.t==='op'&&AUG.has(t.v)))break;el.push(expr())}return {k:'Tuple',el,line:first.line}}
- function test(){const x=expr();if(isOp('=')&&!isOp('=',1))throw syn("invalid syntax. Maybe you meant '==' or ':=' instead of '='?",peek().line,'같은지 비교할 때는 = 가 아니라 == 를 써요.','To check if two things are equal, use == not =.');return x}
+ function test(){const x=expr();if(isOp('=')&&isOp('=',1))throw syn('invalid syntax',peek().line,'= 두 개를 빈칸 없이 붙여 써요: ==','Write the two = signs together, with no space: ==');if(isOp('=')&&!isOp('=',1))throw syn("invalid syntax. Maybe you meant '==' or ':=' instead of '='?",peek().line,'같은지 비교할 때는 = 가 아니라 == 를 써요.','To check if two things are equal, use == not =.');return x}
  function expr(){const a=orExpr();if(isKw('if')&&!isKw('else',1)){const save=i;next();const c=orExpr();if(!isKw('else')){i=save;return a}next();const b=expr();return {k:'IfExp',c,a,b,line:a.line}}return a}
  function orExpr(){let x=andExpr();while(isKw('or')){next();x={k:'Bool',op:'or',a:x,b:andExpr(),line:x.line}}return x}
  function andExpr(){let x=notExpr();while(isKw('and')){next();x={k:'Bool',op:'and',a:x,b:notExpr(),line:x.line}}return x}
  function notExpr(){if(isKw('not')){const t=next();return {k:'Not',x:notExpr(),line:t.line}}return comparison()}
  function comparison(){const first=bitor(),ops=[],xs=[first];for(;;){let op=null;const t=peek();
-   if(t.t==='op'&&CMP.has(t.v)){op=t.v;next()}else if(isKw('in')){op='in';next()}else if(isKw('not')&&isKw('in',1)){op='not in';next();next()}else if(isKw('is')){next();if(isKw('not')){next();op='is not'}else op='is'}
+   if(isOp('=')&&(isOp('>',1)||isOp('<',1))){const c=T[i+1].v;throw syn('invalid syntax',t.line,`=${c} 는 순서가 바뀌었어요. ${c}= 로 써요 (= 가 뒤에 와요).`,`=${c} is the wrong way round. Write ${c}= (the = comes last).`)}
+   if(t.t==='op'&&CMP.has(t.v)){op=t.v;next();
+    if((op==='>'||op==='<')&&isOp('='))throw syn('invalid syntax',t.line,`${op} 와 = 를 빈칸 없이 붙여 써요: ${op}=`,`Write ${op} and = together, with no space: ${op}=`);
+    if(op==='<'&&isOp('>'))throw syn('invalid syntax',t.line,'“같지 않다”는 <> 가 아니라 != 로 써요.','“Not equal” is written !=, not <>.');
+    if((op==='=='||op==='!=')&&isOp('='))throw syn('invalid syntax',t.line,`= 가 하나 더 있어요. ${op} 로 충분해요.`,`There is one = too many. Just write ${op}`)}else if(isKw('in')){op='in';next()}else if(isKw('not')&&isKw('in',1)){op='not in';next();next()}else if(isKw('is')){next();if(isKw('not')){next();op='is not'}else op='is'}
    if(!op)break;ops.push(op);xs.push(bitor())}
   return ops.length?{k:'Cmp',ops,xs,line:first.line}:first}
  const binLevel=(ops,sub)=>()=>{let x=sub();for(;;){const t=peek();if(t.t==='op'&&ops.includes(t.v)){next();if(atEnd()||isOp(')'))throw syn('invalid syntax',t.line,`${t.v} 기호 뒤에 값이 빠졌어요.`,`A value is missing after ${t.v}.`);x={k:'Bin',op:t.v,a:x,b:sub(),line:x.line}}else return x}};
- const factor=()=>{const t=peek();if(t.t==='op'&&(t.v==='-'||t.v==='+'||t.v==='~')){next();return {k:'Unary',op:t.v,x:factor(),line:t.line}}return power()};
+ const factor=()=>{const t=peek();if(t.t==='op'&&(t.v==='-'||t.v==='+'||t.v==='~')){next();const b=T[i-2],v=T[i-3];if(atEnd()&&t.v!=='~'&&b&&b.v===t.v&&v&&v.t==='name')throw syn('invalid syntax',t.line,`파이썬에는 ${t.v}${t.v} 가 없어요. 1 ${t.v==='+'?'늘릴':'줄일'} 때는 이렇게 써요: ${v.v} = ${v.v} ${t.v} 1`,`Python has no ${t.v}${t.v}. To ${t.v==='+'?'add':'take away'} 1, write ${v.v} = ${v.v} ${t.v} 1`);return {k:'Unary',op:t.v,x:factor(),line:t.line}}return power()};
  const term=binLevel(['*','/','//','%','@'],factor),arith=binLevel(['+','-'],term),shift=binLevel(['<<','>>'],arith),band=binLevel(['&'],shift),bxor=binLevel(['^'],band),bitor=binLevel(['|'],bxor);
  function power(){const x=primary();if(isOp('**')){const t=next();return {k:'Bin',op:'**',a:x,b:factor(),line:t.line}}return x}
  function primary(){let x=atom();for(;;){const t=peek();
@@ -2202,11 +2261,15 @@ function parse(src,lineBase=0){const T=lex(src);if(lineBase)T.forEach(t=>t.line+
  function callArgs(){const args=[],kw=[];
   while(!isOp(')')){const t=peek();
    if(t.t==='nl'||t.t==='eof')throw generic(t);
-   if(t.t==='name'&&isOp('=',1)&&!KW.has(t.v)){next();next();kw.push([t.v,expr()])}
+   if(t.t==='name'&&isOp('=',1)&&!isOp('>',2)&&!isOp('<',2)&&!KW.has(t.v)){next();next();kw.push([t.v,expr()])}
    else{if(kw.length)throw syn('positional argument follows keyword argument',t.line,'이름=값 모양의 값 뒤에는 그냥 값을 둘 수 없어요.','A plain value can’t come after a name=value one.');
     if(isOp('*')){next();args.push({k:'Star',x:expr(),line:t.line})}else{const e=expr();if(isKw('for')){args.push(comp(e,'List',t.line));}else args.push(e)}}
    if(isOp(','))next();else if(!isOp(')')){const u=peek();
-    if(u.t==='name'&&T[i-1].t==='name'&&/[가-힣]/.test(T[i-1].v+u.v))throw syn('invalid syntax. Perhaps you forgot a comma?',u.line,`글자라면 따옴표로 감싸요: "${T[i-1].v} ${u.v}"`,`If it’s text, put it in quotes: "${T[i-1].v} ${u.v}"`);
+    {const b=T[i-1],n1=peek(1);
+     if(u.t==='name'&&/^[xX]$/.test(u.v)&&!mine.has(u.v)&&(n1.t==='num'||mine.has(n1.v)))throw syn('invalid syntax. Perhaps you forgot a comma?',u.line,'곱하기는 x 가 아니라 * 로 써요.','Times is written *, not x.');
+     if(strange(u)&&strange(b)||u.t==='num'&&strange(b)&&strange(T[i-2]))throw quoteIt(u);
+     if(b.t==='name'&&TAUGHT.has(b.v)&&!mine.has(b.v)&&['str','num','name','fstr'].includes(u.t)&&!KW.has(u.v)){const R=rest(),z=R.findIndex(x=>x.v===')'||x.v===',');throw inBr(u.line,b.v,R.slice(0,z<0?R.length:z),'invalid syntax. Perhaps you forgot a comma?')}
+     if(b.t==='str'&&strange(u)&&n1.t==='str')throw syn('invalid syntax. Perhaps you forgot a comma?',u.line,'글자 안에 " 를 넣고 싶으면 바깥을 \' 로 감싸요. 따로 보여 줄 값이면 사이에 쉼표(,)를 넣어요.','To have " inside the text, put \' around the whole text. If they are separate values, put commas (,) between them.')}
     if(u.t==='str'||u.t==='num'||u.t==='name'||u.t==='fstr')throw syn('invalid syntax. Perhaps you forgot a comma?',u.line,'값과 값 사이에 쉼표(,)가 빠졌어요.','A comma (,) is missing between two values.');
     throw generic(u,isOp('=')?['괄호 안에서 같은지 비교할 때는 == 를 써요.','Inside brackets, compare with ==.']:null)}}
   next();return {args,kw}}
@@ -2312,7 +2375,7 @@ function run(src,o={}){o={...DEFAULTS,...o};
    for(const e of vals){if(d.m.size!==n)throw E('RuntimeError',`${v instanceof PySet?'Set':'dictionary'} changed size during iteration`,'반복하는 동안 묶음의 크기를 바꾸면 안 돼요. 복사본(list(...))을 돌면서 바꿔요.','Don’t change a collection’s size while looping over it. Loop over a copy (list(...)) instead.');
     yield v instanceof PySet?e:kind==='keys'?e[0]:kind==='values'?e[1]:new PyTuple([e[0],e[1]])}return}
   if(v instanceof PyObj){const f=lookup(v.cls,'__iter__');if(f){yield* iter(call(f,[v]));return}}
-  throw E('TypeError',`'${typeName(v)}' object is not iterable`,`${J(kidType(v),'은')} 하나씩 꺼내며 반복할 수 없어요. 리스트나 range(…)를 써요.`,`You can’t loop over a ${kidType(v,1)}. Use a list or range(…).`)}
+  throw E('TypeError',`'${typeName(v)}' object is not iterable`,`${J(kidType(v),'은')} 하나씩 꺼내며 반복할 수 없어요. 리스트나 range(${isInt(v)?v:'…'})를 써요.`,`You can’t loop over a ${kidType(v,1)}. Use a list or range(${isInt(v)?v:'…'}).`)}
  const toArr=v=>Array.from(iter(v));
  // ---- equality, order, str/repr
  function eq(a,b){if(a===b)return true;
@@ -2515,11 +2578,33 @@ function run(src,o={}){o={...DEFAULTS,...o};
  // ---- frames and names
  const G={vars:new Map(),fn:null,kind:'module'};
  const builtinNames=()=>[...B.keys()];
- function nameErr(id,f){const pool=new Set([...builtinNames(),...G.vars.keys(),...(f.vars?f.vars.keys():[]),'True','False','None']);const g=guess(id,pool);
-  const low=id.toLowerCase(),cap=['true','false','none'].includes(low)&&id!==low.charAt(0).toUpperCase()+low.slice(1);
-  if(cap){const right=low.charAt(0).toUpperCase()+low.slice(1);return E('NameError',`name '${id}' is not defined. Did you mean: '${right}'?`,`파이썬은 ${right}처럼 첫 글자를 대문자로 써요.`,`Python writes ${right} with a capital first letter.`)}
-  if(new RegExp('^\\s*(def|class)\\s+'+id.replace(/[^\\p{L}\\p{N}_]/gu,'')+'\\b','mu').test(src))return E('NameError',`name '${id}' is not defined`,`${id} 레시피 카드(def)가 부르는 줄보다 아래에 있어요. 함수는 먼저 만들고(def) 그다음에 불러요.`,`The ${id} recipe card (def) comes after the line that uses it. Make the function first (def), then call it.`);
-  return E('NameError',`name '${id}' is not defined`+(g?`. Did you mean: '${g}'?`:''),g?`파이썬은 ‘${id}’ 이름을 몰라요. 혹시 ‘${g}’ 말인가요?${g.toLowerCase()===low?' 파이썬은 대문자와 소문자를 구별해요.':''}`:`파이썬은 ‘${id}’ 이름을 몰라요. 먼저 ${id} = … 로 만들었는지, 철자가 맞는지 봐요.${/^[\p{L}]+$/u.test(id)&&!/[A-Za-z]/.test(id)?' 글자라면 따옴표로 감싸요: "'+id+'"':''}`,g?`Python doesn’t know ‘${id}’. Did you mean ‘${g}’?${g.toLowerCase()===low?' Python cares about capital letters.':''}`:`Python doesn’t know ‘${id}’. Did you make it first with ${id} = …? Check the spelling.`)}
+ // every place where the program itself makes this name: {line, def, fn: the function it stands in}
+ function madeAt(id){const o=[],put=(line,d,fn)=>o.push({line,def:d,fn}),tg=(x,line,fn)=>{if(!x)return;if(x.k==='Name'){if(x.id===id)put(line,false,fn)}else if(x.k==='Tuple'||x.k==='List')x.el.forEach(y=>tg(y,line,fn))};
+  const walk=(b,fn)=>{for(const s of b||[]){if(s.k==='Assign')s.targets.forEach(x=>tg(x,s.line,fn));else if(s.k==='For'){tg(s.t,s.line,fn);walk(s.body,fn)}else if(s.k==='If'){walk(s.body,fn);walk(s.orelse,fn)}else if(s.k==='While'||s.k==='Seq')walk(s.body,fn);
+   else if(s.k==='Def'||s.k==='Class'){if(s.name===id)put(s.line,true,fn);if(s.k==='Def'){if(s.params.includes(id))put(s.line,false,s.name);walk(s.body,s.name)}else walk(s.body,s.name)}}};walk(tree.body,null);return o}
+ // Why is this name unknown? Only what is true of this program: written in capitals, made further down, made on a line that has not run,
+ // living inside a function, a slip of the finger, a missing import, or no name at all (then it may be text without quotes)
+ function nameErr(id,f){const low=id.toLowerCase(),say=(ko,en,g)=>E('NameError',`name '${id}' is not defined`+(g?`. Did you mean: '${g}'?`:''),ko,en);
+  if(['true','false','none'].includes(low)&&!['True','False','None'].includes(id)&&!madeAt(id).length){const right=low.charAt(0).toUpperCase()+low.slice(1);return say(`파이썬은 ${right}처럼 첫 글자만 대문자로 써요.`,`Python writes it ${right}: only the first letter is a capital.`,right)}
+  const at=madeAt(id),here=f.kind==='func'?f.fn.name:null,seen=at.filter(x=>!x.fn||x.fn===here);
+  if(seen.length){const d=seen.find(x=>x.def),x=d||seen[0];
+   if(d&&d.line>curLine)return say(`${id} 레시피 카드(def)가 부르는 줄보다 아래(${d.line}번째 줄)에 있어요. 함수는 먼저 만들고(def) 그다음에 불러요.`,`The ${id} recipe card (def) comes after the line that uses it (it is on line ${d.line}). Make the function first (def), then call it.`);
+   if(x.line===curLine)return say(`이 줄은 ${id} 상자를 만들기도 전에 먼저 읽어요. 이 줄보다 위에서 ${id} = … 로 만들어요.`,`This line reads ${id} before it exists. Make it above this line first, with ${id} = …`);
+   if(x.line>curLine)return say(`${id} 상자는 아래 ${x.line}번째 줄에서 만들어요. 쓰기 전에 먼저 만들어야 해요.`,`${id} is made further down, on line ${x.line}. Make it before the line that uses it.`);
+   return say(`${id} 이름은 ${x.line}번째 줄에서 만드는데, 그 줄이 아직 실행되지 않았어요.`,`${id} is made on line ${x.line}, but that line has not run.`)}
+  if(at.length)return say(`${id} 이름은 ${at[0].fn} 안에서만 살아요. 밖에서는 쓸 수 없어요.`,`${id} only lives inside ${at[0].fn}. It can’t be used outside.`);
+  // a spelling guess: a command only where a command stands (color(black) must not become ‘back’), a box only where a value stands
+  const line=String(src).split('\n')[curLine-1]||'',esc=id.replace(/[^\p{L}\p{N}_]/gu,''),called=new RegExp('(^|[^\\p{L}\\p{N}_.])'+esc+'\\s*\\(','u').test(line)||line.trim()===id;
+  const cmds=new Set([...TAUGHT,...Object.keys(o.world||{})]),vals=new Set(['True','False','None']);
+  for(const [k,v] of [...G.vars,...(f.vars||[])]){if(v instanceof PyBuiltin){if(DRAWING.has(k)||TAUGHT.has(k))cmds.add(k)}else(v instanceof PyFunc||v instanceof PyClass?cmds:vals).add(k)}
+  (function all(b){for(const s of b||[]){if(s.name)cmds.add(s.name);if(s.k==='Assign')s.targets.forEach(x=>x.k==='Name'&&vals.add(x.id));if(s.k!=='Def'&&s.k!=='Class'){all(s.body);all(s.orelse)}}})(tree.body);
+  const g=guess(id,called?cmds:vals)||(!called&&id.length>6?guess(id,cmds):null);
+  if(g)return say(`파이썬은 ‘${id}’ 이름을 몰라요. 혹시 ‘${g}’ 말인가요?${g.toLowerCase()===low?' 파이썬은 대문자와 소문자를 구별해요.':''}`,`Python doesn’t know ‘${id}’. Did you mean ‘${g}’?${g.toLowerCase()===low?' Python cares about capital letters.':''}`,g);
+  for(const [m,fns] of Object.entries(o.modules||{}))if(id in fns)return say(`${id} 명령은 ${m} 도구 상자에 들어 있어요. 맨 위에 from ${m} import * 줄을 먼저 써요.`,`${id} lives in the ${m} toolbox. Write from ${m} import * at the top first.`);
+  if(MOD[id])return say(`${id} 도구 상자를 아직 안 가져왔어요. 맨 위에 import ${id} 줄을 먼저 써요.`,`The ${id} toolbox isn’t here yet. Write import ${id} at the top first.`);
+  if(new RegExp('^\\s*'+esc+'\\s*==','u').test(line))return say(`${id} 변수가 아직 없어요. == 는 비교만 해요. 값을 넣으려면 = 를 하나만 써요: ${id} = …`,`There is no ${id} yet. == only compares. To store a value, use a single = : ${id} = …`);
+  if(called&&line.trim()!==id)return say(`파이썬은 ${id}() 명령을 몰라요. 철자를 확인해요. 새 명령이라면 먼저 def ${id}(): 로 만들어요.`,`Python doesn’t know the command ${id}(). Check the spelling. If it is a new command, make it first with def ${id}():`);
+  return say(`‘${id}’ 이름은 아직 없어요. 글자라면 따옴표로 감싸요: "${id}". 변수라면 먼저 ${id} = … 로 만들어요.`,`Nothing is called ‘${id}’ yet. If it is text, put it in quotes: "${id}". If it is a variable, make it first with ${id} = …`)}
  function getName(id,f){
   if(f.kind==='comp')return f.vars.has(id)?f.vars.get(id):getName(id,f.parent);
   if(f.kind==='func'){if(f.fn.scope.glob.has(id))return getGlobal(id,f);
@@ -2623,7 +2708,8 @@ function run(src,o={}){o={...DEFAULTS,...o};
    if(c instanceof PyList||c instanceof PyTuple||isStr(c)||c instanceof PyRange){const arr=isStr(c)?chars(c):c instanceof PyRange?null:c.a;const n=arr?arr.length:rlen(c);let i=toIndex(k,isStr(c)?'string':typeName(c));if(i<0)i+=n;if(i<0||i>=n)throw idxErr(n,`${isStr(c)?'string':typeName(c)} index out of range`);return arr?arr[i]:c.a+BigInt(i)*c.c}
    if(c instanceof PyDict){const e=dget(c,k);if(!e)throw keyErr(k);return e[1]}
    if(c instanceof PyObj){const fn=lookup(c.cls,'__getitem__');if(fn)return call(fn,[c,k])}
-   throw E('TypeError',`'${typeName(c)}' object is not subscriptable`,`${kidType(c)}에는 [ ] 로 칸을 꺼낼 수 없어요.${c instanceof PySet?' 세트는 순서가 없어서 칸 번호가 없어요.':''}`,`You can’t use [ ] on a ${kidType(c,1)}.${c instanceof PySet?' Sets have no order, so no positions.':''}`)}
+   if((c instanceof PyBuiltin||c instanceof PyFunc||c instanceof PyBound)&&x.x&&x.x.k==='Name')throw E('TypeError',`'${typeName(c)}' object is not subscriptable`,`${x.x.id} 뒤에는 [ ] 가 아니라 둥근 괄호 ( ) 를 써요.`,`After ${x.x.id}, use round brackets ( ), not [ ].`);
+  throw E('TypeError',`'${typeName(c)}' object is not subscriptable`,`${kidType(c)}에는 [ ] 로 칸을 꺼낼 수 없어요.${c instanceof PySet?' 세트는 순서가 없어서 칸 번호가 없어요.':''}`,`You can’t use [ ] on a ${kidType(c,1)}.${c instanceof PySet?' Sets have no order, so no positions.':''}`)}
   case 'Call':{const fn=ev(x.f,f);const args=[];for(const a of x.args){if(a.k==='Star')args.push(...toArr(ev(a.x,f)));else args.push(ev(a,f))}const kw=new Map(x.kw.map(([k,v])=>[k,ev(v,f)]));
    if(fn instanceof PyBuiltin&&fn.name==='super')return fn.fn(args,kw,{frame:f});
    if(HL&&fn instanceof PyBuiltin&&fn.name==='print'){const r=call(fn,args,kw,x),q=k=>kw.has(k)&&kw.get(k)!==null?str(kw.get(k)):null;
@@ -2792,6 +2878,13 @@ function sameDrawing(a,b){const A=inkOf(a),B=inkOf(b);if(!A.size&&!B.size)return
  const near=(S,k)=>{if(S.has(k))return true;const [x,y]=k.split(',').map(Number);for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)if(S.has((x+dx)+','+(y+dy)))return true;return false};
  for(const k of A)if(near(B,k))hit++;let back=0;for(const k of B)if(near(A,k))back++;
  return Math.min(hit/A.size,back/B.size)}
+// are any lines off by more than half a step? (sameDrawing forgives about a pencil's width, so 99 for 100 or 143° for 144° needs this second look)
+function farOff(a,b,eps=.5){const away=(P,Q)=>P.some(s=>{const n=Math.max(1,Math.ceil(Math.hypot(s.x2-s.x1,s.y2-s.y1)/8));for(let i=0;i<=n;i++){const x=s.x1+(s.x2-s.x1)*i/n,y=s.y1+(s.y2-s.y1)*i/n;
+   if(!Q.some(t=>{const dx=t.x2-t.x1,dy=t.y2-t.y1,l=dx*dx+dy*dy,k=l?Math.max(0,Math.min(1,((x-t.x1)*dx+(y-t.y1)*dy)/l)):0;return Math.hypot(x-t.x1-k*dx,y-t.y1-k*dy)<=eps}))return true}return false});
+ return away(a.segs,b.segs)||away(b.segs,a.segs)}
+const inkLength=dr=>dr.segs.reduce((t,s)=>t+Math.hypot(s.x2-s.x1,s.y2-s.y1),0);
+// the pen colours in drawing order, each run of one colour once
+const penOrder=dr=>dr.segs.map(s=>s.c).filter((c,i,a)=>c!==a[i-1]);
 const colorsOf=dr=>new Set([...dr.segs.map(s=>s.c),...dr.fills.map(f=>f.c),...dr.dots.map(d=>d.c)]);
 // ---------------------------------------------------------------- kitchen: a recipe in code; every call stacks a layer, serve() hands the dish to the customer
 const FOOD={bun:['🍞','빵','bun'],patty:['🥩','고기 패티','patty'],cheese:['🧀','치즈','cheese'],lettuce:['🥬','양상추','lettuce'],tomato:['🍅','토마토','tomato'],egg:['🍳','달걀','egg'],onion:['🧅','양파','onion'],pickle:['🥒','피클','pickle'],fish:['🐟','생선','fish']};
@@ -2801,6 +2894,7 @@ function kitchen(cfg={}){let plate=[];const served=[],charged=[];
  for(const k of Object.keys(FOOD))api[k]=(a,kw,W)=>{if(a.length)throw W.err('TypeError',`${k}() 괄호 안은 비워 둬요.`,`${k}() takes nothing inside the brackets.`,`${k}() takes 0 positional arguments but ${a.length} were given`);put(k,W);return null};
  api.add=(a,kw,W)=>{if(a.length!==1)throw W.err('TypeError','add() 괄호 안에 재료 이름을 하나 넣어요. 예: add("cheese")','Put one ingredient name in add(), e.g. add("cheese")','add() takes exactly one argument');
   const v=W.str(a[0]),k=Object.keys(FOOD).find(x=>x===v||FOOD[x][0]===v);
+  {const f=/^<.*?(?:function|method) (\w+)/.exec(v);if(f&&FOOD[f[1]])throw W.err('ValueError',`재료 이름은 따옴표로 감싸요: add("${f[1]}")`,`Put the layer’s name in quotes: add("${f[1]}")`,'unknown ingredient '+f[1])}
   if(!k)throw W.err('ValueError',`‘${v}’ 재료는 주방에 없어요. 있는 재료: ${Object.keys(FOOD).join(', ')}`,`There’s no ‘${v}’ in the kitchen. We have: ${Object.keys(FOOD).join(', ')}`,'unknown ingredient '+v);put(k,W);return null};
  api.serve=(a,kw,W)=>{if(!plate.length)throw W.err('Empty','접시가 비어 있어요! 재료를 먼저 올려요.','The plate is empty! Add ingredients first.','empty plate');served.push(plate);W.emit({t:'act',a:'serve',dish:plate.slice(),n:served.length});plate=[];if(served.length>10)throw W.err('TooLong','접시를 너무 많이 내보냈어요. 반복이 끝나는지 봐요.','Too many dishes. Check that the loop ends.','too many dishes');return null};
  api.charge=(a,kw,W)=>{if(a.length!==1||!W.isNum(a[0]))throw W.err('TypeError','charge() 괄호 안에 받을 돈(숫자)을 넣어요.','Put the amount (a number) in charge().','charge() needs a number');const n=W.num(a[0]);charged.push(n);W.emit({t:'act',a:'charge',n});return null};
@@ -2838,7 +2932,7 @@ function park(cfg={}){const ev=[];
   light:(a,kw,W)=>{const c=W.str(a[0]??'').toLowerCase();if(!LIGHTS.includes(c))throw W.err('ValueError',`‘${c}’ 불빛은 없어요. 있는 색: ${LIGHTS.join(', ')}`,`There’s no ‘${c}’ light. Colours: ${LIGHTS.join(', ')}`,'unknown light '+c);return act('light',W,c)},
   ride:(a,kw,W)=>act('ride',W,a.length?W.str(a[0]):null),wave:(a,kw,W)=>act('wave',W,a.length?W.str(a[0]):null)};
  return {api,result:()=>({events:ev.slice()})}}
-return {grid,turtle,kitchen,cards,fryer,park,FRY_NEEDS,FOOD,LIGHTS,parseGrid,sameDrawing,inkOf,colorsOf,DIRS}})();
+return {grid,turtle,kitchen,cards,fryer,park,FRY_NEEDS,FOOD,LIGHTS,parseGrid,sameDrawing,farOff,inkLength,penOrder,inkOf,colorsOf,DIRS}})();
 // ================================================================ Little Coding Island · running and judging a mission (shared by the game and the checker)
 // Slots in mission code are written <<…>>: <<3>> a number the child can change, <<"red"|"blue">> a choice,
 // and in `blank` missions <<a|b|c>> a blank to fill with one of the options.
@@ -2861,18 +2955,22 @@ function run(m,code,o={}){let stage=null;const opt={seed:o.seed??7,inputs:o.inpu
  const r=PY.run(code,opt);r.stage=stage;r.code=code;return r}
 const refCache=new Map();
 function ref(m,inputs){const k=m.id+'|'+JSON.stringify(inputs||m.inputs||[])+'|'+m.solution;if(!refCache.has(k))refCache.set(k,run(m,m.solution,{inputs:inputs||m.inputs,maxTrace:1,vars:false}));return refCache.get(k)}
-// {ok, why, …}: why = 'error' | 'input' | 'apples' | 'home' | 'drawing' | 'output' | 'uses' | 'short'
+// {ok, why, …}: why = 'error' | 'input' | 'apples' | 'home' | 'drawing' | 'colors' | 'twice' | 'box' | 'output' | 'uses' | 'short' | …
+// goal.colors: the pen colours in drawing order, each with the ones allowed · goal.box: what a box must hold at the end
 function judge(m,r,o={}){
  if(r.need)return {ok:false,why:'input'};
  if(r.err)return {ok:false,why:'error',err:r.err,world:/^(Bump|NoApple|Burnt|Stuck|Raw|Many)$/.test(r.err.type)};
  const g=m.goal||{},make=m.kind==='make';
- if(m.stage==='grid'){const s=r.stage.result();if(!s.ok)return {ok:false,why:s.left?'apples':'home',left:s.left,home:s.home}}
+ if(m.stage==='grid'){const s=r.stage.result();if(!s.ok)return {ok:false,why:s.left?'apples':'home',left:s.left,home:s.home,at:s}}
  if(m.stage==='fryer'){const {served,left}=r.stage.result(),b=served[0];if(!b)return {ok:false,why:left?'unboxed':'nofry'};if(b.st!=='golden')return {ok:false,why:'fry',...b};if(served.length>1)return {ok:false,why:'boxes',n:served.length};return left?{ok:false,why:'leftover'}:{ok:true}}
  if(m.stage==='cards')return cardJudge(m,r);
  const want=make?null:ref(m,r.inputs);
  if(m.stage==='turtle'){const d=r.stage.drawing();
   if(make){const n=d.segs.length+d.dots.length+d.fills.length;if(n<(g.minSegs||1))return {ok:false,why:'short',need:g.minSegs||1,have:n}}
-  else{const sim=STAGE.sameDrawing(d,want.stage.drawing());if(sim<.95)return {ok:false,why:'drawing',sim}}}
+  else{const w=want.stage.drawing(),sim=STAGE.sameDrawing(d,w);if(sim<.95||STAGE.farOff(d,w))return {ok:false,why:'drawing',sim,got:d,want:w};
+   if(STAGE.inkLength(d)>STAGE.inkLength(w)+1)return {ok:false,why:'twice',got:d,want:w};
+   if(g.colors){const c=STAGE.penOrder(d);if(c.length!==g.colors.length||c.some((x,i)=>!g.colors[i].includes(x)))return {ok:false,why:'colors',got:c,want:g.colors,segs:d.segs}}}
+  if(g.box)for(const [k,v] of Object.entries(g.box))if(!r.globals||!r.globals.has(k)||r.repr(r.globals.get(k))!==v)return {ok:false,why:'box',box:k,want:v,got:r.globals&&r.globals.has(k)?r.repr(r.globals.get(k)):null}}
  if(m.stage==='text'){
   if(make){const n=norm(r.out).split('\n').filter(x=>x.trim()).length;if(n<(g.minOut||1))return {ok:false,why:'short',need:g.minOut||1,have:n}}
   else if(norm(r.out)!==norm(want.out))return {ok:false,why:'output',want:norm(want.out),got:norm(r.out)}}
@@ -3600,12 +3698,12 @@ const T=[
    hints:[both('`for item in order:` 아래에 `add(item)` 줄을 들여 써요.','Indent `add(item)` under `for item in order:`.'),both('반복이 끝나면 `serve()` 명령으로 내보내요.','When the loop ends, `serve()` it.')]}}},
  {id:'k-dict',need:9,place:'kitchen',make(r){const p=ri(r,3,6),c=ri(r,2,4),c2=c+ri(r,1,2);const mk=n=>['menu = {"burger": '+p+', "juice": 2}',`count = ${n}`];
   return {title:both('계산대 당번','At the register'),say:both('계산대 당번이에요! 버거 한 개 값은 메뉴판 사물함 `menu["burger"]`에 있고, 손님이 산 버거 수는 `count` 상자에 있어요.\n💰 (버거 한 개 값 × 개수)만큼 돈 받기 타일을 골라요.','You’re at the register! One burger’s price is in `menu["burger"]`, and how many they bought is in the `count` box.\nPick 💰 charge (one price × how many).'),
-   start:mk(c),cases:[mk(c2)],tiles:['charge(menu["burger"] * count)','charge(menu["juice"] * count)','charge(count)'],body:['charge(menu["burger"] * count)'],uses:['charge'],
+   start:mk(c),cases:[mk(c2),['menu = {"burger": '+(p+1)+', "juice": 2}',`count = ${c}`]],tiles:['charge(menu["burger"] * count)','charge(menu["juice"] * count)','charge(count)'],body:['charge(menu["burger"] * count)'],uses:['charge'],
    learn:both('딕셔너리에서 이름표로 값을 꺼내 계산에 쓸 수 있어요.','Take a value from a dict by its key and use it in a sum.'),
    hints:[both('버거 한 개 값은 `menu["burger"]` 예요.','One burger costs `menu["burger"]`.'),both('한 개 값 × 개수를 받아요.','Charge one price times the count.')]}}},
  {id:'k-while',need:6,place:'kitchen',make(r){const n=ri(r,2,4),n2=n+ri(r,1,2);const mk=v=>[`cheese_left = ${v}`];
   return {title:both('치즈가 다 떨어질 때까지','Until the cheese runs out'),say:both('치즈 상자(`cheese_left`)에 남은 치즈를 몽땅 올려 주세요!\n🍞 빵 → 🥩 고기 → 🧀 치즈가 남아 있는 동안 계속: 🧀 치즈 올리기, 📉 치즈 상자 1 줄이기 → 🍞 빵 → 🍽️ 손님께 드리기','Pile on all the cheese left in the box (`cheese_left`)!\n🍞 bun → 🥩 patty → 🧀 while cheese is left: 🧀 add cheese, 📉 one less in the box → 🍞 bun → 🍽️ serve'),
-   start:mk(n),cases:[mk(n2)],tiles:['bun()','patty()','while cheese_left > 0:','cheese()','cheese_left = cheese_left - 1','serve()'],
+   start:mk(n),cases:[mk(n2),mk(0)],tiles:['bun()','patty()','while cheese_left > 0:','cheese()','cheese_left = cheese_left - 1','serve()'],
    body:['bun()','patty()','while cheese_left > 0:','    cheese()','    cheese_left = cheese_left - 1','bun()','serve()'],uses:['While'],
    learn:both('while은 조건이 참인 동안 계속해요. 상자를 줄이는 줄을 잊으면 끝나지 않아요!','while keeps going while the condition is true. Forget to shrink the box and it never ends!'),
    hints:[both('`while cheese_left > 0:` 아래에 치즈 넣기와 상자 줄이기 두 줄을 들여 써요.','Under `while cheese_left > 0:` indent two lines: add cheese and shrink the box.'),both('반복이 끝나면 빵을 덮고 내보내요.','After the loop, add the top bun and serve.')]}}},
@@ -3635,17 +3733,17 @@ const T=[
    hints:[both('두 불빛 줄을 모두 반복 안에 들여 써요.','Indent both light lines inside the loop.'),both(`\`range(${n})\`로 ${n}번 되풀이해요.`,`\`range(${n})\` repeats ${n} times.`)]}}},
  {id:'p-if',need:5,place:'park',ride:'gate',make(r){const lim=pk(r,[100,110,120]),a=ri(r,lim+3,lim+30),b=ri(r,lim-25,lim-3);const mk=h=>[`height = ${h}`];
   return {title:both('키 재는 입구','Height check'),say:both(`키 ${lim}cm 이상만 탈 수 있는 놀이기구예요. 손님 키는 \`height\` 상자에 있어요.\n📏 키가 ${lim}cm 이상이면 → 🎟️ 태워 주기\n↪️ 아니면 → 👋 손 흔들며 다음에 오라고 하기\n키가 다른 손님도 같은 코드로 와요!`,`Only visitors ${lim} cm or taller may ride. The height is in the \`height\` box.\n📏 if height is ${lim} cm or more → 🎟️ let them ride\n↪️ otherwise → 👋 wave: come back next time\nOther visitors use the same code!`),
-   start:mk(a),cases:[mk(b)],tiles:[`if height >= ${lim}:`,'else:','ride()','wave()',`if height <= ${lim}:`],body:[`if height >= ${lim}:`,'    ride()','else:','    wave()'],uses:['If'],
+   start:mk(a),cases:[mk(b),mk(lim),mk(lim-1)],tiles:[`if height >= ${lim}:`,'else:','ride()','wave()',`if height <= ${lim}:`],body:[`if height >= ${lim}:`,'    ride()','else:','    wave()'],uses:['If'],
    learn:both('if로 조건을 확인하면 손님마다 알맞게 안내할 수 있어요. 진짜 놀이기구에서는 안내판과 직원 말을 꼭 따라요.','With if, each visitor gets the right answer. On real rides, always follow the signs and the ride staff.'),
    hints:[both(`\`if height >= ${lim}:\` 아래에 \`ride()\` 명령을 들여 써요.`,`Indent \`ride()\` under \`if height >= ${lim}:\`.`),both('`else:` 아래에는 `wave()` 명령이에요. 키가 작은 손님도 같은 코드로 시험해요.','`wave()` goes under `else:`. Shorter visitors get tested with the same code.')]}}},
  {id:'p-list',need:8,place:'park',ride:'gate',make(r){const lim=110,line=()=>Array.from({length:ri(r,3,4)},()=>ri(r,85,140));let a=line(),b=line();if(a.every(h=>h>=lim))a[0]=95;if(b.every(h=>h<lim))b[0]=128;const mk=l=>[`heights = [${l.join(', ')}]`];
   return {title:both('줄 선 손님들','Everyone in line'),say:both(`줄 선 손님들의 키가 \`heights\` 기차에 있어요. 한 명씩 차례로 봐 주세요.\n🔁 줄 선 손님 키를 하나씩 보며 반복 → 그 안에서 📏 키가 ${lim}cm 이상이면 🎟️ 태워 주기, ↪️ 아니면 👋 손 흔들기`,`The heights of everyone in line are in the \`heights\` train. Check them one by one.\n🔁 for each height → inside: 📏 if ${lim} cm or more 🎟️ let them ride, ↪️ otherwise 👋 wave`),
-   start:mk(a),cases:[mk(b)],tiles:['for h in heights:',`if h >= ${lim}:`,'else:','ride()','wave()'],body:['for h in heights:',`    if h >= ${lim}:`,'        ride()','    else:','        wave()'],uses:['For','If'],
+   start:mk(a),cases:[mk(b),mk([lim,b[0],lim-1])],tiles:['for h in heights:',`if h >= ${lim}:`,'else:','ride()','wave()'],body:['for h in heights:',`    if h >= ${lim}:`,'        ride()','    else:','        wave()'],uses:['For','If'],
    learn:both('리스트를 for로 돌면서 if로 하나씩 판단할 수 있어요.','Loop over a list with for and decide each one with if.'),
    hints:[both('`for h in heights:` 안에 if를 들여 쓰고, 그 안에 `ride()` 명령을 한 번 더 들여 써요.','Put the if inside `for h in heights:`, and `ride()` one more level in.'),both('`else:` 줄은 if 줄과 같은 칸에 맞춰요.','Line `else:` up with the if.')]}}},
  {id:'p-while',need:6,place:'park',ride:'wheel',make(r){const n=ri(r,2,4),n2=n+ri(r,1,2);const mk=v=>[`tickets = ${v}`];
   return {title:both('표가 남아 있는 동안','While tickets last'),say:both('손님이 표 몇 장(`tickets` 상자)을 가져왔어요. 표가 남아 있는 동안 관람차를 한 바퀴씩 돌려 주세요.\n🎫 표가 남아 있는 동안 계속 → 그 안에 🎡 관람차 한 바퀴, 🎫 표 1장 받기','The visitor brought some tickets (the `tickets` box). Spin once for each ticket.\n🎫 while tickets are left → inside: 🎡 one spin, 🎫 take one ticket'),
-   start:mk(n),cases:[mk(n2)],tiles:['while tickets > 0:','spin()','tickets = tickets - 1','bell()'],body:['while tickets > 0:','    spin()','    tickets = tickets - 1'],uses:['While'],
+   start:mk(n),cases:[mk(n2),mk(0)],tiles:['while tickets > 0:','spin()','tickets = tickets - 1','bell()'],body:['while tickets > 0:','    spin()','    tickets = tickets - 1'],uses:['While'],
    learn:both('while은 표가 남은 만큼만 반복해요. 표 수가 달라도 같은 코드로 돼요.','while repeats as long as tickets remain, for any number of tickets.'),
    hints:[both('`while tickets > 0:` 아래에 두 줄을 들여 써요.','Indent two lines under `while tickets > 0:`.'),both('표를 줄이는 줄이 없으면 끝나지 않아요!','Without the line that takes a ticket, it never ends!')]}}},
  {id:'p-def',need:7,place:'park',ride:'wheel',make(r){const c=pk(r,Object.keys(COL)),n=ri(r,2,3);
@@ -3674,13 +3772,171 @@ function make(maxW,diff=1,rng=Math.random,avoid=[]){const ok=T.filter(t=>t.need<
  const top=Math.max(...pool.map(t=>t.need));const weighted=pool.flatMap(t=>t.need===top&&top>0?[t,t,t]:[t]);
  for(let k=0;k<20;k++){const m=build(pk(rng,weighted),rng,diff);if(sound(m))return m}
  return build(T[0],rng,diff)}
+// a request saved by an older version knows only one other guest: add the one right at the limit, the empty box, the other price
+function guests(m){if(!m.job||!m.cases||m.cases.length!==1)return m.cases;const lim=+(/>= (\d+):/.exec(m.solution)||[])[1],st=(m.start||'').split('\n'),body=m.solution.split('\n').slice(m.lockN).join('\n');
+ const more={'p-if':()=>[`height = ${lim}`,`height = ${lim-1}`],'p-list':()=>[`heights = [${lim}, 95, ${lim-1}]`],'k-while':()=>['cheese_left = 0'],'p-while':()=>['tickets = 0'],'k-dict':()=>[st.map(l=>l.replace(/("burger": )(\d+)/,(a,b,p)=>b+(+p+1))).join('\n')]}[m.job];
+ return more&&(lim||!/^p-(if|list)$/.test(m.job))?[...m.cases,...more().map(x=>({start:x,solution:x+'\n'+body}))]:m.cases}
 // judge a child's code for every customer in the request
+// A school mission may carry `tests`: [{set:{fish:60}, inputs:[…], more:'…'}]: the same program with another value in a box it was given, other answers, or a line more at the end
 function judge(m,r,code){const j=MISSION.judge(m,r);if(!j.ok)return j;
+ for(const [i,t] of (m.tests||[]).entries()){let c=code,sol=m.solution,said=[],skip=false;
+  for(const [k,v] of Object.entries(t.set||{})){const re=new RegExp('^'+k+' = .*$','m');if(!re.test(c)||!re.test(sol)){skip=true;break}c=c.replace(re,()=>k+' = '+v);sol=sol.replace(re,()=>k+' = '+v);said.push(k+' = '+v)}
+  if(skip)continue;if(t.more){c+='\n'+t.more;sol+='\n'+t.more}const mm={...m,id:m.id+'#t'+i,solution:sol,inputs:t.inputs||m.inputs},rr=MISSION.run(mm,c,{inputs:mm.inputs}),jj=MISSION.judge(mm,rr);
+  if(!jj.ok)return {...jj,case:i+1,caseStart:said.join('\n'),inputs:t.inputs||null,more:t.more||null,run:rr,code:c}}
+ if(!m.cases)return {ok:true};
  const body=code.split('\n').slice(m.lockN).join('\n');
- for(let i=0;i<m.cases.length;i++){const c=m.cases[i],mm={...m,id:m.id+'#'+i,solution:c.solution,start:c.start},rr=MISSION.run(mm,c.start+'\n'+body,{maxTrace:1,vars:false}),jj=MISSION.judge(mm,rr);
-  if(!jj.ok)return {...jj,caseStart:c.start,case:i+1}}
+ const G=guests(m);for(let i=0;i<G.length;i++){const c=G[i],mm={...m,id:m.id+'#'+i,solution:c.solution,start:c.start},rr=MISSION.run(mm,c.start+'\n'+body,{maxTrace:1,vars:false}),jj=MISSION.judge(mm,rr);
+  if(!jj.ok){const was=(m.start||'').split('\n');return {...jj,case:i+1,caseStart:c.start.split('\n').filter((l,k)=>l!==was[k]).join('\n'),run:MISSION.run(mm,c.start+'\n'+body),code:c.start+'\n'+body}}}
  return {ok:true}}
 return {make,judge,build,sound,T,VILLAGERS,COL}})();
+// ================================================================ Little Coding Island · what Py says when a program is not right yet
+// WHY.say({m, r, j, code}) → {p: [[ko, en], …], dish, diff, after}: short sentences (code in `backticks`), and the two burgers or the two texts
+// to put side by side after sentence number `after`.
+// The rule: a sentence may only say what is true of THIS program and THIS run. So every fact is looked up: which lines ran, what a question
+// was answered, what a box held, where Py stands. If nothing is known for sure, nothing is claimed. No page needed: node can check it.
+const WHY=(()=>{
+const USES={For:['`for` 반복','a `for` loop'],While:['`while` 반복','a `while` loop'],If:['`if` 조건','an `if`'],Def:['`def` 함수','a `def` function'],Class:['`class` 틀','a `class`'],Comp:['리스트 만들기 식','a comprehension'],'.append':['`append` 메서드','`append`'],Assign:['변수(이름표 상자)','a variable'],print:['`print` 명령','`print`'],len:['`len` 함수','`len`']};
+// Korean particle after a word or a number: jo('양파','이','가') → '가', jo(50,'이','가') → '이'
+const jo=(w,a,b)=>{const s=String(w).replace(/[`"]/g,'').trim(),c=s.charCodeAt(s.length-1);return /[013678]$/.test(s)||c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?a:b};
+const F=k=>STAGE.FOOD[k]||['',k,k];
+const act=e=>{const [a,v]=String(e).split(':');return ({spin:['관람차 돌리기','spin'],bell:['종 치기','ring the bell'],photo:['사진 찍기','take a photo'],up:['올라가기','go up'],down:['내려가기','go down'],loop:['빙글 돌기','loop'],ride:['태우기','let them ride'],wave:['손 흔들기','wave'],light:[`${(JOBS.COL[v]||[v])[0]} 불 켜기`,`${v} light`]})[a]||[a,a]};
+// ---------------------------------------------------------------- facts about one program and one run of it
+function facts(code,r){const L=code.split('\n');let tree=null;try{tree=PY.parse(code)}catch(e){}
+ const up=new Map(),calls=[],reads=new Set(),defs=[],loops=[],ifs=[];
+ const ex=(n,line)=>{if(!n||typeof n!=='object')return;if(Array.isArray(n)){n.forEach(x=>ex(x,line));return}
+  if(n.k==='Name')reads.add(n.id);if(n.k==='Call'&&n.f.k==='Name')calls.push({f:n.f.id,arg:n.args[0]&&n.args[0].k==='Str'?n.args[0].v:null,n:n.args.length,line});
+  for(const [k,v] of Object.entries(n))if(k!=='scope'&&v&&typeof v==='object')ex(v,line)};
+ const walk=(b,chain)=>{for(const s of b||[]){up.set(s.line,chain);
+  if(s.k==='Assign'){ex(s.x,s.line);s.targets.forEach(t=>{if(t.k!=='Name')ex(t,s.line)})}
+  else if(s.k==='If'){ifs.push(s);ex(s.c,s.line);walk(s.body,[...chain,{s,b:'body'}]);walk(s.orelse,[...chain,{s,b:'orelse'}])}
+  else if(s.k==='While'){loops.push(s);ex(s.c,s.line);walk(s.body,[...chain,{s,b:'body'}])}
+  else if(s.k==='For'){loops.push(s);ex(s.it,s.line);walk(s.body,[...chain,{s,b:'body'}])}
+  else if(s.k==='Def'){defs.push(s);walk(s.body,[...chain,{s,b:'body'}])}
+  else if(s.k==='Class')walk(s.body,[...chain,{s,b:'body'}]);
+  else if(s.k==='Seq')walk(s.body,chain);else ex(s,s.line)}};
+ if(tree)walk(tree.body,[]);
+ const tr=(r&&r.trace||[]).filter(t=>t.line),hits=new Map();tr.forEach(t=>hits.set(t.line,(hits.get(t.line)||0)+1));
+ return {L,up,calls,reads,defs,loops,ifs,tr,ran:l=>hits.has(l),hits:l=>hits.get(l)||0,src:l=>(L[l-1]||'').trim(),q:l=>(L[l-1]||'').trim().replace(/^(if|elif|while)\s+/,'').replace(/:\s*(#.*)?$/,''),
+  names:x=>{const o=new Set(),w=n=>{if(!n||typeof n!=='object')return;if(Array.isArray(n)){n.forEach(w);return}if(n.k==='Name')o.add(n.id);Object.values(n).forEach(v=>v&&typeof v==='object'&&w(v))};w(x);return [...o]}}}
+// what a box held at one moment of the run ("height was 120"), for the plain boxes a question reads
+function held(A,t,names){const v=t&&t.vars;if(!v)return null;const all=[...(v.g||[]),...(v.l||[])],o=[];for(const n of names){const x=all.filter(y=>y[0]===n).pop();if(x&&x[1]&&x[1].r!=null&&x[1].r.length<16)o.push([n,x[1].t==='str'?`"${x[1].r}"`:x[1].r])}return o.length?o:null}
+const heldSay=h=>h?[h.map(([n,v])=>`\`${n}\` 값은 ${v}`).join(', '),h.map(([n,v])=>`\`${n}\` was ${v}`).join(' and ')]:null;
+// a line that did not run: the nearest reason, or null
+function notRun(A,line){const ch=A.up.get(line)||[];
+ for(let i=ch.length-1;i>=0;i--){const {s,b}=ch[i];
+  if(s.k==='Def'){if(!A.calls.some(c=>c.f===s.name&&!(A.up.get(c.line)||[]).some(x=>x.s===s)))return [`${line}번째 줄은 \`${s.name}\` 카드 안에 있는데, 카드 밖에 \`${s.name}()\` 줄이 없어서 아무도 부르지 않았어요.`,`Line ${line} is inside the \`${s.name}\` card, but no line outside the card calls \`${s.name}()\`.`];continue}
+  if(!A.ran(s.line))continue;
+  if(s.k==='If'){const T=s.body.some(x=>A.ran(x.line)||x.k==='Seq'&&x.body.some(y=>A.ran(y.line)));
+   if(b==='body'&&!T){const h=heldSay(held(A,A.tr.filter(t=>t.line===s.line).pop(),A.names(s.c)));return [`${line}번째 줄(\`${A.src(line)}\`)은 \`${A.src(s.line)}\` 안에 있어요. 이번에는 답이 \`False\`라서 실행되지 않았어요.${h?` (${h[0]})`:''}`,`Line ${line}, \`${A.src(line)}\`, stands inside \`${A.src(s.line)}\`. This time the answer was \`False\`, so it did not run.${h?` (${h[1]})`:''}`]}
+   if(b==='orelse'&&T&&s.orelse.every(x=>!A.ran(x.line)))return [`${line}번째 줄(\`${A.src(line)}\`)은 else 쪽에 있어요. 이번에는 \`${A.q(s.line)}\` 답이 \`True\`라서 건너뛰었어요.`,`Line ${line}, \`${A.src(line)}\`, stands on the else side. This time \`${A.q(s.line)}\` was \`True\`, so it was skipped.`]}
+  if((s.k==='While'||s.k==='For')&&s.body.every(x=>!A.ran(x.line)))return s.k==='While'?[`${s.line}번째 줄의 질문 \`${A.q(s.line)}\` 답이 처음부터 \`False\`라서 반복 안의 줄은 한 번도 실행되지 않았어요.`,`The question on line ${s.line}, \`${A.q(s.line)}\`, was \`False\` right away, so nothing inside the loop ran.`]:[`${s.line}번째 줄의 반복은 한 번도 돌지 않았어요.`,`The loop on line ${s.line} never went round.`]}
+ return null}
+// how often a loop went round, and what ended a while loop
+function loopSay(A,s){const n=Math.max(...s.body.map(x=>A.hits(x.line)),0),outer=(A.up.get(s.line)||[]).some(x=>['For','While','Def'].includes(x.s.k));if(outer||!n&&!A.ran(s.line))return null;
+ if(s.k==='While'){const t=A.tr.filter(x=>x.line===s.line).pop(),h=heldSay(held(A,t,A.names(s.c)));return n?[`\`${A.src(s.line)}\` 반복은 ${n}번 돌았어요.${h?` 끝날 때 ${h[0]}${jo(h[0],'이었','였')}어요.`:''}`,`The loop \`${A.src(s.line)}\` went round ${n===1?'once':n+' times'}.${h?` At the end ${h[1]}.`:''}`]:null}
+ return [`\`${A.src(s.line)}\` 반복은 ${n}번 돌았어요.`,`The loop \`${A.src(s.line)}\` went round ${n===1?'once':n+' times'}.`]}
+// the lines that put this layer on, or start this ride move
+const makes=(A,sym,park)=>{const [a,v]=String(sym).split(':');return [...new Set(A.calls.filter(c=>park?c.f===a&&(v==null||c.arg===v):c.f===a||c.f==='add'&&c.arg===a).map(c=>c.line))]};
+const loose=(A,park)=>A.calls.some(c=>!park&&c.f==='add'&&c.arg==null||park&&c.f==='light'&&c.arg==null);
+// why is something missing (dir −1) or too much (dir +1)?
+function explain(A,sym,dir,park){const Ls=makes(A,sym,park);if(loose(A,park))return null;
+ if(dir<0){if(!Ls.length)return park?['그렇게 하는 줄이 코드에 없어요.','No line of the code does that.']:['그 재료를 올리는 줄이 코드에 없어요.','No line of the code adds that.'];
+  const off=Ls.filter(l=>!A.ran(l));if(off.length){const w=notRun(A,off[0]);if(w)return w}}
+ const on=Ls.filter(l=>A.ran(l));
+ if(dir<0&&on.length&&!A.loops.length)for(const l of on){const c=(A.up.get(l)||[]).filter(x=>x.s.k==='If').pop();if(c&&A.names(c.s.c).length&&A.tr.some(t=>t.line===c.s.line))return [`\`${A.src(c.s.line)}\` 줄은 한 번만 물어봐요. 그래서 안의 줄도 한 번만 실행돼요.`,`\`${A.src(c.s.line)}\` asks only once, so the lines inside it run only once.`]}
+ for(const l of on){const ch=A.up.get(l)||[],lp=ch.filter(x=>x.s.k==='For'||x.s.k==='While').pop(),cond=ch.filter(x=>x.s.k==='If').pop();
+  if(cond){const T=cond.b==='body',t=A.tr.filter(x=>x.line===cond.s.line).pop(),h=!lp&&heldSay(held(A,t,A.names(cond.s.c)));if(!lp)return [`${cond.s.line}번째 줄의 질문 \`${A.q(cond.s.line)}\` 답이 \`${T?'True':'False'}\`였어요.${h?` (${h[0]})`:''}`,`On line ${cond.s.line} the question \`${A.q(cond.s.line)}\` was answered \`${T?'True':'False'}\`.${h?` (${h[1]})`:''}`];return null}
+  if(lp)return loopSay(A,lp.s);
+  if(!ch.length&&A.ifs.length&&dir>0)return [`${l}번째 줄(\`${A.src(l)}\`)은 \`if\` 밖에 있어서 언제나 실행돼요.`,`Line ${l}, \`${A.src(l)}\`, is not inside the \`if\`, so it always runs.`];
+  if(!ch.length&&A.loops.length&&dir<0)return [`${l}번째 줄(\`${A.src(l)}\`)은 반복 밖에 있어서 한 번만 실행돼요.`,`Line ${l}, \`${A.src(l)}\`, is outside the loop, so it runs only once.`]}
+ return null}
+// the ride move number i came from one line under an if: what was asked there, and for which value
+function moveIf(A,r,i){const e=(r.events||[]).filter(x=>x.t==='act')[i];if(!e||!r.trace[e.step])return null;const l=r.trace[e.step].line,c=(A.up.get(l)||[]).filter(x=>x.s.k==='If').pop();if(!c)return null;
+ let k=e.step;while(k>=0&&r.trace[k].line!==c.s.line)k--;if(k<0)return null;const h=held(A,r.trace[k],A.names(c.s.c)),a=c.b==='body'?'True':'False';if(!h)return null;
+ return [`${c.s.line}번째 줄의 질문 \`${A.q(c.s.line)}\`${h.map(([n,v])=>`, \`${n}\` 값이 ${v}일 때`).join('')} 답은 \`${a}\`였어요.`,`On line ${c.s.line}, with ${h.map(([n,v])=>`\`${n}\` = ${v}`).join(' and ')}, the question \`${A.q(c.s.line)}\` was answered \`${a}\`.`]}
+// ---------------------------------------------------------------- one burger beside its order
+const cnt=(d,k)=>d.filter(x=>x===k).length;
+function dishDiff(g,w){const ks=[...new Set([...w,...g])].filter(k=>cnt(g,k)!==cnt(w,k));if(!ks.length)return {ko:'재료는 다 맞는데 쌓은 순서가 달라요.',en:'All the layers are there, but in a different order.',sym:null};
+ ks.sort((a,b)=>(cnt(g,a)<cnt(w,a)?0:1)-(cnt(g,b)<cnt(w,b)?0:1));const o=ks.slice(0,2).map(k=>{const a=cnt(g,k),b=cnt(w,k),[e,ko,en]=F(k);
+  return !a&&b===1?[`${e} ${ko}${jo(ko,'이','가')} 빠졌어요`,`${e} ${en} is missing`]:!b?[`${e} ${ko}${jo(ko,'은','는')} 주문에 없어요`,`${e} ${en} is not in the order`]:[`${e} ${ko}${jo(ko,'은','는')} ${b}개가 필요한데 ${a}개예요`,`${e} ${en}: ${b} needed, ${a} there`]});
+ return {ko:o.map(x=>x[0]).join('. ')+'.',en:o.map(x=>x[1]).join('. ').replace(/^(\S+ )?([a-z])/,(m,a,b)=>(a||'')+b.toUpperCase())+'.',sym:ks[0],dir:cnt(g,ks[0])<cnt(w,ks[0])?-1:1}}
+// ---------------------------------------------------------------- a drawing beside the dotted one
+const SHAPE=dr=>{const s=dr.segs.map(x=>({l:Math.hypot(x.x2-x.x1,x.y2-x.y1),h:Math.atan2(x.y2-x.y1,x.x2-x.x1)*180/Math.PI})),t=[];for(let i=1;i<s.length;i++)t.push(((s[i].h-s[i-1].h)%360+540)%360-180);return {n:s.length,l:s.map(x=>x.l),h:s.length?s[0].h:0,t}};
+const same=(a,b,e)=>a.length===b.length&&a.every((x,i)=>Math.abs(x-b[i])<=e||e>=.4&&Math.abs(Math.abs(x)-180)<.4&&Math.abs(Math.abs(b[i])-180)<.4);
+function drawing(g,w){const a=SHAPE(g),b=SHAPE(w);
+ if(!a.n)return [['아직 그린 선이 없어요.','Nothing is drawn yet.']];
+ const len=same(a.l,b.l,.4),turn=same(a.t,b.t,.4),mirror=!turn&&same(a.t,b.t.map(x=>-x),.4),tilt=Math.abs(((a.h-b.h)%360+540)%360-180)>.4;
+ if(len&&turn&&tilt)return [['선의 길이와 도는 각도는 맞아요. 그런데 첫 번째 선이 다른 쪽을 봐요.','Your lengths and turns are right, but the first line points another way.'],['가는 것과 도는 것 중 무엇이 먼저일까요?','Which comes first, going or turning?']];
+ if(len&&mirror)return [['선의 길이와 도는 크기는 맞아요. 그런데 도는 방향이 반대예요.','Your lengths and the size of the turns are right, but the turns go the other way.'],['왼쪽일까요, 오른쪽일까요?','Left or right?']];
+ if(len&&turn)return [['선 하나하나는 맞는데 그린 자리가 달라요.','The lines are right, but they are in another place.']];
+ if(a.n===b.n&&turn&&!tilt){const d=a.l.map((x,i)=>x-b.l[i]);if(d.every(x=>x>=-.4))return [['도는 각도는 맞아요. 그런데 너무 긴 선이 있어요.',"The turns are right, but "+(d.every(x=>x>.4)?'the lines are too long.':'some lines are too long.')]];if(d.every(x=>x<=.4))return [['도는 각도는 맞아요. 그런데 너무 짧은 선이 있어요.','The turns are right, but '+(d.every(x=>x<-.4)?'the lines are too short.':'some lines are too short.')]]}
+ if(len)return [['선의 길이는 맞아요. 도는 각도를 다시 봐요.','The lines have the right length. Look at the turns again.']];
+ const k=Math.min(a.n,b.n);if(a.n!==b.n&&k&&!tilt&&same(a.l.slice(0,k),b.l.slice(0,k),.4)&&same(a.t.slice(0,k-1),b.t.slice(0,k-1),.4))return [[`점선 그림은 선이 ${b.n}개예요. 지금은 ${a.n}개를 그렸어요.`,`The dotted picture has ${b.n} line${b.n===1?'':'s'}. You drew ${a.n}.`]];
+ return [['아직 점선 그림과 달라요. 어디서부터 달라지는지 봐요.','It is not like the dotted picture yet. Look where it starts to be different.']]}
+const COLN={black:'검정',red:'빨강',yellow:'노랑',green:'초록',blue:'파랑',purple:'보라',gold:'금색',orange:'주황',pink:'분홍'};
+// ---------------------------------------------------------------- where Py stands
+function home(m,r,j,A){const g=STAGE.parseGrid(m.grid),s=j.at,mv=(r.events||[]).filter(e=>e.t==='act'&&e.a==='move'),[gx,gy]=g.goal,dx=Math.abs(s.x-gx),dy=Math.abs(s.y-gy),d=dx&&dy?0:dx+dy,o=[];
+ const eat=s.apples&&s.eaten>0,ko=eat?'사과는 다 먹었어요. ':'',en=eat?'All the apples are eaten. ':'';
+ const passed=mv.some(e=>e.x===gx&&e.y===gy),wh=A.loops.find(x=>x.k==='While');
+ if(!mv.length){o.push([ko+'파이가 한 칸도 안 갔어요.',en+'Py did not move at all.']);const l=A.calls.find(c=>c.f==='move'),w=l?notRun(A,l.line):null;if(w)o.push(w);else if(!l)o.push(['앞으로 가는 `move()` 줄이 코드에 없어요.','There is no `move()` in the code.'])}
+ else if(passed){o.push([ko+`파이가 집을 지나갔어요.${d?` 집에서 ${d}칸 떨어진 곳에 멈췄어요.`:''}`,en+`Py walked past home${d?` and stopped ${d} square${d===1?'':'s'} away from it`:''}.`]);if(wh&&!A.calls.some(c=>c.f==='at_goal'))o.push([`반복은 \`${A.q(wh.line)}\` 답이 \`True\`인 동안 계속해요. 집에서 멈추는 질문은 무엇일까요?`,`The loop keeps going while \`${A.q(wh.line)}\` is \`True\`. Which question stops at home?`])}
+ else{o.push([ko+(d?`파이가 집에서 ${d}칸 떨어진 곳에 멈췄어요.`:'파이가 아직 집에 못 갔어요.'),en+(d?`Py stopped ${d} square${d===1?'':'s'} away from home.`:'Py is not home yet.')]);const lp=A.loops[0],w=lp&&loopSay(A,lp);if(w)o.push(w)}
+ return o}
+// ---------------------------------------------------------------- the whole answer
+function say({m,r,j,code}){const R=j.run||r,C=j.code||code,A=facts(C,R),p=[],out={p,dish:null,diff:null,after:0},park=m.stage==='park';
+ // another guest, another number, other answers: say first that the child's own run was right, and which value was tried now
+ const names=(j.caseStart||'').split('\n').filter(Boolean).map(l=>l.split(' = ')[0]);
+ if(j.case){const S=(j.caseStart||'').split('\n').filter(Boolean).map(x=>`\`${x}\``);
+  if(m.stage==='kitchen'||park)p.push([`첫 손님은 맞았어요. 다른 손님(${S.join(', ')})은 이렇게 됐어요.`,`Right for the first ${park?'visitor':'guest'}. For ${S.join(' and ')} this happened:`]);
+  else if(j.inputs){const q=(R.inputs&&R.inputs.length?R.inputs:j.inputs).map(x=>`“${x}”`);p.push([`방금은 맞았어요. 답이 ${q.join(', ')}일 때는 이렇게 돼요.`,`It was right just now. With the answer${q.length===1?'':'s'} ${q.join(' and ')} this comes out:`])}
+  else if(j.more)p.push([`방금은 맞았어요. 끝에 ${j.more.split('\n').map(x=>`\`${x}\``).join(', ')} 줄을 더 써 보니 이렇게 돼요.`,`It was right just now. With ${j.more.split('\n').map(x=>`\`${x}\``).join(' and ')} added at the end, this comes out:`]);
+  else p.push([`방금은 맞았어요. ${S.join(', ')} 값으로 바꾸면 이렇게 돼요.`,`It was right just now. With ${S.join(' and ')} this comes out:`])}
+ const blind=j.case?names.find(n=>!A.reads.has(n)):null,unseen=blind?[`코드가 \`${blind}\` 상자를 한 번도 안 봐요. 이 값은 ${m.stage==='kitchen'||park?'손님마다':'그때그때'} 달라요.`,`The code never looks at \`${blind}\`. It is different ${m.stage==='kitchen'||park?`for every ${park?'visitor':'guest'}`:'each time'}.`]:null;
+ const add=x=>{if(x)p.push(x)};
+ switch(j.why){
+ case 'error':add([`${j.err.line}번째 줄에서 멈췄어요. ${j.err.ko}`,`It stopped on line ${j.err.line}. ${j.err.en}`]);break;
+ case 'uses':{const u=USES[j.use]||[`\`${j.use}\``,`\`${j.use}\``];add(m.kind==='make'?[`이번 미션은 ${u[0]}${jo(u[0],'을','를')} 써서 만들어요.`,`This mission wants you to use ${u[1]}.`]:[`결과는 맞아요! 이번에는 ${u[0]}${jo(u[0],'을','를')} 써서 만들어 봐요.`,`The result is right! This time, make it with ${u[1]}.`]);break}
+ case 'short':add(m.stage==='turtle'?['조금 더 그려 봐요! 선을 더 그어요.','Draw a bit more! Add more lines.']:['조금 더 만들어 봐요! 줄을 더 보여 줘요.','Make a bit more! Print more lines.']);break;
+ case 'apples':{const s=j.at,e=A.calls.filter(c=>c.f==='eat').map(c=>c.line);add([`사과가 ${j.left}개 남았어요.${s.eaten?` ${s.eaten}개는 먹었어요.`:''}`,`${j.left} apple${j.left===1?' is':'s are'} left.${s.eaten?` Py ate ${s.eaten}.`:''}`]);
+  if(!e.length)add(['사과를 먹는 `eat()` 줄이 코드에 없어요.','There is no `eat()` in the code.']);else if(!e.some(A.ran))add(notRun(A,e[0]));else add(['사과가 있는 칸마다 `eat()` 명령을 했나요?','Did Py use `eat()` on every apple square?']);break}
+ case 'home':home(m,R,j,A).forEach(add);break;
+ case 'drawing':drawing(j.got,j.want).forEach(add);break;
+ case 'twice':add(['그림은 맞아요! 그런데 같은 선을 한 번 더 그었어요.','The picture is right, but you drew over a line again.']);add([`점선 그림은 선이 ${j.want.segs.length}개예요. 지금은 ${j.got.segs.length}개를 그렸어요.`,`The dotted picture has ${j.want.segs.length} lines. You drew ${j.got.segs.length}.`]);break;
+ case 'colors':{const c=A.calls.filter(x=>x.f==='color').map(x=>x.line),n=j.got.map(x=>COLN[x]||x).join(', '),e=j.got.join(', ');
+  add(j.got.length===1?[`모양은 맞아요! 그런데 변이 모두 ${n}${jo(n,'이에요','예요')}.`,`The shape is right! But every side is ${j.got[0]}.`]:[`모양은 맞아요! 변의 색은 차례로 ${n}${jo(n,'이에요','예요')}.`,`The shape is right! The sides are ${e}, in this order.`]);
+  if(!c.length)add(['펜 색을 바꾸는 `color(c)` 줄이 코드에 없어요.','There is no `color(c)` in the code to change the pen.']);
+  else{const f=A.tr.findIndex(t=>/^(forward|fd)\(/.test(A.src(t.line))),k=A.tr.findIndex(t=>c.includes(t.line));if(k<0)add(notRun(A,c[0]));else if(f>=0&&f<k)add(['첫 번째 선을 그은 다음에 펜 색을 바꿨어요. 색을 먼저 바꾸고 그려요.','The pen changed its colour after the first line was drawn. Change the colour first, then draw.']);else{const lp=(A.up.get(c[0])||[]).some(x=>x.s.k==='For');add(lp?['`colors` 기차의 색과 하나씩 비교해 봐요.','Compare them with the colours in the `colors` train.']:['`color(c)` 줄이 반복 밖에 있어서 색이 변마다 바뀌지 않아요.','`color(c)` is outside the loop, so the colour does not change for each side.'])}}break}
+ case 'box':add(j.got==null?[`네모 크기는 맞아요! 그런데 \`${j.box}\` 상자가 없어졌어요. \`${j.box} = ${j.want}\` 줄로 다시 만들어요.`,`The square has the right size! But there is no \`${j.box}\` box any more. Make it again with \`${j.box} = ${j.want}\`.`]:[`네모 크기는 맞아요! 그런데 \`${j.box}\` 상자에는 ${j.got}${jo(j.got,'이','가')} 들어 있어요. 상자 값을 ${j.want}으로 바꿔 봐요.`,`The square has the right size! But the \`${j.box}\` box holds ${j.got}. Make it hold ${j.want}.`]);break;
+ case 'output':{const w=j.want.split('\n'),g=j.got.split('\n'),sq=s=>s.replace(/\s+/g,''),i=w.findIndex((x,k)=>x!==g[k]);out.diff={got:j.got,want:j.want};out.after=p.length+1;
+  if(!j.got.trim()){add(['게시판에 아무것도 안 나왔어요.','Nothing was shown on the board.']);const l=A.calls.filter(c=>c.f==='print').map(c=>c.line);if(!l.length)add(['보여 주는 `print()` 줄이 코드에 없어요.','There is no `print()` in the code.']);else add(notRun(A,l[0]))}
+  else if(w.length!==g.length)add([`목표는 ${w.length}줄인데 ${g.length}줄이 나왔어요.`,`The goal has ${w.length} line${w.length===1?'':'s'}, but ${g.length} came out.`]);
+  else add(sq(w[i])===sq(g[i])?[`${i+1}번째 줄은 빈칸만 달라요.`,`In line ${i+1} only the spaces are different.`]:sq(w[i]).toLowerCase()===sq(g[i]).toLowerCase()?[`${i+1}번째 줄은 큰 글자, 작은 글자만 달라요.`,`In line ${i+1} only a capital letter is different.`]:w.length>1?[`${i+1}번째 줄이 목표와 달라요.`,`Line ${i+1} is not like the goal.`]:['나온 글이 목표와 달라요.','What came out is not like the goal.']);
+  add(unseen);break}
+ case 'unserved':{const s=A.calls.filter(c=>c.f==='serve').map(c=>c.line);
+  if(!s.length)add(['버거를 만들었는데 아직 손님께 안 드렸어요. 마지막에 `serve()` 명령을 써요!','The burger is made but not served yet. End with `serve()`!']);
+  else if(!s.some(A.ran)){add(['버거를 만들었는데 손님께 못 드렸어요.','The burger was made but not served.']);add(notRun(A,s[0]))}
+  else{const k=j.plate;add([`\`serve()\` 다음에도 접시에 올린 재료가 있어요: ${k.slice(0,4).map(x=>F(x)[0]+' '+F(x)[1]).join(', ')}. 이 접시는 못 나갔어요.`,`Something was put on a plate after \`serve()\`: ${k.slice(0,4).map(x=>F(x)[0]+' '+F(x)[2]).join(', ')}. That plate was never served.`])}
+  add(unseen);break}
+ case 'dish':{const g=j.got,w=j.want,i=j.at;
+  if(!g.length){add(['손님께 나간 버거가 없어요.','No burger was served.']);const l=A.calls.filter(c=>STAGE.FOOD[c.f]||c.f==='add'||c.f==='serve').map(c=>c.line);add(l.length?notRun(A,l[0]):null)}
+  else if(i>=w.length)add([`${w.length}개를 주문했는데 ${g.length}개가 나왔어요.`,`${w.length} ${w.length===1?'was':'were'} ordered, ${g.length} came out.`]);
+  else if(i>=g.length)add([`${w.length}개를 주문했는데 ${g.length}개만 나왔어요.`,`${w.length} were ordered, but only ${g.length} came out.`]);
+  else{out.dish={got:g[i],want:w[i]};out.after=p.length+1;const d=dishDiff(g[i],w[i]);if(w.length>1)add([`${i+1}번째 버거가 주문과 달라요. ${d.ko}`,`Burger ${i+1} is not like the order. ${d.en}`]);else add([d.ko,d.en]);if(unseen)add(unseen);else if(d.sym)add(explain(A,d.sym,d.dir,false));break}
+  const sv=A.calls.filter(c=>c.f==='serve').map(c=>c.line),lp=sv.length===1&&(A.up.get(sv[0])||[]).filter(x=>x.s.k==='For'||x.s.k==='While').pop();if(g.length)add(unseen||(lp?loopSay(A,lp.s):null));break}
+ case 'charge':{const c=A.calls.filter(x=>x.f==='charge').map(x=>x.line);
+  if(!j.got.length){add(['아직 돈을 안 받았어요.','No money was taken yet.']);add(c.length?notRun(A,c[0]):['돈을 받는 `charge()` 줄이 코드에 없어요.','There is no `charge()` in the code.'])}
+  else{const g=j.got.join(' + '),w=j.want.join(' + ');add(w==='0'||!w?[`${g} 코인을 받았는데, 받을 돈이 없어요.`,`You took ${g} coins, but nothing was to be paid.`]:[`${g} 코인을 받았어요. 맞는 값은 ${w} 코인이에요.`,`You took ${g} coin${g==='1'?'':'s'}. The right amount is ${w}.`]);
+   if(unseen)add(unseen);else if(j.got.length===1&&c.length===1)add([`${c[0]}번째 줄 \`${A.src(c[0])}\`: 한 개 값 × 개수가 맞나요?`,`Line ${c[0]} says \`${A.src(c[0])}\`. Is that one price × how many?`]);else if(j.got.length>j.want.length)add([`돈을 ${j.got.length}번 받았어요.`,`Money was taken ${j.got.length} times.`])}break}
+ case 'ride':{const g=j.got,w=j.want,i=j.at;
+  if(!g.length){add([`놀이기구가 안 움직였어요. 처음은 ‘${act(w[0])[0]}’ 차례예요.`,`The ride did not move. First should be “${act(w[0])[1]}”.`])}
+  else if(i>=w.length)add(w.length?[`부탁받은 동작은 ${w.length}번인데 ${g.length}번 움직였어요.`,`${w.length} move${w.length===1?' was':'s were'} asked for, but there ${g.length===1?'was':'were'} ${g.length}.`]:[`움직이지 않아야 하는데 ${g.length}번 움직였어요.`,`Nothing should move, but there ${g.length===1?'was 1 move':`were ${g.length} moves`}.`]);
+  else if(i>=g.length)add([`부탁받은 동작은 ${w.length}번인데 ${g.length}번만 했어요. 다음은 ‘${act(w[i])[0]}’ 차례예요.`,`${w.length} moves were asked for, but only ${g.length} happened. Next should be “${act(w[i])[1]}”.`]);
+  else add([`${i+1}번째는 ‘${act(w[i])[0]}’ 차례인데 ‘${act(g[i])[0]}’${jo(act(g[i])[0],'을','를')} 했어요.`,`Move ${i+1} should be “${act(w[i])[1]}”, but it was “${act(g[i])[1]}”.`]);
+  if(unseen)add(unseen);else if(!w.length)add(explain(A,g[0],1,true));else if(i>=w.length)add(moveIf(A,R,i)||explain(A,g[i],1,true));
+  else if(i<g.length&&A.ifs.length&&moveIf(A,R,i))add(moveIf(A,R,i));else if(cnt(g,w[i])<cnt(w,w[i]))add(explain(A,w[i],-1,true));break}
+ default:add(['아직 목표와 달라요. 한 줄씩 실행해서 봐요.','It is not like the goal yet. Step through it line by line.'])}
+ return out}
+return {say,facts,USES,act,food:F}})();
 // ================================================================ Little Coding Island · recipe-card requests for the robot shop (pure logic, shared by the game and the tests)
 // A def is a card that several robots read. Every request is made from a seed and from the cards the child already wrote, so it can be
 // left and opened again, and no two days are alike:
@@ -4036,6 +4292,7 @@ WORLD(3,{icon:'📦',name:'보물 상자|Treasure Boxes',concept:'변수|Variabl
   snippets:['100'],
   solution:'from turtle import *\nsize = 100\nforward(size)\nleft(90)\nforward(size)\nleft(90)\nforward(size)\nleft(90)\nforward(size)',
   learn:'상자 하나만 바꿨는데 네 변이 모두 커졌어요. 변수를 쓰면 고치기 쉬워요.|Changing one box made all four sides bigger. Variables make code easy to change.',
+  goal:{box:{size:'100'}},
   hints:['`forward(size)` 명령은 ✏️ size 상자 속 값만큼 앞으로 그려요. 그 상자는 2번째 줄에 있어요.|`forward(size)` draws forward by the value in the size box. That box is on line 2.','2번째 줄의 50을 지우고 100을 써요. 다른 줄은 그대로 둬요.|On line 2, delete 50 and write 100. Leave the other lines as they are.','2번째 줄을 이렇게 써요: `size = 100`|Write line 2 like this: `size = 100`']},
  {id:'w3-7',kind:'make',stage:'text',title:'나의 소개 카드|My intro card',
   say:'나를 소개하는 카드를 만들어요! 🎨 먼저 📦 상자 타일로 별명, 나이, 좋아하는 것을 넣고, 🗨️ `print()` 타일로 적어도 세 줄을 보여 줘요.|Let’s make a card about you! 🎨 First put your nickname, age and favourite things in 📦 box tiles, then show at least three lines with 🗨️ `print()` tiles.',
@@ -4186,6 +4443,7 @@ WORLD(5,{icon:'🔀',name:'갈림길|Crossroads',concept:'if 조건|if decisions
   solution:'fish = 30\nif fish > 50:\n    print("우와, 왕 큰 물고기! 🏆")\nelif fish > 20:\n    print("멋진 물고기! 🐟")\nelse:\n    print("귀여운 아기 물고기 🐠")',
   en:{solution:'fish = 30\nif fish > 50:\n    print("Wow, a huge fish! 🏆")\nelif fish > 20:\n    print("What a great fish! 🐟")\nelse:\n    print("A cute baby fish 🐠")'},
   learn:'`elif` 줄로 길을 셋, 넷으로 나눌 수 있어요. 위에서부터 묻고, 처음 참인 길로 가요.|`elif` splits the road into three or more paths. Python asks from the top and takes the first `True` path.',
+  tests:[{set:{fish:60}},{set:{fish:50}},{set:{fish:20}}],
   hints:['맨 먼저 📦 fish 상자 카드를 놓아요. 상자가 있어야 크기를 물어볼 수 있어요.|First place the 📦 fish box card. The box must be there before you can ask about its size.',
    '`if` 줄 → 들여 쓴 `print` 줄 → `elif` 줄 → `print` 줄 → `else` 줄 → `print` 줄 순서예요.|`if` → its indented `print` → `elif` → `print` → `else` → `print`.',
    '50보다 크면 왕 큰 물고기, 20보다 크면 멋진 물고기, 아니면 아기 물고기예요. 들여 쓴 카드는 각 질문 바로 아래!|Over 50: huge fish. Over 20: great fish. Otherwise: baby fish. Each indented card goes right under its question!']},
@@ -4443,6 +4701,7 @@ WORLD(8,{icon:'🚂',name:'리스트 기차역|List Train Station',concept:'리�
   tiles:['colors = ["red", "yellow", "green", <<"blue"|"purple">>]','for c in colors:','color(c)','forward(<<100>>)','left(<<90>>)'],
   solution:'from turtle import *\npensize(5)\ncolors = ["red", "yellow", "green", "blue"]\nfor c in colors:\n    color(c)\n    forward(100)\n    left(90)',
   learn:'`for c in colors:` 코드가 색깔 칸을 하나씩 꺼냈어요. 4칸이라서 변도 4개예요!|`for c in colors:` took each colour car in turn. 4 cars, so 4 sides!',
+  goal:{colors:[['red'],['yellow'],['green'],['blue','purple']]},
   hints:['맨 위에 `colors` 기차 타일, 그 아래에 `for c in colors:` 타일을 놓아요.|Put the `colors` train tile on top, then the `for c in colors:` tile under it.',
    '반복 안에 `color(c)`, `forward(100)`, `left(90)` 세 줄을 ⇥ 버튼으로 들여 써요.|Inside the loop, indent three lines with ⇥: `color(c)`, `forward(100)`, `left(90)`.',
    '`color(c)` 줄은 `c` 상자에 든 색으로 펜을 바꿔요. 그래서 변마다 색이 달라요.|`color(c)` switches the pen to the colour in the `c` box, so every side gets a new colour.']},
@@ -4723,7 +4982,7 @@ WORLD(11,{icon:'🍪',name:'쿠키틀 공장|Cookie-Cutter Factory',concept:'클
   en:{start:'class Pet:\n    def __init__(self, name):\n        self.name = name\n        self.hunger = 3\n\n    def feed(self):\n        self.hunger = self.hunger - 1\n\npets = [Pet("Fluffy"), Pet("Mittens"), Pet("Coco")]',
    tiles:['for p in pets:','p.feed()','pets.feed()','print(p.name, "hunger", p.hunger)'],
    solution:'class Pet:\n    def __init__(self, name):\n        self.name = name\n        self.hunger = 3\n\n    def feed(self):\n        self.hunger = self.hunger - 1\n\npets = [Pet("Fluffy"), Pet("Mittens"), Pet("Coco")]\nfor p in pets:\n    p.feed()\n    print(p.name, "hunger", p.hunger)'},
-  goal:{uses:['For']},
+  goal:{uses:['For']},tests:[{more:'pets[0].feed()\nprint(pets[0].hunger)'}],
   solution:'class Pet:\n    def __init__(self, name):\n        self.name = name\n        self.hunger = 3\n\n    def feed(self):\n        self.hunger = self.hunger - 1\n\npets = [Pet("뭉치"), Pet("나비"), Pet("초코")]\nfor p in pets:\n    p.feed()\n    print(p.name, "배고픔", p.hunger)',
   learn:'객체를 리스트 기차에 태우면 `for` 반복으로 한 마리씩 차례로 돌볼 수 있어요.|Put objects on a list train, and a `for` loop can care for them one by one.',
   hints:['`for p in pets:` 타일을 먼저 놓아요. 반복할 때마다 `p` 상자에 동물이 한 마리씩 들어가요.|Place `for p in pets:` first. Each time round, the `p` box holds one pet.',
@@ -4770,9 +5029,9 @@ WORLD(12,{icon:'🎪',name:'섬 축제|Island Festival',concept:'모두 함께|E
   say:'⌨️ 4번 빈 줄에 반복을 직접 써요. `orders` 주문 기차를 하나씩 보며 `menu` 메뉴판 가격을 `total` 상자에 더해요. ‘오늘 번 돈은 8 코인!’이 나오면 성공이에요.|⌨️ Type a loop on the empty line 4. Go through the `orders` train and add each `menu` price into the `total` box. Success is "Today we earned 8 coins!".',
   start:'menu = {"떡볶이": 3, "솜사탕": 2, "주스": 1}\norders = ["솜사탕", "떡볶이", "솜사탕", "주스"]\ntotal = 0\n\nprint("오늘 번 돈은", total, "코인!")',
   snippets:['for food in orders:','menu[food]','total = total + '],
-  en:{start:'menu = {"popcorn": 3, "cotton candy": 2, "juice": 1}\norders = ["cotton candy", "popcorn", "cotton candy", "juice"]\ntotal = 0\n\nprint("Today we earned", total, "coins!")',
+  en:{tests:[{set:{orders:'["juice", "popcorn", "popcorn"]'}}],start:'menu = {"popcorn": 3, "cotton candy": 2, "juice": 1}\norders = ["cotton candy", "popcorn", "cotton candy", "juice"]\ntotal = 0\n\nprint("Today we earned", total, "coins!")',
    solution:'menu = {"popcorn": 3, "cotton candy": 2, "juice": 1}\norders = ["cotton candy", "popcorn", "cotton candy", "juice"]\ntotal = 0\nfor food in orders:\n    total = total + menu[food]\nprint("Today we earned", total, "coins!")'},
-  goal:{uses:['For']},
+  goal:{uses:['For']},tests:[{set:{orders:'["주스", "떡볶이", "떡볶이"]'}}],
   solution:'menu = {"떡볶이": 3, "솜사탕": 2, "주스": 1}\norders = ["솜사탕", "떡볶이", "솜사탕", "주스"]\ntotal = 0\nfor food in orders:\n    total = total + menu[food]\nprint("오늘 번 돈은", total, "코인!")',
   learn:'리스트에서 주문을 하나씩 꺼내고, 딕셔너리 메뉴판에서 값을 찾아 더했어요. 진짜 가게 프로그램이에요!|You took each order from the list, found its price in the dict, and added it up. A real shop program!',
   hints:['주문 기차를 `for` 반복으로 하나씩 꺼내고, 메뉴판에서 그 간식의 가격을 찾아 더해요.|Take each order with a `for` loop, find that snack’s price on the menu, and add it.',
@@ -4799,7 +5058,7 @@ WORLD(12,{icon:'🎪',name:'섬 축제|Island Festival',concept:'모두 함께|E
   en:{start:'score = 0\nanswer = input("3 + 5 = ")\nif answer == "8":\n    score = score + 1\nanswer = input("How many days in a week? ")',
    tiles:['if answer == <<"7"|7>>:','score = score + 1','print("Score:", score)','if answer = "7":'],
    solution:'score = 0\nanswer = input("3 + 5 = ")\nif answer == "8":\n    score = score + 1\nanswer = input("How many days in a week? ")\nif answer == "7":\n    score = score + 1\nprint("Score:", score)'},
-  goal:{uses:['If']},
+  goal:{uses:['If']},tests:[{inputs:['8','6']},{inputs:['5','7']},{inputs:['9','9']}],
   solution:'score = 0\nanswer = input("3 + 5 = ")\nif answer == "8":\n    score = score + 1\nanswer = input("일주일은 며칠? ")\nif answer == "7":\n    score = score + 1\nprint("점수:", score)',
   learn:'`input()` 함수로 답을 받고 `if` 조건으로 채점했어요. 점수는 `score` 상자에 차곡차곡 쌓여요.|You took answers with `input()` and checked them with `if`. Points pile up in the `score` box.',
   hints:['1번 문제를 채점하는 3번, 4번 줄을 잘 보고 똑같은 모양으로 만들어요.|Look at lines 3 and 4, which check question 1, and build the same shape.',
@@ -8829,12 +9088,12 @@ function openMission(id,o={}){const m=typeof id==='object'?id:MBY[id];if(!m)retu
  if(HAS_ML&&!job&&!m.rb&&!o.review&&!o.taught&&PY_SUB[m.id]&&!doneM(m.id)&&missionOpen(m)&&!MiniLesson.seen('py:'+m.id)){hush();coachTalk.hide();MiniLesson.before(pySubLesson(m.id),()=>openMission(m.id,{...o,taught:true}));return}
  if(!job&&!m.rb&&!missionOpen(m)&&!o.review){sfx('oops');toast('🔒 '+L('앞의 미션을 먼저 해요!','Do the mission before it first!'));return}
  go('play');P={m,job,jobIdx:o.job,tries:0,hints:0,errSeen:false,review:o.review||null,picked:null,firstPick:null,inputs:[],seed:Math.floor(Math.random()*1e9),fixLines:m.code?m.code.split('\n'):null,wrongTaps:0,ran:false};
- renderPlay();
+ coachTalk.hide();renderPlay();const still=()=>P&&P.m===m&&VIEW==='play';   // the coach never talks about a mission the child has left
  // Coach Moon opens the first mission of each place and each new kind of request
  if(m.rb==='robot'&&!S.seen.rbt&&m.guide){S.seen.rbt=1;save(true)}   // the guided first robot: the glowing tile shows the way, so no bubble on top of the tiles
- if(m.rb==='robot'&&!S.seen.rbt)setTimeout(()=>{S.seen.rbt=1;save(true);coachTalk('hi','아래 타일을 누르면 로봇 칩에 코드가 한 줄씩 들어가요. 다 넣으면 ▶ 실행해서 로봇이 주문대로 만드는지 봐요!|Tap the tiles below to put code on the robot’s chip, one line each. Then press ▶ Run and see if the robot makes the order!',{say:false,ms:8000})},1800);
- if(!job&&!m.rb&&m.idx===0&&!S.seen['c'+m.world])setTimeout(()=>{S.seen['c'+m.world]=1;save(true);coachTalk('hi','먼저 ▶ 실행을 눌러서 코드가 어떻게 움직이는지 같이 봐요. 궁금하면 언제든 🌙를 눌러요!|First press ▶ Run and let’s watch the code together. Tap 🌙 any time for help!',{say:false,ms:7000})},1800);
- if(job&&!S.seen['j'+m.job])setTimeout(()=>{S.seen['j'+m.job]=1;save(true);coachTalk('idea',m.place==='kitchen'?'손님 주문을 잘 보고 타일로 레시피를 만들어요. 다 만들면 `serve()` 명령으로 내보내요!|Read the order, build the recipe with tiles, then `serve()` it!':'부탁을 잘 읽고 놀이기구 명령 타일을 순서대로 놓아요. ▶ 실행하면 놀이기구가 움직여요!|Read the request and place the ride commands in order. Press ▶ to run the ride!',{say:false,ms:7000})},1800)}
+ if(m.rb==='robot'&&!S.seen.rbt)setTimeout(()=>{if(!still())return;S.seen.rbt=1;save(true);coachTalk('hi','아래 타일을 누르면 로봇 칩에 코드가 한 줄씩 들어가요. 다 넣으면 ▶ 실행해서 로봇이 주문대로 만드는지 봐요!|Tap the tiles below to put code on the robot’s chip, one line each. Then press ▶ Run and see if the robot makes the order!',{say:false,ms:8000})},1800);
+ if(!job&&!m.rb&&m.idx===0&&!S.seen['c'+m.world])setTimeout(()=>{if(!still())return;S.seen['c'+m.world]=1;save(true);coachTalk('hi','먼저 ▶ 실행을 눌러서 코드가 어떻게 움직이는지 같이 봐요. 궁금하면 언제든 🌙를 눌러요!|First press ▶ Run and let’s watch the code together. Tap 🌙 any time for help!',{say:false,ms:7000})},1800);
+ if(job&&!S.seen['j'+m.job])setTimeout(()=>{if(!still())return;S.seen['j'+m.job]=1;save(true);coachTalk('idea',m.job==='k-dict'?'손님이 낼 돈을 계산하는 타일을 골라요. ▶ 실행해서 맞는지 봐요!|Pick the tile that works out what the guest pays. Press ▶ to see if it is right!':m.place==='kitchen'?'손님 주문을 잘 보고 타일로 레시피를 만들어요. 다 만들면 `serve()` 명령으로 내보내요!|Read the order, build the recipe with tiles, then `serve()` it!':'부탁을 잘 읽고 놀이기구 명령 타일을 순서대로 놓아요. ▶ 실행하면 놀이기구가 움직여요!|Read the request and place the ride commands in order. Press ▶ to run the ride!',{say:false,ms:7000})},1800)}
 RENDER.play=()=>{};
 // leaving a mission the child has worked on (a run that missed, an answer picked, an input given) asks first, with one window
 // (UX standard v2 §1.4): ←, 🏠 and the top bar's 🍎 / 🎟️ chips. One just opened, or already solved, leaves at once.
@@ -8858,7 +9117,7 @@ function renderPlay(){const m=P.m,k=KIND[m.kind];
 const pinned=()=>{const s=$('stagebox');return !!s&&getComputedStyle(s).position==='sticky'};
 function playTop(){const hud=document.querySelector('.hud'),h=hud?hud.getBoundingClientRect().bottom:0,s=$('stagebox');return h+8+(pinned()?s.offsetHeight+4:0)}
 // after a run Py says what happened: bring those words into sight if they were scrolled away. While it runs, the line now running stays in sight
-function showSay(){const s=$('pySay');if(!s||VIEW!=='play'||modalOpen())return;const top=playTop(),y=s.getBoundingClientRect().top-top;if(y<-2)scrollBy({top:Math.floor(y),behavior:'auto'})}
+function showSay(){const s=$('pySay');if(!s||!s.firstChild||VIEW!=='play'&&VIEW!=='lab'||modalOpen())return;const top=playTop(),y=s.getBoundingClientRect().top-top;if(y<-2)scrollBy({top:Math.floor(y),behavior:'auto'})}
 function showLine(){const e=document.querySelector('#edbox .cl.cur,#edbox .hl-l.cur'),rb=$('runbar');if(!e||!rb)return;const r=e.getBoundingClientRect(),top=playTop(),fl=rb.getBoundingClientRect().top-8;
  if(!(fl-top>60))return;if(r.top<top)scrollBy({top:r.top-top-30,behavior:'auto'});else if(r.bottom>fl)scrollBy({top:r.bottom-fl+30,behavior:'auto'})}
 function revealTools(){if(!P||P.revealed||VIEW!=='play'||scrollY>4||modalOpen())return;P.revealed=1;
@@ -8985,44 +9244,40 @@ function cardSay(m,j){const R=i=>L(`${i+1}번 로봇`,`robot ${i+1}`),cap=s=>s.c
   return `<p>🍔 ${j.good.length?L(`${names(j.good)}은 맞았어요! 그런데 ${R(j.at)}은 아직 주문과 달라요.`,`${cap(names(j.good))} got it right! But ${R(j.at)} doesn’t match the order yet.`):L(`${R(j.at)}의 버거가 주문과 달라요.`,`${cap(R(j.at))}’s burger doesn’t match the order.`)}</p><div class="dishcmp"><span>${L('만든 것','Made')} ${dishHTML(made,'mini')}</span><span>${L('주문','Order')} ${dishHTML(w,'mini')}</span></div>${m.copied&&j.good.length?`<p>${L('로봇마다 줄을 따로 적어서, 한 곳만 고치면 다른 로봇은 그대로예요.','Each robot has its own lines, so fixing one leaves the other as it was.')}</p>`:''}`}}
  return `<p>🍔 ${L('주문 그림과 다시 비교해 봐요.','Compare it with the orders again.')}</p>`}
 // after a run: praise, or explain kindly what to look at next
-const USES={For:['`for` 반복','a `for` loop'],While:['`while` 반복','a `while` loop'],If:['`if` 조건','an `if`'],Def:['`def` 함수','a `def` function'],Class:['`class` 틀','a `class`'],Comp:['리스트 만들기 식','a comprehension'],'.append':['`append` 메서드','`append`'],Assign:['변수(이름표 상자)','a variable'],print:['`print` 명령','`print`'],len:['`len` 함수','`len`']};
-const FOODNM=k=>L(STAGE.FOOD[k][1],STAGE.FOOD[k][2]);
-const ACTNM=e=>{const [a,v]=e.split(':');return ({spin:L('관람차 돌리기','spin'),bell:L('종','bell'),photo:L('사진','photo'),up:L('올라가기','up'),down:L('내려가기','down'),loop:L('빙글','loop'),ride:L('태우기','ride'),wave:L('손 흔들기','wave'),light:L(`${(JOBS.COL[v]||[v])[0]} 불빛`,`${v} light`)})[a]||a};
-function respond(r,code){const m=P.m;let j=P.job||m.cases?JOBS.judge(m,r,code):MISSION.judge(m,r);
+// what Py says about a program that is not right yet is worked out in reason.js, from this program and this run only
+const USES=WHY.USES;
+const whyHTML=(m,r,j,code)=>{const w=WHY.say({m,r,j,code}),icon={apples:'🍎',home:'🏠',drawing:'🐢',twice:'🐢',colors:'🎨',box:'📦',output:'💬',uses:'🎯',short:'✨',unserved:'🍽️',dish:'🍔',charge:'🧾',ride:'🎡'}[j.why]||'🐍';
+ const pic=w.dish?`<div class="dishcmp"><span>${L('만든 것','Made')} ${dishHTML(w.dish.got,'mini')}</span><span>${L('주문','Order')} ${dishHTML(w.dish.want,'mini')}</span></div>`:w.diff?outDiff(w.diff.want,w.diff.got):'';
+ return {say:w.p.map(([ko,en])=>signSay(L(ko,en))).join(' '),html:w.p.map(([ko,en],i)=>`<p>${i?'':(j.case?'👥':icon)+' '}${esc(L(ko,en)).replace(/`([^`]+)`/g,'<code>$1</code>')}</p>${i+1===w.after?pic:''}`).join('')}};
+// read aloud, a question in code keeps its sign: `height > 120` → “height is more than 120”
+const SIGN={'>':['A B보다 크다','A is more than B'],'<':['A B보다 작다','A is less than B'],'>=':['A B 이상','A is at least B'],'<=':['A B 이하','A is at most B'],'==':['A B 같다','A equals B'],'!=':['A B 다르다','A is not B']};
+const signSay=t=>String(t).replace(/`([^`]+)`/g,(m,c)=>'`'+c.replace(/([\w."'()]+) (==|!=|>=|<=|>|<) ([\w."'()]+)/g,(q,a,o,b)=>L(...SIGN[o]).replace(/[AB]/g,x=>x==='A'?a:b)).replace(/\|/g,' ')+'`');
+function respond(r,code){const m=P.m;let j=JOBS.judge(m,r,code);
  // a worked example counts once it runs: the child may have changed its numbers on purpose
  if(m.kind==='watch'&&!r.err&&!r.need&&(m.stage!=='grid'||code!==MISSION.fill(m.code)||j.ok))j={ok:true};
  if(m.kind==='predict'){predictAfter(r);return}
  if(j.ok){if(typeof coachAnswer==='function')coachAnswer(true,lrSkill(m),lrItem(m));if(P.errSeen)S.stats.fixed++;success(code);return}
  P.tries++;if(typeof coachAnswer==='function')coachAnswer(false,lrSkill(m),lrItem(m,m.kind==='choose'&&P.picked!=null?lrBoth(lrCode(m.options[P.picked]),lrCode(m.options[P.picked])):lrWhy(j)));sfx('oops');
- let html='',mood='think';
- if(j.why==='error'){const e=j.err;mood='oops';P.ed.mark&&P.ed.mark(0,e.line);
+ let html='',mood='think',heard='',whyLen=0;
+ if(j.why==='error'&&!j.case){const e=j.err;mood='oops';P.ed.mark&&P.ed.mark(0,e.line);
   if(m.stage==='fryer'&&j.world)html=`<p>🛑 <b>${esc(L(e.ko,e.en))}</b></p>`;
   else if(j.world)html=`<p>🐍 <b>${esc(L(e.ko,e.en))}</b></p><p class="small">${L(`${e.line}번째 줄에서 그랬어요. 그 앞의 명령들을 확인해 봐요.`,`It happened on line ${e.line}. Check the commands before it.`)}</p>`;
   else{S.stats.bugs++;P.errSeen=true;firstBug();html=`<p>🐞 <b>${L(`${e.line}번째 줄에서 버그 발견!`,`Bug found on line ${e.line}!`)}</b></p><p>${esc(L(e.ko,e.en))}</p><details><summary>${L('파이썬이 보여 준 메시지','What Python said')}</summary><code class="pyerr">${esc(e.type+': '+e.pymsg)}</code></details>`}}
  else if(m.stage==='fryer')html=frySay(j,code);
  else if(m.stage==='cards')html=cardSay(m,j);
- else if(j.why==='apples')html=`<p>🍎 ${L(`사과가 아직 ${j.left}개 남았어요. 사과 칸에서 \`eat()\` 명령을 했나요?`,`${j.left} apple${j.left===1?' is':'s are'} left. Did Py use \`eat()\` on the apple square?`).replace(/`([^`]+)`/g,'<code>$1</code>')}</p>`;
- else if(j.why==='home')html=`<p>🏠 ${L('사과는 다 먹었어요! 이제 집까지 가요.','All apples eaten! Now go home.')}</p>`;
- else if(j.why==='drawing')html=`<p>🐢 ${L('점선 그림과 조금 달라요. 선의 길이와 도는 각도를 확인해요.','It doesn’t match the dotted picture yet. Check the lengths and turning angles.')}</p>`;
- else if(j.why==='output'){html=`<p>💬 ${L('게시판 글이 목표와 달라요. 한 줄씩 비교해 봐요.','The messages don’t match the goal yet. Compare them line by line.')}</p>${outDiff(j.want,j.got)}`}
- else if(j.why==='uses'){const u=USES[j.use]||[j.use,j.use];html=`<p>🎯 ${tx(`이번 미션은 ${u[0]}을(를) 써서 만들어요.|This mission wants you to use ${u[1]}.`).replace('을(를)',josaCode(u[0]))}</p>`}
- else if(j.why==='short')html=`<p>✨ ${m.stage==='turtle'?L('조금 더 그려 봐요! 선을 더 그어요.','Draw a bit more! Add more lines.'):L('조금 더 만들어 봐요! 줄을 더 보여 줘요.','Make a bit more! Print more lines.')}</p>`;
- else if(j.why==='unserved')html=`<p>🍽️ ${L('버거를 다 만들었는데 아직 손님께 안 드렸어요. 마지막에 `serve()` 명령을 써요!','The burger is ready but not served yet. End with `serve()`!').replace(/`([^`]+)`/g,'<code>$1</code>')}</p>`;
- else if(j.why==='dish'){const g=j.got[j.at],w=j.want[j.at];html=`<p>🍔 ${!g?L(`버거가 ${j.want.length}개 필요한데 ${j.got.length}개만 나왔어요.`,`${j.want.length} burgers were needed but only ${j.got.length} came out.`):L(`${j.at+1}번째 버거가 주문과 달라요.`,`Burger ${j.at+1} doesn’t match the order.`)}</p>${g&&w?`<div class="dishcmp"><span>${L('만든 것','Made')} ${dishHTML(g,'mini')}</span><span>${L('주문','Order')} ${dishHTML(w,'mini')}</span></div>`:''}`}
- else if(j.why==='charge')html=`<p>🧾 ${L(`받은 돈이 달라요. ${j.got.join(', ')||'0'} 🪙를 받았는데 ${j.want.join(', ')} 🪙를 받아야 해요.`,`The amount is off: you charged ${j.got.join(', ')||0} 🪙 but it should be ${j.want.join(', ')} 🪙.`)}</p>`;
- else if(j.why==='ride')html=`<p>🎡 ${j.at<j.want.length?L(`${j.at+1}번째 동작이 달라요. 부탁은 ‘${ACTNM(j.want[j.at])}’인데 ${j.got[j.at]?`‘${ACTNM(j.got[j.at])}’ 동작을 했어요.`:'거기서 멈췄어요.'}`,`Action ${j.at+1} is different: the request was “${ACTNM(j.want[j.at])}” but ${j.got[j.at]?`you did “${ACTNM(j.got[j.at])}”.`:'it stopped there.'}`):L('부탁보다 동작이 더 많아요.','There are more actions than asked.')}</p>`;
- if(j.case)html+=`<p class="why">👥 ${L(`다른 손님(<code>${esc(j.caseStart)}</code>)에게도 같은 코드로 해 봤더니 달랐어요. 손님마다 맞게 하려면 ${(m.goal&&m.goal.uses||[]).includes('If')?'<code>if</code> 조건을':'반복을'} 써야 해요.`,`We tried the same code for another visitor (<code>${esc(j.caseStart)}</code>) and it didn’t fit. Use ${(m.goal&&m.goal.uses||[]).includes('If')?'<code>if</code>':'a loop'} so it works for everyone.`)}</p>`;
+ else{const w=whyHTML(m,r,j,code);html=w.html;whyLen=html.length;heard=w.say}
  if(r.warn&&r.warn.length)html+=r.warn.map(w=>`<p class="warnl">💡 ${L(`${w.line}번째 줄`,`Line ${w.line}`)}: ${esc(L(w.ko,w.en))}</p>`).join('');
  if(m.kind==='choose'&&P.tries>=2)html+=`<p class="why">💭 ${tx(m.why)}</p>`;
  if(m.kind==='choose')html+=handOffer(P.hand=missionTrace(m,code));
  if(m.kind==='fix'&&!P.fixedOnce)html+=`<p class="small">👆 ${L('버그가 있는 줄을 눌러서 고쳐요.','Tap the line with the bug to fix it.')}</p>`;
  if(P.tries>=3&&P.hints===0)html+=`<p class="small">💡 ${L('막히면 오른쪽 위 💡 힌트를 눌러요. 힌트는 공짜예요!','Stuck? Tap 💡 at the top right. Hints are free!')}</p>`;
- pySays(html+`<button class="sayb" type="button" data-say="${esc(stripTags(html))}|${esc(stripTags(html))}" aria-label="${L('다시 듣기','Hear again')}">🔊</button>`+ideaChip(),mood);showSay();
- say(stripTags(html).replace(/What Python said.*|파이썬이 보여 준 메시지.*/s,''));save(true);pybCheer(j.why==='error'&&!j.world?'bug':'miss');
+ const tell=(heard+' '+stripTags(html.slice(whyLen))).replace(/\|/g,' ').trim();
+ pySays(html+`<button class="sayb" type="button" data-say="${esc(tell)}|${esc(tell)}" aria-label="${L('다시 듣기','Hear again')}">🔊</button>`+ideaChip(),mood);showSay();
+ say(tell.replace(/What Python said.*|파이썬이 보여 준 메시지.*/s,''));save(true);pybCheer(j.why==='error'&&!j.world?'bug':'miss');
  // the 2nd miss: Coach Moon's support line as always; in tile, card and ❓ missions its first button is 🪄 the next piece (CU-1)
  if(P.tries===2||P.tries===4)setTimeout(()=>{if(!P||P.m!==m||P.running)return;const h=m.hints[Math.min(P.hints,m.hints.length-1)];
   coachTalk('idea',P.tries===2?`같이 생각해 봐요! ${T(h)}|Let’s think together! ${T(h)}`:'👣 한 줄씩 실행해서 어디서 달라지는지 같이 볼까요?|Shall we step through it line by line and see where it changes?',{say:false,acts:[...(P.tries===2&&canNext()?[{t:'🪄 다음 한 조각|🪄 Next piece',f:()=>nextStep()}]:[]),{t:'👣 같이 한 줄씩|👣 Step together',f:()=>runCode(true)},P.tries===2?{t:'💡 더 알려 줘요|💡 More help',f:()=>hint()}:{t:'🔑 방법 보기|🔑 Show me',f:()=>showWay()}]})},1500)}   // the 4th miss: the answer is one tap away (no penalty)
-const stripTags=h=>String(h).replace(/<details>.*?<\/details>/gs,'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+const stripTags=h=>String(h).replace(/<details>.*?<\/details>/gs,' ').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
 const josaCode=w=>{const c=w.replace(/`/g,'').trim(),last=c.charCodeAt(c.length-1);return last>=0xAC00&&last<=0xD7A3&&(last-0xAC00)%28?'을':'를'};
 function outDiff(want,got){const a=want.split('\n'),b=got.split('\n'),n=Math.max(a.length,b.length);let rows='';for(let i=0;i<Math.min(n,12);i++){const ok=a[i]===b[i];rows+=`<tr class="${ok?'':'bad'}"><td>${esc(b[i]??'')}</td><td>${esc(a[i]??'')}</td></tr>`}
  return `<table class="odiff"><tr><th>${L('내 결과','Mine')}</th><th>${L('목표','Goal')}</th></tr>${rows}</table>`}
@@ -9103,7 +9358,7 @@ const canNext=()=>!!(P&&P.ed&&P.ed.nextStep&&!P.lab&&!P.won&&['tiles','order','b
 function passes(m,code){if(!code||!code.trim())return false;
  try{if(m.stage==='fryer')return !m.count&&MISSION.fryTest(m,code).ok;
   const o={inputs:(m.inputs||[]).slice(),seed:P&&P.m===m?P.seed:undefined,maxTrace:1,vars:false};let r=MISSION.run(m,code,o);for(let i=0;r.need&&i<6;i++){o.inputs.push('7');r=MISSION.run(m,code,o)}
-  return !r.need&&(((P&&P.m===m&&P.job)||m.cases)?JOBS.judge(m,r,code):MISSION.judge(m,r)).ok}catch(e){return false}}
+  return !r.need&&JOBS.judge(m,r,code).ok}catch(e){return false}}
 function nextStep(auto){if(!canNext()||P.running||modalOpen())return false;const r=passes(P.m,P.ed.code())?{run:true}:P.ed.nextStep();if(!r)return false;
  const run=document.querySelector('#runbar [data-a=run]'),el=r.run?run:r.unsure?$('stagebox'):r.el;if(!el)return false;
  document.querySelectorAll('.nextg').forEach(e=>e.classList.remove('nextg'));void el.offsetWidth;el.classList.add('nextg');setTimeout(()=>el.classList.remove('nextg'),6500);
@@ -9171,18 +9426,20 @@ RENDER.lab=()=>{const st=LAB.stage,m={id:'lab-'+st,stage:st,kind:'make',grid:LAB
  $('v-lab').innerHTML=`<div class="phead"><button class="pbtn" type="button" data-a="back" aria-label="${mgW('back')}">←</button><div class="ptitle"><small>🎨 ${L('놀이터','Playground')}</small><b>${L('마음대로 코딩하기','Code anything')}</b></div><button class="pbtn" type="button" data-a="examples" aria-label="${L('예제','Examples')}">📚</button></div>
   <div class="seg labseg">${[['turtle',tryPic(['py-lab-draw'],'🐢','tbi')+' '+L('그림판','Drawing')],['text',tryPic(['py-lab-text'],'💬','tbi')+' '+L('게시판','Messages')],['grid',tryPic(['py-grid-head'],'🐍','tbi')+' '+L('정원','Garden')]].map(([k,t])=>`<button type="button" class="${st===k?'on':''}" data-a="labst" data-v="${k}">${t}</button>`).join('')}</div>
   <div class="pmain"><div class="pleft"><div class="stagebox ${st}" id="stagebox"></div><div class="outstrip hidden" id="outstrip"></div><div class="mem hidden" id="mem"></div></div>
-   <div class="pright"><div class="edbox" id="edbox"></div><div class="runbar" id="runbar"></div><div class="row"><button class="btn ghost small" type="button" data-a="labsave">💾 ${L('작품으로 저장','Save as a work')}</button><button class="btn ghost small" type="button" data-a="labclear">🧹 ${L('새로 쓰기','Start over')}</button></div></div></div>`;
+   <div class="pright"><div id="pySay" aria-live="polite"></div><div class="edbox" id="edbox"></div><div class="runbar" id="runbar"></div><div class="row"><button class="btn ghost small" type="button" data-a="labsave">💾 ${L('작품으로 저장','Save as a work')}</button><button class="btn ghost small" type="button" data-a="labclear">🧹 ${L('새로 쓰기','Start over')}</button></div></div></div>`;
  P={m,lab:true,tries:0,hints:0,inputs:[],seed:Math.floor(Math.random()*1e9)};
  setupStage();P.ed=TypeEditor($('edbox'),code,{snippets:SNIPS[st],onChange:()=>{LAB.code[st]=P.ed.raw();S.drafts['lab-'+st]=P.ed.raw();save(true)}});runbar()};
 const SNIPS={turtle:['forward(100)','left(90)','right(90)','circle(50)','color("red")','for i in range(4):','penup()','pendown()','begin_fill()','end_fill()'],text:['print("")','input("")','for i in range(3):','if ','else:','len()','.append()'],grid:['move()','turn_left()','turn_right()','eat()','for i in range(3):','while not at_goal():','if front_is_clear():','say("")']};
-async function labRun(step){const code=P.ed.code();if(code==null){toast(L('먼저 코드를 써요','Write some code first'));return}S.stats.runs++;markDay();
+async function labRun(step){const code=P.ed.code();if(code==null){toast(L('먼저 코드를 써요','Write some code first'));return}S.stats.runs++;markDay();if($('pySay'))$('pySay').innerHTML='';
  let r=MISSION.run(P.m,code,{inputs:P.inputs,seed:P.seed}),skip=0;
  for(;;){const res=await play(r,{step,skip});if(res==='stopped')return;if(!r.need)break;const ans=P.m.stage==='text'?await P.view.ask(r.need.prompt):await askModal(r.need.prompt);P.inputs.push(ans);skip=r.trace.length-1;r=MISSION.run(P.m,code,{inputs:P.inputs,seed:P.seed})}
  P.inputs=[];P.seed=Math.floor(Math.random()*1e9);
  if(r.err){const e=r.err,world=/^(Bump|NoApple)$/.test(e.type);P.ed.mark(0,e.line);sfx('oops');if(!world){S.stats.bugs++;firstBug()}
-  pySays(world?`<p>🐍 <b>${esc(L(e.ko,e.en))}</b> (${L(`${e.line}번째 줄`,`line ${e.line}`)})</p>`:`<p>🐞 <b>${L(`${e.line}번째 줄에서 버그 발견!`,`Bug on line ${e.line}!`)}</b></p><p>${esc(L(e.ko,e.en))}</p><details><summary>${L('파이썬이 보여 준 메시지','What Python said')}</summary><code class="pyerr">${esc(e.type+': '+e.pymsg)}</code></details>`,'oops');P.labErr=true}
- else{if(P.labErr){S.stats.fixed++;P.labErr=false}sfx('good');pySays(`<p>✨ ${pick([L('멋진 코드예요!','Lovely code!'),L('잘 돌아가요!','It runs!'),L('직접 만든 프로그램이에요!','A program you made yourself!')])}</p>`,'happy')}
+  labSays(world?`<p>🐍 <b>${esc(L(e.ko,e.en))}</b> (${L(`${e.line}번째 줄`,`line ${e.line}`)})</p>`:`<p>🐞 <b>${L(`${e.line}번째 줄에서 버그 발견!`,`Bug on line ${e.line}!`)}</b></p><p>${esc(L(e.ko,e.en))}</p><details><summary>${L('파이썬이 보여 준 메시지','What Python said')}</summary><code class="pyerr">${esc(e.type+': '+e.pymsg)}</code></details>`,'oops');P.labErr=true}
+ else{if(P.labErr){S.stats.fixed++;P.labErr=false}sfx('good');labSays(`<p>✨ ${pick([L('멋진 코드예요!','Lovely code!'),L('잘 돌아가요!','It runs!'),L('직접 만든 프로그램이에요!','A program you made yourself!')])}</p>${(r.warn||[]).map(w=>`<p class="warnl">💡 ${L(`${w.line}번째 줄`,`Line ${w.line}`)}: ${esc(L(w.ko,w.en))}</p>`).join('')}`,'happy')}
  save(true)}
+// what Py says in the playground: under the stage, always brought into view, read aloud, with 🔊 to hear it again
+function labSays(html,mood){const w=stripTags(html).replace(/\|/g,' ');pySays(html+`<button class="sayb" type="button" data-say="${esc(w)}|${esc(w)}" aria-label="${L('다시 듣기','Hear again')}">🔊</button>`,mood);showSay();say(w)}
 function examples(){const st=LAB.stage;modal(`<h2>📚 ${L('예제 불러오기','Load an example')}</h2><p class="muted">${L('예제를 실행해 보고, 숫자나 색을 바꿔 보세요!','Run an example, then change its numbers or colours!')}</p><div class="chooser">${EXAMPLES[st].map((e,i)=>`<button type="button" class="chopt" data-act="ex" data-i="${i}">${L(e[0],e[1])}</button>`).join('')}</div>`,{acts:{ex:b=>{const e=EXAMPLES[st][+b.dataset.i];LAB.code[st]=exCode(e);RENDER.lab()}}})}
 
 // ---------------------------------------------------------------- my works (gallery)
@@ -9285,10 +9542,10 @@ const lrOut=s=>String(s).replace(/\n+$/,'').split('\n').join(' / ');
 const LR_KIND={watch:['예시 코드 실행해 보기','run the example code'],blank:['빈칸 채우기','fill in the blanks'],predict:['출력 예측하기','predict the output'],choose:['맞는 코드 고르기','pick the right code'],
  fix:['버그 고치기','fix the bug'],order:['코드 줄 순서 맞추기','put the code lines in order'],tiles:['코드 타일로 만들기','build it from code tiles'],type:['코드 직접 쓰기','type the code'],make:['자기만의 코드 만들기','make your own code']};
 // what the judge found wrong with a mission run, said the way the game says it
-const LR_WHY={apples:['사과를 다 먹지 못했어요','Some apples were not eaten'],home:['집까지 가지 못했어요','Py didn’t get home'],drawing:['그림이 목표와 달라요 (길이나 각도)','The drawing didn’t match (lengths or angles)'],
+const LR_WHY={apples:['사과를 다 먹지 못했어요','Some apples were not eaten'],home:['집까지 가지 못했어요','Py didn’t get home'],drawing:['그림이 목표와 달라요 (길이나 각도)','The drawing didn’t match (lengths or angles)'],twice:['같은 선을 한 번 더 그었어요 (반복 횟수)','Drew over a line again (how many times to repeat)'],colors:['색깔을 하나씩 꺼내 바꾸지 못했어요','The pen didn’t take each colour in turn'],box:['상자(변수) 값을 바꾸지 않았어요','Didn’t change the value in the box (variable)'],
  output:['화면에 나온 글이 목표와 달라요','The printed lines didn’t match the goal'],short:['아직 덜 만들었어요','Not finished yet'],unserved:['마지막에 serve()를 빠뜨렸어요','Left out serve() at the end'],
  dish:['만든 버거가 주문과 달라요','The burger didn’t match the order'],fry:['감자튀김이 덜 익거나 너무 익었어요 (반복을 멈추는 때)','The fries were too pale or too dark (when to stop the loop)'],unboxed:['마지막에 serve()를 빠뜨렸어요','Left out serve() at the end'],idle:['카드(함수)를 만들고 부르지 않았어요','Wrote the card (function) but never called it'],unboxedcard:['마지막에 serve()를 빠뜨렸어요','Left out serve() at the end'],cards:['로봇이 만든 버거가 주문과 달라요','A robot’s burger didn’t match its order'],copies:['같은 줄을 여러 번 적었어요 (함수 한 번이면 돼요)','Wrote the same lines more than once (one function would do)'],charge:['받은 돈 계산이 틀렸어요','Charged the wrong amount'],ride:['놀이기구 동작이 부탁과 달라요','The ride moves didn’t match the request']};
-function lrWhy(j){if(!j)return;if(j.case)return lrBoth('다른 손님에게 같은 코드를 쓰니 맞지 않았어요','The same code didn’t work for another customer');
+function lrWhy(j){if(!j)return;if(j.case&&!(P&&P.m&&(P.m.job||P.m.rb)))return lrBoth('다른 값을 넣으면 맞지 않았어요','It didn’t work with another value');if(j.case)return lrBoth('다른 손님에게 같은 코드를 쓰니 맞지 않았어요','The same code didn’t work for another customer');
  if(j.why==='error'){const e=j.err||{};return lrBoth('오류: '+(e.ko||''),'Error: '+(e.en||''))}
  if(j.why==='uses'){const u=USES[j.use]||[j.use,j.use];return lrBoth(`${u[0]}${josaCode(u[0])} 쓰지 않았어요`,`Didn’t use ${u[1]}`)}
  const w=LR_WHY[j.why]||['목표와 달라요','Didn’t match the goal'];return lrBoth(w[0],w[1])}

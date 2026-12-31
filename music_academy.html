@@ -2032,6 +2032,10 @@ html:lang(en) .rwst.on b,html:lang(en) .rwst b{font-size:13px}
 @media (orientation:landscape) and (max-height:520px){.hb{max-width:none;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);grid-template-rows:auto auto auto auto 1fr;gap:6px 12px;padding:8px}.hb-board{grid-column:1;grid-row:1/6;align-self:center}.hb.fr .hb-board,.hb .hb-board{min-width:0}.hb-top,.hb-mute,.hb-pic,.hb-tools,.hb-help,.hb-act,.hb-done{grid-column:2}.hb-tune{min-height:58px;flex-basis:86px}.hb-tune .twbird,.hb-tune .twbird .mgb-pic{width:34px!important;height:34px!important;font-size:26px}.hb-say p{font-size:14px;line-height:1.25}.hb.st .hbbars{grid-template-columns:1fr}.hbbar{max-width:360px}.hbbar.ask{max-width:360px}.hbpond{grid-template-rows:repeat(var(--r),44px) 18px}.hbstone{height:38px}.hbkey{min-height:50px}.hb-lens button{min-height:44px}.hb-act .btn,.hb-done .btn{min-height:46px}.hb-s{grid-auto-flow:column;gap:4px;min-height:44px}.hb-s span{font-size:15px}.hbclap{min-height:54px}}
 @media (prefers-reduced-motion:reduce){.hb *{animation:none!important}.hb .glow{outline:4px solid #ff9f1c;outline-offset:1px}}
 @media (max-width:600px) and (max-height:700px){.hb{gap:6px;padding:8px}.hb-say p{font-size:14px}.hb-tune{min-height:66px}.hb-act .btn,.hb-done .btn{min-height:46px}.hbkey{min-height:52px}}
+body:has(#v-hbp:not(.hidden)) #coachPop,body:has(#v-hb:not(.hidden)) #coachPop{display:none}
+.hbn.gap.bt::before{left:0;right:0;border-width:0 0 0 2px;border-radius:0;top:26%;bottom:34%;background:rgba(143,126,224,.07)}.hbn.gap.bt.nx::before{left:4%;right:4%;border:3px dashed #ff9f1c;border-radius:12px;background:rgba(255,190,50,.22)}.hbt{position:absolute;left:0;right:0;bottom:7%;text-align:center;font-size:13px;font-weight:900;color:#6f60b8}
+.hb-idea{display:none;gap:8px;padding:2px 0 4px}.hb-idea .btn{flex:1 1 0;min-width:0;padding:0 8px;font-size:16px;white-space:nowrap}.hb.idea .hb-idea{display:flex}.hb.idea .hb-act,.hb.idea .hb-tools,.hb.idea .hb-help{display:none}.hbbar.gh{outline:2px dashed #b9abf0;outline-offset:-2px}.hbbar.gh svg{opacity:.5}.hb-s.dim{opacity:.55}.hbsug{margin:6px auto 0;white-space:normal;height:auto;min-height:44px}
+@media (orientation:landscape) and (max-height:520px){.hb-idea{grid-column:2}}
 /* hear it, build it: end */
 </style>
 </head>
@@ -2058,8 +2062,8 @@ html:lang(en) .rwst.on b,html:lang(en) .rwst b{font-size:13px}
  <section class="view hidden" id="v-room"></section>
  <section class="view hidden" id="v-band"></section>
  <section class="view hidden" id="v-tunes"></section>
- <section class="view hidden" id="v-hb"></section>
- <section class="view hidden" id="v-hbp"></section>
+ <section class="view hidden" id="v-hb" data-coach-quiet></section>
+ <section class="view hidden" id="v-hbp" data-coach-quiet></section>
  <section class="view hidden" id="v-rhythm"></section>
  <section class="view hidden" id="v-rws"></section>
  <section class="view hidden" id="v-rwj"></section>
@@ -4618,6 +4622,7 @@ function gradPick(){const T1=TEACHERS,a=[],c=CONTESTS.find(c=>contestOpen(c)&&co
  if(twOpen())a.push({im:pic('images/mus-tile-tunes.webp','🎼'),bg:T1.mia.bg,t:L('가락 공방에서 새 가락 짓기','Make up a new tune'),f:()=>go('tunes')});
  if(hbOpen())a.push({im:pic('images/mus-ic-ear.webp','👂'),bg:T1.harmo.bg,t:L('들은 노래 다시 만들기','Hear a tune and build it'),f:()=>go('hb')});
  if(nrOpen())a.push({im:pic('images/mus-nr-town.webp','🎼'),bg:T1.mia.bg,t:L('음표 마을에서 음표 읽기','Read notes in Note Town'),f:openNR});
+ {const n=hbToday()?0:hbNew1();if(n)return {im:pic('images/mus-ic-ear.webp','👂'),bg:T1.harmo.bg,t:L('들은 노래 다시 만들기: ','Hear it, build it: ')+hbNewName(n),f:()=>go('hb')}}
  if(!a.length)a.push({im:pic('images/mus-tile-songs.webp','🎹'),bg:T1.mia.bg,t:L('좋아하는 노래 치기','Play a favourite song'),f:()=>go('songs')});
  return a[Math.floor((Date.now()-new Date().getTimezoneOffset()*6e4)/864e5)%a.length]}
 RENDER.home=()=>{ensureDaily();const nl0=nextLesson(),nlf=nl0&&!uFree(nl0.u)?LESSONS.find((l,i)=>lessonOpen(i)&&!lessonDone(l.id)&&uFree(l.u))||null:null,nl=nlf||nl0,t=nl?TEACHERS[teacherOf(nl)]:null,
@@ -4636,7 +4641,7 @@ RENDER.home=()=>{ensureDaily();const nl0=nextLesson(),nlf=nl0&&!uFree(nl0.u)?LES
    <div class="week">${week.map(w=>`<span class="${w.on?'on':''} ${w.today?'today':''}"><i>${w.on?'🎵':''}</i><small>${esc(w.lab)}</small></span>`).join('')}</div>
    <div class="dtasks">${d.tasks.map((x,i)=>`<button class="dtask ${d.done[i]?'done':''}" data-daily="${i}" type="button"><span class="di">${d.done[i]?'✅':pic(DAILY_PIC[x.icon],x.icon)}</span><b>${esc(T(x.t))}</b><small>${d.done[i]?L('완료!','Done!'):x.fresh?'🔁 '+L('기억 다지기','Keep it fresh'):L('약 1분','~1 min')}</small></button>`).join('')}</div>
    ${doneN===3&&!d.chest?`<button class="btn gold cta" id="chestBtn" type="button">${pic('images/pg-chest.webp','🎁')} ${L('오늘의 상자 열기!','Open today’s chest!')}</button>`:''}
-   ${doneN===3&&d.chest?`<p class="center sub">🎉 ${L('오늘 연습 끝! 내일 또 만나요!','All done today! See you tomorrow!')}</p>`:''}</div>
+   ${doneN===3&&d.chest?`<p class="center sub">🎉 ${L('오늘 연습 끝! 내일 또 만나요!','All done today! See you tomorrow!')}${hbNudge()}</p>`:''}</div>
   `}
   <section class="card hgrp"><h3>🎹 ${L('연습하기','Practise')}</h3>
    ${nrOpen()&&!nrTop?nrBanner():''}
@@ -4667,7 +4672,7 @@ RENDER.home=()=>{ensureDaily();const nl0=nextLesson(),nlf=nl0&&!uFree(nl0.u)?LES
  v.querySelectorAll('[data-teacher]').forEach(b=>b.addEventListener('click',()=>teacherCard(b.dataset.teacher)));
  v.querySelectorAll('[data-topic]').forEach(b=>b.addEventListener('click',()=>{SFX.click();openTopic(b.dataset.topic)}));if($('nbBtn'))$('nbBtn').addEventListener('click',()=>{SFX.click();openNotebook()});
  if($('nextBtn'))$('nextBtn').addEventListener('click',()=>{SFX.click();if(nl)openLesson(nl.id);else grad.f()});
- if($('chestBtn'))$('chestBtn').addEventListener('click',openDailyChest);if($('nrBan'))$('nrBan').addEventListener('click',openNR);if($('roomBan'))$('roomBan').addEventListener('click',()=>{SFX.click();go('room')});if($('twBan'))$('twBan').addEventListener('click',()=>{SFX.click();go('tunes')});if($('rwBan'))$('rwBan').addEventListener('click',()=>{SFX.click();go('rhythm')});if($('hbBan'))$('hbBan').addEventListener('click',()=>{SFX.click();go('hb')});
+ if($('chestBtn'))$('chestBtn').addEventListener('click',openDailyChest);if($('nrBan'))$('nrBan').addEventListener('click',openNR);if($('roomBan'))$('roomBan').addEventListener('click',()=>{SFX.click();go('room')});if($('twBan'))$('twBan').addEventListener('click',()=>{SFX.click();go('tunes')});if($('rwBan'))$('rwBan').addEventListener('click',()=>{SFX.click();go('rhythm')});if($('hbBan'))$('hbBan').addEventListener('click',()=>{SFX.click();go('hb')});if($('hbSug'))$('hbSug').addEventListener('click',()=>{SFX.click();go('hb')});
  const hm=v.querySelector('.hmore');if(hm)hm.addEventListener('toggle',()=>{TOPICS_OPEN=hm.open});
  $('heroFace').addEventListener('click',openMe);if($('trophyBtn'))$('trophyBtn').addEventListener('click',()=>go('trophies'));
  if(!simple&&S.simpleSeen&&!S.homeNew)homeNewRooms()};
@@ -4686,8 +4691,8 @@ function homeSimple(hero,cont,fresh0,nrTop){const d=S.daily,doneN=d.done.filter(
   ${COPYRIGHT()}
  </div>`}
 // the first time the whole home shows after the simple one: one room to try now, the others wait on the home screen
-function homeNewRooms(){S.homeNew=1;save();
- modal(`<div class="center"><div class="newroom">${instrPic('janggu')}</div><h2>${L('새 방이 열렸어요!','New rooms opened!')}</h2><p>${L('먼저 <b>리듬 공방</b>에서 장구를 쳐 볼래요?','Want to try the janggu drum in the <b>Rhythm Workshop</b> first?')}</p></div><div class="row"><button class="btn ghost" data-act="close" type="button">${L('나중에','Later')}</button><button class="btn green" data-act="see" type="button">👀 ${L('가 볼래요!','Let’s go!')}</button></div>`,{cls:'pop',acts:{see:()=>()=>go('rhythm')},onOpen:()=>{SFX.open();speak(L('새 방이 열렸어요! 먼저 리듬 공방에서 장구를 쳐 볼래요?','New rooms opened! Want to try the janggu drum in the Rhythm Workshop first?'))}})}
+function homeNewRooms(){S.homeNew=1;save();const n=hbNew1(),q=n?L('친구가 들려주는 가락을 똑같이 만들어 볼래요?','A friend plays a tune. Want to build it again?'):L('먼저 <b>리듬 공방</b>에서 장구를 쳐 볼래요?','Want to try the janggu drum in the <b>Rhythm Workshop</b> first?');
+ modal(`<div class="center"><div class="newroom">${n?pic('images/mus-ic-ear.webp','👂'):instrPic('janggu')}</div><h2>${L('새 방이 열렸어요!','New rooms opened!')}</h2><p>${q}</p></div><div class="row"><button class="btn ghost" data-act="close" type="button">${L('나중에','Later')}</button><button class="btn green" data-act="see" type="button">👀 ${L('가 볼래요!','Let’s go!')}</button></div>`,{cls:'pop',acts:{see:()=>()=>go(n?'hb':'rhythm')},onOpen:()=>{SFX.open();speak(L('새 방이 열렸어요!','New rooms opened!')+' '+q.replace(/<[^>]+>/g,''))}})}
 const tile=(go,cls,ic,name,small,dot=0)=>`<button class="tile ${cls}" type="button" data-go="${go}"><span class="ic">${ic}</span><b>${esc(name)}</b><small>${small&&small.h!=null?small.h:esc(small)}</small>${dot?'<span class="dot">!</span>':''}</button>`;
 function teacherCard(k){const t=TEACHERS[k],units=UNITS.filter(u=>u.teacher===k);modal(`<div class="tcard"><span class="tface huge" style="background:${t.bg}">${pic(t.img,t.icon)}</span><h2>${esc(T(t.name))}</h2><p class="sub">${esc(T(t.role))}</p><p class="say">“${esc(T(pick(t.hi)))}”</p>
  ${units.map(u=>`<button class="btn ghost small" data-act="u" data-u="${u.id}" type="button">${u.ic} ${esc(T(u.t))}${uFree(u.id)?'':' ⭐'}</button>`).join('')}${k==='mia'?`<button class="btn green small" data-act="nr" type="button">🎼 ${L('음표 마을 · 음표 읽기 연습','Note Town · note reading practice')}</button>`:''}</div>`,{acts:{u:b=>()=>{const tp=TOPICS.find(x=>x.ls.includes(b.dataset.u));if(tp)openTopic(tp.id);else{PATH_FOCUS=b.dataset.u;go('path')}},nr:()=>()=>openNR()},onOpen:()=>speak(T(pick(t.hi)))})}
@@ -5662,7 +5667,7 @@ async function twPlay(ev,B,{v='piano',bird=false,lit=true,done=null,sig=4,q=TW_B
  if(bird)document.querySelectorAll('.twbird').forEach(e=>e.classList.add('sing'));
  TWP.tm.push(setTimeout(()=>{if(my!==TWP.n)return;twLit(-1);document.querySelectorAll('.twbird.sing').forEach(e=>e.classList.remove('sing'));TWP.b=null;if(done)done()},wait(B*spb)+150))}
 function twTone(m,d=1,n=1){ensureAudio().then(()=>want([TW.voice],900)).then(()=>{if(AC)for(let i=0;i<n;i++)play(TW.voice,m+twShift(TW.voice),AC.currentTime+.02+i*d*60/TW.q,Math.min(d,2)*60/TW.q*.9,.8)})}
-const twLenIcon=k=>k===.5?`<svg class="w2" viewBox="0 0 34 40" aria-hidden="true">${headSVG(8,32)}${headSVG(24,32)}<path d="M13.6 31V7H29.6V31" fill="none" stroke="#1d2a4a" stroke-width="1.8"/><rect x="12.7" y="5" width="17.8" height="5" fill="#1d2a4a"/></svg>`:k==='r'?`<svg viewBox="0 0 20 34" aria-hidden="true">${restSVG('q',10,17)}</svg>`:`<svg viewBox="0 0 20 40" aria-hidden="true">${headSVG(8,32,{hollow:k>=2,whole:k>=4})}${k<4?'<line x1="13.6" y1="31" x2="13.6" y2="4" stroke="#1d2a4a" stroke-width="1.8"/>':''}</svg>`;
+const twLenIcon=k=>k===.5?`<svg viewBox="0 0 24 40" aria-hidden="true">${headSVG(8,32)}<line x1="13.6" y1="31" x2="13.6" y2="4" stroke="#1d2a4a" stroke-width="1.8"/>${flagSVG(13.6,4,'#1d2a4a')}</svg>`:k==='r'?`<svg viewBox="0 0 20 34" aria-hidden="true">${restSVG('q',10,17)}</svg>`:`<svg viewBox="0 0 20 40" aria-hidden="true">${headSVG(8,32,{hollow:k>=2,whole:k>=4})}${k<4?'<line x1="13.6" y1="31" x2="13.6" y2="4" stroke="#1d2a4a" stroke-width="1.8"/>':''}</svg>`;
 const twLenName=k=>k==='r'?L('쉼표','Rest'):k===.5?L('반 박','½ beat'):L(`${k}박`,`${k} beat${k>1?'s':''}`);
 const twHint=()=>L('칸을 눌러 음표를 놓아요. 한 칸이 한 박이에요. 음표를 다시 누르면 지워져요.','Tap a box to add a note. Each box is one beat. Tap a note again to take it away.');
 function twSay(txt,voice){const el=$('twSay');if(el){el.textContent=txt;const r=el.getBoundingClientRect();if(voice&&(r.bottom<60||r.top>innerHeight-40))toast('💬 '+esc(txt))}if(voice)speak(txt)}
@@ -5752,10 +5757,10 @@ function twDoAsk(last){const C=last.m>=67&&twPitches().includes(72)?72:60,B=twBe
   {onOpen:()=>speak(line),onClose:()=>twStop(),acts:{mine:()=>{stopVoice();twPlay(TW.ev,B,{...twMine(),lit:false});return false},dov:()=>{stopVoice();twPlay(alt,B,{...twMine(),lit:false});return false},
    keep:()=>()=>twCommit(),use:()=>()=>{twPush();last.m=C;twCommit()}}})}
 // a new tune goes on the shelf, into the parents' report, and earns the reward (for up to three new tunes a day; true = it did)
-function twAdd({m,bars,B,v,x}){const st=twS(),d=dayKey();st.k=(st.k|0)+1;twList().push({id:'t'+Date.now().toString(36),n:st.k,e:TW_COVERS[(st.k-1)%TW_COVERS.length],m,v,b:bars,d,u:d,...x});
- try{LR.ans(true,'compose',{id:'compose',q:[`짧은 가락 직접 만들기 (${B}박)`,`Make up a short tune (${B} beats)`],a:[twNames(m,true),twNames(m,false)]})}catch(e){}
- if(st.rd!==d){st.rd=d;st.rn=0}const pay=st.rn<3;if(pay)st.rn++;
- mbLearnt(['가락 만들기','Making up tunes']);save();if(pay)grant({xp:10,coins:10});practiced();return pay}
+function twAdd({m,bars,B,v,x,idea}){const st=twS(),d=dayKey();st.k=(st.k|0)+1;twList().push({id:'t'+Date.now().toString(36),n:st.k,e:TW_COVERS[(st.k-1)%TW_COVERS.length],m,v,b:bars,d,u:d,...x});
+ if(!idea)try{LR.ans(true,'compose',{id:'compose',q:[`짧은 가락 직접 만들기 (${B}박)`,`Make up a short tune (${B} beats)`],a:[twNames(m,true),twNames(m,false)]})}catch(e){}
+ if(st.rd!==d){st.rd=d;st.rn=0}const pay=!idea&&st.rn<3;if(pay)st.rn++; // idea: an ending taken over unchanged is kept, but it is not the child's own tune
+ if(!idea)mbLearnt(['가락 만들기','Making up tunes']);save();if(pay)grant({xp:10,coins:10});practiced();return pay}
 function twCommit(){const st=twS(),list=twList(),B=twBeats(),m=twStr(TW.ev,B),d=dayKey();
  if(TW.edit){const x=list.find(t=>t.id===TW.edit);TW.edit=null;if(x){x.m=m;x.b=TW.bars;x.v=TW.voice;x.u=d;delete x.s;delete x.q;Object.assign(x,twX());TW.ev=[];TW.undo=[];TW.gap=false;st.dr=null;save();SFX.good();RENDER.tunes();twSay(L('고친 가락을 저장했어요!','Your changes are saved!'),true);return}}
  if(list.length>=TW_MAX){twSay(L(`가락 선반이 꽉 찼어요 (${TW_MAX}개). 하나를 지우면 새 가락을 저장할 수 있어요.`,`Your tune shelf is full (${TW_MAX} tunes). Delete one to save a new tune.`),true);return}
@@ -5900,6 +5905,12 @@ function hbForkSay(f){const at=[`${HB_ORD[f.i]} 음에서 달라져요.`,`They p
   m:far?['조금만','a little']:['더 멀리','further'],o:far?['더 멀리','further']:['조금만','a little']}}
 // ---- putting notes in by length: what fits at beat b (up to the next note or the bar line)
 function hbFit(ev,b,want,lens,sig){const nx=ev.filter(e=>e.b>b).reduce((a,e)=>Math.min(a,e.b),1e9),end=Math.min((Math.floor(b/sig)+1)*sig,nx),room=end-b;if(b%1)return .5;const l=lens.filter(x=>x<=want&&x<=room).sort((x,y)=>y-x)[0];return l||(room>=1?1:.5)}
+// a note gets a new length: the notes right behind it in the same bar move along with it, so notes that were right stay right. When it
+// gets shorter the free beat lands at the end of the bar; when it gets longer, free beats are used up first, and what no longer fits
+// before the bar line is cut or goes. Notes in other bars never move
+function hbSlide(ev,e,n,sig){const end=(Math.floor(e.b/sig)+1)*sig,L=ev.filter(x=>x.b>e.b&&x.b<end).sort((a,b)=>a.b-b.b),short=n<e.d,gone=[];let was=e.b+e.d,c=e.b+n,moved=0,cut=0;e.d=n;
+ for(const x of L){if(short?x.b!==was:x.b>=c)break;was=x.b+x.d;if(x.b!==c){x.b=c;moved++}if(c>=end){gone.push(x);continue}const room=end-c;if(x.d>room){x.d=[2,1,.5].find(l=>l<=room);cut++}c=x.b+x.d}
+ return {ev:ev.filter(x=>!gone.includes(x)),moved,cut,gone:gone.length,short}}
 // the boxes of a tune that is being built: its notes, and an empty box for every beat still free (half a beat where one half is taken)
 function hbSlots(ev,B){const out=[];let b=0;const s=ev.slice().sort((x,y)=>x.b-y.b);while(b<B){const e=s.find(x=>x.b===b);if(e){out.push(e);b+=e.d;continue}const nx=s.filter(x=>x.b>b).reduce((a,x)=>Math.min(a,x.b),B),st=b%1?.5:Math.min(1,nx-b);out.push({b,d:st,gap:true,m:null});b+=st}return out}
 // ---------------------------------------------------------------- the save
@@ -5943,18 +5954,18 @@ function hbNew(){const R=hbS(),X=HB,o={...hbKnow(),past:R.h,own:R.r};let t;
  else{t=hbGen(X.lv,X.k,o);X.t=t.ev;X.sig=t.sig;X.rungs=t.rungs||null;X.B=hbStaff(X.lv)?Math.ceil(hbLen(t.ev)/t.sig)*t.sig:t.ev.length;X.bars=X.B/t.sig;X.base=t.base||null;X.own=t.mine;
   X.ev=X.lv===8?t.base.map((e,i)=>i?{...e}:{...e,fix:1}):hbFree(X.lv)?[{...t.ev[0],fix:1}]:t.ev.map((e,i)=>i?{...e,m:null}:{...e,fix:1});R.h.push(X.lv+':'+hbStr(t.ev))}
  R.h=R.h.slice(-40);save();
- Object.assign(X,{sel:null,len:1,over:false,fork:null,tries:0,help:0,heard:0,mineHeard:0,touched:false,gapGlow:false,along:false,line:null,said:'',teach:X.k===0&&!R.t[X.lv],calm:false})}
+ Object.assign(X,{sel:null,len:1,over:false,fork:null,tries:0,help:0,heard:0,mineHeard:0,touched:false,gapGlow:false,along:false,line:null,idea:null,given:null,done:false,pay:false,said:'',teach:X.k===0&&!R.t[X.lv],calm:false})}
 const hbQ=()=>(HB.lv===9?TW_BPM:HB_LV[HB.lv].q)*(HB.slow?.68:1);
 const hbLens=()=>{const k=hbKnow(),lv=HB.lv;if(!hbFree(lv)&&lv!==9)return null;const three=HB.sig===3;return [...(k.e?[.5]:[]),1,2,...(three?[3]:k.w?[4]:[])]};
 const hbKeys=()=>HB_SC.slice(0,6);
-const hbCells=()=>hbFree(HB.lv)||HB.lv===9?hbSlots(HB.ev,HB.B):HB.ev;
+const hbCells=()=>hbFree(HB.lv)||HB.lv===9?hbSlots(HB.idea||HB.ev,HB.B):HB.ev;
 const hbHole=()=>hbCells().find(e=>e.m==null)||null;
 const hbMine=()=>HB.ev.filter(e=>e.m!=null).sort((a,b)=>a.b-b.b);
 // one thing to do now: the line, and what glows (only in the first tune of a step the child has not met; one move at a time)
 function hbGuide(){const X=HB,lv=X.lv,hole=hbHole(),i=hole?hbCells().findIndex(e=>e.b===hole.b):-1;
  if(X.over)return {t:X.k<HB_SET-1?L('똑같아요! 이제 둘이 함께 불러요.','It’s the same! Now they sing together.'):L('똑같아요! 세 번째 가락까지 다시 만들었어요.','It’s the same! That’s all three tunes rebuilt.')};
  if(lv===9){if(!X.heard&&!X.touched)return {t:L('친구가 가락을 시작했어요. 먼저 들어 봐요!','A friend started a tune. Listen to it first!'),g:'tune'};
-  if(hole)return {t:X.ev.length===X.q.length?L('이제 내가 이어요! 길이를 고르고 음을 눌러요. 틀린 답은 없어요.','Now you go on! Pick a length and press a note. There is no wrong answer.'):L('좋아요! 끝까지 채우면 노래가 완성돼요.','Lovely! Fill it to the end and your tune is done.')};
+  if(hole)return {t:X.ev.length===X.q.length?L('이제 내가 이어요! 빈칸 하나가 1박이에요. 틀린 답은 없어요.','Now you go on! Each empty place is one beat. There is no wrong answer.'):L('좋아요! 끝까지 채우면 노래가 완성돼요.','Lovely! Fill it to the end and your tune is done.')};
   const last=hbMine().slice(-1)[0];return {t:last.m%12?L(`이어 들어 봐요! ‘${noteName(60)}’로 끝나면 “끝!” 하는 느낌이 나요. 지금처럼 끝나도 좋아요.`,`Hear it all! Ending on ${noteName(60)} sounds finished. Ending like this is fine too.`):L(`‘${noteName(60)}’로 돌아와 끝났어요. 처음부터 이어 들어 봐요!`,`It comes home to ${noteName(60)}. Hear it from the start!`)}}
  if(!X.heard)return {t:lv===8?(X.own?L('전에 내가 만든 가락이에요. 그런데 친구가 한 음만 바꿨어요! 먼저 친구 것을 들어 봐요.','You built this tune before. But a friend changed one note! Listen to the friend’s first.'):L('아래 가락에서 친구가 한 음만 바꿨어요! 먼저 친구 것을 들어 봐요.','A friend changed one note of the tune below! Listen to the friend’s first.')):lv===7?L('셋씩 세는 가락이에요. 하나, 둘, 셋! 먼저 들어 봐요.','This tune goes in threes. One, two, three! Listen first.'):L('친구가 짧은 가락을 들려줘요. 반짝이는 단추를 눌러요!','A friend has a short tune for you. Press the glowing button!'),g:'tune'};
  if(lv===8){if(!X.mineHeard)return {t:L('이번에는 내 것을 들어 봐요. 어디가 다를까요?','Now play yours. Where is it different?'),g:'mine'};
@@ -5967,13 +5978,18 @@ function hbGuide(){const X=HB,lv=X.lv,hole=hbHole(),i=hole?hbCells().findIndex(e
   if(i===1&&lv===4)return {t:L(`돌이 음표가 됐어요! 높은 소리는 오선에서도 위에 있어요. 둘째 음은 ‘${nm}’${nrJ(nm,'이에요','예요')}. 건반을 눌러요!`,`The stones are notes now! Higher sounds sit higher on the staff, too. The second note is ${nm}. Press its key!`),g:'m'+b.m};
   if(i===1&&lv===5){const b1=hole.b===b.b?b:null;if(b1)return {t:L(`이번에는 길이도 골라요. 둘째 음은 ${b1.d===.5?'반':KNUM[b1.d]} 박짜리 ‘${nm}’${nrJ(nm,'이에요','예요')}. 길이를 고르고 건반을 눌러요!`,`This time you pick the length, too. The second note is ${nm}, ${b1.d===.5?'half a beat':b1.d===1?'one beat':ENUM[b1.d]+' beats'} long. Pick the length, then press the key!`),g:X.len===b1.d?'m'+b.m:'l'+b1.d}}
   if(i>1&&lv<5)return {t:L('잘했어요! 다음 소리는 내 귀로 찾아봐요. 몇 번이든 다시 들어도 돼요.','Good! Find the next sound with your own ears. Listen again as often as you like.')}}
- return {t:X.touched?L('다음 소리는 어디로 갈까요? 몇 번이든 다시 들어도 돼요.','Where does it go next? Listen again as often as you like.'):L('잘 듣고 똑같이 만들어 봐요. 몇 번이든 다시 들어도 돼요!','Listen as often as you like, then build the same tune!')}}
+ return {t:X.touched?L('다음 소리는 어디로 갈까요? 몇 번이든 다시 들어도 돼요.','Where does it go next? Listen again as often as you like.'):hbFree(lv)?L('잘 듣고 똑같이 만들어 봐요. 빈칸 하나가 1박이에요!','Listen, then build the same tune. Each empty place is one beat!'):L('잘 듣고 똑같이 만들어 봐요. 몇 번이든 다시 들어도 돼요!','Listen as often as you like, then build the same tune!')}}
 // ---- drawings
 // a path on faint lines, one line for each step of the scale; bars as long as the notes. No names: it is what the ear hears
-function hbPathSVG(ev,{w=300,h=74,col='#ff9f1c',lo=null,hi=null,B=null,from=0,last=-1,cls=''}={}){const D=ev.map(e=>hbDeg(e.m));lo=lo==null?Math.min(...D):lo;hi=hi==null?Math.max(...D):hi;const mid=(hi+lo)/2,sp=Math.min(15,(h-18)/Math.max(1,hi-lo)),y=d=>h/2-(d-mid)*sp;B=B||hbLen(ev)-from;const x=b=>8+(b-from)/B*(w-16);let s=`<svg class="hbpath ${cls}" viewBox="0 0 ${w} ${h}" aria-hidden="true">`;
- for(let d=lo;d<=hi;d++)s+=`<line x1="4" x2="${w-4}" y1="${y(d)}" y2="${y(d)}" stroke="#d5ccf3" stroke-width="1.2"/>`;
+function hbPathSVG(ev,{w=300,h=74,col='#ff9f1c',lo=null,hi=null,B=null,from=0,last=-1,cls='',plain=false}={}){const D=ev.map(e=>hbDeg(e.m));lo=lo==null?Math.min(...D):lo;hi=hi==null?Math.max(...D):hi;const mid=(hi+lo)/2,sp=Math.min(15,(h-18)/Math.max(1,hi-lo)),y=d=>h/2-(d-mid)*sp;B=B||hbLen(ev)-from;const x=b=>8+(b-from)/B*(w-16);let s=`<svg class="hbpath ${cls}" viewBox="0 0 ${w} ${h}" aria-hidden="true">`;
+ for(let d=lo;d<=hi&&!plain;d++)s+=`<line x1="4" x2="${w-4}" y1="${y(d)}" y2="${y(d)}" stroke="#d5ccf3" stroke-width="1.2"/>`;
  ev.forEach((e,i)=>{if(i){const p=ev[i-1];s+=`<line x1="${x(p.b+p.d)-6}" y1="${y(D[i-1])}" x2="${x(e.b)+6}" y2="${y(D[i])}" stroke="${col}" stroke-width="3" stroke-dasharray="1 6" stroke-linecap="round"/>`}
   s+=`<rect class="pb" data-i="${i}" x="${x(e.b)+2}" y="${y(D[i])-6}" width="${Math.max(10,x(e.b+e.d)-x(e.b)-4)}" height="12" rx="6" fill="${last>=0&&i!==last?'#a79bd0':col}"/>`});return s+'</svg>'}
+// 👣 with the sound on: only up, down or the same, and only as far as the note the child is on; how far it goes and how long it lasts
+// is left to the ear. With the sound off there is nothing to hear, so the whole path is drawn as it is
+function hbWaySVG(){const X=HB,t=X.t;if(!SND.on)return hbPathSVG(t,{h:46});const h=hbHole(),n=h?Math.min(t.length-1,hbFree(X.lv)?hbMine().filter(e=>e.b<h.b).length:X.ev.indexOf(h)):t.length-1,p=[0];
+ for(let i=1;i<=n;i++)p.push(p[i-1]+Math.sign(t[i].m-t[i-1].m));const lo=Math.min(...p);
+ return hbPathSVG(p.map((x,i)=>({b:i,d:1,m:HB_SC[x-lo]})),{h:46,B:t.length,plain:true}).replace('</svg>',t.slice(n+1).map((_,i)=>`<text x="${8+(n+1.5+i)/t.length*284}" y="28" text-anchor="middle" font-size="15" font-weight="900" fill="#8a7bc4">?</text>`).join('')+'</svg>')}
 const hbWho=mine=>mine?`<span class="hb-me" aria-hidden="true">${coachMe(S.av)}</span>`:hbCall();
 function hbForkHTML(){const f=HB.fork,s=hbForkSay(f),A=hbForkEv(f),all=[...A.m,...A.o].map(e=>hbDeg(e.m)),lo=Math.min(...all),hi=Math.max(...all),from=A.m[0].b,B=Math.max(hbLen(A.m),hbLen(A.o))-from;
  const one=(k,ev,n,w)=>`<button type="button" class="hb-side fk-${k}" data-hb="side" data-v="${k}" aria-label="${esc(n+': '+L(...w))}"><span class="hb-sh">${hbWho(k==='m')}<b>${n} <i>▶</i></b></span>${hbPathSVG(ev,{w:150,h:46,col:k==='m'?'#6c3ff0':'#e8890c',lo,hi,from,B,last:f.what==='d'?0:ev.length-1})}<small>${esc(L(...w))}</small></button>`;
@@ -5984,23 +6000,26 @@ function hbPond(){const X=HB,R=X.rungs.slice().reverse(),n=X.t.length,nx=X.ev.fi
  R.forEach((m,r)=>X.ev.forEach((e,i)=>{const on=e.m===m;h+=`<button type="button" class="hbc${on?' on':''}${i===nx?' nx':''}${e.fix?' fix':''}${on&&f&&f.i===i?' part':''}${on&&f&&i<f.i?' same':''}" data-hp="s" data-i="${i}" data-m="${m}" aria-pressed="${on}" aria-label="${esc(L(`${HB_ORD[i]} 소리: ${R.length-r}번째 높이`,`Sound ${i+1}: height ${R.length-r}`))}">${on?`<span class="hbstone" style="--c:${colorOf(m)}">${nm?esc(noteName(m)):''}</span>`:`<span class="hbspot">${X.lv===3&&i===nx?esc(noteName(m)):''}</span>`}</button>`}));
  const pts=X.ev.map((e,i)=>e.m==null?null:[i+.5,R.indexOf(e.m)+.5]);let d='';pts.forEach((p,i)=>{if(p&&i&&pts[i-1])d+=`M${pts[i-1]}L${p}`});
  return `<div class="hbpond" style="--n:${n};--r:${R.length}"><svg class="hbway" viewBox="0 0 ${n} ${R.length}" preserveAspectRatio="none" aria-hidden="true"><path d="${d||'M0 0'}"/></svg>${h}${X.ev.map((e,i)=>`<span class="hbnum" aria-hidden="true">${i+1}</span>`).join('')}</div>`}
+// step 4 has a box for every note; from step 5 on an empty place is one beat of the bar, marked with its number
+const hbGapName=(e,j)=>{const X=HB,k=Math.floor(e.b/X.sig)+1,b=Math.floor(e.b%X.sig)+1;return X.lv===4?L(`${j+1}번째 음, 비어 있어요`,`Note ${j+1}, empty`):e.d===.5?L(`${k}마디 ${b}번째 박의 ${e.b%1?'뒤':'앞'} 반 박, 비어 있어요`,`Bar ${k}, ${e.b%1?'second':'first'} half of beat ${b}, empty`):L(`${k}마디 ${b}번째 박, 비어 있어요`,`Bar ${k}, beat ${b}, empty`)};
 // one bar of the staff: the game's own staff drawing, with a button over every note or empty box
 function hbBar(k,ro){const X=HB,W=300,all=hbCells(),cs=all.filter(e=>e.b>=k*X.sig&&e.b<(k+1)*X.sig),n=cs.length,st=46+(k?0:22),dx=(W-st-16)/n,f=X.fork,hole=hbHole(),lastB=k===X.bars-1;
  let s=staffSVG(cs.map(e=>e.m==null?{rest:'-'}:{m:e.m,d:e.d,col:nrTxtCol(e.m)}),{w:W,labels:true,sig:k?null:[X.sig,4],x0:st});
  s=s.replace(/viewBox="[^"]*"/,`viewBox="0 17 ${W} 113"`).replace('</svg>',`<line x1="${W-6}" x2="${W-6}" y1="34" y2="74" stroke="#5a6484" stroke-width="${lastB?4:1.6}"/>${lastB?`<line x1="${W-12}" x2="${W-12}" y1="34" y2="74" stroke="#5a6484" stroke-width="1.4"/>`:''}</svg>`);
- return `<div class="hbbar${ro?' ro':''}">${s}${cs.map((e,i)=>{const j=all.indexOf(e),nxt=!!hole&&e.b===hole.b&&X.sel==null;return `<button type="button" class="hbn${e.m==null?' gap':''}${nxt?' nx':''}${X.sel===e.b?' sel':''}${e.fix?' fix':''}${f&&f.i===j&&e.m!=null?' part':''}${f&&j<f.i?' same':''}${X.gapGlow&&e.m==null?' glow':''}" data-hb="note" data-b="${e.b}" data-i="${j}" style="left:${(st+dx*i)/W*100}%;width:${dx/W*100}%" aria-label="${esc(e.m==null?L(`${j+1}번째 음, 비어 있어요`,`Note ${j+1}, empty`):`${noteName(e.m)} · ${twLenName(e.d)}`)}">${e.m==null&&X.lv===4?`<span class="hbl">${twLenIcon(e.d)}</span>`:''}</button>`}).join('')}</div>`}
+ return `<div class="hbbar${ro?' ro':''}${X.idea&&!ro?' gh':''}">${s}${cs.map((e,i)=>{const j=all.indexOf(e),nxt=!!hole&&e.b===hole.b&&X.sel==null;return `<button type="button" class="hbn${e.m==null?' gap':''}${e.m==null&&X.lv!==4?' bt':''}${nxt?' nx':''}${X.sel===e.b?' sel':''}${e.fix?' fix':''}${f&&f.i===j&&e.m!=null?' part':''}${f&&j<f.i?' same':''}${X.gapGlow&&e.m==null?' glow':''}" data-hb="note" data-b="${e.b}" data-i="${j}" style="left:${(st+dx*i)/W*100}%;width:${dx/W*100}%" aria-label="${esc(e.m==null?hbGapName(e,j):`${noteName(e.m)} · ${twLenName(e.d)}`)}">${e.m!=null?'':X.lv===4?`<span class="hbl">${twLenIcon(e.d)}</span>`:`<span class="hbt" aria-hidden="true">${e.b%1?'·':e.b%X.sig+1}</span>`}</button>`}).join('')}</div>`}
 function hbDraw(){const X=HB,v=$('v-hbp');if(!X||!$('hbBoard'))return;const G=hbGuide(),st=hbStaff(X.lv)||X.lv===9,af=document.activeElement,key=af&&v.contains(af)&&af.dataset?['hb','hp','v','m','i'].filter(k=>af.dataset[k]!=null).map(k=>`[data-${k}="${af.dataset[k]}"]`).join(''):'';
  $('hbBoard').innerHTML=!st?hbPond():`<div class="hbbars">${X.lv===9&&X.bars===4?`<div class="hbbar ro ask">${hbAskSVG()}</div>`+hbBar(2)+hbBar(3):Array.from({length:X.bars},(_,k)=>hbBar(k,X.lv===9&&k<X.bars/2)).join('')}</div>`;
  const pc=$('hbPic'),line=X.fork?L(hbForkSay(X.fork).ko,hbForkSay(X.fork).en):X.line||G.t;
- pc.innerHTML=X.along?`<button type="button" class="hbclap" data-hp="clap">👏 ${L('박에 맞춰 여기를 톡톡!','Tap here to the beat!')}<span>${Array.from({length:X.sig},(_,i)=>`<i data-i="${i}"></i>`).join('')}</span></button>`:X.fork?hbForkHTML():X.path&&X.t?`<div class="hbpw">${hbPathSVG(X.t,{h:46})}</div>`:'';pc.classList.toggle('hidden',!pc.innerHTML);
+ pc.innerHTML=X.along?`<button type="button" class="hbclap" data-hp="clap">👏 ${L('박에 맞춰 여기를 톡톡!','Tap here to the beat!')}<span>${Array.from({length:X.sig},(_,i)=>`<i data-i="${i}"></i>`).join('')}</span></button>`:X.fork?hbForkHTML():X.path&&X.t?`<div class="hbpw">${hbWaySVG()}</div>`:'';pc.classList.toggle('hidden',!pc.innerHTML);
  $('hbSay').textContent=line;
  const ls=hbLens(),full=!hbHole();
  v.querySelectorAll('[data-hb="len"]').forEach(b=>{const on=+b.dataset.v===X.len;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
  const glow=X.over||X.fork||X.line?'':G.g||'',set=(q,on)=>v.querySelectorAll(q).forEach(e=>e.classList.toggle('glow',!!on));
  set('[data-hb="tune"]',glow==='tune');set('[data-hb="mine"]',glow==='mine');set('[data-hb="cmp"]',glow==='cmp');set('[data-hb="len"]',0);set('.hbkey',0);if(glow[0]==='l')set(`[data-hb="len"][data-v="${glow.slice(1)}"]`,1);
  if(glow[0]==='m'&&glow!=='mine'){set(`.hbkey[data-m="${glow.slice(1)}"]`,1);const c=v.querySelector(`.hbc.nx[data-m="${glow.slice(1)}"]`);if(c)c.classList.add('glow')}
- {const c=v.querySelector('.hb').classList;c.toggle('over',X.over);c.toggle('fk',!!X.fork);c.toggle('fm',!!X.fork&&X.fork.what==='m');c.toggle('fd',!!X.fork&&X.fork.what==='d')}v.querySelectorAll('[data-hb="cmp"],[data-hb="keep"]').forEach(b=>b.classList.toggle('dim',!full));
+ {const c=v.querySelector('.hb').classList;c.toggle('over',X.over);c.toggle('idea',!!X.idea);c.toggle('fk',!!X.fork);c.toggle('fm',!!X.fork&&X.fork.what==='m');c.toggle('fd',!!X.fork&&X.fork.what==='d')}v.querySelectorAll('[data-hb="cmp"],[data-hb="keep"]').forEach(b=>b.classList.toggle('dim',!full&&!hbEarly()));
  v.querySelectorAll('[data-hb="path"]').forEach(b=>{b.classList.toggle('on',X.path);b.setAttribute('aria-pressed',X.path)});v.querySelectorAll('[data-hb="slow"]').forEach(b=>{b.classList.toggle('on',X.slow);b.setAttribute('aria-pressed',X.slow)});v.querySelectorAll('[data-hb="along"]').forEach(b=>{b.classList.toggle('on',X.along);b.setAttribute('aria-pressed',X.along)});
+ {const o=v.querySelector('[data-hb="own"]'),u=v.querySelector('[data-hb="undo"]');if(o)o.textContent=hbEnd(X.ev).length?L('내 것 그대로','Keep mine'):L('내가 만들래요','I’ll make mine');if(u)u.classList.toggle('dim',!(X.undo&&X.undo.length))}
  if(X.teach&&!X.fork&&!X.over&&G.t!==X.said){X.said=G.t;speak(G.t)}
  if(key&&!document.activeElement.closest('#v-hbp')){const e=v.querySelector(key);if(e)try{e.focus({preventScroll:true})}catch(x){}}}
 const hbAskSVG=()=>{const X=HB,ev=X.q;return staffSVG(ev.map(e=>({m:e.m,d:e.d,col:nrTxtCol(e.m)})),{w:Math.max(330,90+ev.length*34),labels:true,sig:[X.sig,4],bars:[ev.findIndex(e=>e.b>=X.sig)]}).replace(/viewBox="0 0 (\d+) 130"/,'viewBox="0 17 $1 113"')};
@@ -6014,8 +6033,9 @@ RENDER.hbp=()=>{const X=HB;if(!X||!hbOpen()){HB=null;go(hbOpen()?'hb':'home',fal
   <div class="hb-tools">${ls?`<div class="hb-lens" role="group" aria-label="${esc(L('음표 길이','Note length'))}">${ls.map(k=>`<button type="button" data-hb="len" data-v="${k}">${twLenIcon(k)}<span>${esc(twLenName(k))}</span></button>`).join('')}<button type="button" class="er" data-hb="erase" aria-label="${esc(L('음표 지우기','Erase a note'))}">⌫</button></div>`:''}
    ${st?`<div class="hb-keys" role="group" aria-label="${esc(L('건반','Keys'))}">${hbKeys().map(m=>`<button type="button" class="hbkey" data-hp="k" data-m="${m}" style="--c:${colorOf(m)}">${esc(noteName(m))}</button>`).join('')}</div>`:''}</div>
   <div class="hb-act"><button type="button" class="btn ghost" data-hb="mine">${hbWho(true)} ▶ ${ans?L('이어 듣기','Hear it all'):L('내 것','Mine')}</button>${ans?`<button type="button" class="btn gold" data-hb="keep">💾 ${L('선반에 두기','Keep it')}</button>`:`<button type="button" class="btn green" data-hb="cmp">🤝 ${L('맞춰 보기','Put together')}</button>`}</div>
+  ${ans?`<div class="hb-idea"><button type="button" class="btn ghost" data-hb="own"></button><button type="button" class="btn green" data-hb="use">💡 ${L('이대로 쓸래요','Use it')}</button></div>`:''}
   <div class="hb-done"><button type="button" class="btn ghost" data-hb="duet">▶ ${L('함께 듣기','Together')}</button><button type="button" class="btn green" data-hb="next">${X.k<HB_SET-1?L('다음 가락','Next tune'):L('다 했어요','All done')} ▶</button></div>
-  <div class="hb-help">${small('hint','💡',ans?L('이런 끝은?','An idea'):L('한 음 알려 줘요','Show one'))}${ans?small('long','📏',X.long?L('짧게','Shorter'):L('길게','Longer'))+small('again','🔄',L('다른 시작','New start')):small('path','👣',L('길 그림','Path picture'))+small('along','🎤',L('같이 부르기','Sing along'))}${small('slow','🐢',L('느리게','Slow'))}</div></div>`;
+  <div class="hb-help">${small('hint','💡',ans?L('이런 끝은?','An idea'):L('한 음 알려 줘요','Show one'))}${ans?small('long','📏',X.long?L('짧게','Shorter'):L('길게','Longer'))+small('again','🔄',L('다른 시작','New start'))+small('undo','↩️',L('되돌리기','Undo')):small('path','👣',L('길 그림','Path picture'))+small('along','🎤',L('같이 부르기','Sing along'))}${small('slow','🐢',L('느리게','Slow'))}</div></div>`;
  if(!SND.on&&!ans)X.path=true;window.scrollTo(0,0);hbDraw();if(!X.teach&&!X.heard)HBP.tm.push(setTimeout(()=>{if(VIEW==='hbp'&&HB===X&&!CUR&&!X.heard)hbHear()},450));else if(ans&&X.teach){X.teach=false}};
 // ---- playing: the tune (never shows where it goes, unless the path picture is out), mine, the spot, both together
 const hbLitPath=i=>{const p=$('hbPic');if(p)p.querySelectorAll('.hbpw .pb').forEach(e=>e.classList.toggle('ph',+e.dataset.i===i))};
@@ -6034,23 +6054,33 @@ function hbStone(i,m){const X=HB,e=X.ev[i];if(X.over||!e)return;hbStop();stopVoi
  hbTone(m);e.m=m;hbTouch();hbDraw()}
 function hbKey(m){const X=HB;if(X.over)return;hbStop();stopVoice();const cs=hbCells(),e=X.sel!=null?cs.find(x=>x.b===X.sel):hbHole();
  if(!e){hbTone(m);X.line=L('바꾸고 싶은 음표를 먼저 눌러요!','First tap the note you want to change!');hbDraw();return}
- if(e.gap){const d=hbFit(X.ev,e.b,X.len,hbLens(),X.sig);X.ev.push({b:e.b,d,m});X.ev.sort((a,b)=>a.b-b.b);X.sel=null;hbTone(m,d)}
+ hbSnap();if(e.gap){const d=hbFit(X.ev,e.b,X.len,hbLens(),X.sig);X.ev.push({b:e.b,d,m});X.ev.sort((a,b)=>a.b-b.b);X.sel=null;hbTone(m,d)}
  else{const was=e.m;e.m=m;if(was==null||hbHole())X.sel=null;hbTone(m,e.d)}
  hbTouch();hbDraw()}
-function hbNote(b){const X=HB,e=hbCells().find(x=>x.b===b);if(!e||X.over)return;hbStop();if(e.fix){hbTone(e.m,e.d);X.sel=null;X.line=X.lv===9?L('여기는 친구가 만든 곳이에요. 그다음부터 내가 이어요!','This part is your friend’s. You go on from here!'):L('첫 음은 선물이에요. 여기서 출발해요!','The first note is a gift. Start from here!');hbDraw();return}
+function hbNote(b){const X=HB,e=hbCells().find(x=>x.b===b);if(!e||X.over)return;hbStop();if(X.idea){hbTone(e.m,e.d);return}if(e.fix){hbTone(e.m,e.d);X.sel=null;X.line=X.lv===9?L('여기는 친구가 만든 곳이에요. 그다음부터 내가 이어요!','This part is your friend’s. You go on from here!'):L('첫 음은 선물이에요. 여기서 출발해요!','The first note is a gift. Start from here!');hbDraw();return}
  X.sel=X.sel===b?null:b;X.line=null;if(e.m!=null){hbTone(e.m,e.d);if(X.sel!=null&&hbLens())X.len=e.d}hbDraw()}
+const hbSlid=o=>o.gone?L('길어진 만큼 뒤의 음이 밀려났어요. 마디에 못 들어간 음은 빠졌어요.','The later notes moved along. What no longer fits in the bar is gone.'):o.cut?L('뒤의 음이 밀려나서, 마디 끝 음이 짧아졌어요.','The later notes moved along, so the last one in the bar got shorter.'):o.moved?(o.short?L('뒤의 음도 앞으로 당겨 왔어요. 빈 박은 마디 끝에 있어요.','The later notes moved up, too. The empty beat is at the end of the bar.'):L('뒤의 음도 그만큼 옆으로 옮겨 갔어요.','The later notes moved along, too.')):null;
 function hbLenSet(d){const X=HB,e=X.sel!=null?X.ev.find(x=>x.b===X.sel):null;SFX.click();X.len=d;
- if(e&&!e.fix&&e.d!==d){const end=(Math.floor(e.b/X.sig)+1)*X.sig,n=e.b%1?.5:hbFit([],e.b,Math.min(d,end-e.b),hbLens(),X.sig),n0=X.ev.length;X.ev=X.ev.filter(x=>x===e||x.b<e.b||x.b>=e.b+n);e.d=n;hbTouch();if(X.ev.length<n0)X.line=L('길어진 만큼 뒤의 음이 비켜 줬어요.','The note got longer, so the next one made room.');if(hbHole())X.sel=null;hbTone(e.m,n)}
+ if(e&&!e.fix&&e.d!==d){const room=(Math.floor(e.b/X.sig)+1)*X.sig-e.b,n=hbLens().filter(l=>l<=d&&l<=room).sort((a,b)=>b-a)[0]||e.d;if(n!==e.d){hbSnap();const o=hbSlide(X.ev,e,n,X.sig);X.ev=o.ev;hbTouch();X.line=hbSlid(o);if(hbHole())X.sel=null;hbTone(e.m,n)}}
  hbDraw()}
-function hbErase(){const X=HB;if(X.over)return;hbStop();const l=X.ev.filter(e=>!e.fix),e=X.sel!=null?l.find(x=>x.b===X.sel):l[l.length-1];if(!e){SFX.pop();return}SFX.pop();X.ev=X.ev.filter(x=>x!==e);X.sel=null;hbTouch();hbDraw()}
+function hbErase(){const X=HB;if(X.over)return;hbStop();const l=X.ev.filter(e=>!e.fix),e=X.sel!=null?l.find(x=>x.b===X.sel):l[l.length-1];if(!e){SFX.pop();return}SFX.pop();hbSnap();X.ev=X.ev.filter(x=>x!==e);X.sel=null;hbTouch();hbDraw()}
+// Answer it: the child's own part; every change can be taken back (also a new start or another length)
+const hbEnd=ev=>ev.filter(e=>!e.fix&&e.m!=null).sort((a,b)=>a.b-b.b);
+function hbSnap(){const X=HB;if(X.lv!==9)return;const {ev,q,bars,sig,B,long,heard,given}=X;X.undo=[...(X.undo||[]),JSON.stringify({ev,q,bars,sig,B,long,heard,given})].slice(-40)}
+function hbUndo(){const X=HB,now=hbStr(X.ev);let o=null;while(X.undo&&X.undo.length){const x=JSON.parse(X.undo.pop());if(hbStr(x.ev)!==now){o=x;break}}SFX.pop();if(!o){hbDraw();return}hbStop();const q=hbStr(X.q);Object.assign(X,o,{sel:null,idea:null,gapGlow:false,line:null,touched:true});if(q===hbStr(X.q))hbDraw();else RENDER.hbp()}
+// the idea lies on the staff as pale notes until the child chooses
+function hbIdeaPick(use){const X=HB;if(!X.idea)return;hbStop();SFX.click();if(use){hbSnap();X.ev=X.idea;X.given=hbEnd(X.idea).map(e=>[e.b,e.d,e.m].join('/'))}X.idea=null;hbTouch();if(use)X.line=L('친구의 끝을 가져왔어요. 한 음이라도 바꾸면 내 생각이 들어가요!','That ending is in. Change even one note and your own idea is in it!');hbDraw()}
 // 💡 the next note that is missing or different, put in its place and played with the note before it
 function hbHint(){const X=HB;hbStop();if(X.over)return;
- if(X.lv===9){const last=X.q[X.q.length-1],own=X.ev.filter(e=>!e.fix),n0=X.B/2;X.ev=[...X.q.map(e=>({...e,fix:1})),...hbIdea(last.m,X.bars/2,X.sig).map(e=>({...e,b:e.b+n0}))];X.sel=null;hbTouch();X.line=L('이렇게 끝낼 수도 있어요. 들어 보고 마음대로 바꿔요!','It could end like this. Change it your way!');hbDraw();hbHearMine();return}
+ if(X.lv===9){const last=X.q[X.q.length-1],n0=X.B/2,own=hbEnd(X.ev);let t;for(let k=0;k<20;k++){t=hbIdea(last.m,X.bars/2,X.sig).map(e=>({...e,b:e.b+n0}));if(hbStr(t)!==hbStr(own))break}
+  X.idea=[...X.q.map(e=>({...e,fix:1})),...t];X.sel=null;X.line=own.length?L('이렇게 끝낼 수도 있어요. 내 것은 그대로 있으니 들어 보고 골라요!','It could end like this. Yours is still there. Listen and choose!'):L('이렇게 끝낼 수도 있어요. 들어 보고 골라요!','It could end like this. Listen and choose!');hbDraw();hbPlay(X.idea,{q:hbQ(),click:.2,sig:X.sig,onNote:hbLit});return}
  const o=X.t,m=hbCells();let i=o.findIndex((e,j)=>!m[j]||m[j].m!==e.m||m[j].d!==e.d);if(i<0){X.line=L('벌써 똑같아요! ‘맞춰 보기’를 눌러 봐요.','It’s the same already! Press “Put together”.');hbDraw();return}
- X.help++;const e=o[i];if(hbFree(X.lv)){X.ev=X.ev.filter(x=>x.b<e.b||x.b>=e.b+e.d);X.ev.push({...e});X.ev.sort((a,b)=>a.b-b.b)}else X.ev[i].m=e.m;X.sel=null;hbTouch();
+ X.help++;const e=o[i];if(hbFree(X.lv)&&m[i]&&m[i].m===e.m&&m[i].b===e.b)X.ev=hbSlide(X.ev,m[i],e.d,X.sig).ev;else if(hbFree(X.lv)){X.ev=X.ev.filter(x=>x.b<e.b||x.b>=e.b+e.d);X.ev.push({...e});X.ev.sort((a,b)=>a.b-b.b)}else X.ev[i].m=e.m;X.sel=null;hbTouch();
  X.line=L(`${HB_ORD[i]} ${hbStaff(X.lv)?'음은':'소리는'} 여기예요. 앞 소리와 이어서 들어 봐요!`,`${hbStaff(X.lv)?'Note':'Sound'} ${i+1} goes here. Hear it with the one before!`);hbDraw();hbPlay(o.slice(Math.max(0,i-1),i+1),{q:hbQ(),from:o[Math.max(0,i-1)].b,onNote:hbLit})}
+// after a first comparison the child may ask again while a beat is still empty, if the two already part before that beat
+const hbEarly=()=>{const X=HB,h=hbHole();if(!h||!hbFree(X.lv)||!X.tries)return false;const f=hbDiff(X.t,hbMine());return !!f&&f.what!=='n'&&f.m.b<h.b};
 function hbCompare(){const X=HB;if(X.over)return;hbStop();stopVoice();X.along=false;
- if(hbHole()){X.gapGlow=true;X.fork=null;X.line=L('아직 빈자리가 있어요. 반짝이는 자리를 채워요!','There is still an empty place. Fill the glowing one!');SFX.pop();hbDraw();if(!hbStaff(X.lv)){const i=X.ev.findIndex(e=>e.m==null);$('v-hbp').querySelectorAll(`.hbc[data-i="${i}"]`).forEach(e=>e.classList.add('glow'))}return}
+ if(hbHole()&&!hbEarly()){X.gapGlow=true;X.fork=null;X.line=L('아직 빈자리가 있어요. 반짝이는 자리를 채워요!','There is still an empty place. Fill the glowing one!');SFX.pop();hbDraw();if(!hbStaff(X.lv)){const i=X.ev.findIndex(e=>e.m==null);$('v-hbp').querySelectorAll(`.hbc[data-i="${i}"]`).forEach(e=>e.classList.add('glow'))}return}
  // the changed note: the first time, both are played whole so the child can find it
  if(X.lv===8&&!X.touched&&!X.calm){X.calm=true;X.line=L('둘을 이어서 들려줄게요. 어느 음에서 달라지나요?','Here are both, one after the other. Which note is different?');hbDraw();hbPlay(X.ev,{q:hbQ(),onNote:hbLit,done:()=>{if(HB===X)HBP.tm.push(setTimeout(()=>{if(HB===X&&VIEW==='hbp')hbPlay(X.t,{q:hbQ(),done:()=>{X.heard++;X.mineHeard++}})},350))}});return}
  const f=hbDiff(X.t,hbMine());X.tries++;X.sel=null;if(!f)return hbSame();
@@ -6059,24 +6089,28 @@ function hbCompare(){const X=HB;if(X.over)return;hbStop();stopVoice();X.along=fa
 const hbNames=(ev,ko)=>ev.map(e=>(ko?SOLF:PC)[e.m%12]).join(' ');
 function hbSame(){const X=HB,R=hbS();X.over=true;X.fork=null;X.line=null;X.made.push({ev:X.t,sig:X.sig,B:X.B});R.t[X.lv]=1;if(hbStaff(X.lv)&&X.t.length>=4){const s=X.sig+':'+hbStr(X.t);R.r=[...R.r.filter(x=>x!==s),s].slice(-8)}
  // the parents' report: heard and rebuilt at the first go, without help
- try{const t=HB_LV[X.lv];LR.ans(X.tries===1&&!X.help,'hear-build',{id:'hb:'+X.lv,q:[`들은 가락 다시 만들기: ${t.n.split('|')[0]} (음 ${X.t.length}개)`,`Rebuild a tune by ear: ${t.n.split('|')[1]} (${X.t.length} notes)`],a:[hbNames(X.t,true),hbNames(X.t,false)]})}catch(e){}
- save();SFX.good();hbDraw();HBP.tm.push(setTimeout(()=>{if(HB===X&&VIEW==='hbp')hbDuet()},500))}
+ try{const t=HB_LV[X.lv];LR.ans(X.tries===1&&!X.help&&!X.path,'hear-build',{id:'hb:'+X.lv,q:[`들은 가락 다시 만들기: ${t.n.split('|')[0]} (음 ${X.t.length}개)`,`Rebuild a tune by ear: ${t.n.split('|')[1]} (${X.t.length} notes)`],a:[hbNames(X.t,true),hbNames(X.t,false)]})}catch(e){}
+ if(X.k===HB_SET-1)hbSetDone();save();SFX.good();hbDraw();HBP.tm.push(setTimeout(()=>{if(HB===X&&VIEW==='hbp')hbDuet()},500))}
+// the third tune is built: the step counts and is paid now, so leaving before “All done” loses nothing
+function hbSetDone(){const X=HB,R=hbS();if(X.done)return;X.done=true;R.d[X.lv]=(R.d[X.lv]|0)+1;X.pay=hbOnce('s',2);S.stats.plays++;practiced();mbLearnt(['들은 가락 다시 만들기','Rebuilding tunes by ear']);if(X.pay)grant({xp:6,coins:5})}
 function hbStep(){const X=HB;hbStop();if(X.k<HB_SET-1){X.k++;hbNew();RENDER.hbp();return}hbFinish()}
 const hbOnce=(k,max)=>{const R=hbS(),d=dayKey();if(!R.dy||typeof R.dy!=='object'||R.dy.d!==d)R.dy={d};R.dy[k]=(R.dy[k]|0)+1;return R.dy[k]<=max};
 // the end of a set: the three tunes in a row, and one thing to do next. The same small reward for every step, twice a day
-function hbFinish(){const X=HB,R=hbS(),lv=X.lv;R.d[lv]=(R.d[lv]|0)+1;const pay=hbOnce('s',2);mbLearnt(['들은 가락 다시 만들기','Rebuilding tunes by ear']);
+function hbFinish(){const X=HB,lv=X.lv;hbSetDone();const pay=X.pay;
  let n=0;for(let i=lv+1;i<=HB_N;i++)if(!hbLock(i)){n=i;break}const an=!hbLock(9),host=document.createElement('div');$('v-hbp').innerHTML='';$('v-hbp').appendChild(host);HB=null;
- rwEnd(host,{ic:hbPic(HB_LV[lv].im,'🎵'),h:L('세 가락을 다시 만들었어요!','You rebuilt three tunes!'),p:lv===3?L(`${noteName(60)}, ${noteName(64)}, ${noteName(67)} 사이를 뛰어다니는 가락을 귀로 찾았어요.`,`You heard tunes that skip between ${noteName(60)}, ${noteName(64)} and ${noteName(67)}.`):T(HB_LV[lv].end),xp:pay?6:0,coins:pay?5:0,
+ rwEnd(host,{ic:hbPic(HB_LV[lv].im,'🎵'),h:L('세 가락을 다시 만들었어요!','You rebuilt three tunes!'),p:lv===3?L(`${noteName(60)}, ${noteName(64)}, ${noteName(67)} 사이를 뛰어다니는 가락을 귀로 찾았어요.`,`You heard tunes that skip between ${noteName(60)}, ${noteName(64)} and ${noteName(67)}.`):T(HB_LV[lv].end),played:false,
   more:`<div class="hbmore"><button type="button" class="btn ghost small" data-hbm="all">▶ ${L('세 가락 이어 듣기','Hear all three')}</button>${an?`<button type="button" class="btn ghost small" data-hbm="ans">✨ ${L('내 노래로 잇기','Answer it')}</button>`:''}</div>`,
   btns:[...(n?[{c:'green',t:`${esc(hbName(n))} ▶`,f:()=>hbStart(n)}]:[]),{c:n?'ghost':'green',t:'🔄 '+L('새 가락으로 또 하기','More new tunes'),f:()=>hbStart(lv)}]});
+ if(pay)host.querySelector('.rewards').innerHTML=`<span>⭐ +6 XP</span><span>${COIN} +5</span>`;
  host.querySelector('[data-hbm="all"]').addEventListener('click',()=>{let b=0;const ev=X.made.flatMap(t=>{const o=t.ev.map(e=>({...e,b:e.b+b}));b+=t.B+(hbStaff(lv)?0:1);return o});hbPlay(ev,{q:HB_LV[lv].q,sig:X.sig})});
  const a=host.querySelector('[data-hbm="ans"]');if(a)a.addEventListener('click',()=>{SFX.click();hbStart(9)})}
 // ---- Answer it: keep the whole tune on the Tune Workshop's shelf
 function hbKeep(){const X=HB,R=hbS();hbStop();stopVoice();if(hbHole()){X.gapGlow=true;X.line=L('빈 박이 있어요. 끝까지 채우면 노래가 완성돼요!','Some beats are empty. Fill them and your tune is done!');SFX.pop();hbDraw();return}
  if(twList().length>=TW_MAX){X.line=L(`가락 선반이 꽉 찼어요 (${TW_MAX}개). 가락 공방에서 하나를 지우면 둘 수 있어요.`,`Your tune shelf is full (${TW_MAX} tunes). Delete one in the Tune Workshop to make room.`);SFX.pop();hbDraw();speak(X.line);return}
- const ev=hbMine().map(e=>({b:e.b,d:e.d,m:e.m})),long=X.long;R.a=(R.a|0)+1;R.t[9]=1;const pay=twAdd({m:twStr(ev,X.B),bars:X.bars,B:X.B,v:HB_V,x:X.sig===3?{s:3}:{}});HB=null;
- const x=twList()[twList().length-1],host=document.createElement('div');$('v-hbp').innerHTML='';$('v-hbp').appendChild(host);SFX.good();celebrate('stars');
- const h=L('내 노래가 됐어요!','Now it’s your own tune!'),p=L('친구가 시작하고 내가 끝냈어요. 가락 공방 선반에 두었어요.','A friend started it and you finished it. It’s on your Tune Workshop shelf.');
+ const ev=hbMine().map(e=>({b:e.b,d:e.d,m:e.m})),long=X.long,end=hbEnd(X.ev).map(e=>[e.b,e.d,e.m].join('/')),shared=X.given?end.filter(e=>X.given.includes(e)).length:0,whole=!!X.given&&end.join()===X.given.join();R.a=(R.a|0)+1;R.t[9]=1;const pay=twAdd({m:twStr(ev,X.B),bars:X.bars,B:X.B,v:HB_V,x:X.sig===3?{s:3}:{},idea:whole});HB=null;
+ const x=twList()[twList().length-1],host=document.createElement('div');$('v-hbp').innerHTML='';$('v-hbp').appendChild(host);SFX.good();if(!whole)celebrate('stars');
+ // what is said is what happened: the child's own ending, a changed idea, or the idea as it was
+ const h=whole||shared?L('노래가 완성됐어요!','The tune is finished!'):L('내 노래가 됐어요!','Now it’s your own tune!'),p=(whole?L('시작도 끝도 친구의 생각이에요. 다음에는 내 끝을 만들어 봐요!','The start and the ending are both your friend’s. Next time, try your own ending!'):shared?L('친구의 끝을 내가 바꿔서 완성했어요.','You changed your friend’s ending and made it yours.'):L('친구가 시작하고 내가 끝냈어요.','A friend started it and you finished it.'))+' '+L('가락 공방 선반에 두었어요.','It’s on your Tune Workshop shelf.');
  host.innerHTML=`<div class="card center rwend"><div class="big">${esc(x.e||'🎵')}</div><h2>${esc(h)}</h2><p>${esc(p)}</p><div class="hbkeep">${staffSVG(ev.map(e=>({m:e.m,d:e.d,col:nrTxtCol(e.m)})),{w:Math.max(320,70+ev.length*30),labels:true,sig:[X.sig,4],bars:ev.map((e,i)=>i&&e.b%X.sig===0?i:0).filter(Boolean)})}</div><div class="rewards">${pay?`<span>⭐ +10 XP</span><span>${COIN} +10</span>`:''}</div>
   <div class="row"><button type="button" class="btn ghost" data-k="play">▶ ${L('듣기','Play it')}</button><button type="button" class="btn green" data-k="more">✨ ${L('하나 더','Another one')}</button></div><div class="hbmore"><button type="button" class="btn ghost small" data-k="shelf">🎼 ${L('가락 공방 가기','Go to the Tune Workshop')}</button></div></div>`;
  window.scrollTo(0,0);const pl=()=>{const ch=parseChords(twChords(ev,X.B,X.sig));hbPlay(ev,{q:TW_BPM,sig:X.sig,extra:(t0,spb,b)=>ch.forEach(c=>{const C=CHORD[c.c];if(C)C[0].forEach(m=>play('ep',m,t0+c.b*spb,c.d*spb*.95,.26,b))})})};
@@ -6085,17 +6119,24 @@ function hbKeep(){const X=HB,R=hbS();hbStop();stopVoice();if(hbHole()){X.gapGlow
 {const v=$('v-hbp'),press=b=>{const k=b.dataset.hp;if(k==='clap'){if(audioReady())drum('clap',0,.7);b.classList.remove('hit');void b.offsetWidth;b.classList.add('hit')}else if(!HB)return;else if(k==='k')hbKey(+b.dataset.m);else if(k==='s')hbStone(+b.dataset.i,+b.dataset.m)};
  v.addEventListener('pointerdown',e=>{const b=e.target.closest('[data-hp]');if(!b||e.button>0)return;press(b)});
  v.addEventListener('click',e=>{const p=e.target.closest('[data-hp]');if(p){if(e.detail===0)press(p);return}const b=e.target.closest('[data-hb]'),X=HB;if(!b||!X)return;const a=b.dataset.hb;
-  if(a==='tune'){X.line=null;hbHear()}
+  if(a==='tune'){if(!X.idea)X.line=null;hbHear()}
   else if(a==='mine'){X.line=null;hbHearMine()}
   else if(a==='cmp')hbCompare();else if(a==='side')hbSide(b.dataset.v);
   else if(a==='note')hbNote(+b.dataset.b);else if(a==='len')hbLenSet(+b.dataset.v);else if(a==='erase')hbErase();
   else if(a==='hint')hbHint();else if(a==='along')hbAlong();else if(a==='duet')hbDuet();else if(a==='next'){SFX.click();hbStep()}else if(a==='keep')hbKeep();
-  else if(a==='path'){SFX.click();X.path=!X.path;X.along=false;X.fork=null;X.line=X.path?L('가락이 가는 길이에요. 한 줄이 한 걸음, 긴 막대는 긴 소리예요.','This is the way the tune goes. One line is one step, and a long bar is a long sound.'):null;hbDraw()}
+  else if(a==='path'){SFX.click();X.path=!X.path;X.along=false;X.fork=null;if(X.path)X.help++;X.line=!X.path?null:SND.on?L('올라가는지 내려가는지만 보여 줘요. 얼마나 가는지는 귀로 찾아요!','It shows only up, down or the same. How far it goes is for your ears!'):L('가락이 가는 길이에요. 한 줄이 한 걸음, 긴 막대는 긴 소리예요.','This is the way the tune goes. One line is one step, and a long bar is a long sound.');hbDraw()}
   else if(a==='slow'){SFX.click();X.slow=!X.slow;hbDraw();if(X.lv===9||!X.over)hbHear()}
-  else if(a==='long'||a==='again'){SFX.click();hbStop();if(a==='long')X.long=!X.long;hbNew();RENDER.hbp()}
+  else if(a==='undo')hbUndo();else if(a==='use'||a==='own')hbIdeaPick(a==='use');
+  else if(a==='long'||a==='again'){SFX.click();hbStop();hbSnap();if(a==='long')X.long=!X.long;hbNew();RENDER.hbp()}
   else if(a==='sound'){ROOT.opt.sound=true;applyOpts();save();X.path=false;RENDER.hbp()}})}
+// the first step that is open and not done yet (9 = Answer it), 0 = none; only looks, never writes into the save
+function hbNew1(){if(!hbOpen())return 0;const had=S.hb;let n=0;for(let i=1;i<=HB_N&&!n;i++)if(!hbLock(i)&&!hbDone(i))n=i;if(!n&&!hbLock(9)&&!hbS().a)n=9;if(!had)delete S.hb;return n}
+const hbNewName=n=>n===9?L('내 노래로 잇기','Answer it'):hbName(n);
+const hbToday=()=>{const d=S.hb&&S.hb.dy;return !!d&&d.d===dayKey()&&d.s>0};
+// home, when today's practice is all done: the line there offers the newest step
+function hbNudge(){const n=hbNew1();return n&&!hbToday()?` <button type="button" class="btn ghost small hbsug" id="hbSug">👂 ${L('들은 노래 다시 만들기','Hear it, build it')}: ${esc(hbNewName(n))}\u00a0▶</button>`:''}
 // the way in from home, open together with the Tune Workshop
-function hbBanner(){if(!hbOpen())return '';const R=S.hb&&typeof S.hb==='object'?S.hb:{},nw=!R.hi,n=HB_LV.filter((x,i)=>x&&R.d&&R.d[i]>0).length;return `<button class="nrban hbban" id="hbBan" type="button"><span class="ic">${hbPic('mus-ic-ear','👂')}</span>${nw?'<i class="mr-new" aria-hidden="true">✨</i>':''}<span class="ct"><b>${L('들은 노래 다시 만들기','Hear it, build it')}</b><small>${n?L(`${HB_N}단계 중 ${n}단계 해 봤어요`,`${n} of ${HB_N} steps done`):L('귀로 듣고 돌을 놓아 가락을 만들어요!','Listen, then lay the stones of the tune!')}</small></span><span class="go">▶</span></button>`}
+function hbBanner(){if(!hbOpen())return '';const R=S.hb&&typeof S.hb==='object'?S.hb:{},nw=!R.hi,n=HB_LV.filter((x,i)=>x&&R.d&&R.d[i]>0).length;return `<button class="nrban hbban" id="hbBan" type="button"><span class="ic">${hbPic('mus-ic-ear','👂')}</span>${nw?'<i class="mr-new" aria-hidden="true">✨</i>':''}<span class="ct"><b>${L('들은 노래 다시 만들기','Hear it, build it')}</b><small>${n?(nx=>nx?L(`다음: ${esc(hbNewName(nx))}`,`Next: ${esc(hbNewName(nx))}`):L(`${HB_N}단계 중 ${n}단계 해 봤어요`,`${n} of ${HB_N} steps done`))(hbNew1()):L('귀로 듣고 돌을 놓아 가락을 만들어요!','Listen, then lay the stones of the tune!')}</small></span><span class="go">▶</span></button>`}
 // ---- hear it, build it: end
 
 // ================================================================ 🪘 Rhythm Workshop (review r10 UU-7, UU-9)
@@ -6929,7 +6970,7 @@ if(GO&&!SHOT){let n=0;const tm=setInterval(()=>{if(++n>1500){clearInterval(tm);r
  if(nl&&lessonOpen(lessonIdx(nl.id)))openLesson(nl.id);else if(nl)tryOpenLesson(nl.id)},400)}
 window.__musTest={get:()=>S,root:()=>ROOT,selectPlayer,set:o=>{Object.assign(S,o);save();updateHud()},go,openLesson,startLessonActivity,startDaily,contestLobby,act:()=>ACT,sim:acc=>ACT&&ACT.sim(acc),LESSONS,CONTESTS,SONGS,DRUMS,playSong,playDrum,modalFlush:()=>{while(CUR)closeModal();MQ.length=0}};
 // deco-music test hooks (_src/dev/deco/music.js)
-window.__musTest.hb={ui:()=>HB,st:hbS,gen:hbGen,pool:hbPool,walks:hbWalks,changed:hbChanged,diff:hbDiff,say:hbForkSay,forkEv:hbForkEv,ask:hbAsk,idea:hbIdea,fit:hbFit,slots:hbSlots,known:hbKnown,start:hbStart,lock:hbLock,next:hbNext,lens:hbLens,keys:hbKeys,LV:HB_LV,SC:HB_SC,bus:()=>HBP,str:hbStr};
+window.__musTest.hb={ui:()=>HB,st:hbS,gen:hbGen,pool:hbPool,walks:hbWalks,changed:hbChanged,diff:hbDiff,say:hbForkSay,forkEv:hbForkEv,ask:hbAsk,idea:hbIdea,fit:hbFit,slots:hbSlots,known:hbKnown,slide:hbSlide,newest:hbNew1,start:hbStart,lock:hbLock,next:hbNext,lens:hbLens,keys:hbKeys,LV:HB_LV,SC:HB_SC,bus:()=>HBP,str:hbStr};
 window.__musTest.rw={st:rwS,ui:()=>RW,b:()=>RWB,run:()=>RWR,loop:()=>RWLP,gen:rwGen,plan:rwEchoPlan,ex:rwCardMake,ok:rwCardOK,next:rwNext,I:RW_I,G:RW_G,J:RW_J,CARD:RW_CARD,CELL:RW_CELL};
 window.__musTest.tw={st:()=>TW,open:twOpen,pitches:twPitches,lens:twLens,list:twList,str:twStr,ev:twEv,hang:twHang,hung:twHung,save:twSave,play:twPlay,len:twLen,opt:twO,slots:twSlots};
 window.__musTest.room={ROOM,ROOM_BY,MR_LOCK,MR_SPOT,st:mrSt,buy:mrBuy,put:mrPut,away:mrAway,open:mrOpen,store:mrStore,news:mrNew,hear:mrHear,select:mrSelect,place:mrPlace,tap:mrTapSpot,shop:mrShop,concert:mrConcert,stop:mrStop,band:{plan:bandPlan,song:bdSong,songs:bdSongs,lock:bdLock,ui:()=>BANDUI,start:startBand,rec:bdRec,chords:twChords,hear:bdHear,bus:()=>BDP},mr:()=>MR,mrc:()=>MRC,banner:mrBanner};

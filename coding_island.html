@@ -1657,6 +1657,8 @@ img.gico,.rew span img.gico,.gift img.gico{width:1.3em;height:1.3em;object-fit:c
 .hd-code .cl{position:relative;min-height:44px;align-items:center;padding-right:38px}.hd-code .cl .ln{padding-top:0}.hd-code .cl.blank{min-height:10px;height:10px;overflow:hidden;cursor:default}.hd-code .cl.blank .ln{visibility:hidden}
 .hd-code.still .cl{min-height:28px}.hd-code.still .cl.blank{min-height:10px}
 .hd-code .tappable .cl:not(.blank){background:#fff;box-shadow:inset 0 0 0 1px #e4e9ee;margin:2px 0}.hd-code .tappable .cl.cur{background:#fff1b3;box-shadow:inset 4px 0 0 #ffb020}
+.hd-mk{background:#ffd23f;color:inherit;border-bottom:3px solid #f08c00}.hd-none{width:100%}
+.hd-code .cl.note,.bb-code .cl.note{white-space:normal}.hd-code .cl.note .ct,.bb-code .cl.note .ct{min-width:0;overflow-wrap:anywhere;word-break:keep-all}   /* a long # line goes on below */
 .hd-py{position:absolute;right:2px;top:50%;width:34px;height:34px;transform:translateY(-50%);pointer-events:none}.hd-py>*{width:100%!important;height:100%!important;object-fit:contain}.hd-py.no{animation:hdno .5s}
 @keyframes hdno{25%{transform:translate(-6px,-50%)}75%{transform:translate(4px,-50%)}}
 .hd-right{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:8px;padding:4px 10px 0}
@@ -1697,6 +1699,8 @@ img.gico,.rew span img.gico,.gift img.gico{width:1.3em;height:1.3em;object-fit:c
 .hd:focus{outline:none}
 .vrow .btn{word-break:keep-all}
 @media (max-height:480px){.bb-see{display:flex;flex-direction:column}.bb-see>b{order:-2}.bb-see>.bb-hand{order:-1}}   /* sideways phone: the offer comes before the long part, so it is seen without scrolling */
+.handb{display:flex;flex-direction:column;align-items:center;line-height:1.25;padding:5px 0}.handb small{font-weight:700;opacity:.85}.vrow .btn:has(.handb){padding:0 8px}
+@media(orientation:landscape) and (max-height:480px){.hd-tray:has(.hd-none){flex-flow:row wrap;gap:6px}.hd-tray:has(.hd-none)>:first-child{flex:1 0 100%}.hd-tray .hd-none{flex:1 1 0;width:auto}.hd-tray:has(.hd-none) .hd-help2{flex:1.6 1 0}}
 /* ================================================================ Py's Robot Burger Shop (the home screen) */
 body.inshop{overflow:hidden;--coach-top:72px;--mg-toast-top:72px}body.inshop main{padding:0;width:100%;max-width:none}
 #v-home{position:fixed;left:0;right:0;max-width:none;margin:0;top:calc(var(--hud) + env(safe-area-inset-top));bottom:calc(var(--nav) + env(safe-area-inset-bottom) + 8px);padding:6px max(6px,env(safe-area-inset-right)) 0 max(6px,env(safe-area-inset-left))}
@@ -2560,7 +2564,7 @@ function run(src,o={}){o={...DEFAULTS,...o};
     const nv=arith(s.op,cur,rhs);if(HL)VAL.set(s.t,cur);assign(s.t,nv,f);if(HL)handSet(s.t,nv,f,{how:'aug',x:{k:'Bin',op:s.op,a:s.t,b:s.x}});return null}
    case 'If':res.used.add(s.orelse.length?'else':'if');{const c=truthy(ev(s.c,f));if(HL)hand({k:'test',line:s.line,kind:'if',v:c,sub:showX(s.c),src:showX(s.c,true)},f);return c?execBody(s.body,f):s.orelse.length?execBody(s.orelse,f):null}
    case 'While':{res.used.add('while');let first=true;while(true){if(!first)tick(s,f);first=false;const c=truthy(ev(s.c,f));if(HL)hand({k:'test',line:s.line,kind:'while',v:c,sub:showX(s.c),src:showX(s.c,true)},f);if(!c)return null;const r=execBody(s.body,f);if(r===BRK)return null;if(r&&r!==CNT)return r}}
-   case 'For':{res.used.add('for');const it=ev(s.it,f);let first=true;let nth=0;for(const x of iter(it)){if(!first)tick(s,f);first=false;assign(s.t,x,f);if(HL)handSet(s.t,x,f,{how:'for',n:nth++,over:it instanceof PyRange?{t:'range',a:Number(it.a),b:Number(it.b),c:Number(it.c),src:showX(s.it,true)}:{t:typeName(it),src:showX(s.it,true)}});const r=execBody(s.body,f);if(r===BRK)return null;if(r&&r!==CNT)return r}if(HL){if(!first)tick(s,f);hand({k:'forend',line:s.line,n:nth,over:it instanceof PyRange?'range':typeName(it),b:it instanceof PyRange?Number(it.b):null},f)}return null}
+   case 'For':{res.used.add('for');const it=ev(s.it,f);let first=true;let nth=0;for(const x of iter(it)){if(!first)tick(s,f);first=false;assign(s.t,x,f);if(HL)handSet(s.t,x,f,{how:'for',n:nth++,over:it instanceof PyRange?{t:'range',a:Number(it.a),b:Number(it.b),c:Number(it.c),src:showX(s.it,true)}:{t:typeName(it),src:showX(s.it,true)}});const r=execBody(s.body,f);if(r===BRK)return null;if(r&&r!==CNT)return r}if(HL){if(!first)tick(s,f);hand({k:'forend',line:s.line,n:nth,a:it instanceof PyRange?Number(it.a):undefined,c:it instanceof PyRange?Number(it.c):undefined,src:showX(s.it,true),over:it instanceof PyRange?'range':typeName(it),b:it instanceof PyRange?Number(it.b):null},f)}return null}
    case 'Break':if(HL)hand({k:'break',line:s.line},f);return BRK;case 'Continue':if(HL)hand({k:'continue',line:s.line},f);return CNT;case 'Pass':return null;
    case 'Return':{const v=s.x?ev(s.x,f):null;if(HL)hand({k:'ret',line:s.line,fn:f.fn&&f.fn.name,...valOf(v,s.x,f)},f);return {k:'return',v}}
    case 'Def':{res.used.add('def');const fn=new PyFunc({name:s.name,params:s.params,star:s.star,defs:s.defs.map(d=>ev(d,f)),body:s.body,scope:s.scope,outer:f.kind==='func'?f:null,line:s.line,owner:null});setName(s.name,fn,f);return null}
@@ -3282,7 +3286,8 @@ return {make,many,BANK,run,EMPTY}})();
 //   box   tap the box the value goes in (asked once per line)           out  lay down one printed value (one step per value in print)
 //   car   a list: tap the car that changes or leaves, or the end where a new car goes      bag  a set: does this sticker come in, or is it already there?
 //   go    tap the garden square Py moves to                             turn tap the way Py looks after turning
-// kind 'auto' needs no move (a list written out in the code, eat(), the end of a loop): the robot does it and says why.
+//   ask   the question of an if, elif or while: True or False            none a for loop with nothing left to take (the other choices are the values)
+// kind 'auto' needs no move (a list written out in the code, eat(), a call): the robot does it and says why.
 // HAND.gen(world,level,rng) picks a program for practice; HAND.bugged(...) also gives Py's trace with one real beginner mistake, made by
 // running the program that Py believed it read, so everything after the mistake is what that belief really leads to.
 const HAND=(()=>{
@@ -3291,7 +3296,7 @@ const SCAL=new Set(['int','float','str','bool','None']);
 const seedOf=s=>{let h=2166136261;for(const c of s)h=Math.imul(h^c.codePointAt(0),16777619);return h>>>0};
 const rngOf=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296};
 const shuf=(a,r)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-const MOVES=new Set(['line','val','box','out','car','bag','go','turn']);
+const MOVES=new Set(['line','val','box','out','car','bag','go','turn','ask','none']);
 const isMove=s=>MOVES.has(s.t);
 const lineKind=l=>FILLER.test(l)?'note':ELSE.test(l)?'else':'code';
 const show=v=>v.t==='str'?v.r:SCAL.has(v.t)?v.r:'';
@@ -3338,18 +3343,18 @@ function make(code,o={}){code=String(code).replace(/\s+$/,'');const lines=code.s
  const lineStep=(R,e)=>push({t:'line',right:R,line:R,why:why(R,e)});
  for(const e of H){switch(e.k){
   case 'line':{const w=why(e.line,e);push({t:'line',right:e.line,line:e.line,why:w,kind:e.kind});prev=e;since=[];done(e,steps[steps.length-1]);continue}
-  case 'test':since.push(e);{const s=steps[steps.length-1];if(s)s.m=e.m}m=e.m;continue;
+  case 'test':since.push(e);push({t:'ask',line:e.line,right:e.v?'True':'False',kind:e.kind,src:e.src,sub:e.sub,opts:['True','False']});done(e,steps[steps.length-1]);continue;
   case 'break':case 'continue':since.push(e);continue;
   case 'leave':{const s=steps[steps.length-1];if(s)s.m=e.m;m=e.m;continue}   // back in the caller: the function's own boxes are gone
   case 'call':since.push(e);push({t:'auto',a:'call',line:e.line,fn:e.fn});done(e,steps[steps.length-1]);continue;
-  case 'forend':since.push(e);push({t:'auto',a:'forend',line:e.line,over:e.over,b:e.b,n:e.n});done(e,steps[steps.length-1]);continue;
+  case 'forend':since.push(e);{const l=steps.filter(s=>s.t==='val'&&s.how==='for'&&s.line===e.line&&s.first).pop();push({t:'none',line:e.line,right:'none',n:e.n,over:{t:e.over,a:e.a,b:e.b,c:e.c,src:e.src},to:l?l.at:null,like:l||null,num:l?l.num:e.over==='range'})}done(e,steps[steps.length-1]);continue;
   case 'ret':since.push(e);if(e.implicit){push({t:'auto',a:'fnend',fn:e.fn,line:prev.line});done(e,steps[steps.length-1]);continue}
    if(!SCAL.has(e.v.t)){push({t:'auto',a:'ret',fn:e.fn,line:e.line});done(e,steps[steps.length-1]);continue}
    push({t:'val',how:'ret',fn:e.fn,line:e.line,val:e,num:e.num,right:e.s});done(e,steps[steps.length-1]);continue;
   case 'set':{if(!e.at){bad=true;break}if(e.at.t==='o'){if(!oids.includes(e.at.id))oids.push(e.at.id);e.at.oid=oids.indexOf(e.at.id)}const v=e.val;
    if(!SCAL.has(v.v.t)){push({t:'auto',a:'coll',line:e.line,at:e.at,ty:v.v.t});done(e,steps[steps.length-1]);continue}
    if(e.at.t==='car'){const n=e.at.n,i=(+e.at.key+n)%n;if(e.at.name&&n>1&&n<=6){push({t:'car',op:'set',line:e.line,name:e.at.name,n,right:String(i),opts:[...Array(n).keys()].map(String),x:v.s,key:e.at.key})}else push({t:'auto',a:'put',line:e.line,at:e.at});done(e,steps[steps.length-1]);continue}
-   const s={t:'val',how:e.how,line:e.line,at:e.at,val:v,num:v.num,right:v.s,nth:e.n,over:e.over,def:e.def,fn:e.fn},was=[];push(s);was.push(s);
+   const s={t:'val',how:e.how,line:e.line,at:e.at,val:v,num:v.num,right:v.s,nth:e.n,over:e.over,def:e.def,fn:e.fn},was=[];if(e.how==='for')s.first=steps.length&&steps[steps.length-1].t==='line';push(s);was.push(s);
    const key=e.line+':'+e.at.t+(e.at.id||'')+e.at.name;
    if(e.how!=='for'&&e.how!=='param'&&e.at.t!=='key'&&!v.lit&&!asked.has(key)){asked.add(key);s.boxed=true;push({t:'box',line:e.line,right:boxKey(e.at),at:e.at,x:v.s});was.push(steps[steps.length-1])}
    done(e,was);if(s.boxed)s.m=s.pre;continue}
@@ -3378,6 +3383,7 @@ function make(code,o={}){code=String(code).replace(/\s+$/,'');const lines=code.s
  for(const s of steps){if(s.t!=='val'&&s.t!=='out')continue;const copy=pad&&(s.val.lit||s.val.look||s.how==='param');
   if(need(s)&&!copy){s.mode=pad?'pad':'num';continue}
   const lits=copy?(code.match(/\b\d+\b/g)||[]).filter(x=>x!==s.right):[];const p=pieces(s.val,s.pre,rnd,{also:lits.slice(0,3),box:s.t==='val'?s.at&&s.at.name||s.fn||'x':''});if(!p)return null;s.mode='tiles';s.tiles=p.tiles;s.build=p.build;s.q=p.q||[]}
+ for(const s of steps)if(s.t==='none'){const l=s.like;s.mode=l?l.mode:pad?'pad':'num';if(l){s.tiles=l.tiles;s.q=l.q}delete s.like}
  const moves=steps.filter(isMove).length;if(moves>cap)return null;
  // the boxes of the program, so an empty one can wait with its name tag from the start
  const boxes={g:[],fn:{}},see=(l,n)=>{if(!l.includes(n))l.push(n)};for(const e of H)if(e.m){e.m.g.forEach(([k,v])=>{if(v.t!=='func'&&v.t!=='class')see(boxes.g,k)});if(e.m.fn)(e.m.l||[]).forEach(([k])=>see(boxes.fn[e.m.fn]=boxes.fn[e.m.fn]||[],k))}
@@ -3389,12 +3395,25 @@ function boxOpts(tr,s){const m=s.pre||{g:[]},ks=[];const add=k=>{if(!ks.includes
  if(m.fn)(tr.boxes.fn[m.fn]||[]).filter(n=>{const x=(m.l||[]).find(y=>y[0]===n);return !x||SCAL.has(x[1].t)}).forEach(n=>add('l:'+n));else tr.boxes.g.filter(n=>{const x=m.g.find(y=>y[0]===n);return !x||SCAL.has(x[1].t)}).forEach(n=>add('g:'+n));
  const ob=v=>{if(v.t==='obj')v.attrs.forEach(([k,x])=>{if(SCAL.has(x.t))add('o'+v.id+':'+k)})};(m.l||[]).forEach(x=>ob(x[1]));m.g.forEach(x=>ob(x[1]));add(s.right);return ks}
 // is this answer right? One place decides, for the screen and for the tests
-const same=(s,x)=>s.t==='line'?+x===s.right:s.mode==='pad'||s.mode==='num'?String(x)!==''&&Number(x)===Number(s.right)&&/\./.test(String(x))===/\./.test(s.right):String(x)===s.right;
+const same=(s,x)=>s.right==='none'||x==='none'?s.right===x:s.t==='line'?+x===s.right:s.mode==='pad'||s.mode==='num'?String(x)!==''&&Number(x)===Number(s.right)&&/\./.test(String(x))===/\./.test(s.right):String(x)===s.right;
+// the piece of code a step is about, to mark it: {line, text}; null for a step without one (🏁, a box of an object made elsewhere)
+function frag(tr,s){const L0=s.t==='line'?s.right:s.line,l=(tr.lines[L0-1]||'').replace(/\s+#.*$/,'').trim(),at=(text)=>text&&l.includes(text)?{line:L0,text}:null;if(!l)return null;
+ const close=i=>{let d=0,q='';for(let k=i;k<l.length;k++){const c=l[k];if(q){if(c===q)q='';continue}if(c==='"'||c==="'")q=c;else if('([{'.includes(c))d++;else if(')]}'.includes(c)&&!--d)return k}return l.length-1};
+ const inside=re=>{const m=re.exec(l);if(!m)return null;const i=m.index+m[0].length-1;return [m.index,i,close(i)]};let m;
+ switch(s.t){case 'line':case 'go':case 'turn':return at(l);
+  case 'ask':m=/^(?:if|elif|while) (.+?):$/.exec(l);return m?at(m[1]):null;
+  case 'none':m=/^for .+? in (.+):$/.exec(l);return m?at(m[1]):null;
+  case 'box':m=/^(.+?) [+*\/-]*= /.exec(l);return m?at(m[1]):null;
+  case 'bag':case 'car':if(s.op==='set'){m=/^(.+?) [+*\/-]*= /.exec(l);return m?at(m[1]):null}{const i=inside(s.t==='bag'?/\.add\(/:/\.(append|insert|pop|remove)\(/);return i?at(l.slice(i[0]+1,i[2]+1)):null}
+  case 'out':{const i=inside(/print\(/);if(!i)return at(l);const a=[];let from=i[1]+1,d=0,q='';for(let k=from;k<=i[2];k++){const c=l[k];if(q){if(c===q)q='';continue}if(c==='"'||c==="'")q=c;else if(k===i[2]||c===','&&!d){a.push(l.slice(from,k).trim());from=k+1}else if('([{'.includes(c))d++;else if(')]}'.includes(c))d--}return at(a[s.i])||at(l)}}
+ if(s.how==='for'){m=/^for .+? in (.+):$/.exec(l);return m?at(m[1]):null}if(s.how==='ret')return at(l.replace(/^.*?\breturn\s*/,''))||at(l);
+ if(s.how==='param'){const n=s.fn==='__init__'?/[A-Z]\w*\(/:new RegExp('\\b'+s.fn+'\\('),i=inside(n);return i?at(l.slice(i[0],i[2]+1)):null}
+ m=/ [+*\/-]*= (.+)$/.exec(l);return m?at(m[1]):null}
 // what a step does, in a form two traces can be compared by
-const sig=s=>s.t==='auto'?(s.a==='forend'?'end|'+s.line:null):s.t+'|'+(s.t==='box'?'':s.right)+'|'+s.line+'|'+(s.at?(s.at.t==='o'?'o'+s.at.oid+':'+s.at.name:s.at.name+(s.at.key!=null?'['+s.at.key+']':'')):'')+'|'+(s.nth??'');
+const sig=s=>s.t==='auto'?null:s.t+'|'+(s.t==='box'?'':s.right)+'|'+s.line+'|'+(s.at?(s.at.t==='o'?'o'+s.at.oid+':'+s.at.name:s.at.name+(s.at.key!=null?'['+s.at.key+']':'')):'')+'|'+(s.nth??'');
 // rows for a trace written down: one row per line visited, with what it did (a line that waits for a function gets a second row)
 function rows(tr){const rs=[];let cur=null;tr.steps.forEach((s,i)=>{if(s.t==='line'){cur={line:s.right,from:i,to:i,fx:[],end:!s.right};rs.push(cur);return}
-  if(s.t==='auto'&&/^(forend|call|fnend|ret)$/.test(s.a)){if(s.a==='forend')cur.fx.push(s);cur.to=i;return}
+  if(s.t==='auto'&&/^(call|fnend|ret)$/.test(s.a)){cur.to=i;return}
   if(!cur||cur.line!==s.line){cur={line:s.line,from:i,to:i,fx:[],back:true};rs.push(cur)}cur.to=i;if(s.t!=='box')cur.fx.push(s)});return rs}
 // ---------------------------------------------------------------- real beginner mistakes: how Py misread the program (one line changed, same line numbers)
 // [id, from world, (lines, i, rng) → the misread line or null]. The explanation of each one is in hand.js (OOPS).
@@ -3413,8 +3432,8 @@ const SLIPS=[
  ['from1',4,l=>{const a=/^(\s*for \w+ in range\()(\d+)\):$/.exec(l);return a?`${a[1]}1, ${+a[2]+1}):`:null}],
  ['toend',4,l=>{let a=/^(\s*for \w+ in range\()(\d+)\):$/.exec(l);if(a)return `${a[1]}${+a[2]+1}):`;a=/^(\s*for \w+ in range\()(\d+), (\d+)\):$/.exec(l);return a?`${a[1]}${a[2]}, ${+a[3]+1}):`:null}],
  ['once',4,l=>{const a=/^(\s*for \w+ in range\()(\d+)\):$/.exec(l);return a&&+a[2]>1?`${a[1]}1):`:null}],
- ['flip',5,l=>{const a=/^(\s*if )([^:]+)(:)$/.exec(l);return a&&!/ (and|or) /.test(a[2])?`${a[1]}not (${a[2]}):`:null}],
- ['equal',5,l=>{const a=/^(\s*if )(\w+) ([<>]) (\d+):$/.exec(l);return a?`${a[1]}${a[2]} ${a[3]}= ${a[4]}:`:null}],
+ ['flip',5,l=>{const a=/^(\s*(?:if|elif|while) )(.+):$/.exec(l);return a?`${a[1]}not (${a[2]}):`:null}],
+ ['equal',5,l=>{const a=/^(\s*(?:el)?if )(\w+) ([<>]) (\d+):$/.exec(l);return a?`${a[1]}${a[2]} ${a[3]}= ${a[4]}:`:null}],
  ['both',5,l=>/^\s*else:$/.test(l)?l.replace('else:','if True:'):/^\s*elif /.test(l)?l.replace('elif ','if '):null],
  ['late',6,l=>{const a=/^(\s*while \w+ )([<>])( \d+:)$/.exec(l);return a?`${a[1]}${a[2]}=${a[3]}`:null}],
  ['given',7,(l,i,ls)=>{let a=/^(print\(\w+\("[^"]*"), \d+\)\)$/.exec(l);if(a)return `${a[1]}))`;a=/^(print\((\w+)\()\d+\)\)$/.exec(l);return a&&ls.some(x=>x.startsWith(`def ${a[2]}(n=`))?`${a[1]}))`:null}],
@@ -3425,16 +3444,22 @@ const SLIPS=[
  ['restart',9,l=>{const a=/^(\s*\w+\[\w+\] = )\w+\.get\(\w+, 0\) \+ 1$/.exec(l);return a?`${a[1]}1`:null}],
  ['double',10,l=>{const a=/^(\w+\.add\(")([^"]+)("\))$/.exec(l);return a?`${a[1]}${a[2]}\u200b${a[3]}`:null}],
  ['shared',11,(l,i,ls)=>{const a=/^(\w+)\.(\w+)\(\)$/.exec(l);if(!a)return null;const mk=ls.map(x=>/^(\w+) = ([A-Z]\w*)\(/.exec(x)).filter(Boolean),me=mk.find(x=>x[1]===a[1]),o=me&&mk.find(x=>x[1]!==a[1]&&x[2]===me[2]);return o?`${l}; ${o[1]}.${a[2]}()`:null}]];
+// the question as it stands in the code, with the answer Py gave: the misread line may ask `not (5 > 6)`, his note says `5 > 6` → True
+const unNot=x=>{x=String(x).replace(/^not /,'');if(x[0]==='('&&x.endsWith(')')){let d=0;for(let i=0;i<x.length;i++){if(x[i]==='(')d++;if(x[i]===')'&&!--d&&i<x.length-1)return x}return x.slice(1,-1)}return x};
+function asHeSaid(py,id,line,was){if(id==='both'&&/^\s*else:$/.test(was)){py.steps=py.steps.filter(s=>!(s.t==='ask'&&s.line===line));return}
+ for(const s of py.steps)if(s.t==='ask'&&s.line===line){if(id==='flip'){s.src=unNot(s.src);s.sub=unNot(s.sub)}else if(id==='equal'||id==='late'){s.src=s.src.replace(/ ([<>])= /,' $1 ');s.sub=s.sub.replace(/ ([<>])= /,' $1 ')}}}
 // Py's mistaken trace for a program: {id, line, py:trace, at:first wrong step, row:its row} or null
 function slip(tr,world,rng,only){const ls=tr.lines,c=[];SLIPS.forEach(([id,w,f])=>{if(w>world||only&&id!==only)return;ls.forEach((l,i)=>{const x=f(l,i,ls);if(x!=null&&x!==l)c.push([id,i,x])})});
  // the newest idea first: a mistake of this place is worth more than one from long ago
  const w=id=>SLIPS.find(s=>s[0]===id)[1],ord=shuf(c,rng).sort((a,b)=>(w(b[0])===world)-(w(a[0])===world));
- for(const [id,i,x] of ord){const b=ls.slice();b[i]=x;const py=make(b.join('\n'),{grid:tr.grid,cap:40});if(!py||py.err)continue;
+ for(const [id,i,x] of ord){const b=ls.slice();b[i]=x;const py=make(b.join('\n'),{grid:tr.grid,cap:50});if(!py||py.err)continue;asHeSaid(py,id,i+1,ls[i]);
   if(!tr.grid&&py.out===tr.out)continue;const A=tr.steps.filter(sig),B=py.steps.filter(sig);let k=0;while(k<A.length&&k<B.length&&sig(A[k])===sig(B[k]))k++;if(k>=A.length||k>=B.length)continue;
   const R=rows(py),bi=py.steps.indexOf(B[k]),ai=tr.steps.findIndex((s,z)=>z>=tr.steps.indexOf(A[k])&&isMove(s)),row=R.findIndex(r=>bi>=r.from&&bi<=r.to);
   // the row Py wrote must differ from the true row at the same place, and there must be rows to choose from
   if(row<0||R.length>13||R.length<3||ai<0||tr.steps[ai].t==='box')continue;
-  const T=rows(tr),t=T[row],from=t?t.from+(t.line===R[row].line?1:0):ai;
+  const T=rows(tr),t=T[row],did=r=>r?r.line+r.fx.map(f=>[f.t,f.a,f.right,f.x,f.name].join()).join(';'):'';
+  if(R.slice(0,row).some((r,z)=>did(r)!==did(T[z])))continue;   // something the child has no move for (a value for a car) went wrong earlier: the mistake would be seen before the row it is asked for
+  const from=t?t.from+(t.line===R[row].line?1:0):ai;
   return {id,line:i+1,from:Math.min(from,ai),py:{...py,code:tr.code,lines:ls},rows:R,row,at:ai,pyAt:bi}}
  return null}
 // ---------------------------------------------------------------- practice programs: templates made for tracing (small numbers, one idea
@@ -3505,7 +3530,7 @@ print(day)`},
   (R,l)=>{const h=R.int(3,6),k=R.int(1,2);return `class Hero:\n    def __init__(self, hp):\n        self.hp = hp\n    def rest(self):\n        self.hp = self.hp + ${k}\n\nh = Hero(${h})\nh.rest()\nprint(h.hp)`}]};
 // ---- one practice program
 // level 1–4: fewest and most moves, most lines, which size of quiz question
-const LV=[[4,11,7,1],[6,14,8,1],[8,18,10,2],[10,22,12,3]];
+const LV=[[4,12,7,1],[6,16,8,1],[8,20,10,2],[10,24,12,3]];
 const lv=n=>LV[Math.max(0,Math.min(LV.length-1,(n|0)-1))];
 function gen(world,level,rng,o={}){const [lo,hi,ml,df]=lv(level);let best=null;
  for(let k=0;k<160;k++){const w=world===12?2+Math.floor(rng()*10):world;let q=null;
@@ -3517,9 +3542,9 @@ function gen(world,level,rng,o={}){const [lo,hi,ml,df]=lv(level);let best=null;
  return best}
 // the one move of a trace that shows this place's idea; its first try is what the grown-ups' report counts
 function keyStep(tr,world){const S=tr.steps,f=p=>S.findIndex(s=>isMove(s)&&p(s)),after=k=>f(s=>s.t==='line'&&k.includes(s.why.k));
- const by={1:()=>f(s=>s.t==='turn'),2:()=>f(s=>s.t==='out'),3:()=>f(s=>s.t==='val'&&!s.val.lit),4:()=>after(['again']),5:()=>after(['yes','no']),6:()=>after(['no']),7:()=>f(s=>s.how==='ret'||s.t==='line'&&s.why.k==='call'),8:()=>f(s=>s.t==='car'||s.how==='for'),9:()=>f(s=>s.t==='val'&&s.at&&s.at.t==='key'),10:()=>f(s=>s.t==='bag'),11:()=>f(s=>s.at&&s.at.t==='o')}[world];
+ const by={1:()=>f(s=>s.t==='turn'),2:()=>f(s=>s.t==='out'),3:()=>f(s=>s.t==='val'&&!s.val.lit),4:()=>after(['again']),5:()=>f(s=>s.t==='ask'),6:()=>f(s=>s.t==='ask'&&s.right==='False'),7:()=>f(s=>s.how==='ret'||s.t==='line'&&s.why.k==='call'),8:()=>f(s=>s.t==='car'||s.how==='for'),9:()=>f(s=>s.t==='val'&&s.at&&s.at.t==='key'),10:()=>f(s=>s.t==='bag'),11:()=>f(s=>s.at&&s.at.t==='o')}[world];
  let i=by?by():-1;if(i<0){for(let k=S.length-1;k>=0;k--)if(S[k].t==='out'||S[k].t==='go'||S[k].t==='val'){i=k;break}}return i<0?0:i}
-return {OWN,make,isMove,same,boxOpts,boxKey,rows,slip,gen,keyStep,lineKind,inPlay,SLIPS,LV,SCAL,sig,rngOf}})();
+return {OWN,make,isMove,same,boxOpts,boxKey,rows,slip,gen,keyStep,lineKind,frag,inPlay,SLIPS,LV,SCAL,sig,rngOf}})();
 // ================================================================ Little Coding Island · village requests (jobs)
 // Animal villagers ask for things that only code can do: a burger built to order in the restaurant kitchen, a ride run
 // in the funpark. Requests grow with what the child has learned (maxWorld): order → loops → if → while → functions → lists → dicts.
@@ -5082,7 +5107,7 @@ function hl(line,slot){let out='',m;const re=new RegExp(TOK.source,TOK.flags),s=
 // leading spaces become indent guides so children can see which lines are "inside"
 function indentHTML(line){const m=/^( *)/.exec(line)[1].length,lv=Math.floor(m/4),rest=m%4;return '<i class="ind"></i>'.repeat(lv)+' '.repeat(rest)}
 function codeHTML(code,o={}){let k=0;const ls=String(code).split('\n');
- return `<div class="code ${o.cls||''}">${ls.map((l,i)=>{const n=i+1,cls=[o.cur===n?'cur':'',o.err===n?'err':'',o.sel===n?'sel':'',o.mark&&o.mark[n]?o.mark[n]:'',i<(o.lock||0)?'lock':''].join(' ');
+ return `<div class="code ${o.cls||''}">${ls.map((l,i)=>{const n=i+1,cls=[o.cur===n?'cur':'',o.err===n?'err':'',o.sel===n?'sel':'',o.mark&&o.mark[n]?o.mark[n]:'',i<(o.lock||0)?'lock':'',/^\s*#/.test(l)?'note':''].join(' ');
   const body=hl(l.replace(/^ +/,''),o.slot?(opts)=>o.slot(k++,opts,n):null),cap=o.capt?o.capt(i,l):null;
   return `<div class="cl ${cls}" data-ln="${n}"><span class="ln">${n}</span><span class="ct">${indentHTML(l)}${body||'&nbsp;'}${cap?`<span class="lcap">${esc(cap)}</span>`:''}</span></div>`}).join('')}</div>`}
 // the faint meaning after each line (setting "코드 뜻 보기", on unless switched off)
@@ -6126,7 +6151,7 @@ const HAND_PAY=3;   // programs a day that pay 1 🍎 + 3 XP, like one memory-qu
 function handSave(){let h=S.hand;if(!h||typeof h!=='object'||Array.isArray(h))h=S.hand={};const num=x=>Number.isFinite(x)&&x>0?Math.floor(x):0,obj=x=>x&&typeof x==='object'&&!Array.isArray(x)?x:{};
  h.n=num(h.n);h.w=obj(h.w);h.k=obj(h.k);if(h.day!==dayKey()){h.day=dayKey();h.paid=0}h.paid=num(h.paid);return h}
 const handWorlds=()=>LIVE().filter(w=>w.n<=12&&worldPassed(w)&&pyOpen(w.n)).map(w=>w.n);
-const handTrace=(code,o)=>{try{return HAND.make(code,{cap:40,...o})}catch(e){return null}};
+const handTrace=(code,o)=>{try{return HAND.make(code,{cap:50,...o})}catch(e){return null}};
 // ---------------------------------------------------------------- what is said, always about this line and these values
 const hdCode=s=>'`'+String(s).replace(/`/g,'')+'`';
 const hdText=s=>s===''?L('(빈 글자)','(empty text)'):s;
@@ -6155,11 +6180,31 @@ function hdOld(s){const a=s.at,m=s.pre;if(!a||!m)return null;let v=null;const al
  else if(a.t==='key'){const d=all.find(x=>x[0]===(a.box||a.name));v=d&&d[1].pairs&&(d[1].pairs.find(p=>p[0].r===String(a.key))||[])[1]}
  else v=((a.t==='l'?m.l:m.g)||[]).filter(x=>x[0]===a.name).map(x=>x[1])[0];
  return v&&HAND.SCAL.has(v.t)?v:null}
-// n: how many times this step was missed. The first time the working is shown without its result; from the second time with it
-function hdWhy(s,x,n,tr){const v=s.val,name=s.at?s.at.name:'',full=n>=2,sum=()=>v.src&&v.sub&&v.src!==v.sub?`${hdCode(v.src)} → ${hdCode(v.sub)}`:hdCode(v.sub||v.src||''),res=()=>full?' '+L(`답은 ${hdCode(hdText(s.right))}`,`The answer is ${hdCode(hdText(s.right))}`)+'.':'';
+// a second miss: another sentence, about the marked piece of code (HAND.frag, marked by hdPlay), and with the result
+function hdWhy2(s,x,tr){const f=HAND.frag(tr,s),F=f?hdCode(f.text):'',R=s.right,ans=L(`답은 ${hdCode(hdText(R))}`,`The answer is ${hdCode(hdText(R))}`)+'.';
+ const q=/"/.test(String(x))&&!/"/.test(R),look=L(`표시한 ${F} 부분을 봐요. `,`Look at the marked ${F}. `);
+ switch(s.t){
+  case 'line':return R?L(`이번에 할 줄은 ${R}번째 줄이에요. 표시한 줄을 눌러요.`,`This time it’s line ${R}. Tap the marked line.`):L('할 줄이 더 없어요. 아래의 🏁 버튼을 눌러요.','There are no more lines to run. Tap the 🏁 button below.');
+  case 'box':return look+L('`=` 왼쪽의 이름과 똑같은 상자를 눌러요.','Tap the box with this very name.');
+  case 'ask':return look+(s.sub&&s.sub!==s.src?L(`상자의 값을 넣으면 ${hdCode(s.sub)}. `,`With the values from the boxes it’s ${hdCode(s.sub)}. `):'')+(R==='True'?L('이 말은 맞아요. 그래서 참(True)이에요.','That is so: True.'):L('이 말은 틀려요. 그래서 거짓(False)이에요.','That isn’t so: False.'));
+  case 'none':return look+(s.over.t==='range'&&s.over.c===1?L(`끝 숫자 ${s.over.b} 값은 쓰지 않아요. ‘더 없어요’를 눌러요.`,`The end number ${s.over.b} is never used. Tap “No more”.`):L('이제 남은 것이 없어요. ‘더 없어요’를 눌러요.','Nothing is left now. Tap “No more”.'));
+  case 'car':return look+(s.op==='add'?R==='back'?L('새 칸은 맨 뒤예요.','The new car goes at the back.'):L('새 칸은 맨 앞이에요.','The new car goes at the front.'):L(`이번에는 ${R}번 칸이에요.`,`This time it’s car ${R}.`));
+  case 'bag':return look+(R==='same'?L('주머니에 똑같은 것이 있으니 ‘벌써 있어요’예요.','The same one is in the pouch, so it’s “Already there”.'):L('주머니에 똑같은 것이 없으니 ‘새로 들어가요’예요.','The pouch has none like it, so “It goes in”.'));
+  case 'go':{const d={E:L('오른쪽 →','right →'),N:L('위쪽 ↑','up ↑'),W:L('왼쪽 ←','left ←'),S:L('아래쪽 ↓','down ↓')}[s.ev.d];return L(`지금 파이는 ${d} 방향을 봐요. 바로 앞 칸을 눌러요.`,`Py is looking ${d}. Tap the square right in front.`)}
+  case 'turn':{const a={E:'→',N:'↑',W:'←',S:'↓'},was={E:{L:'S',R:'N'},N:{L:'E',R:'W'},W:{L:'N',R:'S'},S:{L:'W',R:'E'}}[R][s.side];return L(`파이는 ${a[was]} 쪽을 보고 있었어요. ${s.side==='L'?'왼쪽':'오른쪽'}으로 돌면 ${a[R]} 쪽이에요.`,`Py was looking ${a[was]}. A turn to the ${s.side==='L'?'left':'right'} makes it ${a[R]}.`)}}
+ if(q)return look+L('따옴표를 뺀 글자만 화면에 나와요. ','Only what is inside the quote marks shows on the screen. ')+ans;
+ const v=s.val;if(s.how==='for')return look+(s.over.t==='range'?L('여기서 차례로 세요. ','Count along here. '):L(`앞에서부터 ${s.nth+1}개째예요. `,`It’s number ${s.nth+1} from the front. `))+ans;
+ if(s.how==='param')return (s.def?L(`${hdCode(s.fn+'()')} 카드의 \`def\` 줄을 봐요. `,`Look at the \`def\` line of ${hdCode(s.fn+'()')}. `):look)+ans;
+ return look+(v.lit?L('이 값 그대로예요. ','It’s this very value. '):v.sub&&v.src&&v.sub!==v.src?L(`값을 넣으면 ${hdCode(v.sub)}. `,`With the values in, it’s ${hdCode(v.sub)}. `):'')+ans}
+// n: how many times this step was missed: 1 = the working without its result, 2 and more = hdWhy2, 0 = shown (the working with the result)
+function hdWhy(s,x,n,tr){if(n>=2)return hdWhy2(s,x,tr);const v=s.val,name=s.at?s.at.name:'',full=!n,sum=()=>v.src&&v.sub&&v.src!==v.sub?`${hdCode(v.src)} → ${hdCode(v.sub)}`:hdCode(v.sub||v.src||''),res=()=>full?' '+L(`답은 ${hdCode(hdText(s.right))}`,`The answer is ${hdCode(hdText(s.right))}`)+'.':'';
  const old=hdOld(s),num=x=>/^-?\d/.test(String(x));
  switch(s.t){
   case 'line':return hdWhyLine(s,x,tr);
+  case 'ask':{const m=/^(-?[\d.]+) ([<>]) (-?[\d.]+)$/.exec(s.sub||''),same=m&&+m[1]===+m[3];return (s.sub&&s.sub!==s.src?L(`상자의 값을 넣어 봐요: ${hdCode(s.src)} → ${hdCode(s.sub)}.`,`Put in the values from the boxes: ${hdCode(s.src)} → ${hdCode(s.sub)}.`):L(`${hdCode(s.src)}, 이 말이 맞는지 봐요.`,`Is this so: ${hdCode(s.src)}?`))
+   +(same?' '+(m[2]==='>'?L('똑같은 수는 더 크지 않아요.','A number isn’t greater than itself.'):L('똑같은 수는 더 작지 않아요.','A number isn’t less than itself.')):'')+(full?' '+(s.right==='True'?L('맞는 말이니 참(True)이에요.','That is so: True.'):L('틀린 말이니 거짓(False)이에요.','That isn’t so: False.')):'')}
+  case 'none':{const o=s.over,was=o.a+(s.n-1)*o.c;if(o.t!=='range')return L(`${hdCode(o.src)}에서 앞에서부터 하나씩 꺼냈어요. 아직 안 꺼낸 것이 있는지 봐요.`,`\`for\` has been taking things from ${hdCode(o.src)} one by one. Is there one it hasn’t taken yet?`)+(full?' '+L('이제 더 없어요.','Now there is no more.'):'');
+   return (s.n?L(`방금 ${was} 값이었어요. `,`It was ${was}. `):'')+L('`range` 코드는 끝 숫자 바로 앞에서 멈춰요.','`range` stops just before the end number.')+(full?' '+L('그래서 더 없어요.','So there is no more.'):'')}
   case 'box':return L('`=` 기호 왼쪽에 적힌 이름이 값을 넣을 상자예요.','The name on the left of `=` is the box the value goes in.')+(full?' '+L(`여기서는 ${hdCode(name)} 상자예요.`,`Here it’s the box ${hdCode(name)}.`):'');
   case 'car':if(s.op==='add')return s.right==='back'?L('`append` 명령은 언제나 맨 뒤에 붙여요.','`append` always adds at the back.'):L('칸 번호 0은 맨 앞이에요.','Position 0 is the very front.');
    if(s.op==='remove')return L(`앞에서부터 찾아서 처음 만난 ${hdCode(s.x)} 칸이 빠져요.`,`Look from the front: the first ${hdCode(s.x)} leaves.`);
@@ -6168,8 +6213,9 @@ function hdWhy(s,x,n,tr){const v=s.val,name=s.at?s.at.name:'',full=n>=2,sum=()=>
   case 'bag':return s.right==='same'?L(`주머니를 봐요. ${hdCode(s.x)} 스티커가 벌써 있어요. 세트는 똑같은 것을 하나만 가져요.`,`Look in the pouch: ${hdCode(s.x)} is already there. A set keeps only one of each.`):L(`주머니를 봐요. ${hdCode(s.x)} 스티커가 아직 없으니 새로 들어가요.`,`Look in the pouch: ${hdCode(s.x)} isn’t there yet, so it goes in.`);
   case 'go':return s.bump?L('`move()` 명령은 파이가 보는 쪽으로 한 칸 가려고 해요. 바위가 있어도 가려다가 부딪혀요!','`move()` tries to go one square the way Py is looking, even if a rock is there!'):L('`move()` 명령은 파이가 보고 있는 쪽으로 딱 한 칸이에요.','`move()` is exactly one square, the way Py is looking.');
   case 'turn':return (s.side==='L'?L('왼쪽은 파이가 보는 쪽에서 왼쪽이에요. 파이처럼 서서 돌아 봐요.','Left means Py’s own left. Stand like Py and turn.'):L('오른쪽은 파이가 보는 쪽에서 오른쪽이에요. 파이처럼 서서 돌아 봐요.','Right means Py’s own right. Stand like Py and turn.'))+(full?' '+L(`이번에는 ${{E:'→',N:'↑',W:'←',S:'↓'}[s.right]} 방향이에요.`,`This time it’s ${{E:'→',N:'↑',W:'←',S:'↓'}[s.right]}.`):'')}
+ if(x!=null&&/"/.test(String(x))&&!/"/.test(s.right))return L('따옴표는 ‘이건 글자예요’라고 컴퓨터에게 알려 주는 표시예요. 화면에는 안 나와요.','The quote marks only tell the computer “this is text”. They don’t show on the screen.');
  if(/\./.test(s.right)&&s.num&&x!=null&&Number(x)===Number(s.right))return L('`/` 나누기의 답은 소수라서 뒤에 .0이 붙어요.','The answer of `/` is a decimal, so it ends in .0.');
- if(s.how==='for'){const o=s.over;if(o.t==='range'){const src=hdCode(o.src);
+ if(s.how==='for'){const o=s.over,more=x==='none'?L('아직 남아 있어요. ','There is still some left. '):'';if(more&&!full)return more+(o.t==='range'?L(`${hdCode(o.src)} 코드는 끝 숫자 바로 앞까지 세요.`,`${hdCode(o.src)} counts up to just before the end number.`):L(`${hdCode(o.src)}에서 ${hdN(s.nth+1)} 것을 꺼낼 차례예요.`,`It’s time to take the ${hdN(s.nth+1)} thing from ${hdCode(o.src)}.`));if(o.t==='range'){const src=hdCode(o.src);
    if(!s.nth)return o.a===0?(full?L(`${src} 코드는 0부터 세요.`,`${src} counts from 0.`):String(x)==='1'?L(`${src} 코드는 1부터 세지 않아요. 더 앞의 수부터 세요.`,`${src} doesn’t start from 1. It starts one earlier.`):L(`${src} 코드에는 끝 숫자만 있어요. 그럴 때는 어떤 수부터 셀까요?`,`${src} only gives the end number. Which number does it start from then?`)):L(`${src} 코드는 괄호 안의 첫 번째 수부터 시작해요.`,`${src} starts with the first number in the brackets.`)+res();
    const was=o.a+(s.nth-1)*o.c;return (o.c===1?L(`방금 ${hdCode(name)} 상자에는 ${was} 값이 있었어요. 이제 그다음 수예요.`,`The box ${hdCode(name)} had ${was}. Now it gets the next number.`):o.c<0?L(`방금 ${was} 값이었어요. ${-o.c}만큼 거꾸로 세요.`,`It was ${was}. Count back by ${-o.c}.`):L(`방금 ${was} 값이었어요. ${o.c}씩 뛰어 세요.`,`It was ${was}. Count up by ${o.c}.`))+res()}
   return L(`\`for\` 반복은 ${hdCode(o.src)}에서 앞에서부터 하나씩 꺼내요. 이번에는 ${hdN(s.nth+1)} 것이에요.`,`\`for\` takes one thing at a time from ${hdCode(o.src)}, from the front. This time it’s the ${hdN(s.nth+1)}.`)+res()}
@@ -6188,19 +6234,21 @@ function hdWhy(s,x,n,tr){const v=s.val,name=s.at?s.at.name:'',full=n>=2,sum=()=>
  return pre+(s.how==='ret'?L('`return` 오른쪽을 계산해요: ','Work out what comes after `return`: '):s.t==='out'?L('괄호 안을 먼저 계산해요: ','Work out the brackets first: '):L('`=` 오른쪽을 먼저 계산해요: ','Work out the right side of `=` first: '))+sum()+'.'+(/\.get\(/.test(v.src||'')?' '+L('`get` 명령은 열쇠가 있으면 그 값을, 없으면 뒤에 적힌 값을 줘요.','`get` gives the value for the key, or the one written after it if there is no key.'):'')+res()}
 function hdAsk(s,i){const name=s.at?hdCode(s.at.t==='key'?`${s.at.name||s.at.box}["${s.at.key}"]`:s.at.name):'';switch(s.t){
  case 'line':return s.why.k==='start'?L('컴퓨터가 맨 먼저 할 줄을 눌러요.','Tap the line the computer runs first.'):L('그다음에 할 줄을 눌러요.','Tap the line that runs next.');
- case 'val':return s.how==='ret'?L(`${hdCode(s.fn+'()')} 카드가 돌려주는 값은?`,`What does ${hdCode(s.fn+'()')} give back?`):s.boxed?L('`=` 오른쪽부터 계산해요. 어떤 값이 될까요?','Work out the right side of `=` first. What is it?'):L(`${name} 상자에 들어갈 값은?`,`What goes into the box ${name}?`);
+ case 'ask':return L(`${hdCode(s.src)}, 참일까요, 거짓일까요?`,`${hdCode(s.src)}: True or False?`);
+ case 'none':case 'val':return s.how==='for'&&s.first||s.t==='none'?s.to||s.at?L(`${hdCode((s.to||s.at).name)} 상자에 이번에는 무엇이 들어갈까요?`,`What goes into the box ${hdCode((s.to||s.at).name)} this time?`):L('이번에 꺼낼 것이 있나요?','Is there anything to take?'):s.how==='ret'?L(`${hdCode(s.fn+'()')} 카드가 돌려주는 값은?`,`What does ${hdCode(s.fn+'()')} give back?`):s.boxed?L('`=` 오른쪽부터 계산해요. 어떤 값이 될까요?','Work out the right side of `=` first. What is it?'):L(`${name} 상자에 들어갈 값은?`,`What goes into the box ${name}?`);
  case 'box':return L('이 값을 어느 상자에 넣을까요? 상자를 눌러요.','Which box does it go in? Tap the box.');
  case 'out':return s.build?L('화면에 나올 글자를 순서대로 놓아요.','Lay down what the screen shows, in order.'):s.n>1?L(`화면에 나올 ${hdN(s.i+1)} 값은?`,`What is the ${hdN(s.i+1)} thing on the screen?`):L('화면에 무엇이 나올까요?','What does the screen show?');
  case 'car':return s.op==='add'?L(`새 칸 ${hdCode(s.x)}, 앞과 뒤 어디에 붙을까요?`,`A new car ${hdCode(s.x)}: front or back?`):s.op==='set'?L(`어느 칸이 ${hdCode(s.x)} 값으로 바뀔까요?`,`Which car changes to ${hdCode(s.x)}?`):L('어느 칸이 빠져나갈까요?','Which car leaves?');
  case 'bag':return L(`${hdCode(s.x)} 스티커를 넣으면 어떻게 될까요?`,`What happens when ${hdCode(s.x)} is added?`);
  case 'go':return s.bump?L('파이가 어느 칸으로 가려고 할까요?','Which square does Py try to go to?'):L('파이가 갈 칸을 눌러요.','Tap the square Py goes to.');
  case 'turn':return L('돌고 나면 파이는 어느 쪽을 볼까요?','Which way does Py look after the turn?')}}
+// whose slot: a.food, b.food (self while the object has no name yet)
+const hdWhose=s=>{if(s.at.t!=='o')return '';const o=(s.m&&s.m.g||[]).find(([k,v])=>v.t==='obj'&&v.id===s.at.id);return (o?o[0]:'self')+'.'};
 // what a step did, short (for Py's notes and the replay)
-const hdDid=s=>{switch(s.t){case 'val':return s.how==='ret'?`↩ ${hdCode(hdText(s.right))}`:`📦 ${hdCode(s.at.t==='key'?`${s.at.name}["${s.at.key}"]`:s.at.name)} ← ${hdCode(hdText(s.right))}`;case 'out':return `🖥️ ${hdCode(hdText(s.right))}`;case 'car':return s.op==='add'?`🚃 ${hdCode(s.x)} → ${s.right==='back'?L('맨 뒤','back'):L('맨 앞','front')}`:s.op==='set'?`🚃 ${L(`${s.right}번 칸`,`car ${s.right}`)} ← ${hdCode(s.x)}`:`🚃 ${L(`${s.right}번 칸이 빠짐`,`car ${s.right} leaves`)}`;
+const hdDid=(s,tr)=>{switch(s.t){case 'ask':return `❓ ${hdCode(s.sub||s.src)} → ${hdCode(s.right)}`;case 'none':return `⛔ ${L('더 없음','no more')}`;case 'val':return s.how==='ret'?`↩ ${hdCode(hdText(s.right))}`:`📦 ${hdCode(s.at.t==='key'?`${s.at.name}["${s.at.key}"]`:hdWhose(s)+s.at.name)} ← ${hdCode(hdText(s.right))}`;case 'out':return `🖥️ ${hdCode(hdText(s.right))}`;case 'car':return s.op==='add'?`🚃 ${hdCode(s.x)} → ${s.right==='back'?L('맨 뒤','back'):L('맨 앞','front')}`:s.op==='set'?`🚃 ${L(`${s.right}번 칸`,`car ${s.right}`)} ← ${hdCode(s.x)}`:`🚃 ${L(`${s.right}번 칸이 빠짐`,`car ${s.right} leaves`)}`;
  case 'bag':return `👝 ${hdCode(s.x.replace(/\u200b/g,''))} ${s.right==='new'?L('새로 들어감','goes in'):L('벌써 있음','already there')}`;case 'go':return s.bump?'💥':L('한 칸 감','one square');case 'turn':{const a={E:'→',N:'↑',W:'←',S:'↓'}[s.right];return L(`${a} 쪽을 봄`,`looks ${a}`)};
- default:return s.a==='forend'?L('반복 끝','loop over'):s.a==='coll'?`📦 ${hdCode(s.at.name)} ← ${L('적힌 그대로','as written')}`:s.a==='eat'?'😋 🍎':s.a==='say'?'💬':''}};
-const hdAuto=s=>{switch(s.a){case 'forend':return s.over==='range'?L('range가 셀 수가 더 없어요. 반복이 끝났어요!','range has no numbers left. The loop is over!'):L('꺼낼 것이 더 없어요. 반복이 끝났어요!','Nothing is left to take. The loop is over!');
- case 'coll':return s.ty==='obj'?L('쿠키가 완성돼서 상자에 담겼어요.','The new cookie goes in the box.'):s.ty==='set'?L('세트를 담아요. 똑같은 것은 하나만 남아요.','The set goes in. Only one of each stays.'):L('적힌 그대로 상자에 담아요.','It goes in the box just as it’s written.');
+ default:return s.a==='coll'?`📦 ${hdCode(s.at.name)} ← ${L('적힌 그대로','as written')}`:s.a==='eat'?'😋 🍎':s.a==='say'?'💬':''}};
+const hdAuto=s=>{switch(s.a){case 'coll':return s.ty==='obj'?L('쿠키가 완성돼서 상자에 담겼어요.','The new cookie goes in the box.'):s.ty==='set'?L('세트를 담아요. 똑같은 것은 하나만 남아요.','The set goes in. Only one of each stays.'):L('적힌 그대로 상자에 담아요.','It goes in the box just as it’s written.');
  case 'call':return L(`${hdCode(s.fn==='__init__'?'__init__':s.fn+'()')} 카드를 불러요!`,`Call ${hdCode(s.fn==='__init__'?'__init__':s.fn+'()')}!`);case 'fnend':return L('카드의 줄을 다 해서 부른 곳으로 돌아가요.','The function is done. Back to where it was called.');case 'ret':return L('만든 것을 부른 곳으로 돌려줘요.','It hands the result back.');
  case 'eat':return L('냠! 사과를 먹었어요.','Yum! Py ate the apple.');case 'say':return `💬 ${s.ev.s}`;case 'err':return '🐞 '+L(s.ko,s.en)+' '+L('여기서 멈춰요.','It stops here.');default:return ''}};
 // ---------------------------------------------------------------- the full-screen table: code, boxes, screen and the tray under the thumb
@@ -6216,9 +6264,9 @@ document.addEventListener('keydown',e=>{if(!HD||CUR)return;if(e.key==='Escape'){
 // said aloud, a sum must keep its signs: the shared reader drops the marks inside code, so `5 + 1` would be “5 1”
 const HD_OPS={'>=':['보다 크거나 같다','is at least'],'<=':['보다 작거나 같다','is at most'],'==':['같다','equals'],'!=':['다르다','is not'],'>':['보다 크다','is greater than'],'<':['보다 작다','is less than']};
 const HD_SIGN={'+':['더하기','plus'],'-':['빼기','minus'],'*':['곱하기','times'],'/':['나누기','divided by'],'//':['나누기','divided by'],'%':['퍼센트','percent']};
-function hdSpoken(t){return String(t).replace(/`([^`]+)`/g,(m,c)=>{if(/^-\d/.test(c))return L('마이너스 ','minus ')+c.slice(1);if(!/ (>=|<=|==|!=|>|<|\+|-|\*|\/\/?|%) /.test(c))return m;
+function hdSpoken(t){return String(t).replace(/`([^`]+)`/g,(m,c)=>{if(/^-[\d.]+$/.test(c))return L('마이너스 ','minus ')+c.slice(1);if(!/ (>=|<=|==|!=|>|<|\+|-|\*|\/\/?|%) /.test(c))return m;
   let x=c.split(/( and | or )/).map(y=>y.replace(/^(.*?) (>=|<=|==|!=|>|<) (.*)$/,(z,a,o,b)=>LANG==='en'?`${a} ${HD_OPS[o][1]} ${b}`:/^보다/.test(HD_OPS[o][0])?`${a}, ${b}${HD_OPS[o][0]}`:`${a}, ${b}, ${HD_OPS[o][0]}`)).join('');
-  return x.replace(/ (\+|-|\*|\/\/?|%) /g,(z,o)=>' '+L(...HD_SIGN[o])+' ').replace(/["'()[\]{}]/g,' ').replace(/[._]/g,' ')}).replace(/ → /g,', ')}
+  return x.replace(/ (\+|-|\*|\/\/?|%) /g,(z,o)=>' '+L(...HD_SIGN[o])+' ').replace(/(^|[\s(,])-(?=\d)/g,(z,a)=>a+L('마이너스 ','minus ')).replace(/["'()[\]{}]/g,' ').replace(/[._]/g,' ')}).replace(/ → /g,', ')}
 const hdSay=(t,o)=>say(hdSpoken(t),o);
 const hdFace=mood=>pySVG(mood,{cls:'small'});
 const hdBubble=(text,mood='happy',cls='')=>`<div class="hd-bub ${cls}">${hdFace(mood)}<div><p>${rich(text)}</p></div><button type="button" class="hd-spk" data-k="say" aria-label="${L('다시 듣기','Hear again')}">🔊</button></div>`;
@@ -6247,15 +6295,16 @@ function hdPlay(o){const tr=o.tr,st={i:o.from||0,n:0,hand:null,build:[],pad:'',b
  const q=c=>h.querySelector(c),cur=()=>tr.steps[st.i];
  const kindOf=s=>s.t==='val'?'val-'+(s.how==='for'||s.how==='ret'?s.how:'set'):s.t;
  // the first time a kind of move is met, the right place glows and the words say what to do
- const fresh=s=>!o.demo&&!H.k[kindOf(s)];
+ const fresh=s=>!o.demo&&!o.second&&!H.k[kindOf(s)];   // in a second chance and in mending nothing glows by itself: this step may be the very answer that was asked
  function lineAt(){for(let k=st.i;k>=0;k--){const s=tr.steps[k];if(k<st.i&&s.t==='line')return s.right;if(k===st.i&&s.t!=='line')return s.line}return 0}
- function draw(x={}){const s=cur(),lineTurn=s&&s.t==='line'&&!x.done&&!o.demo&&!st.fast,now=x.at!=null?x.at:lineTurn||s&&s.t==='line'?(st.i>0?lineAt():0):s?s.line:0,m=x.m||(s?s.pre:tr.steps[to].m),glow=x.glow;
+ function draw(x={}){const s=cur(),lineTurn=s&&s.t==='line'&&!x.done&&!o.demo&&!st.fast,now=x.at!=null?x.at:lineTurn||s&&s.t==='line'?(st.i>0?lineAt():0):s?s.line:0,m=x.m||(s?s.pre:tr.steps[to].m),glow=x.glow??(st.mark&&s&&s.t==='line'?s.right:undefined);
   const sc=q('.hd-code'),top=sc.scrollTop;sc.innerHTML=codeHTML(tr.code,{cur:now,cls:lineTurn?'tappable':''});sc.querySelectorAll('.cl').forEach(l=>{const n=+l.dataset.ln,k=HAND.lineKind(tr.lines[n-1]);if(!tr.lines[n-1].trim()){l.classList.add('blank');return}if(lineTurn){l.setAttribute('role','button');l.tabIndex=0}if(glow===n)l.classList.add('nextg');if(n===now)l.insertAdjacentHTML('beforeend',`<span class="hd-py ${x.bad?'no':''}">${hdFace(x.bad?'oops':'happy')}</span>`)});sc.scrollTop=top;
   const c=sc.querySelector('.cl.cur');if(c&&sc.scrollHeight>sc.clientHeight+4){const r=c.offsetTop,vis=sc.clientHeight;if(r-46<sc.scrollTop||r+92>sc.scrollTop+vis)sc.scrollTop=Math.max(0,r-vis/2+22)}
   const gl=typeof glow==='number'&&glow>0&&sc.querySelector(`.cl[data-ln="${glow}"]`);if(gl&&(gl.offsetTop<sc.scrollTop||gl.offsetTop+gl.offsetHeight>sc.scrollTop+sc.clientHeight-8))sc.scrollTop=Math.max(0,gl.offsetTop-sc.clientHeight/2+22);more()
+  if(s&&st.mark)hdMark(sc,HAND.frag(tr,s));
   q('.hd-bar i').style.width=100*st.n/Math.max(1,total)+'%';
   const g=q('.hd-g');if(tr.grid){const wide=innerWidth>innerHeight&&innerWidth>=600;g.innerHTML=hdGarden(tr,x.after?st.i+1:st.i,{w:Math.min(420,(wide?h.querySelector('.hd-right').clientWidth:innerWidth)-28),hh:wide?Math.max(120,innerHeight-250):Math.max(96,innerHeight-q('.hd-left').offsetHeight-280),pick:s&&s.t==='go'&&!x.done&&!o.demo&&!st.fast,at:x.xy,d:x.d,glow})}else g.innerHTML='';
-  const pickBox=s&&s.t==='box'&&!x.done&&!o.demo&&!st.fast;q('.hd-boxes').innerHTML=tr.grid?'':hdBoxes(tr,m,{i:st.i,pick:pickBox?HAND.boxOpts(tr,s):null,bad:x.badBox,pop:x.pop,glow:s&&s.t==='val'&&s.at&&!s.boxed&&!x.done?HAND.boxKey(s.at):null});if(glow&&pickBox){const b=[...h.querySelectorAll('[data-box]')].find(b=>b.dataset.box===glow);if(b)b.classList.add('nextg')}
+  const pickBox=s&&s.t==='box'&&!x.done&&!o.demo&&!st.fast;q('.hd-boxes').innerHTML=tr.grid?'':hdBoxes(tr,m,{i:st.i,pick:pickBox?HAND.boxOpts(tr,s):null,bad:x.badBox,pop:x.pop,glow:s&&(s.t==='val'&&s.at&&!s.boxed||s.to)&&!x.done?HAND.boxKey(s.to||s.at):null});if(glow&&pickBox){const b=[...h.querySelectorAll('[data-box]')].find(b=>b.dataset.box===glow);if(b)b.classList.add('nextg')}
   const base=x.out!=null?x.out:s?s.outPre:tr.out,scr=q('.hd-out'),any=tr.steps.some(z=>z.t==='out');scr.classList.toggle('hidden',!any);const live=s&&s.t==='out'&&!x.done;
   scr.innerHTML=`<small>🖥️ ${L('화면','Screen')}</small>${esc(base)}${live?esc(s.sep||''):''}${x.badOut!=null?`<u class="bad">${esc(x.badOut)}</u>`:live&&!o.demo&&!st.fast?`<u>${st.build.length?esc(st.build.join('')):'&nbsp;&nbsp;'}</u>`:''}`;scr.scrollTop=scr.scrollHeight}
  // a ▾ at the edge while more lines of code wait below
@@ -6266,37 +6315,38 @@ function hdPlay(o){const tr=o.tr,st={i:o.from||0,n:0,hand:null,build:[],pad:'',b
  const left=()=>moves.slice(st.i).filter(Boolean).length;
  // once every line still to come has been done by hand, Py can do the rest of the rounds
  const canRest=()=>!o.demo&&left()>=5&&st.n>=5&&tr.steps.slice(st.i,to+1).every(s=>s.t!=='line'||!s.right||st.seen.has(s.right));
- function tray(s,glow){const T_=q('.hd-tray'),rest=canRest()?`<button type="button" class="hd-help rest" data-k="rest">⏩ ${L('나머지는 파이가 해요','Py does the rest')}</button>`:'',g=v=>glow!=null&&String(v)===String(glow)?'nextg':'';let b='';
+ function tray(s,glow){const T_=q('.hd-tray'),rest=canRest()?`<button type="button" class="hd-help rest" data-k="rest">⏩ ${L('나머지는 파이가 해요','Py does the rest')}</button>`:'',g=v=>glow!=null&&String(v)===String(glow)?'nextg':'';let b='';const no=s.t==='none'||s.how==='for'&&s.first?`<button type="button" class="btn ghost hd-none ${g('none')}" data-v="none">⛔ ${L('더 없어요','No more')}</button>`:'';
   if(s.t==='line')b=`<button type="button" class="btn ghost hd-end ${glow===0?'nextg':''}" data-v="0">🏁 ${L('더 할 줄이 없어요','No line left')}</button>`;
   else if(s.mode==='num')b=`<div class="hd-nums">${[...Array(12).keys()].map(n=>`<button type="button" class="hd-num ${g(n)}" data-v="${n}">${n}</button>`).join('')}</div>`;
   else if(s.mode==='pad')b=`<div class="hd-pad"><span class="hd-made">${esc(st.pad)||'·'}</span>${['1','2','3','4','5','6','7','8','9','0',...(tr.neg?['-']:[]),...(tr.dot?['.']:[])].map(n=>`<button type="button" class="hd-num" data-k="${n}">${n==='-'?'−':n}</button>`).join('')}<button type="button" class="hd-num" data-k="del" aria-label="${L('지우기','Delete')}">⌫</button><button type="button" class="btn hd-put" data-k="put" ${st.pad?'':'disabled'}>${L('넣기','Put it')}</button></div>`;
   else if(s.mode==='tiles')b=`<div class="hd-tiles">${s.tiles.map(x=>`<button type="button" class="hd-tile ${s.build?(glow!=null&&x===s.val.parts.filter(Boolean)[st.build.length]?'nextg':''):g(x)}" ${s.build?`data-p="${esc(x)}"`:`data-v="${esc(x)}"`}>${hdTile(x,s.q&&s.q.includes(x))}</button>`).join('')}</div>${s.build?`<div class="hd-row2"><button type="button" class="btn ghost small" data-k="undo" ${st.build.length?'':'disabled'}>↩ ${L('하나 빼기','Take one back')}</button><button type="button" class="btn small ${glow!=null&&st.build.join('')===s.right?'nextg':''}" data-k="lay" ${st.build.length?'':'disabled'}>✓ ${L('다 놓았어요','That’s all')}</button></div>`:''}`;
+  else if(s.t==='ask')b=`<div class="hd-tiles"><button type="button" class="btn ghost ${g('True')}" data-v="True">⭕ ${L('참 True','True')}</button><button type="button" class="btn ghost ${g('False')}" data-v="False">❌ ${L('거짓 False','False')}</button></div>`;
   else if(s.t==='box')b=`<div class="hd-hold">🖐️ <b class="hd-tile">${hdTile(s.x,((tr.steps[st.i-1]||{}).q||[]).includes(s.x))}</b></div>`;
   else if(s.t==='car'){const v=(s.pre.l||[]).concat(s.pre.g).find(x=>x[0]===s.name)[1],cars=v.items.map((x,i)=>s.op==='add'?`<span class="hd-car">${valHTML(x)}<small>${i}</small></span>`:`<button type="button" class="hd-car ${g(i)}" data-v="${i}">${valHTML(x)}<small>${i}</small></button>`).join(''),plus=(k,t)=>`<button type="button" class="hd-car add ${g(k)}" data-v="${k}">＋<small>${t}</small></button>`;b=`<div class="hd-train">${s.op==='add'?plus('front',L('맨 앞','front')):'🚂'}${cars}${s.op==='add'?plus('back',L('맨 뒤','back')):''}</div>`}
   else if(s.t==='bag')b=`<div class="hd-tiles"><button type="button" class="btn ghost ${g('new')}" data-v="new">✨ ${L('새로 들어가요','It goes in')}</button><button type="button" class="btn ghost ${g('same')}" data-v="same">🫧 ${L('벌써 있어요','Already there')}</button></div>`;
   else if(s.t==='turn')b=`<div class="hd-turns">${[['W','←',L('왼쪽','left')],['N','↑',L('위쪽','up')],['S','↓',L('아래쪽','down')],['E','→',L('오른쪽','right')]].map(([k,a,t])=>`<button type="button" class="hd-num ${g(k)}" data-v="${k}" aria-label="${t}">${a}</button>`).join('')}</div>`;
-  T_.innerHTML=(o.demo?`<button type="button" class="btn wide" data-k="next">${L('다음','Next')} ▶</button>`:b+`<div class="hd-help2">${help()}${rest}</div>`)}
- function step(){if(!HD||HD.h!==h)return;st.build=[];st.pad='';st.busy=false;const s=cur();if(!s||st.i>to)return finish();
+  T_.innerHTML=(o.demo?`<button type="button" class="btn wide" data-k="next">${L('다음','Next')} ▶</button>`:b+no+`<div class="hd-help2">${help()}${rest}</div>`)}
+ function step(){if(!HD||HD.h!==h)return;st.mark=false;st.build=[];st.pad='';st.busy=false;const s=cur();if(!s||st.i>to)return finish();
   if(s.t==='auto'){st.busy=true;const words=hdAuto(s);draw({done:true,m:s.pre});if(!words||st.fast&&s.a!=='err'){HD.later(()=>{st.i++;step()},st.fast?120:60);return}
-   tell(words,s.a==='err'?'oops':'wow',s.a==='err'||s.a==='forend');q('.hd-tray').innerHTML=o.demo||s.a==='err'?`<button type="button" class="btn wide" data-k="on">${L('다음','Next')} ▶</button>`:'';HD.later(()=>draw({done:true,m:s.m,out:s.out,after:true}),350);if(!o.demo&&s.a!=='err')HD.later(()=>{st.i++;step()},s.a==='forend'?1900:1250);return}
+   tell(words,s.a==='err'?'oops':'wow',s.a==='err');q('.hd-tray').innerHTML=o.demo||s.a==='err'?`<button type="button" class="btn wide" data-k="on">${L('다음','Next')} ▶</button>`:'';HD.later(()=>draw({done:true,m:s.m,out:s.out,after:true}),350);if(!o.demo&&s.a!=='err')HD.later(()=>{st.i++;step()},1250);return}
   if(st.fast){st.busy=true;draw();HD.later(()=>good(s,true),260);return}
   if(o.demo){draw();tell(hdTeach(s),'happy');tray(s);return}
   const f=fresh(s),gl=f?(s.t==='box'?s.right:s.t==='line'?s.right:s.right):null;st.glow=f;draw({glow:gl});tray(s,gl);tell((f?hdHow(s)+' ':'')+hdAsk(s),'think',f||st.n<2);
   if(st.miss===0&&st.n===0&&o.sub)st.said=o.sub}
  // the first time: what this kind of move is
  function hdHow(s){return {line:L('반짝이는 줄이에요.','It’s the glowing line.'),'val-set':L('상자에 넣을 값을 만들어요. 반짝이는 것을 눌러요.','Make the value for the box. Tap the glowing one.'),'val-for':L('`for` 반복은 돌 때마다 상자에 새 값을 넣어요.','Each time round, `for` puts a new value in the box.'),'val-ret':L('`return` 값은 부른 곳으로 돌아가요.','A `return` value goes back to where it was called.'),
-   box:L('반짝이는 상자예요.','It’s the glowing box.'),out:L('`print` 명령은 화면에 보여 줘요.','`print` shows something on the screen.'),car:L('기차 칸은 0번부터 세요.','Count the cars from 0.'),bag:L('세트는 똑같은 것을 하나만 가져요.','A set keeps only one of each.'),go:L('`move()` 명령은 보는 쪽으로 한 칸이에요.','`move()` is one square forward.'),turn:L('도는 명령은 제자리에서 방향만 바꿔요.','A turn only changes the direction.')}[kindOf(s)]||''}
+   ask:L('상자의 값을 넣어서 물어봐요.','Put in the values from the boxes and see.'),none:L('`for` 반복은 돌 때마다 하나씩 꺼내요.','`for` takes one thing each time round.'),box:L('반짝이는 상자예요.','It’s the glowing box.'),out:L('`print` 명령은 화면에 보여 줘요.','`print` shows something on the screen.'),car:L('기차 칸은 0번부터 세요.','Count the cars from 0.'),bag:L('세트는 똑같은 것을 하나만 가져요.','A set keeps only one of each.'),go:L('`move()` 명령은 보는 쪽으로 한 칸이에요.','`move()` is one square forward.'),turn:L('도는 명령은 제자리에서 방향만 바꿔요.','A turn only changes the direction.')}[kindOf(s)]||''}
  // in the first showing Py says what it does and why
- function hdTeach(s){if(s.t==='line')return hdWhyLine(s,null,tr)+' '+(s.right?L(`${s.right}번째 줄을 해요.`,`Run line ${s.right}.`):'');if(s.t==='box')return hdWhy(s,null,2,tr);return hdWhy(s,null,2,tr)}
+ function hdTeach(s){if(s.t==='line')return hdWhyLine(s,null,tr)+' '+(s.right?L(`${s.right}번째 줄을 해요.`,`Run line ${s.right}.`):'');return hdWhy(s,null,0,tr)}
  function keyNote(ok,x){const s=cur();if(st.i===st.key&&st.keyOk===null){st.keyOk=st.glow?null:ok;if(st.glow)st.key=-1;if(!ok)st.first={s,x}}}
- function good(s,silent){st.busy=true;const k=kindOf(s);if(!silent){if(!H.k[k]){H.k[k]=1;save(true)}keyNote(true);sfx(s.t==='line'?'step':s.t==='out'?'print':s.t==='go'?'move':s.t==='turn'?'turn':'tile')}st.n++;st.wrongs=0;if(s.t==='line'&&s.right&&!silent)st.seen.add(s.right);
+ function good(s,silent){st.busy=true;const k=kindOf(s);if(!silent){if(!H.k[k]&&!o.second){H.k[k]=1;save(true)}keyNote(true);sfx(s.t==='line'?'step':s.t==='out'?'print':s.t==='go'?'move':s.t==='turn'?'turn':'tile')}st.n++;st.wrongs=0;if(s.t==='line'&&s.right&&!silent)st.seen.add(s.right);
   const nx=tr.steps[st.i+1];draw({done:true,at:s.t==='line'?s.right:null,m:s.m,out:s.out,after:true,pop:s.at?HAND.boxKey(s.at):null});if(!silent||st.fast)q('.hd-tray').innerHTML='';HD.later(()=>{st.i++;step()},st.fast?200:s.t==='line'?230:s.boxed?120:420)}
- function wrong(s,x){st.miss++;st.wrongs=(st.wrongs||0)+1;keyNote(false,x);st.busy=true;sfx('oops');const v=t=>({t:s.num||/^-?\d+$/.test(t)&&s.mode!=='tiles'?'int':s.q&&s.q.length&&!s.q.includes(t)?'name':'str',r:t});
+ function wrong(s,x){st.miss++;st.wrongs=(st.wrongs||0)+1;st.mark=st.wrongs>=2;keyNote(false,x);st.busy=true;sfx('oops');const v=t=>({t:s.num||/^-?\d+$/.test(t)&&s.mode!=='tiles'?'int':s.q&&s.q.length&&!s.q.includes(t)?'name':'str',r:t});
   // Py really does it, for a moment
-  if(s.t==='line'&&x)draw({at:x,bad:true,done:true});else if(s.t==='val'&&s.at&&s.at.t!=='key'&&!s.boxed)draw({badBox:{key:HAND.boxKey(s.at),v:v(x)},done:true,bad:true});else if(s.t==='box')draw({badBox:{key:x,v:s.x!=null?v(s.x):null},done:true});else if(s.t==='out')draw({badOut:(s.sep||'')+hdText(x)});else if(s.t==='go')draw({xy:x.split(',').map(Number),done:true});else if(s.t==='turn')draw({d:x,done:true});
+  if(s.t==='line'&&x)draw({at:x,bad:true,done:true});else if((s.t==='val'&&s.at&&s.at.t!=='key'&&!s.boxed||s.to)&&x!=='none')draw({badBox:{key:HAND.boxKey(s.to||s.at),v:v(x)},done:true,bad:true});else if(s.t==='box')draw({badBox:{key:x,v:s.x!=null?v(s.x):null},done:true});else if(s.t==='out')draw({badOut:(s.sep||'')+hdText(x)});else if(s.t==='go')draw({xy:x.split(',').map(Number),done:true});else if(s.t==='turn')draw({d:x,done:true});else if(st.mark)draw();
   tell(hdWhy(s,x,st.wrongs,tr),'oops',true,'why');HD.later(()=>{st.build=[];st.pad='';st.busy=false;draw();tray(s);if(st.wrongs>=2){const b=q('.hd-help');if(b)b.classList.add('nextg')}},s.t==='line'?1000:1200)}
  function answer(x){const s=cur();if(st.busy||!s||!HAND.isMove(s))return;hush();HAND.same(s,x)?good(s):wrong(s,x)}
- function showOne(){const s=cur();if(st.busy||!HAND.isMove(s))return;st.shown++;keyNote(false,null);st.first=st.first||{s,x:null};st.busy=true;sfx('tap');const gl=s.right;draw({glow:gl});tray(s,gl);q('.hd-help2').innerHTML=`<button type="button" class="btn wide" data-k="ok">${L('알겠어요','Got it')} ▶</button>`;tell(s.t==='line'?hdTeach(s):hdWhy(s,null,2,tr),'happy');}
+ function showOne(){const s=cur();if(st.busy||!HAND.isMove(s))return;st.shown++;keyNote(false,null);st.first=st.first||{s,x:null};st.busy=true;sfx('tap');const gl=s.right;st.mark=true;draw({glow:gl});tray(s,gl);q('.hd-help2').innerHTML=`<button type="button" class="btn wide" data-k="ok">${L('알겠어요','Got it')} ▶</button>`;tell(hdTeach(s),'happy');}
  function finish(){st.i=to;draw({done:true,m:tr.steps[to].m,out:tr.steps[to].out,at:0,after:true});q('.hd-bar i').style.width='100%';const res={miss:st.miss,shown:st.shown,fast:st.fast,keyOk:st.keyOk,first:st.first,n:st.n};if(o.onDone)o.onDone(res,h,(text,mood,tr_)=>{tell(text,mood||'wow');q('.hd-tray').innerHTML=tr_||''})}
  h.addEventListener('click',e=>{const b=e.target.closest('button,[data-ln]');if(!b||!h.contains(b))return;const k=b.dataset.k,s=cur();
   if(k==='say'){sfx('tap');hdSay(st.said,{force:true});return}if(k==='close'){sfx('tap');const f=o.onClose;hdClose();if(f)f();return}
@@ -6317,7 +6367,7 @@ function hdPlay(o){const tr=o.tr,st={i:o.from||0,n:0,hand:null,build:[],pad:'',b
 let hdRz=0;window.addEventListener('resize',()=>{clearTimeout(hdRz);hdRz=setTimeout(()=>{if(HD&&HD.redraw)HD.redraw()},150)});
 // ---------------------------------------------------------------- second chance after a miss: the same code, by hand, then the question again
 const handOffer=(tr,cls='')=>tr?`<button type="button" class="btn small hd-offer ${cls}" data-a="handtry">👣 ${L('한 줄씩 직접 해 볼까요?','Try it line by line?')}</button>`:'';
-function handSecond(tr,then){if(!tr)return;hdPlay({tr,title:L('한 줄씩 직접 해 봐요','Line by line'),onClose:()=>then&&then(false),act:{again:()=>{hdClose();then&&then(true)}},
+function handSecond(tr,then){if(!tr)return;hdPlay({tr,second:true,title:L('한 줄씩 직접 해 봐요','Line by line'),onClose:()=>then&&then(false),act:{again:()=>{hdClose();then&&then(true)}},
  onDone:(res,h,end)=>{sfx('good');end(tr.err?L('여기서 멈췄어요. 이제 문제를 다시 풀어 봐요!','It stopped here. Now try the question again!'):L('끝까지 직접 해냈어요! 이제 문제를 다시 풀어 봐요.','You ran it all yourself! Now try the question again.'),'wow',`<button type="button" class="btn wide" data-k="again">${L('다시 골라 보기','Answer again')} ▶</button>`)}})}
 // ---------------------------------------------------------------- practice: programs from places already learned
 const HAND_DEMO=ws=>Math.max(...ws)>=3?{code:'x = 2\nx = x + 3\nprint(x)'}:Math.max(...ws)>=2?{code:'print(2 + 3)\nprint("2 + 3")'}:{code:'move()\nturn_left()\nmove()',grid:{map:['.....','.....','.P...','.....'],dir:'E'}};
@@ -6334,7 +6384,7 @@ const handEnd=()=>{hdClose();if(VIEW==='school')RENDER.school();else go('school'
 // one program finished: a small fixed thank-you for the first three a day
 function handPaid(p){const H=handSave(),pay=H.paid<HAND_PAY;H.n++;H.w[p.w]=(+H.w[p.w]||0)+1;if(pay){H.paid++;addXP(3);addApples(1)}if(H.paid===1&&pay&&allLearned())bumpDaily('lesson');S.today.n++;markDay();save();return pay}
 const handButtons=()=>`<div class="hd-row2"><button type="button" class="btn ghost" data-k="end">🏫 ${L('학교로','To the school')}</button><button type="button" class="btn" data-k="more">🤖 ${L('하나 더','One more')} ▶</button></div>`;
-function hdStepText(s){const f=lg=>{const w=L;const ln=lg?`Line ${s.line}`:`${s.line}번째 줄`;if(s.t==='line')return lg?(s.right?`next line: ${s.right}`:'the program ends'):(s.right?`다음 줄: ${s.right}번째 줄`:'프로그램 끝');const a=s.at?s.at.name:'';return `${ln}: ${a?a+' = ':''}${s.right}`};return lrBoth(f(0),f(1))}
+function hdStepText(s){const f=lg=>{const w=L;const ln=lg?`Line ${s.line}`:`${s.line}번째 줄`;if(s.t==='line')return lg?(s.right?`next line: ${s.right}`:'the program ends'):(s.right?`다음 줄: ${s.right}번째 줄`:'프로그램 끝');if(s.t==='ask')return `${ln}: ${s.src} = ${s.right}`;if(s.t==='none')return lg?`${ln}: no more`:`${ln}: 더 없음`;const a=s.at?s.at.name:'';return `${ln}: ${a?a+' = ':''}${s.right}`};return lrBoth(f(0),f(1))}
 function handRun(p){const tr=p.tr,key=HAND.keyStep(tr,p.w===12?tr.world:p.w),sk=LR_W[(tr.world||p.w)-1];
  hdPlay({tr,key,title:L('내가 컴퓨터','I am the computer'),onClose:handEnd,act:{end:handEnd,more:()=>handNext()},onDone:(res,h,end)=>{
   // the report counts one move of each program: the one that shows this place's idea, and only its first try
@@ -6353,21 +6403,26 @@ const OOPS={turn:['파이가 왼쪽과 오른쪽을 헷갈렸어요. 도는 쪽�
  follow:['파이가 두 상자를 함께 바꿨어요. 베낀 다음에는 서로 다른 상자예요.','Py changed both boxes. After copying, they are two separate boxes.'],
  from1:['파이가 1부터 셌어요. `range` 코드에 수가 하나면 0부터 세요.','Py counted from 1. With one number, `range` counts from 0.'],
  toend:['파이가 끝 숫자까지 셌어요. `range` 코드는 끝 숫자 바로 앞에서 멈춰요.','Py counted the end number too. `range` stops just before it.'],
- once:['파이가 한 번만 하고 반복을 끝냈어요. 들여 쓴 줄이 끝나면 `for` 줄로 돌아가야 해요.','Py stopped after one round. After the indented lines, go back to the `for` line.'],
+ once:['파이가 벌써 더 없다고 했어요. `range` 코드는 아직 셀 수가 남았어요.','Py said “no more” too soon. `range` still had numbers to count.'],
  flip:['파이가 참과 거짓을 거꾸로 보았어요. 상자의 값을 넣어서 다시 물어봐요.','Py mixed up True and False. Put in the value from the box and ask again.'],
  equal:['파이가 똑같은 수도 맞다고 했어요. `>` 기호와 `<` 기호는 같은 수일 때 거짓이에요.','Py said yes to equal numbers. `>` and `<` are False when both are the same.'],
  both:['파이가 갈림길을 두 군데나 갔어요. 맞는 곳 하나만 하고 나머지는 건너뛰어요.','Py took two branches. Only one runs; skip the rest.'],
- late:['파이가 한 바퀴를 더 돌았어요. 조건이 거짓이면 바로 멈춰요. 같은 수일 때를 잘 봐요.','Py went round once too often. The loop stops as soon as the question is False. Look at equal numbers.'],
+ late:['파이가 똑같은 수를 참이라고 해서 한 바퀴를 더 돌았어요. `>` 기호와 `<` 기호는 같은 수일 때 거짓이에요.','Py said True for equal numbers and went round once too often. `>` and `<` are False when both are the same.'],
  given:['파이가 기본값을 썼어요. 괄호에 값을 주면 준 값을 써요.','Py used the default. When a value is given in the brackets, that one is used.'],
  gave:['파이는 화면에 보여 준 것을 돌려줬다고 생각했어요. `return` 줄이 없으면 `None` 값이 돌아와요.','Py thought that showing is giving back. Without `return`, `None` comes back.'],
- outer:['파이가 바깥 상자까지 바꿨어요. 함수 안에서 만든 상자는 함수만의 것이에요.','Py changed the box outside too. A box made inside a function belongs to that function.'],
+ outer:['파이가 함수 안 상자의 값을 보여 줬어요. 함수가 끝나면 그 상자는 없어지고, 바깥 상자에는 옛 값이 그대로 있어요.','Py showed the value from the function’s own box. That box is gone when the function ends; the box outside still has its old value.'],
  car1:['파이가 칸을 1번부터 셌어요. 맨 앞 칸은 0번이에요.','Py counted the cars from 1. The first car is number 0.'],
  front:['파이가 새 칸을 맨 앞에 붙였어요. `append` 명령은 맨 뒤에 붙여요.','Py put the new car at the front. `append` adds at the back.'],
  restart:['파이가 볼 때마다 1부터 다시 셌어요. 전에 센 수에 1을 더해야 해요.','Py started again from 1 each time. Add 1 to the count so far.'],
  double:['파이가 똑같은 스티커를 또 넣었어요. 세트는 하나만 가져요.','Py put the same sticker in twice. A set keeps only one.'],
  shared:['파이가 두 쿠키를 함께 바꿨어요. 같은 틀로 찍어도 쿠키는 따로따로예요.','Py changed both cookies. Even from one cutter, each cookie is separate.']};
+// wraps a piece of a shown line in <mark>
+function hdMark(host,f){const ct=f&&host.querySelector(`.cl[data-ln="${f.line}"] .ct`);if(!ct)return;let i=ct.textContent.indexOf(f.text),n=f.text.length;if(i<0)return;const w=document.createTreeWalker(ct,NodeFilter.SHOW_TEXT),ns=[];while(w.nextNode())ns.push(w.currentNode);
+ for(let t of ns){const l=t.length;if(i<l&&n>0){if(i>0)t=t.splitText(i);if(t.length>n)t.splitText(n);n-=t.length;const m=document.createElement('mark');m.className='hd-mk';t.replaceWith(m);m.appendChild(t);i=0}else i-=l}}
+// one written row: what Py says it did there
+const hdRow=(r,tr)=>r.end?L('끝','the end'):r.fx.map(f=>hdDid(f)).filter(Boolean).join(' · ')||(/^\s*else\s*:/.test(tr.lines[r.line-1])?L('여기로 들어감','goes in here'):L('읽음','reads it'));
 function handBug(p){const tr=p.tr,sl=tr.slip,R=sl.rows,T0=HAND.rows(tr),st={ok:0,tries:0,found:false,said:'',busy:false},h=hdOpen('bug');
- const rowHTML=(r,i)=>`<button type="button" class="hd-rw ${i<st.ok?'ok':''}" data-r="${i}"><i>${i+1}</i><b>${r.end?'🏁':L(`${r.line}번째 줄`,`line ${r.line}`)}</b><span>${r.end?L('끝','the end'):r.fx.map(hdDid).filter(Boolean).map(rich).join(' · ')||(r.line&&/^\s*(if|elif|while) /.test(tr.lines[r.line-1])?L('물어봄','asks'):L('읽음','reads it'))}</span></button>`;
+ const rowHTML=(r,i)=>`<button type="button" class="hd-rw ${i<st.ok?'ok':''}" data-r="${i}"><i>${i+1}</i><b>${r.end?'🏁':L(`${r.line}번째 줄`,`line ${r.line}`)}</b><span>${rich(hdRow(r,tr))}</span></button>`;
  h.innerHTML=`<div class="hd-top"><button type="button" class="hd-x" data-k="close" aria-label="${L('닫기','Close')}">✕</button><b class="hd-t">${L('파이의 실수 찾기','Find Py’s mistake')}</b></div>
   <div class="hd-main"><div class="hd-left"><div class="hd-code still">${codeHTML(tr.code)}</div>${tr.grid?'<div class="hd-g"></div>':''}</div><div class="hd-right"><div class="hd-say" aria-live="polite"></div><div class="hd-rows"></div><div class="hd-tray"></div></div></div>`;
  const q=c=>h.querySelector(c),tell=(t,m,cls)=>{st.said=t;q('.hd-say').innerHTML=hdBubble(t,m,cls||'');hdSay(t)};
@@ -6377,13 +6432,13 @@ function handBug(p){const tr=p.tr,sl=tr.slip,R=sl.rows,T0=HAND.rows(tr),st={ok:0
  draw();garden(-1);tell(L('파이가 컴퓨터 놀이를 하고 한 일을 적었어요. 딱 한 군데에서 처음 틀렸어요. 그 걸음을 눌러요!','Py played the computer and wrote down each step. Find the step where it first went wrong and tap it!'),'think');
  function found(shown){st.found=true;st.busy=true;const r=R[sl.row];q(`[data-r="${sl.row}"]`).classList.add('bad');cur(r.line);garden(sl.row);if(!shown)sfx('good');else sfx('tap');if(!st.rec){st.rec=1;try{LR.ans(!shown&&st.tries===0,'fix',{id:'hand:fix',q:lrBoth('한 줄씩 한 일에서 처음 틀린 걸음 찾기: '+lrCode(tr.code),'Find the first wrong step in a trace: '+lrCode(tr.code)),a:lrBoth(`${sl.row+1}번째 걸음 (${r.line}번째 줄)`,`step ${sl.row+1} (line ${r.line})`)})}catch(e){}}
   tell((shown?'':L('찾았어요! ','You found it! '))+L(...OOPS[sl.id]),'wow');q('.hd-tray').innerHTML=`<button type="button" class="btn wide" data-k="mend">🔧 ${L('이 걸음을 고치기','Mend this step')} ▶</button>`}
- function mend(){hdPlay({tr,from:sl.from,to:sl.at,title:L('이 걸음을 다시 해요','Do this step again'),onClose:handEnd,onDone:(res)=>{const A=tr.grid?'':`<div class="hd-cmp"><span><small>${L('파이가 틀렸을 때','With the mistake')}</small><pre class="hd-out">${esc(sl.py.out)}</pre></span><span><small>${L('고친 다음','After mending')}</small><pre class="hd-out good">${esc(tr.out)}</pre></span></div>`;
+ function mend(){hdPlay({second:true,tr,from:sl.from,to:sl.at,title:L('이 걸음을 다시 해요','Do this step again'),onClose:handEnd,onDone:(res)=>{const A=tr.grid?'':`<div class="hd-cmp"><span><small>${L('파이가 틀렸을 때','With the mistake')}</small><pre class="hd-out">${esc(sl.py.out)}</pre></span><span><small>${L('고친 다음','After mending')}</small><pre class="hd-out good">${esc(tr.out)}</pre></span></div>`;
    const said=L('고마워요! 한 걸음을 고치니 뒤가 모두 바르게 됐어요.','Thank you! Mending one step put everything after it right.'),pay=handPaid(p);sfx('good');const h2=hdOpen('done');h2.innerHTML=`<div class="hd-top"><button type="button" class="hd-x" data-k="close" aria-label="${L('닫기','Close')}">✕</button><b class="hd-t">${L('고쳤어요!','Mended!')}</b></div><div class="hd-card">${hdBubble(said+(pay?' +1 🍎 +3 XP':''),'wow')}${tr.grid?hdGarden(tr,tr.steps.length,{w:Math.min(420,innerWidth-40),hh:innerHeight*.4}):A}<p class="hd-tip">💡 ${rich(L(...OOPS[sl.id]))}</p>${handButtons()}</div>`;
    hdSay(said);h2.addEventListener('click',e=>{const k=(e.target.closest('[data-k]')||{dataset:{}}).dataset.k;if(!k)return;sfx('tap');if(k==='say')hdSay(said,{force:true});else if(k==='more')handNext();else if(k==='close'||k==='end')handEnd()})}})}
  h.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;if(k==='close'){sfx('tap');handEnd();return}if(k==='say'){sfx('tap');hdSay(st.said,{force:true});return}if(k==='mend'){sfx('tap');mend();return}
   if(k==='hint'){st.tries++;if(st.ok<sl.row&&sl.row-st.ok>0){st.ok=Math.max(st.ok+1,Math.ceil((st.ok+sl.row)/2));sfx('tap');draw();tell(L(`${st.ok}번째 걸음까지는 모두 맞아요. 그다음부터 봐요.`,`Steps 1 to ${st.ok} are right. Look after those.`),'happy');const nx=q(`[data-r="${st.ok}"]`);if(nx&&nx.scrollIntoView)nx.scrollIntoView({block:'nearest'})}else found(true);return}
   if(b.dataset.r!=null&&!st.found){const i=+b.dataset.r,r=R[i];cur(r.line);garden(i);if(i===sl.row){found(false);return}st.tries++;sfx('oops');if(!st.rec){st.rec=1;try{LR.ans(false,'fix',{id:'hand:fix',q:lrBoth('한 줄씩 한 일에서 처음 틀린 걸음 찾기: '+lrCode(tr.code),'Find the first wrong step in a trace: '+lrCode(tr.code)),a:lrBoth(`${sl.row+1}번째 걸음 (${R[sl.row].line}번째 줄)`,`step ${sl.row+1} (line ${R[sl.row].line})`),g:lrBoth(`${i+1}번째 걸음`,`step ${i+1}`)})}catch(e){}}
-   if(i<sl.row){st.ok=Math.max(st.ok,i+1);draw();const mv=tr.steps.slice(T0[i].from,T0[i].to+1).filter(HAND.isMove),s=mv.find(s=>s.t!=='line'&&s.t!=='box')||mv[0];tell(L('그 걸음은 맞아요. ','That step is right. ')+(s?hdWhy(s,null,2,tr):''),'happy','why')}
+   if(i<sl.row){st.ok=Math.max(st.ok,i+1);draw();const mv=tr.steps.slice(T0[i].from,T0[i].to+1).filter(HAND.isMove),s=mv.find(s=>s.t!=='line'&&s.t!=='box')||mv[0];tell(L('그 걸음은 맞아요. ','That step is right. ')+(s?hdWhy(s,null,0,tr):''),'happy','why')}
    else tell(L('그 앞에서 벌써 달라졌어요. 더 위쪽 걸음을 봐요.','It had already gone wrong before that. Look further up.'),'think','why')}});
  h.__slip=sl;h.__tr=tr}
 // ================================================================ Little Coding Island · boss challenges
@@ -6750,7 +6805,7 @@ RENDER.school=()=>{markDay();refreshReqs();const d=daily();if(VMOVE&&!decoOwned(
   <span class="vmacts">${S.deco.includes(mv)?`<button type="button" class="btn small ghost" data-a="vaway">${mgW('putAway')}</button>`:''}<button type="button" class="btn small ghost" data-a="vdone">${mgW('stop')}</button></span></div>`:''}<div class="vtop card"><div class="goals">${GOALS.map(([k,n,ic,t])=>`<button type="button" class="goal ${(d[k]||0)>=n?'on':''}" data-a="goal" data-g="${k}">${ic}<b>${T(t)}</b><small>${Math.min(d[k]||0,n)}/${n}</small></button>`).join('')}
   <button type="button" class="gchest ${dailyDone()&&!d.got?'ready':''} ${d.got?'got':''}" data-a="chest" aria-label="${L('오늘의 상자','Daily chest')}">${d.got?'✅':tryPic(['pg-chest'],'🎁','gcpic')}</button></div>
   ${(()=>{const nm=nextMission();return nm?`<button class="btn wide go" type="button" data-a="mission" data-id="${nm.id}"><span>${placePic(worldOf(nm))}</span><span class="gtxt"><small>${L('이어서 배우기','Keep learning')} · ${nm.world}-${nm.idx+1} ${KIND[nm.kind][0]}${pyOpen(nm.world)?'':' '+plusB()}</small><b>${tx(nm.title)}</b></span><span>▶</span></button>`:todoBtn()})()}
-  <div class="row vrow">${reviewDue().length&&(nextMission()||todo().k!=='review')?`<button class="btn gold" type="button" data-a="review">🧠 ${L(`기억 퀴즈 ${reviewDue().length}문제`,`Memory quiz · ${reviewDue().length}`)}</button>`:''}${HAS_ML?`<button class="btn ghost" type="button" data-a="book">${tryPic(['hub-notebook'],'📒','gico')} ${L('개념 노트','Concept notebook')}</button>`:''}${typeof handStart==='function'&&handWorlds().length?`<button class="btn ghost" type="button" data-a="hand">🤖 ${L('내가 컴퓨터','I am the computer')}</button>`:''}</div></div>
+  <div class="row vrow">${reviewDue().length&&(nextMission()||todo().k!=='review')?`<button class="btn gold" type="button" data-a="review">🧠 ${L(`기억 퀴즈 ${reviewDue().length}문제`,`Memory quiz · ${reviewDue().length}`)}</button>`:''}${HAS_ML?`<button class="btn ghost" type="button" data-a="book">${tryPic(['hub-notebook'],'📒','gico')} ${L('개념 노트','Concept notebook')}</button>`:''}${typeof handStart==='function'&&handWorlds().length?`<button class="btn ghost" type="button" data-a="hand"><span class="handb"><b>🤖 ${L('내가 컴퓨터','I am the computer')}</b><small>${L('코드를 한 줄씩 직접 해 봐요','Run the code yourself')}</small></span></button>`:''}</div></div>
   ${pybCard()}${mapHTML()}
   <div class="card parent"><b>👪 ${L('어른들께','For grown-ups')}</b><p>${L('🍔 내 가게에서는 아이가 가르친 파이썬 코드대로 로봇이 요리하고, 필요한 순간(칩 칸이 모자랄 때 반복, 주문이 여러 가지일 때 조건)에 문 코치가 짧게 가르쳐요. 이곳 학교에서는 개념을 차근차근 배워요. ','🍔 In My shop, robots cook by the Python code the child teaches them, and Coach Moon teaches a short lesson the moment it’s needed (a loop when the chip runs out of lines, an if when orders differ). Here at school, ideas are learned step by step. ')}${L('진짜 파이썬 문법을 아이 눈높이로 배워요. 섬마다 한 가지 개념을 문 코치와 배우고(보고 배우기 → 빈칸 → 예측 → 버그 고치기 → 만들기), 배운 개념으로 마을 주민의 부탁(레스토랑 레시피, 놀이기구 조종)을 코드로 해결하며 써먹어요. 보스 도전과 놀이기구 미니게임도 모두 코드 읽기 연습이에요. 틀려도 벌칙이 없고, 힌트는 언제나 무료예요.','Real Python at a child’s pace. Each place teaches one idea with Coach Moon; villagers then ask for things that need that idea (restaurant recipes, running rides) so kids use it right away. Boss challenges and ride mini-games are code-reading practice too. Mistakes cost nothing and hints are always free.')}</p>${careNote('safe','진짜 요리는 꼭 어른과 함께해요. 불, 오븐, 뜨거운 기름, 칼은 어른이 다뤄요.|Cook for real only with a grown-up. Stoves, ovens, hot oil and knives are for grown-ups.')}</div>
   ${COPYRIGHT()}`;

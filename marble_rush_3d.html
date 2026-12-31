@@ -2617,8 +2617,6 @@ const MAT_NAME={steel:L('쇠구슬','steel'),glass:L('유리구슬','glass')};
 const matDot=(m,label)=>label?`<i class="matdot ${m}" role="img" aria-label="${MAT_NAME[m]}" title="${MAT_NAME[m]}"></i>`:`<i class="matdot ${m}" aria-hidden="true"></i>`;
 const matDots=h=>String(h).replace(/\u2699\uFE0F?/g,matDot('steel')).replace(/\u{1F52E}/gu,matDot('glass'));
 const matText=s=>String(s).replace(/(?:\u2699\uFE0F?|\u{1F52E})(?:→(?:\u2699\uFE0F?|\u{1F52E}))?\s?/gu,'');
-// About how many seconds each piece adds to a race in this simulation (measured headless; used only to pick a hint, never shown)
-const COST={zigzag:10.7,ramps3:9.6,honey:9,ice:6.7,wash2:4.9,tramp:4.6,ramps2b:4.1,jump:4,split:3.9,funnels3:3.9,fan:3.2,pegs:2.5,spinner:1.9,bumpers:1.6,spring:5.2,blow:4.8,well:3.6,magnet:3.4};
 // pieces where marbles bounce off things, so the same course gives a slightly different time each run
 const BUMPY=['pegs','bumpers','tramp','split','wash2','spinner','well','magnet','blow'];
 // how many spots differ between two courses: 0 = same, 1 = one piece swapped, added or removed, 2 = more
@@ -3615,29 +3613,70 @@ const PC_FAST={ice:L('얼음은 마찰이 작아서 구슬이 덜 느려져요.'
 const PC_MASS={fan:L('위로 부는 바람은 무거운 쇠구슬을 덜 붙잡아요.','The upward wind holds the heavy steel marble back less.'),blow:L('같은 바람이라도 무거운 쇠구슬은 덜 밀려요.','The same wind pushes the heavy steel marble less.'),magnet:L('자석이 쇠구슬만 끌어당겨서 드럼에 붙었다가 가요.','The magnet pulls only the steel marble, so it rides on the drum.'),spring:L('같은 용수철이 밀어도 무거운 쇠구슬은 덜 빨라져요.','The same spring gives the heavy steel marble less speed.')};
 const sqTxt=x=>sqN(Math.round(x));
 // the reason one piece took longer or shorter than another in the same place (a, b: {m, t, L})
-function bdWhy(a,b){const slower=b.t>a.t,far=Math.log(Math.max(.1,b.L)/Math.max(.1,a.L)),spd=Math.log((b.L/b.t)/(a.L/a.t)),A=pieceOf(a.m),B=pieceOf(b.m);
+const joRo=w=>{const c=String(w).charCodeAt(String(w).length-1)-44032;return c>=0&&c<11172&&c%28&&c%28!==8?'으로':'로'};
+const r1=x=>Math.round(x*10)/10;
+// a place in a course by its number and name; k = the number of pieces means the way after the last one
+const pcAt=(k,m)=>m==null?L('마지막 길','the last stretch'):L(`${k+1}번 ${pcName(m)}`,`No. ${k+1}, ${pcThe(m)},`);
+// why a piece is slow, checked against the way the marble really took there (q: {m, r: the run, k: which piece})
+function pcSlow(q){const p=pieceOf(q.m),w=(p==='bumpers'||p==='blow')&&q.r?q.r.path.filter(z=>z[3]===q.k+1):null;
+ if(w&&p==='bumpers'){let up=0;for(let i=1;i<w.length;i++)up+=Math.max(0,w[i-1][1]-w[i][1]);if(up<8)return L('범퍼를 피해 옆으로 돌아 내려가요.','It has to find its way around the bumpers.')}
+ if(w&&p==='blow'){const u=q.r.c.winds.filter(x=>x.d0)[q.r.mods.slice(0,q.k).filter(m=>m==='blow').length];if(!w.some(z=>z[0]>435&&z[1]<u.y0+160))return L('골짜기를 건너지 못하고 그물에 떨어져서, 완만한 길로 돌아가요.','It misses the far side, drops into the net and rolls along gentle shelves.')}
+ return PC_SLOW[p]}
+function bdWhy(a,b){const slower=b.t>a.t,far=Math.log(Math.max(.1,b.L)/Math.max(.1,a.L)),spd=Math.log((b.L/b.t)/(a.L/a.t)),B=pieceOf(b.m);
  if(Math.sign(far)===(slower?1:-1)&&Math.abs(far)>=Math.abs(spd)&&Math.round(a.L)!==Math.round(b.L))return slower?L(`구슬이 가는 길이 ${sqTxt(a.L)}에서 ${sqTxt(b.L)}으로 길어졌어요.`,`The marble’s path got longer: ${sqTxt(a.L)} → ${sqTxt(b.L)}.`):L(`구슬이 가는 길이 ${sqTxt(a.L)}에서 ${sqTxt(b.L)}으로 짧아졌어요.`,`The marble’s path got shorter: ${sqTxt(a.L)} → ${sqTxt(b.L)}.`);
- return slower?`${pcName(b.m)}: ${PC_SLOW[B]}`:PC_FAST[B]?`${pcName(b.m)}: ${PC_FAST[B]}`:`${pcName(a.m)}: ${PC_SLOW[A]}`}
+ return slower?`${pcName(b.m)}: ${pcSlow(b)}`:PC_FAST[B]?`${pcName(b.m)}: ${PC_FAST[B]}`:`${pcName(a.m)}: ${pcSlow(a)}`}
+// a glass and a steel drop of the same course: where the lead comes from, and why. The fixed line about the force (PC_MASS) is used only when
+// this piece really worked that way in this run; otherwise what was measured there is said
+function bdMass(g,s,mods){const n=mods.length,D=r1(g.T)-r1(s.T),d=mods.map((_,k)=>g.per[k+1]-s.per[k+1]).concat(g.per[n+1]-s.per[n+1]);
+ const most=sg=>d.reduce((b,x,k)=>x*sg>(b<0?.05:d[b]*sg)?k:b,-1),W=x=>x>0?L('쇠구슬','steel'):L('유리구슬','glass');
+ if(Math.abs(D)<.05){const a=most(1),b=most(-1);if(a<0||b<0||d[a]<.25)return L('무게가 달라도 굴러 내려오는 빠르기는 거의 같아요.','Heavy or light, marbles roll down at almost the same speed.');
+  return L(`${pcAt(a,mods[a])}에서는 쇠구슬이, ${pcAt(b,mods[b])}에서는 유리구슬이 빨랐어요. 더하면 비겨요.`,`Steel was quicker at ${pcAt(a,mods[a])} and glass at ${pcAt(b,mods[b])} so it came out even.`)}
+ const sg=Math.sign(D),k=most(sg),m=mods[k],p=m&&pieceOf(m),G=g.sq[k+1],S=s.sq[k+1],faster=S/s.per[k+1]>G/g.per[k+1],head=L(`${pcAt(k,m)}: `,`${cap(pcAt(k,m).replace(/,$/,''))}: `);
+ // a magnet: the steel marble really stayed on the drum longer than the glass one
+ const drum=x=>{const c=x.path.c.magnets[mods.slice(0,k).filter(z=>z==='magnet').length];return x.path.path.filter(z=>z[3]===k+1&&Math.hypot(z[0]-c.x,z[1]-c.y)<c.r0+3).length};
+ const early=mods.slice(0,k).some(x=>PC_MASS[pieceOf(x)]);  // before the first force, both marbles roll exactly alike
+ if(PC_MASS[p]&&(p==='fan')===(sg>0)&&faster===(sg>0)&&(p!=='magnet'||drum(s)>drum(g)))return head+PC_MASS[p];
+ const far=sg>0?S<G:G<S,win=W(sg),wL=Math.round(sg>0?S:G),lL=Math.round(sg>0?G:S),short=far&&wL!==lL&&(Math.abs(Math.log(S/G))>=Math.abs(Math.log((S/s.per[k+1])/(G/g.per[k+1])))||faster!==(sg>0));
+ if(p==='spring'&&sg>0&&short&&!early)return head+PC_MASS.spring+' '+L(`그래서 낮게 날아 더 짧은 길로 갔어요 (${sqTxt(wL)}, 유리구슬은 ${sqTxt(lL)}).`,`So it flew lower and took a shorter way (${sqTxt(wL)}, glass ${sqTxt(lL)}).`);
+ return head+(early?L('들어가는 자리와 빠르기가 달라서, ','They came in at different places and speeds, so '):'')+(short?L(`${win}이 더 짧은 길로 갔어요 (${sqTxt(wL)}, ${W(-sg)}은 ${sqTxt(lL)}).`,`${win} took a shorter way (${sqTxt(wL)}, ${W(-sg)} ${sqTxt(lL)}).`):L(`${win}이 더 빨리 지나갔어요.`,`${win} got through more quickly.`))}
+// one piece changed, but the pieces after it changed too: name those that turned the result, biggest first. own = the change at the piece
+// itself, D = the change of the whole time, ps = the other places {k, m, a, b} (seconds before and now)
+function bdRest(own,D,ps,at){const rest=D-own,sg=Math.sign(D),against=sg!==(Math.abs(own)<.05?0:Math.sign(own))&&Math.abs(rest)>=.1||Math.abs(own)<Math.abs(D)/2;
+ const all=ps.map(x=>({...x,d:r1(r1(x.b)-r1(x.a))})).filter(x=>x.d).sort((x,y)=>Math.abs(y.d)-Math.abs(x.d)),say=[];let sum=own;
+ const add=x=>{if(x){say.push(x);sum=r1(sum+x.d)}return !!x},fits=()=>sg?Math.sign(sum)===sg:Math.abs(sum)<.45;
+ if(!against)add(all.find(x=>Math.abs(x.d)>.95));
+ if(against||say.length)while(!fits()&&say.length<3&&add(all.find(x=>!say.includes(x)&&x.d*(D-sum)>0)));
+ if(against&&say.length===1&&Math.abs(sum)<Math.abs(D)/2)add(all.find(x=>!say.includes(x)&&x.d*sg>0));
+ if(!say.length)return '';const E=say.length-1;
+ return ' '+(against?L('그런데 ','But '):'')+say.map((x,i)=>{const w=pcAt(x.k,x.m),a=sec1(r1(x.a)),b=sec1(r1(x.b)),up=x.d>0;return L(`${w}${against||i||x.d*own<0?jo(w,'은','는'):'도'} ${a}에서 ${b}로 ${up?'늘었':'줄었'}${i<E?'고, ':'어요.'}`,`${i||against?w:cap(w)} went ${up?'up':'down'} from ${a} to ${b}${i<E?i===E-1?', and ':', ':'.'}`)}).join('')
+  +(fits()?'':L(' 다른 조각들도 조금씩 달라졌어요.',' The other pieces changed a little, too.'))
+  +' '+(say.some(x=>x.k<at)?L('튀는 곳에서는 아주 작은 차이로도 시간이 달라져요.','Where a marble bounces, a tiny difference can change the time.'):L('들어가는 빠르기나 자리가 바뀌어서예요.','That is because the marble came in at a new speed or place.'))}
 function bdStory(){const N=BD.last,P=BD.cmp,v=N.v,T=v.T,both=N.glass&&N.steel;
- if(both){const g=N.glass.T,s=N.steel.T;if(g==null||s==null)return {h:bdLost(),voice:strip(bdLost())};const dd=Math.round((g-s)*10)/10;let bi=-1,bd=0;N.mods.forEach((m,i)=>{const x=Math.abs(N.glass.per[i+1]-N.steel.per[i+1]);if(PC_MASS[pieceOf(m)]&&x>bd+.05){bd=x;bi=i}});
-  const head=Math.abs(dd)<.05?L('두 구슬이 같은 때 도착했어요!','Both marbles arrived together!'):dd>0?L(`쇠구슬이 ${sec1(dd)} 먼저 도착했어요!`,`Steel arrived ${sec1(dd)} earlier!`):L(`유리구슬이 ${sec1(-dd)} 먼저 도착했어요!`,`Glass arrived ${sec1(-dd)} earlier!`),why=bi<0?L('무게가 달라도 굴러 내려오는 빠르기는 거의 같아요.','Heavy or light, marbles roll down at almost the same speed.'):`${L(`${bi+1}번`,`No. ${bi+1}`)} ${pcName(N.mods[bi])}: ${PC_MASS[pieceOf(N.mods[bi])]}`;
+ if(both){const g=N.glass.T,s=N.steel.T;if(g==null||s==null)return {h:bdLost(),voice:strip(bdLost())};const dd=r1(r1(g)-r1(s));
+  const head=Math.abs(dd)<.05?L('두 구슬이 같은 때 도착했어요!','Both marbles arrived together!'):dd>0?L(`쇠구슬이 ${sec1(dd)} 먼저 도착했어요!`,`Steel arrived ${sec1(dd)} earlier!`):L(`유리구슬이 ${sec1(-dd)} 먼저 도착했어요!`,`Glass arrived ${sec1(-dd)} earlier!`),why=bdMass(N.glass,N.steel,N.mods);
   return {h:`<p class="bd-h">${esc(head)}</p>${bdBars([[matDot('glass')+L('유리','Glass'),g],[matDot('steel')+L('쇠','Steel'),s]])}<p class="bd-why">${esc(why)}</p>`,voice:head+' '+why}}
  if(T==null)return {h:bdLost(),voice:strip(bdLost())};
- const n=N.mods.length,lg=v.longest,pcs=(x,i)=>({m:x.mods[i],t:x.v.per[i+1],L:x.v.sq[i+1]});
- if(!P||P.both||P.v.T==null){const q=pcs(N,lg),avg=v.sq.slice(1,n+1).reduce((a,b)=>a+b,0)/v.per.slice(1,n+1).reduce((a,b)=>a+b,0),w=q.L/q.t<=avg||n===1?PC_SLOW[pieceOf(q.m)]:L(`구슬이 가는 길이 ${sqTxt(q.L)}이나 돼요.`,`The marble’s path there is ${sqTxt(q.L)} long.`),head=L(`${sec1(T)} 걸렸어요!`,`It took ${sec1(T)}!`),line=L(`가장 오래 걸린 곳은 ${lg+1}번 ${pcName(q.m)}, ${sec1(q.t)}.`,`No. ${lg+1}, ${pcThe(q.m)}, took the longest: ${sec1(q.t)}.`);
+ const n=N.mods.length,lg=v.longest,pcs=(x,i)=>({m:x.mods[i],t:x.v.per[i+1],L:x.v.sq[i+1],r:x.v.path,k:i});
+ if(!P||P.both||P.v.T==null){const q=pcs(N,lg),avg=v.sq.slice(1,n+1).reduce((a,b)=>a+b,0)/v.per.slice(1,n+1).reduce((a,b)=>a+b,0),w=q.L/q.t<=avg||n===1?pcSlow(q):L(`구슬이 가는 길이 ${sqTxt(q.L)}이나 돼요.`,`The marble’s path there is ${sqTxt(q.L)} long.`),head=L(`${sec1(T)} 걸렸어요!`,`It took ${sec1(T)}!`),line=L(`가장 오래 걸린 곳은 ${lg+1}번 ${pcName(q.m)}, ${sec1(q.t)}.`,`No. ${lg+1}, ${pcThe(q.m)}, took the longest: ${sec1(q.t)}.`);
   return {h:`<p class="bd-h">⏱️ ${esc(head)}</p><p class="bd-why">${esc(line)} ${esc(w)}</p>${bdKey(v)}`,voice:head+' '+line+' '+w}}
- const was=P.v.T,dd=Math.round((T-was)*10)/10,head=Math.abs(dd)<.05?L('시간이 똑같아요!','The time is the same!'):dd<0?L(`${sec1(-dd)} 빨라졌어요!`,`${sec1(-dd)} faster!`):L(`${sec1(dd)} 느려졌어요!`,`${sec1(dd)} slower!`);let line='',why='',vs='';
+ const was=P.v.T,dd=r1(r1(T)-r1(was)),head=Math.abs(dd)<.05?L('시간이 똑같아요!','The time is the same!'):dd<0?L(`${sec1(-dd)} 빨라졌어요!`,`${sec1(-dd)} faster!`):L(`${sec1(dd)} 느려졌어요!`,`${sec1(dd)} slower!`);let line='',why='',vs='';
  const i=P.at,p2=(a,b)=>`<p class="bd-vs"><b>${L(`${i+1}번`,`No. ${i+1}`)}</b> <span>${piecePic(a.m)} ${sec1(a.t)}</span> → <span>${piecePic(b.m)} <b>${sec1(b.t)}</b></span></p>`;
+ // the same piece in both drops, wherever it stands now; the last one is the way after the pieces
+ const here=k=>P.how==='swap'||P.how==='lv'?k:P.uid.indexOf(N.uid[k]),rest=N.mods.map((m,k)=>({k,m,j:here(k)})).filter(x=>x.j>=0&&!(x.k===i&&P.how!=='move'&&P.how!=='del')).map(x=>({...x,a:P.v.per[x.j+1],b:v.per[x.k+1]})).concat({k:n,m:null,a:P.v.per[P.mods.length+1],b:v.per[n+1]});
+ const way=x=>x.sq.reduce((a,b)=>a+b,0),longer=Math.round(way(v))-Math.round(way(P.v));
  if(P.how==='same')why=L('같은 코스에 같은 구슬이니까 시간도 같아요. 이제 조각 하나만 바꿔 봐요!','Same course, same marble, same time. Now change just one piece!');
- else if(P.how==='swap'||P.how==='lv'){const a=pcs(P,i),b=pcs(N,i);vs=p2(a,b);line=L(`${i+1}번 자리는 ${sec1(a.t)}에서 ${sec1(b.t)}로 바뀌었어요.`,`At No. ${i+1} it went from ${sec1(a.t)} to ${sec1(b.t)}.`);
-  why=P.how==='lv'?springLv(b.m)>springLv(a.m)?L('용수철을 더 누르면 구슬을 더 세게 밀어요.','A spring that is squashed more pushes harder.'):L('용수철을 덜 누르면 구슬을 더 약하게 밀어요.','A spring that is squashed less pushes more gently.'):Math.abs(a.t-b.t)<.15?L('두 조각을 지나는 시간이 거의 같아요.','The two pieces take almost the same time.'):bdWhy(a,b)}
- else if(P.how==='add'){const b=pcs(N,i);why=L(`${pcName(b.m)}에서 ${sec1(b.t)} 걸려요. 조각이 늘어서 갈 길도 늘었어요.`,`The marble spends ${sec1(b.t)} at ${pcThe(b.m)}. One more piece means a longer way to go.`)}
- else if(P.how==='del'){const a=pcs(P,i);why=L(`${pcName(a.m)}에서 걸리던 ${sec1(a.t)}가 없어졌어요. 갈 길이 줄었어요.`,`${cap(pcThe(a.m))} took ${sec1(a.t)}. Without that piece, the way is shorter.`)}
- else if(P.how==='move')why=L('순서가 바뀌면 조각에 들어가는 빠르기와 자리가 달라져서 시간도 달라져요.','In a new order, the marble enters each piece at a different speed and place, so the times change.');
- else if(P.how==='mat'){let bi=-1,bx=.05;N.mods.forEach((m,k)=>{const x=Math.abs(N.v.per[k+1]-P.v.per[k+1]);if(PC_MASS[pieceOf(m)]&&x>bx){bx=x;bi=k}});why=bi<0?L('무게가 달라도 굴러 내려오는 빠르기는 거의 같아요.','Heavy or light, marbles roll down at almost the same speed.'):PC_MASS[pieceOf(N.mods[bi])]}
+ else if(P.how==='swap'||P.how==='lv'){const a=pcs(P,i),b=pcs(N,i),near=Math.abs(a.t-b.t)<.15;vs=p2(a,b);line=L(`${i+1}번 자리는 ${sec1(a.t)}에서 ${sec1(b.t)}로 바뀌었어요.`,`At No. ${i+1} it went from ${sec1(a.t)} to ${sec1(b.t)}.`);
+  const far=b.t>a.t?Math.round(b.L)>Math.round(a.L):Math.round(b.L)<Math.round(a.L);
+  why=P.how==='lv'?(springLv(b.m)>springLv(a.m)?L('용수철을 더 누르면 구슬을 더 세게 밀어요.','A spring that is squashed more pushes harder.'):L('용수철을 덜 누르면 구슬을 더 약하게 밀어요.','A spring that is squashed less pushes more gently.'))+(near?L(' 그래도 지나는 시간은 거의 같아요.',' Still, it takes almost the same time.'):far?' '+(b.t>a.t?L(`이번에는 가는 길이 길어졌어요 (${sqTxt(a.L)} → ${sqTxt(b.L)}).`,`This time the way got longer (${sqTxt(a.L)} → ${sqTxt(b.L)}).`):L(`이번에는 가는 길이 짧아졌어요 (${sqTxt(a.L)} → ${sqTxt(b.L)}).`,`This time the way got shorter (${sqTxt(a.L)} → ${sqTxt(b.L)}).`)):''):near?L('두 조각을 지나는 시간이 거의 같아요.','The two pieces take almost the same time.'):bdWhy(a,b);
+  // when the other pieces turned the result, they are the story, and the reason at this spot would only be in the way
+  const more=bdRest(r1(b.t)-r1(a.t),dd,rest,i);why=more.trim()&&(P.how==='swap')&&more.startsWith(L(' 그런데',' But'))?more.trim():why+more}
+ else if(P.how==='add'){const b=pcs(N,i);why=L(`${pcName(b.m)}에서 ${sec1(b.t)} 걸려요.`,`The marble spends ${sec1(b.t)} at ${pcThe(b.m)}.`)+(dd>0&&longer>0?L(' 조각이 늘어서 갈 길도 늘었어요.',' One more piece means a longer way to go.'):'')+bdRest(r1(b.t),dd,rest,i)}
+ else if(P.how==='del'){const a=pcs(P,i);why=L(`${pcName(a.m)}에서 걸리던 ${sec1(a.t)}가 없어졌어요.`,`${cap(pcThe(a.m))} took ${sec1(a.t)}, and that is gone.`)+(dd<0&&longer<0?L(' 갈 길이 줄었어요.',' The way is shorter now.'):'')+bdRest(-r1(a.t),dd,rest,i)}
+ else if(P.how==='move'){const c=rest.filter(x=>(r1(x.b)-r1(x.a))*dd>0).sort((x,y)=>Math.abs(y.b-y.a)-Math.abs(x.b-x.a))[0],w=c&&pcAt(c.k,c.m);
+  why=(Math.abs(dd)<.05?L('순서를 바꿔도 다 더한 시간은 그대로예요.','A new order, but it adds up to the same time.'):L('순서가 바뀌면 조각에 들어가는 빠르기와 자리가 달라져서 시간도 달라져요.','In a new order, the marble enters each piece at a different speed and place, so the times change.'))
+   +(c?' '+L(`${w}${jo(w,'은','는')} ${sec1(c.a)}에서 ${sec1(c.b)}로 ${dd>0?'늘었어요':'줄었어요'}.`,`${cap(w)} went ${dd>0?'up':'down'} from ${sec1(c.a)} to ${sec1(c.b)}.`):'')}
+ else if(P.how==='mat')why=P.mat==='glass'?bdMass(P.v,v,N.mods):bdMass(v,P.v,N.mods);
  else why=L('여러 곳이 바뀌어서 무엇 때문인지 알 수 없어요. 다음에는 한 군데만 바꿔서 비교해요.','Several things changed, so we can’t tell which one did it. Next time, change just one.');
- // a change also reaches the pieces after it: name the one that changed most, when it matters
- if(P.one&&(P.how==='swap'||P.how==='lv')){let k=-1,m=.95;N.mods.forEach((_,j)=>{if(j>i){const x=Math.abs(N.v.per[j+1]-P.v.per[j+1]);if(x>m){m=x;k=j}}});if(k>=0)why+=' '+L(`${k+1}번 ${pcName(N.mods[k])}도 ${sec1(P.v.per[k+1])}에서 ${sec1(N.v.per[k+1])}로 달라졌어요. 들어가는 빠르기나 자리가 바뀌어서예요.`,`No. ${k+1}, ${pcThe(N.mods[k])}, changed too (${sec1(P.v.per[k+1])} → ${sec1(N.v.per[k+1])}): the marble came in at a new speed or place.`)}
  return {h:`<p class="bd-h ${dd<-.04?'up':dd>.04?'down':''}">⏱️ ${sec1(T)} · ${esc(head)}</p>${bdBars([[L('지난번','Before'),was],[L('이번','Now'),T]])}${vs}<p class="bd-why">💡 ${esc(why)}</p>`,voice:L(`${sec1(T)}. `,`${sec1(T)}. `)+head+' '+(line?line+' ':'')+why}}
 const strip=h=>String(h).replace(/<[^>]*>/g,'');
 const bdLost=()=>`<p class="bd-h">${L('구슬이 끝까지 못 갔어요. 조각 순서를 바꿔 봐요.','The marble didn’t make it to the end. Try another order.')}</p>`;
@@ -3683,7 +3722,8 @@ function builderAct(b){
  else if(a==='mat'){BD.mat=b.dataset.m;tone(660,50,'triangle',.05)}
  else if(a==='look'){BD.sel=null;BD.side=BD.side==='look'?'tray':'look'}
  else if(a==='fix'){BD.side='tray';BD.res=''}
- else if(a==='hint'){BD.hint=rqHint(d.rq,d.mods,BD.last);BD.sel=null;bdSpeak(BD.hint)}
+ // a hint is tried out with drops first, which can take a moment on a slow tablet: say so, then work
+ else if(a==='hint'){const w=BD.hint=L('힌트를 찾고 있어요…','Looking for a hint…');BD.sel=null;setTimeout(()=>{if(draft!==d||BD.hint!==w||BD.run||!bdOpen())return;BD.hint=rqHint(d.rq,d.mods,BD.last);const f=document.activeElement?.dataset?.b==='hint';renderBuilder();if(f)document.querySelector('#bdSide [data-b=hint]')?.focus({preventScroll:true});bdSpeak(BD.hint)},40)}
  else if(a==='show'){if(d.mods.join()!==d.rq.sol.join())bdChange(x=>{x.mods=d.rq.sol.slice();x.uid=x.mods.map(()=>++BD.u)});BD.sel=null;BD.hint=L('이렇게 만드는 방법도 있어요. 떨어뜨려서 확인해 봐요!','Here is one way to do it. Drop to check!');bdSpeak(BD.hint)}
  else if(a==='next'){const o=rq.o[0];if(o)startRequest(o.i);return}
  else if(a==='lesson'){openMrLesson(b.dataset.ls);return}
@@ -4012,17 +4052,67 @@ function rqStripHTML(d){const q=d.rq,j=rqJudge(q,d.mods,BD.last).map((x,i)=>q.ne
 function startRequest(id){if(phase==='countdown'||phase==='running')return;const q=rqOf(id),o=rq.o.find(x=>x.i===id);bdStash();draft={name:L('부탁 코스','Request course'),theme:[0,1,2,4,7][id%5],mods:(o&&o.m&&o.m.length?o.m:q.start).slice(),idx:null,rq:q};bdReset();closeModal('chalModal');openBuildModal($('chalBtn'))}
 function rqKeep(){const o=rq.o.find(x=>x.i===draft.rq.id);if(o){o.m=draft.mods.slice();save()}}
 // a hint made of this course's own numbers: what is missing and which piece to look at first. It never names the answer
-function rqHint(q,mods,l){const j=rqJudge(q,mods,l),k=j.findIndex((x,i)=>x===false&&['n','norep','set','one'].includes(q.need[i].k)),now=l&&l.mods.join()===mods.join()?l:null;
- if(k>=0){const d=q.need[k];if(d.k==='n')return mods.length<d.n?L(`지금 조각이 ${mods.length}개예요. ${d.n-mods.length}개 더 넣어요.`,`You have ${mods.length} piece${mods.length===1?'':'s'} now. Add ${d.n-mods.length} more.`):L(`지금 조각이 ${mods.length}개예요. ${mods.length-d.n}개를 빼요.`,`You have ${mods.length} pieces now. Take out ${mods.length-d.n}.`);
-  if(d.k==='norep'){const t=mods.map(pieceOf),x=t.find((m,i)=>t.indexOf(m)!==i);return L(`${pcName(x)}${jo(pcName(x),'이','가')} 두 번 나와요. 하나를 다른 조각으로 바꿔요.`,`You used ${pcThe(x)} twice. Swap one for a different piece.`)}
-  if(d.k==='one')return mods.join()===q.start.join()?L('바꿀 조각을 하나 누르고, 새 조각을 골라요.','Tap the piece you want to change, then pick a new one.'):L('여러 군데가 바뀌었어요. ↩로 되돌려서 한 군데만 바꿔요.','More than one spot changed. Press ↩ and change just one.');return L('친구가 고른 조각만 써요.','Use only the pieces your friend picked.')}
+// Hints are tried out first, with drops nobody sees: one piece is changed at one spot and the course is measured again, so a hint that is
+// followed to the letter brings the child nearer the goal. up: 1 = pieces where the marble stays longer, -1 = shorter; gap(numbers) = how
+// far from the goal; need = the seconds asked for; x.only = the one spot that may change; x.norep = no piece twice.
+// Returns {h: the spot, share: how many such pieces bring it nearer, s: 0 or about how many seconds (when any longer piece would overshoot)}
+function rqTry(mods,up,gap,need,x={}){const v=Draft.time(mods),g0=gap(v),kind=Draft.pieceKind;let best=null;
+ for(const h of x.only!=null?[x.only]:mods.map((_,i)=>i).sort((a,b)=>up*(v.per[a+1]-v.per[b+1])).slice(0,3)){const t=[];
+  for(const p of Draft.ALL){if(kind(p)===kind(mods[h])||x.norep&&mods.some(m=>kind(m)===kind(p)))continue;const m=mods.slice();m[h]=p;const w=Draft.time(m),d=(w.per[h+1]-v.per[h+1])*up;if(d>.25)t.push({d,g:w.T==null?99:gap(w)})}
+  for(const s of [0,Math.max(1,Math.round(need))]){const u=s?t.filter(z=>Math.abs(z.d-s)<=1.3):t;if(!u.length)continue;const share=u.filter(z=>z.g<g0-1e-9).length/u.length-(s?.05:0);if(!best||share>best.share+.02)best={h,share,s}}
+  if(best&&best.share>=.94)break}
+ return best}
+// the two kinds of advice about time, for the spot rqTry found
+function rqTimeSay(mods,up,b,P,first){const w=P(b.h),nm=pcName(mods[b.h]),top=b.h===first;
+ return b.s?L(`${top?(up>0?`가장 빨리 지나간 곳은 ${w}예요. 거기를 `:`가장 오래 걸린 곳은 ${w}예요. 거기를 `):`${w}${jo(w.replace(/\(.*$/,''),'을','를')} `}지금보다 ${b.s}초쯤 ${up>0?'더':'덜'} 걸리는 조각으로 바꿔 봐요.`,`${top?(up>0?`It got through ${w} the quickest. `:`${cap(w)} took the longest. `):''}Swap ${top?'it':w} for a piece that takes about ${b.s} s ${up>0?'more':'less'}.`)
+  :up>0?L(`${top?`가장 빨리 지나간 곳은 ${w}예요. 거기를 `:`${w}${jo(w.replace(/\(.*$/,''),'을','를')} `}더 오래 걸리는 조각으로 바꿔 봐요. 길이 길거나 마찰이 큰 조각이 있어요.`,`${top?`It got through ${w} the quickest. `:''}Swap ${top?'it':w} for a piece that takes longer. Think of a long path or lots of friction.`)
+  :L(`${top?`가장 오래 걸린 곳은 ${w}예요. 거기를 `:`${w}${jo(w.replace(/\(.*$/,''),'을','를')} `}더 빨리 지나는 조각으로 바꿔 봐요. 곧장 떨어지는 조각이 있어요.`,`${top?`${cap(w)} took the longest. `:''}Swap ${top?'it':w} for a quicker piece. Some let the marble drop almost straight down.`)}
+// a new order: which piece to move, and which way; or which two pieces to trade
+function rqOrder(mods,gap,lg){const g0=gap(Draft.time(mods)),n=mods.length,g=m=>{const w=Draft.time(m);return w.T==null?99:gap(w)},opts=[];
+ for(let i=0;i<n;i++)for(const dir of [-1,1]){const t=[];for(let j=0;j<n;j++){if((j-i)*dir<=0)continue;const m=mods.slice();m.splice(j,0,m.splice(i,1)[0]);t.push(g(m))}if(t.length)opts.push({i,dir,share:t.filter(x=>x<g0-1e-9).length/t.length})}
+ const b=opts.filter(o=>o.share>=.99).sort((a,c)=>(c.i===lg)-(a.i===lg))[0];if(b)return b;
+ let two=null;for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const m=mods.slice();[m[i],m[j]]=[m[j],m[i]];const x=g(m);if(x<g0-1e-9&&(!two||x<two.g))two={i,j,g:x}}if(two)return two;
+ // no single step helps: name the piece that starts (or ends) an order that does meet the goal
+ const all=a=>a.length<2?[a]:a.flatMap((x,i)=>all(a.slice(0,i).concat(a.slice(i+1))).map(y=>[x,...y])),ways=all(mods.map((_,i)=>i)).filter(o=>g(o.map(i=>mods[i]))===0),w=ways.find(o=>o[0]!==0)||ways[0];return w?w[0]?{top:w[0]}:{end:w[n-1]}:null}
+// which spot to give to a force that helps the marble that should win, and which forces help there
+function rqForce(mods,w){const lead=m=>{const g=Draft.time(m).T,s=Draft.time(m,'steel').T;return g==null||s==null?-99:w==='steel'?g-s:s-g},l0=lead(mods),g=Draft.time(mods).per,s=Draft.time(mods,'steel').per,sg=w==='steel'?1:-1,use=w==='steel'?['fan']:['magnet','spring2','blow'];let best=null;
+ for(const h of mods.map((_,i)=>i).sort((a,b)=>sg*((g[a+1]-s[a+1])-(g[b+1]-s[b+1])))){const k=use.filter(p=>Draft.pieceKind(p)!==Draft.pieceKind(mods[h])),ok=k.filter(p=>{const m=mods.slice();m[h]=p;return lead(m)>l0+.05});if(ok.length&&(!best||ok.length>best.ok.length))best={h,ok};if(ok.length&&ok.length===k.length)break}
+ return best}
+function rqHint(q,mods,l){const j=rqJudge(q,mods,l),k=j.findIndex((x,i)=>x===false&&['n','norep','set','one'].includes(q.need[i].k)),now=l&&l.mods.join()===mods.join()?l:null,kind=Draft.pieceKind;
+ const want=q.need.find(d=>d.k==='slow'),missing=want&&!mods.some(m=>kind(m)===kind(want.p)),wn=want&&pcName(want.p),nb=(h,m=mods)=>L(`${h+1}번 ${pcName(m[h])}`,`No. ${h+1}, ${pcThe(m[h])},`);
+ if(missing){const d=q.need.find(x=>x.k==='n'),room=d.n-mods.length;return L(`아직 ${wn}${jo(wn,'이','가')} 없어요. `,`${cap(pcThe(want.p))} ${/s$/.test(wn)?'are':'is'} not in the course yet. `)+(room>0?L('먼저 하나 넣어요.','Add that first.'):room===0?L(`조각 하나를 ${wn}${joRo(wn)} 바꿔요.`,'Swap one piece for it.'):L(`조각 ${1-room}개를 빼고 하나 넣어요.`,`Take out ${1-room} pieces and add it.`))}
+ if(k>=0){const d=q.need[k];if(d.k==='n')return mods.length<d.n?L(`지금 조각이 ${mods.length}개예요. ${d.n-mods.length}개 더 넣어요.`,`You have ${mods.length} piece${mods.length===1?'':'s'} now. Add ${d.n-mods.length} more.`)+(q.k==='norep'?L(' 아직 안 쓴 조각으로요.',' Use ones you have not used yet.'):''):L(`지금 조각이 ${mods.length}개예요. ${mods.length-d.n}개를 빼요.`,`You have ${mods.length} pieces now. Take out ${mods.length-d.n}.`)+(want?L(` ${wn}${jo(wn,'은','는')} 남겨요.`,` Keep ${pcThe(want.p)}.`):'');
+  if(d.k==='norep'){const t=mods.map(pieceOf),x=t.find((m,i)=>t.indexOf(m)!==i);return L(`${pcName(x)}${jo(pcName(x),'이','가')} ${['','','두','세','네','다섯','여섯'][t.filter(m=>m===x).length]||'여러'} 번 나와요. 하나를 아직 안 쓴 조각으로 바꿔요.`,`You used ${pcThe(x)} ${t.filter(m=>m===x).length===2?'twice':t.filter(m=>m===x).length+' times'}. Swap one for a piece you have not used yet.`)}
+  if(d.k==='one')return rqOne(q,mods,now);return L('친구가 고른 조각만 써요.','Use only the pieces your friend picked.')}
  if(!now)return L('먼저 구슬을 떨어뜨려서 재 봐요. 그러면 어디를 고칠지 보여요.','First drop the marble and measure. Then you can see what to fix.');
  const i=j.findIndex(x=>x!==true);if(i<0)return L('목표에 딱 맞아요!','It meets the goal!');const d=q.need[i],v=now.v,n=mods.length,T=v.T;if(T==null)return strip(bdLost());let quick=0;for(let h=1;h<n;h++)if(v.per[h+1]<v.per[quick+1])quick=h;const lg=v.longest,P=h=>L(`${h+1}번 ${pcName(mods[h])}(${sec1(v.per[h+1])})`,`No. ${h+1}, ${pcThe(mods[h])} (${sec1(v.per[h+1])})`);
- if(d.k==='first'){const lead=now.glass.T-now.steel.T,who=d.w==='steel'?lead:-lead,x=sec1(Math.abs(who));return (Math.abs(who)<.05?L('지금은 두 구슬이 같이 도착해요. ','Right now they arrive together. '):who>0?L(`지금은 ${x} 먼저 왔어요. 조금 더 벌려 봐요. `,`It is ${x} ahead now. Make the gap bigger. `):L(`지금은 ${x} 늦어요. `,`It is ${x} behind now. `))+(d.w==='steel'?L('바람은 가벼운 구슬을 더 오래 붙잡아요. 바람이 위로 부는 조각을 찾아봐요.','Wind holds light marbles back longer. Look for the piece where the wind blows up.'):L('쇠구슬을 붙잡거나 유리구슬을 더 세게 보내는 조각을 찾아봐요. 자석, 용수철, 옆바람이 있어요.','Look for pieces that hold steel back or send glass off harder: magnets, springs and side wind.'))}
- if(d.k==='slow'){const h=mods.findIndex(m=>pieceOf(m)===pieceOf(d.p));return L(`지금 가장 오래 걸린 곳은 ${P(lg)}예요. ${P(h)}보다 빨리 지나는 조각으로 바꿔 봐요.`,`Right now the longest time is at ${P(lg)}. Swap that piece for something quicker than ${P(h)}.`)}
- const slower=d.k==='dt'?d.dir>0:d.a!=null&&T<d.a,gap=d.k==='dt'?Math.abs(d.base+d.dir*d.by-T):slower?d.a-T:T-d.b,need=slower?L(`이번은 ${sec1(T)}. ${sec1(gap)} 더 느려야 해요. `,`This time: ${sec1(T)}. It needs ${sec1(gap)} more. `):L(`이번은 ${sec1(T)}. ${sec1(gap)} 더 빨라야 해요. `,`This time: ${sec1(T)}. It has to lose ${sec1(gap)}. `);
- if(q.k==='set')return need+L(`순서를 바꾸면 구슬이 들어가는 자리와 빠르기가 달라져요. 가장 오래 걸린 ${P(lg)}부터 옮겨 봐요.`,`A new order changes where and how fast the marble comes in. Start by moving ${P(lg)}, the longest one.`);
- return need+(slower?L(`가장 빨리 지나간 곳은 ${P(quick)}예요. 거기에 길이 더 길거나 마찰이 큰 조각을 넣으면 느려져요.`,`It got through ${P(quick)} the quickest. A longer path or more friction there would slow it down.`):L(`가장 오래 걸린 곳은 ${P(lg)}예요. 거기에 곧장 떨어지거나 마찰이 작은 조각을 넣으면 빨라져요.`,`${cap(P(lg))} took the longest. A straighter drop or less friction there would speed it up.`))}
+ if(d.k==='first'){const lead=r1(now.glass.T)-r1(now.steel.T),who=d.w==='steel'?lead:-lead,x=sec1(Math.abs(who)),b=rqForce(mods,d.w),W=b&&nb(b.h),F={magnet:L('자석','a magnet'),spring2:L('용수철','a spring'),blow:L('옆에서 부는 바람','wind from the side')},fs=b?b.ok.map(p=>F[p]):[];
+  return (Math.abs(who)<.05?L('지금은 두 구슬이 같이 도착해요. ','Right now they arrive together. '):who>0?L(`지금은 ${x} 먼저 왔어요. 조금 더 벌려 봐요. `,`It is ${x} ahead now. Make the gap bigger. `):L(`지금은 ${x} 늦어요. `,`It is ${x} behind now. `))
+   +(d.w==='steel'?(b?L(`${W}${jo(W,'을','를')} 바람이 위로 부는 조각으로 바꿔 봐요. `,`Swap ${W} for the piece where the wind blows up. `):'')+L('위로 부는 바람은 가벼운 구슬을 더 오래 붙잡아요.','That wind holds light marbles back longer.')
+    :b?L(`${W}${jo(W,'을','를')} ${fs.join(', ')}${fs.length>1?' 중 하나가':jo(fs[0],'이','가')} 있는 조각으로 바꿔 봐요. 거기서는 쇠구슬이 뒤처져요.`,`Swap ${W} for a piece with ${fs.join(' or ')}. Steel falls behind there.`):L('쇠구슬이 뒤처지는 조각을 찾아봐요.','Look for pieces where steel falls behind.'))}
+ if(d.k==='slow'){const h=mods.reduce((b,m,x)=>kind(m)===kind(d.p)&&(b<0||v.per[x+1]>v.per[b+1])?x:b,-1);return L(`지금 가장 오래 걸린 곳은 ${P(lg)}예요. ${P(h)}보다 빨리 지나는 조각으로 바꿔 봐요.`,`Right now the longest time is at ${P(lg)}. Swap that piece for something quicker than ${P(h)}.`)}
+ const t1=r1(T),lo=d.k==='dt'?(d.dir>0?d.base+d.by:0):d.a??0,hi=d.k==='dt'?(d.dir<0?d.base-d.by:1e9):d.b??1e9,up=t1<lo?1:-1,gap=r1(up>0?lo-t1:t1-hi),far=w=>w.T==null?99:Math.max(0,lo-r1(w.T),r1(w.T)-hi),mid=hi<1e9&&lo>0?(lo+hi)/2:up>0?lo+1:hi-1;
+ const need=up>0?L(`이번은 ${sec1(T)}. ${sec1(gap)} 더 느려야 해요. `,`This time: ${sec1(T)}. It needs ${sec1(gap)} more. `):L(`이번은 ${sec1(T)}. ${sec1(gap)} 더 빨라야 해요. `,`This time: ${sec1(T)}. It has to lose ${sec1(gap)}. `);
+ if(q.k==='set'){const b=rqOrder(mods,far,lg);return need+(!b?L('순서를 바꾸면 구슬이 들어가는 자리와 빠르기가 달라져요. 새 순서로 놓아 봐요.','A new order changes where and how fast the marble comes in. Try a whole new order.'):b.top!=null?L(`${nb(b.top)}${jo(pcName(mods[b.top]),'을','를')} 맨 앞에 놓고, 나머지 순서를 여러 가지로 바꿔 봐요.`,`Put ${nb(b.top)} first and try the others in different orders.`):b.end!=null?L(`${nb(b.end)}${jo(pcName(mods[b.end]),'을','를')} 맨 뒤에 놓고, 나머지 순서를 여러 가지로 바꿔 봐요.`,`Put ${nb(b.end)} last and try the others in different orders.`):b.dir?L(`${nb(b.i)}${jo(pcName(mods[b.i]),'을','를')} 더 ${b.dir<0?'앞':'뒤'} 순서로 옮겨 봐요. 들어가는 자리와 빠르기가 달라져요.`,`Move ${nb(b.i)} ${b.dir<0?'earlier':'later'}. The marble will come in at a new place and speed.`)
+   :L(`${nb(b.i)}${jo(pcName(mods[b.i]),'과','와')} ${nb(b.j)}의 자리를 서로 바꿔 봐요.`,`Let ${nb(b.i)} and ${nb(b.j)} trade places.`))}
+ if(q.k==='one')return need+rqOne(q,mods,now,up,far);
+ const b=rqTry(mods,up,far,Math.abs(mid-t1),{norep:q.k==='norep'});return need+(b?rqTimeSay(mods,up,b,P,up>0?quick:lg):'')}
+// "change just one piece": only the spot that was changed may change again. If nothing helps there, that spot goes back to how it was first,
+// and another spot is named
+function rqOne(q,mods,now,up,far){const S=q.start,n=S.length,d=q.need.find(x=>x.k==='dt'),df=Draft.diff(S,mods),nb=(h,m)=>L(`${h+1}번 ${pcName(m[h])}`,`No. ${h+1}, ${pcThe(m[h])},`),dir=d.dir,lo=dir>0?d.base+d.by:0,hi=dir<0?d.base-d.by:1e9,gap=far||(w=>w.T==null?99:Math.max(0,lo-r1(w.T),r1(w.T)-hi));
+ // a spot of the first course where one new piece can do it: the one with the most such pieces
+ const spot=not=>{let b=-1,c=0;for(let h=0;h<n;h++){if(h===not)continue;let k=0;for(const p of Draft.ALL){if(Draft.pieceKind(p)===Draft.pieceKind(S[h]))continue;const m=S.slice();m[h]=p;if(gap(Draft.time(m))===0)k++}if(k>c){c=k;b=h}}return b},slow=dir>0?L('더 오래 걸리는 조각','a piece that takes longer'):L('더 빨리 지나는 조각','a quicker piece');
+ if(df===0){if(!now)return L('바꿀 조각을 하나 누르고, 새 조각을 골라요.','Tap the piece you want to change, then pick a new one.');const h=spot(-1);return L(`${nb(h,S)}${jo(pcName(S[h]),'을','를')} ${slow}으로 바꿔 봐요.`,`Swap ${nb(h,S)} for ${slow}.`)}
+ const same=mods.length===n,ds=same?S.map((m,i)=>m!==mods[i]?i:-1).filter(i=>i>=0):[],home=h=>L(`${h+1}번을 처음 조각 ${pcName(S[h])}${joRo(pcName(S[h]))} 되돌려요.`,`Put No. ${h+1} back to ${pcThe(S[h])}, as it was at first.`);
+ if(df>1){const okAt=h=>{const m=S.slice();m[h]=mods[h];return gap(Draft.time(m))};
+  if(!same||ds.length>2)return L(`여러 군데가 바뀌었어요. 처음 코스는 ${S.map(pcName).join(' → ')}${jo(pcName(S[n-1]),'이에요','예요')}. 거기에서 한 군데만 바꿔요.`,`More than one spot changed. The first course was: ${S.map(pcName).join(' → ')}. Change just one spot of it.`);
+  const back=okAt(ds[0])<=okAt(ds[1])?ds[1]:ds[0];return L(`${ds[0]+1}번과 ${ds[1]+1}번, 두 군데가 바뀌었어요. `,`Two spots changed: No. ${ds[0]+1} and No. ${ds[1]+1}. `)+home(back)}
+ // one spot changed, and the time is not right yet
+ const c=same?ds[0]:mods.length>n?mods.findIndex((_,i)=>mods.slice(0,i).concat(mods.slice(i+1)).join()===S.join()):-1,cut=mods.length<n?S.findIndex((_,i)=>S.slice(0,i).concat(S.slice(i+1)).join()===mods.join()):-1;
+ const can=c>=0&&Draft.ALL.some(p=>{const m=mods.slice();m[c]=p;return Draft.diff(S,m)===1&&gap(Draft.time(m))===0});
+ if(can){const b=rqTry(mods,up,gap,Math.abs((up>0?lo+1:hi-1)-r1(now.v.T)),{only:c});if(b&&b.share>0)return L(`바꾼 곳은 ${nb(c,mods)}${jo(pcName(mods[c]),'이에요','예요')}. 거기에 `,`You changed No. ${c+1}. Try `)+(b.s?L(`지금보다 ${b.s}초쯤 ${up>0?'더':'덜'} 걸리는 조각을 넣어 봐요.`,`a piece there that takes about ${b.s} s ${up>0?'more':'less'}.`):up>0?L('더 오래 걸리는 조각을 넣어 봐요.','a piece there that takes longer.'):L('더 빨리 지나는 조각을 넣어 봐요.','a quicker piece there.'))}
+ const h=spot(same?c:-1),undo=same?home(c):cut>=0?L(`뺀 ${pcName(S[cut])}${jo(pcName(S[cut]),'을','를')} 제자리에 다시 넣어요.`,`Put ${pcThe(S[cut])} back where it was.`):L(`넣은 ${pcName(mods[c])}${jo(pcName(mods[c]),'을','를')} 빼요.`,`Take out ${pcThe(mods[c])} you added.`);
+ return (c>=0?L('이 자리만 바꿔서는 어려워요. ','Changing only this spot will not be enough. '):'')+undo+' '+(h>=0?L(`그다음 ${nb(h,S)}${jo(pcName(S[h]),'을','를')} ${slow}으로 바꿔 봐요.`,`Then swap ${nb(h,S)} for ${slow}.`):'')}
 // the goal is met: a thank-you, the numbers, and a new request takes this one's place
 function rqWin(say){const d=draft,q=d.rq,f=RQ_FR[q.k],T=BD.last.v.T,paid=rq.n<RQ_PAID;d.rqDone=true;d.dirty=false;rq.n++;try{LR.ans(true,'build_req')}catch(e){}rq.by[f]=(rq.by[f]||0)+1;rq.log.unshift({i:q.id,m:d.mods.slice(),t:Math.round(T*10)/10});rq.log=rq.log.slice(0,12);rq.o=rq.o.filter(o=>o.i!==q.id);rqFill();save();
  const th=RQ_THX[rq.n%RQ_THX.length];BD.side='done';BD.res=`<div class="rq-done" role="status">${rqPic(q,RM?'':'hop')}<div><b>🎉 ${L('부탁을 들어줬어요!','Request done!')}</b><p>“${esc(th)}”</p><p class="rq-n">💌 ${L(`지금까지 ${rq.n}번`,`${rq.n} so far`)}${paid?` · ${gC} +${RQ_COIN}`:''}</p></div></div><div class="bd-say">${say.h}</div><div class="bd-acts two"><button class="primary" type="button" data-b="next">💌 ${L('다음 부탁','Next request')}</button><button class="control" type="button" data-b="go">${mrPic('mr-btn-start','🏁')} ${L('저장하고 달리기!','Save and race!')}</button></div>`;
@@ -4114,44 +4204,55 @@ const zoneText=(id,prev)=>CHAL_BY[id].team||CHAL_BY[id].sort?'':({slow:L('30초 
 const SLOW_WHY={honey:L('마찰이 커서 구슬을 붙잡아요','It has lots of friction, which holds the marbles back'),zigzag:L('왔다 갔다 하는 길이 길어요','Its back-and-forth path is long'),ramps3:L('왔다 갔다 하는 길이 길고 완만해요','Its back-and-forth path is long and gentle'),
  ice:L('왔다 갔다 하는 길이 길어요','Its back-and-forth path is long'),wash2:L('왔다 갔다 하는 길이 길고 덜컹거려요','Its back-and-forth path is long and bumpy'),ramps2b:L('왔다 갔다 하는 길이 있어요','It has a back-and-forth path'),tramp:L('구슬이 통통 튀며 옆으로 오가요','Marbles bounce from side to side'),
  fan:L('바람이 구슬을 받쳐 줘요','The air holds the marbles up'),spring:L('구슬이 한 개씩 차례를 기다려요','Marbles wait their turn, one at a time'),blow:L('그물에 떨어지면 먼 길로 돌아가요','Marbles that drop into the net take the long way'),well:L('구슬이 빙글빙글 돌다가 빠져나가요','Marbles whirl round before they drop through'),magnet:L('쇠구슬이 드럼에 붙어 돌아가요','Steel marbles ride round on the drum'),funnels3:L('구슬이 빙글빙글 돌아요','Marbles go round and round'),split:L('한쪽 길이 더 길어요','One of its paths is longer'),jump:L('길이 꽤 길어요','Its path is fairly long'),pegs:L('핀에 부딪히며 내려와요','Marbles bump down through pegs'),spinner:L('팔에 부딪혀요','The arms knock the marbles'),bumpers:L('범퍼에 튕겨요','The bumpers bounce them')};
+// Which piece to change is found by dropping one marble (rqTry), not from a fixed list: the winner of a test run is a little quicker than a
+// single marble, but the same pieces slow both down.
 function chalHint(ch,run,j,prev){
  if(ch.team||ch.sort)return chalForceHint(ch,run.m,j);
- const m=run.m,has=p=>m.includes(p),byCost=m.slice().sort((a,b)=>(COST[pieceOf(b)]||0)-(COST[pieceOf(a)]||0)),slow=byCost[0],fast=byCost[byCost.length-1],bumpy=m.some(p=>BUMPY.includes(pieceOf(p)));
- const slowLine=()=>L(`가장 느린 조각은 ${pieceName(slow)}${jo(PIECE_BY[pieceOf(slow)][2],'이에요','예요')}. ${SLOW_WHY[pieceOf(slow)]}.`,`The slowest piece here is the ${pieceName(slow)}. ${SLOW_WHY[pieceOf(slow)]}.`);
- if(ch.id==='slow'){if(j.ok)return has('honey')?L('🍯 꿀 언덕은 마찰이 커서 구슬을 붙잡아요. 그래서 느려졌어요!','🍯 Honey hill has lots of friction, which holds the marbles back. That is what slowed them down!'):L('왔다 갔다 하는 길은 더 멀어서 시간이 오래 걸려요. 길이를 이용한 멋진 설계예요!','A back-and-forth path is longer, so it takes more time. Clever use of a long path!');
+ const m=run.m,n=m.length,has=p=>m.includes(p),v=Draft.time(m),bumpy=m.some(p=>BUMPY.includes(pieceOf(p))),at=h=>L(`${h+1}번 ${pcName(m[h])}`,`No. ${h+1}, ${pcThe(m[h])},`);
+ const quick=m.reduce((b,_,h)=>v.per[h+1]<v.per[b+1]?h:b,0),lg=v.longest,tell=w=>run.t+w.T-v.T;  // tell: about what the winner would need after a change
+ const swap=(up,gap,need)=>{const b=rqTry(m,up,w=>w.T==null?99:gap(tell(w)),need);if(!b)return '';const W=at(b.h),o=jo(pcName(m[b.h]),'을','를');
+  const why=up<0&&b.h===lg?L(`가장 오래 걸리는 조각은 ${W}${jo(pcName(m[lg]),'이에요','예요')}. ${SLOW_WHY[pieceOf(m[lg])]}. `,`${cap(W)} takes the longest here. ${SLOW_WHY[pieceOf(m[lg])]}. `):up>0&&b.h===quick?L(`${W}에서는 구슬이 금방 지나가요. `,`Marbles get through ${W} quickly. `):'';
+  return why+(b.s?L(`${why?'이 조각을':W+o} ${b.s}초쯤 ${up>0?'더':'덜'} 걸리는 조각으로 바꿔 봐요.`,`Swap ${why?'it':W} for a piece that takes about ${b.s} s ${up>0?'more':'less'}.`):up>0?L(`${why?'이 조각을':W+o} 더 오래 걸리는 조각으로 바꿔 봐요.`,`Swap ${why?'it':W} for a piece that takes longer.`):L(`${why?'이 조각을':W+o} 곧장 떨어지는 빠른 조각으로 바꿔 봐요.`,`Swap ${why?'it':W} for a quick piece where marbles drop straight down.`))};
+ if(ch.id==='slow'){if(j.ok)return has('honey')?L('🍯 꿀 언덕은 마찰이 커서 구슬을 붙잡아요. 그래서 느려졌어요!','🍯 Honey hill has lots of friction, which holds the marbles back. That is what slowed them down!'):['zigzag','ramps3','ice','ramps2b','wash2','split'].some(has)?L('왔다 갔다 하는 길은 더 멀어서 시간이 오래 걸려요. 길이를 이용한 멋진 설계예요!','A back-and-forth path is longer, so it takes more time. Clever use of a long path!'):L(`가장 오래 걸리는 조각은 ${at(lg)}${jo(pcName(m[lg]),'이에요','예요')}. ${SLOW_WHY[pieceOf(m[lg])]}. 멋진 설계예요!`,`${cap(at(lg))} takes the longest. ${SLOW_WHY[pieceOf(m[lg])]}. Clever design!`);
   if(j.n>4)return L('조각이 4개보다 많아요. 가장 느릴 것 같은 조각 4개만 골라 봐요.','That is more than 4 pieces. Keep the 4 you think are slowest.');
-  if(!has('honey'))return L('🍯 꿀 언덕은 마찰이 커서 구슬이 느릿느릿 내려와요. 넣어 볼까요?','🍯 Honey hill has lots of friction, so marbles crawl down it. Want to try it?');
-  if(!has('zigzag'))return L('🗼 지그재그 탑처럼 왔다 갔다 하는 길은 멀어서 오래 걸려요.','Back-and-forth paths like the 🗼 zigzag tower are long, so they take a while.');
-  return L(`${pieceName(fast)}에서는 구슬이 금방 내려가요. 느린 조각으로 바꿔 봐요.`,`Marbles get through the ${pieceName(fast)} quickly. Swap it for a slower piece.`)}
- if(ch.id==='fast'){if(j.ok)return L('💥 범퍼나 🎯 핀볼 숲에서는 구슬이 거의 곧장 아래로 떨어져요. 중력이 아래로 끌어당기니까 빨라요!','On 💥 bumpers and 🎯 pegs, marbles drop almost straight down, the way gravity pulls. That is fast!');
-  if(j.n<5)return L('조각이 5개보다 적어요. 빠른 조각으로 채워 봐요.','That is fewer than 5 pieces. Add some fast ones.');
-  return slowLine()+L(' 곧장 떨어지는 조각으로 바꿔 봐요.',' Try a piece where marbles drop straight down.')}
- if(ch.id==='window'){if(j.ok)return bumpy?L('목표 안이에요! 핀이나 범퍼가 있으면 매번 조금씩 달라져요. 한 번 더 시험해도 안에 들어올까요?','In the zone! Pegs and bumpers make each run a little different. Will it land inside again?'):L('목표 안이에요! 매끈한 길은 매번 비슷한 시간이 나와서 맞추기 좋아요.','In the zone! Smooth tracks give similar times every run, so they are easy to tune.');
-  return j.t<20?L('조금 빨라요. 🍯 꿀 언덕처럼 느린 조각을 하나 더하거나 바꿔 봐요.','A little too fast. Add or swap in a slower piece, like 🍯 honey hill.'):slowLine()+L(' 이 조각을 빠른 조각으로 바꿔 봐요.',' Try swapping it for a faster one.')}
- if(ch.id==='one'){if(!prev)return L('기준 시험 끝! 이제 조각 딱 하나만 바꿔서 다시 시험해요. 시간이 어떻게 달라질까요?','Baseline done! Now change exactly one piece and test again. How will the time change?');
+  if(j.n<4)return L(`지금 조각이 ${n}개예요. 4개까지 넣을 수 있어요. `,`You have ${n} pieces now, and you may use up to 4. `)+(!has('honey')?L('🍯 꿀 언덕은 마찰이 커서 구슬이 느릿느릿 내려와요. 하나 더 넣어 볼까요?','🍯 Honey hill has lots of friction, so marbles crawl down it. Want to add one?'):!has('zigzag')?L('🗼 지그재그 탑처럼 왔다 갔다 하는 길은 멀어서 오래 걸려요. 하나 더 넣어 볼까요?','Back-and-forth paths like the 🗼 zigzag tower are long, so they take a while. Want to add one?'):L('느린 조각을 하나 더 넣어 봐요.','Add one more slow piece.'));
+  return swap(1,t=>Math.max(0,30-t),30-run.t+1)}
+ if(ch.id==='fast'){if(j.ok)return L('구슬이 곧장 떨어질수록 중력이 쑥쑥 빠르게 해요. 그래서 빨라요!','The more a marble drops straight down, the more gravity speeds it up. That is why it is fast!');
+  if(j.n<5)return L(`조각이 5개보다 적어요. 빠른 조각을 ${5-n}개 더 넣어요.`,`That is fewer than 5 pieces. Add ${5-n} more fast one${5-n===1?'':'s'}.`);
+  return swap(-1,t=>Math.max(0,t-16),run.t-15)}
+ if(ch.id==='window'){if(j.ok)return bumpy?L('목표 안이에요! 핀이나 범퍼처럼 튀는 곳이 있으면 매번 조금씩 달라져요. 한 번 더 시험해도 안에 들어올까요?','In the zone! Where marbles bounce, as on pegs and bumpers, each run is a little different. Will it land inside again?'):L('목표 안이에요! 매끈한 길은 매번 비슷한 시간이 나와서 맞추기 좋아요.','In the zone! Smooth tracks give similar times every run, so they are easy to tune.');
+  const up=run.t<20?1:-1;return (up>0?L('조금 빨라요. ','Too fast so far. '):'')+swap(up,t=>Math.abs(t-22)<=2?0:Math.abs(t-22),Math.abs(22-run.t))}
+ if(ch.id==='one'){const far=()=>v.per[lg+1]>=6.5?L(`가장 오래 걸리는 ${at(lg)}${jo(pcName(m[lg]),'을','를')} 💥 범퍼처럼 곧장 떨어지는 조각으로 바꿔 봐요.`,`Swap ${at(lg)} the slowest piece, for one that drops straight down, like 💥 bumpers.`):L(`가장 금방 지나가는 ${at(quick)}${jo(pcName(m[quick]),'을','를')} 🗼 지그재그 탑처럼 오래 걸리는 조각으로 바꿔 봐요.`,`Swap ${at(quick)} the quickest piece, for a slow one, like the 🗼 zigzag tower.`);
+  if(!prev)return L('기준 시험 끝! 이제 조각 딱 하나만 바꿔서 다시 시험해요. 시간이 어떻게 달라질까요?','Baseline done! Now change exactly one piece and test again. How will the time change?');
   if(j.dc===0)return L('지난번과 같은 코스예요. 조각 하나만 바꿔서 시험해 봐요.','That is the same course as last time. Change one piece, then test.');
   if(j.dc>1)return L('여러 곳을 한꺼번에 바꾸면 무엇 때문에 달라졌는지 알 수 없어요. 이번 시험을 새 기준으로 삼고, 한 군데만 바꿔요.','With several changes at once you cannot tell which one made the difference. This run is the new baseline: change just one spot.');
-  return j.ok?L('딱 하나만 바꿨으니까 시간이 달라진 건 그 조각 때문이라고 말할 수 있어요. 이게 공정한 시험이에요!','You changed only one thing, so you can tell the difference came from that piece. That is a fair test!'):L('차이가 작았어요. 비슷한 조각끼리 바꾸면 시간도 비슷해요. 💥 범퍼와 🗼 지그재그 탑처럼 아주 다른 조각으로 바꿔 봐요.','Only a small difference. Similar pieces give similar times. Try a very different swap, like 💥 bumpers and 🗼 zigzag tower.')}
- if(ch.id==='double'){if(!prev)return L(`기준 시험 끝! ${sec(run.t)}의 2배는 ${sec(2*run.t)}예요. 느린 조각을 넣어서 고쳐 봐요.`,`Baseline done! Double ${sec(run.t)} is ${sec(2*run.t)}. Add slower pieces and test again.`);
-  if(j.dc===0)return L('코스를 바꾸지 않았어요. 같은 코스도 매번 조금씩 달라지지만, 2배로 늘리려면 느린 조각을 넣어야 해요.','The course did not change. The same course varies a little each run, but to double the time you need slower pieces.');
-  return j.ok?L('2배가 넘었어요! 느린 조각 하나하나가 몇 초씩 더해져서, 모두 합치니 2배가 됐어요.','More than double! Each slow piece adds some seconds, and together they doubled the time.'):L('🗼 지그재그 탑이나 🍯 꿀 언덕 같은 느린 조각은 하나만 넣어도 시간이 많이 늘어요.','Slow pieces like the 🗼 zigzag tower or 🍯 honey hill add lots of time, even just one.')}
+  return j.ok?L('딱 하나만 바꿨으니까 시간이 달라진 건 그 조각 때문이라고 말할 수 있어요. 이게 공정한 시험이에요!','You changed only one thing, so you can tell the difference came from that piece. That is a fair test!'):L('차이가 4초보다 작아요. 이번 시험이 새 기준이에요. ','The difference was under 4 seconds. This run is the new baseline. ')+far()}
+ if(ch.id==='double'){if(j.ok)return L('2배가 넘었어요! 느린 조각 하나하나가 몇 초씩 더해져서 시간이 늘었어요.','More than double! Each slow piece adds some seconds, and that is how the time grew.');
+  // about how many slow pieces it takes, and whether they still fit
+  const k=Math.ceil(run.t/7.5),room=n+k<=MAX_PIECES;
+  return (!prev?L('기준 시험 끝! ','Baseline done! '):j.dc===0?L('코스를 바꾸지 않았어요. ','The course did not change. '):L('이번 시험이 새 기준이에요. ','This run is the new baseline. '))+L(`${sec(run.t)}의 2배는 ${sec(2*run.t)}예요. `,`Double ${sec(run.t)} is ${sec(2*run.t)}. `)
+   +(room?L(`🗼 지그재그 탑이나 🍯 꿀 언덕 같은 느린 조각을 ${k}개 더 넣어 봐요.`,`Add ${k} more slow piece${k===1?'':'s'}, like the 🗼 zigzag tower or 🍯 honey hill.`):L('이 코스는 벌써 길어서 2배로 만들기 어려워요. 빠른 조각 2개로 짧은 코스를 만들어 기준을 다시 재 봐요.','This course is long already, so doubling it is hard. Make a short course of 2 quick pieces and measure a new baseline.'))}
  if(!prev||j.dc!==0)return L('이번 시험이 기준이에요. 코스를 그대로 두고 한 번 더 시험해요.','This run is the baseline. Keep the course the same and test it once more.');
  if(j.n<4)return L('조각 4개 이상이 규칙이에요. 조각을 더 넣고 다시 두 번 시험해요.','The rule is 4 or more pieces. Add pieces, then test twice again.');
  if(j.ok)return L('같은 결과가 또 나오면 믿을 수 있어요. 그래서 엔지니어도 여러 번 시험해요!','When a second test gives the same result, you can trust it. That is why engineers test more than once!');
- return bumpy?L('핀·범퍼·트램펄린·갈림길·계단길·바람개비에서는 매번 다르게 튕겨서 시간이 들쭉날쭉해요. ❄️ 얼음이나 🍯 꿀 같은 매끈한 길로 바꿔 봐요.','On pegs, bumpers, trampolines, split paths, stairs and spinners, marbles bounce differently every time, so the times jump around. Try smooth tracks like ❄️ ice or 🍯 honey.'):L('같은 코스도 구슬의 출발 순서가 매번 달라서 조금씩 달라져요. 한 번 더 재 봐요.','Even the same course changes a little, because the marbles line up in a new order each time. Measure once more.')}
+ // the pieces whose time jumps most from run to run (measured with 8 marbles)
+ const wild=m.map((p,h)=>['split','tramp','wash2','magnet','fan','bumpers','funnels3'].includes(p)?h:-1).filter(h=>h>=0),W=wild.map(h=>L(`${h+1}번 ${pcName(m[h])}`,`No. ${h+1} (${pcThe(m[h])})`));
+ return wild.length?L(`${W.join(', ')}에서는 구슬들이 매번 다르게 움직여서 시간이 들쭉날쭉해요. ${wild.length>1?'모두 ':''}❄️ 얼음이나 🍯 꿀 언덕으로 바꾸고 두 번 재 봐요.`,`At ${W.join(', ')} the marbles move differently every time, so the times jump around. Swap ${wild.length>1?'them all':'it'} for ❄️ ice or 🍯 honey hill, then measure twice.`):L('같은 코스도 구슬의 출발 순서가 매번 달라서 조금씩 달라져요. 한 번 더 재 봐요.','Even the same course changes a little, because the marbles line up in a new order each time. Measure once more.')}
 // hints for the team and sort challenges: which pieces help heavy or light marbles, and how far to squash the spring
 function chalForceHint(ch,m,j){const o=j.o||{};
  if(!o.mag)return L('🧲 자석 드럼이 있어야 ⚙️ 쇠구슬 팀이 나와요. 자석은 철로 된 쇠구슬을 끌어당기거든요!','The ⚙️ steel team only comes out with a 🧲 magnet drum, because magnets pull iron and steel!');
- if(ch.team){const tunnels=m.filter(p=>p==='fan').length,light=m.some(p=>p==='blow'||pieceOf(p)==='spring');
-  if(j.ok)return L('🌬️ 바람 터널은 가벼운 구슬을 오래 붙잡아 둬요. 무거운 쇠구슬은 바람에 덜 밀려서 먼저 내려왔어요!','The 🌬️ wind tunnel holds light marbles up for longer. Heavy steel marbles are pushed less by the wind, so they came down first!');
-  if(o.glassFirst)return L('🔮 유리구슬 팀이 먼저 왔어요! 💨 선풍기와 ➰ 용수철은 가벼운 구슬을 더 멀리 보내요. 쇠구슬 팀이 먼저 오게 하려면 어떻게 바꿀까요?','The 🔮 glass team came first! 💨 Fans and ➰ springs send light marbles farther. How could you change it so the steel team comes first?');
-  if(light)return L('💨 선풍기와 ➰ 용수철은 가벼운 유리구슬에게 유리해요. 무거운 쇠구슬에게 유리한 조각은 뭘까요?','💨 Fans and ➰ springs help the light glass marbles. Which piece helps the heavy steel ones?');
-  return tunnels?L('🌬️ 바람 터널을 하나 더 넣어 볼까요? 바람은 가벼운 구슬을 더 오래 붙잡아 둬요.','Add one more 🌬️ wind tunnel? The wind holds light marbles up for longer.'):L('🌬️ 바람 터널을 넣어 봐요. 같은 바람이 불어도 무거운 구슬은 덜 붙잡혀요.','Try a 🌬️ wind tunnel. The same wind holds heavy marbles back less.')}
+ const at=h=>L(`${h+1}번 ${pcName(m[h])}`,`No. ${h+1}, ${pcThe(m[h])},`),ob=h=>jo(pcName(m[h]),'을','를');
+ if(ch.team){const tunnels=m.filter(p=>p==='fan').length,side=m.indexOf('blow'),full=m.length>=MAX_PIECES,out=side>=0?side:m.findIndex((p,h)=>p!=='fan'&&(p!=='magnet'||m.indexOf('magnet')!==h));
+  if(j.ok)return tunnels?L('🌬️ 바람 터널은 가벼운 구슬을 오래 붙잡아 둬요. 무거운 쇠구슬은 바람에 덜 밀려서 먼저 내려왔어요!','The 🌬️ wind tunnel holds light marbles up for longer. Heavy steel marbles are pushed less by the wind, so they came down first!'):L('쇠구슬 팀이 모두 먼저 왔어요! 한 번 더 시험해도 그럴까요? 🌬️ 바람 터널이 있으면 더 확실해져요.','The whole steel team came first! Would it happen again? A 🌬️ wind tunnel would make it surer.');
+  return (o.glassFirst?L('🔮 유리구슬 팀이 먼저 왔어요! ','The 🔮 glass team came first! '):'')+(side>=0?L(`${at(side)}의 옆바람은 가벼운 유리구슬을 더 잘 건네줘요. 그 자리에 🌬️ 바람 터널을 넣어 봐요.`,`The side wind at ${at(side)} carries light glass marbles across better. Put a 🌬️ wind tunnel there instead.`):full&&out>=0?L(`${at(out)}${ob(out)} 🌬️ 바람 터널로 바꿔 봐요. 같은 바람이 불어도 무거운 구슬은 덜 붙잡혀요.`,`Swap ${at(out)} for a 🌬️ wind tunnel. The same wind holds heavy marbles back less.`):tunnels?L('🌬️ 바람 터널을 하나 더 넣어 볼까요? 바람은 가벼운 구슬을 더 오래 붙잡아 둬요.','Add one more 🌬️ wind tunnel? The wind holds light marbles up for longer.'):L('🌬️ 바람 터널을 넣어 봐요. 같은 바람이 불어도 무거운 구슬은 덜 붙잡혀요.','Try a 🌬️ wind tunnel. The same wind holds heavy marbles back less.'))}
  if(!o.springs)return L('➰ 용수철 발사대를 넣어 봐요.','Add a ➰ spring launcher.');
  if(j.ok)return L('같은 용수철이 밀어도 무거운 쇠구슬은 덜 빨라져요. 그래서 무게로 구슬을 나눌 수 있었어요!','The same spring speeds up a heavy steel marble less, so the marbles were sorted by weight!');
- if(o.all)return L('모두 건넜어요! 무거운 쇠구슬까지 건너려면 용수철을 아주 꾹 눌러야 해요. 쇠구슬만 떨어지게 하려면 조금 덜 눌러 봐요.','Everyone made it across! The heavy steel marbles need a very squashed spring. To drop only the steel ones, squash it a little less.');
- if(o.gL<o.gN)return L('유리구슬도 그물에 떨어졌어요. 용수철을 더 꾹 눌러서 세게 쏘아 봐요!','Some glass marbles fell into the net too. Squash the spring more for a stronger launch!');
- return L('쇠구슬이 건너 버렸어요. 용수철을 조금 덜 눌러 봐요.','Some steel marbles made it across. Squash the spring a little less.')}
+ // which spring to change: a weak one drops the glass marbles, a strong one sends the steel ones across, too
+ const lv=f=>m.map((p,h)=>pieceOf(p)==='spring'&&f(springLv(p))?h:-1).filter(h=>h>=0),weak=lv(x=>x<2),hard=lv(x=>x>2),sp=a=>L(`${a.map(h=>h+1+'번').join(', ')} ${pcName('spring2')}`,a.length>1?`springs ${a.map(h=>'No. '+(h+1)).join(' and ')}`:at(a[0])),each=a=>a.length>1?'한 칸씩':'한 칸';
+ if(o.all)return L('모두 건넜어요! 무거운 쇠구슬까지 건너려면 용수철을 아주 꾹 눌러야 해요. ','Everyone made it across! The heavy steel marbles need a very squashed spring. ')+(hard.length?L(`쇠구슬만 떨어지게 하려면 ${sp(hard)}를 ${each(hard)} 덜 눌러 봐요.`,`To drop only the steel ones, squash ${sp(hard)} one step less.`):'');
+ if(weak.length&&o.gL<o.gN)return L(`유리구슬도 그물에 떨어졌어요. ${sp(weak)}를 ${each(weak)} 더 꾹 눌러 봐요!`,`Some glass marbles fell into the net too. Squash ${sp(weak)} one step more!`);
+ if(hard.length)return L(`쇠구슬이 건너 버렸어요. ${sp(hard)}를 ${each(hard)} 덜 눌러 봐요.`,`Some steel marbles made it across. Squash ${sp(hard)} one step less.`);
+ return L('거의 다 됐어요! 구슬끼리 부딪히면 가끔 달라져요. 그대로 한 번 더 시험해 봐요.','So close! When marbles bump each other, it sometimes changes. Test it once more, just like this.')}
 // the result of a team or sort run: the finishing order by team, or who crossed the spring's gap
 function chalForceView(ch,o){
  const chip=(id,i,extra)=>`<span class="${isSteel(id)?'os':'og'}" style="--c:${PALETTE[id][1]}"><b>${i}</b>${matDot(isSteel(id)?'steel':'glass')}${extra||''}</span>`;

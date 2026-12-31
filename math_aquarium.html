@@ -267,7 +267,7 @@ function coachChip(mode){if(MG_SHOT)return;let c=document.getElementById('mgRtmC
    coachRtmSet(false);coachRtmPend=null;const u=coachRtmU;coachRtmU=null;if(u){try{speechSynthesis.cancel()}catch(x){}}c.dataset.off='1';c.textContent='🔇 '+L('읽어 주기 꺼짐 · ↩ 다시 켜기','Read to me is off · ↩ Turn back on');c._t=setTimeout(()=>c.remove(),5000)})}
  clearTimeout(c._t);delete c.dataset.off;c.disabled=false;c.textContent='🔇 '+L('읽어 주기 끄기','Turn off Read to me');
  const a=document.getElementById('mgAgain'),r=a&&coachVis(a)?a.getBoundingClientRect():null;
- c.style.top=r?Math.round(r.bottom+6)+'px':'';c.style.right=r?Math.max(8,Math.round(innerWidth-r.right))+'px':'';c.style.left='';try{coachChipFree(c)}catch(e){}} function coachChipFree(c){const d=coachTopDialog();if(!d)return;const R=[],add=(r,k)=>{if(r.width>1&&r.height>1)R.push([r.left,r.top,r.right,r.bottom,k])},w=document.createTreeWalker(d,NodeFilter.SHOW_TEXT);let n,i=0;while((n=w.nextNode())&&i++<400){if(!n.data.trim()||!coachVis(n.parentElement))continue;const g=document.createRange();g.selectNodeContents(n);for(const r of g.getClientRects())add(r,2)} for(const e of d.querySelectorAll('button,a,input,select'))if(coachVis(e))add(e.getBoundingClientRect(),4); /* the chip sits over an open window: take the place that hides the fewest words and buttons, nearest to its usual place */ const q=c.getBoundingClientRect(),W=q.width,H=q.height;let best=null;for(let y=4;y<=innerHeight-H-4;y+=6)for(const x of [innerWidth-W-8,8,(innerWidth-W)/2]){let k=0;for(const b of R)k+=Math.max(0,Math.min(x+W+3,b[2])-Math.max(x-3,b[0]))*Math.max(0,Math.min(y+H+3,b[3])-Math.max(y-3,b[1]))*b[4];k+=(Math.abs(y-q.top)+Math.abs(x-q.left)*.3)*.6;if(!best||k<best[0])best=[k,x,y]} if(best){c.style.right='auto';c.style.left=Math.round(best[1])+'px';c.style.top=Math.round(best[2])+'px'}}
+ c.style.top=r?Math.round(r.bottom+6)+'px':'';c.style.right=r?Math.max(8,Math.round(innerWidth-r.right))+'px':'';c.style.left='';try{coachChipFree(c)}catch(e){} /* the window under the chip may change while it is read: find a free place again */ clearInterval(c._p);const sig=()=>{const d=coachTopDialog();return d?d.textContent.length+'|'+d.querySelectorAll('button').length:''};let k=sig();c._p=setInterval(()=>{if(!c.isConnected)return clearInterval(c._p);const s=sig(),q=c.getBoundingClientRect(),d=coachTopDialog(),on=d&&[...d.querySelectorAll('button,a,input,[role="button"],[tabindex="0"]')].some(e=>{const r=e.getBoundingClientRect();return r.width>1&&r.left<q.right&&r.right>q.left&&r.top<q.bottom&&r.bottom>q.top&&coachVis(e)});if(s!==k||(on&&c._n<40)){k=s;if(on)c._n++;try{coachChipFree(c)}catch(e){}}},180);c._n=0} function coachChipFree(c){const d=coachTopDialog();if(!d)return;const R=[],add=(r,k)=>{if(r.width>1&&r.height>1)R.push([r.left,r.top,r.right,r.bottom,k])},w=document.createTreeWalker(d,NodeFilter.SHOW_TEXT);let n,i=0;while((n=w.nextNode())&&i++<400){if(!n.data.trim()||!coachVis(n.parentElement))continue;const g=document.createRange();g.selectNodeContents(n);for(const r of g.getClientRects())add(r,2)} for(const e of d.querySelectorAll('button,a,input,select,[role="button"],[tabindex="0"]'))if(coachVis(e))add(e.getBoundingClientRect(),4); /* the chip sits over an open window: take the place that hides the fewest words and buttons, nearest to its usual place */ const q=c.getBoundingClientRect(),W=q.width,H=q.height;let best=null;for(let y=4;y<=innerHeight-H-4;y+=6)for(const x of [innerWidth-W-8,8,(innerWidth-W)/2]){let k=0;for(const b of R)k+=Math.max(0,Math.min(x+W+3,b[2])-Math.max(x-3,b[0]))*Math.max(0,Math.min(y+H+3,b[3])-Math.max(y-3,b[1]))*b[4];k+=(Math.abs(y-q.top)+Math.abs(x-q.left)*.3)*.6;if(!best||k<best[0])best=[k,x,y]} if(best){c.style.right='auto';c.style.left=Math.round(best[1])+'px';c.style.top=Math.round(best[2])+'px'}}
 function coachRtmSay(text){if(!text||!('speechSynthesis' in window))return false;try{const u=new SpeechSynthesisUtterance(text);u.lang=L('ko-KR','en-US');u.__mgRtm=1;const v=coachVoicePick();if(v)u.voice=v;
  const end=()=>{if(coachRtmU===u){coachRtmU=null;coachChip(false)}};u.addEventListener('end',end);u.addEventListener('error',end);
  coachRtmU=u;if(coachRtmN()>=3)coachChip(true);speechSynthesis.speak(u);setTimeout(()=>{if(coachRtmU===u&&!speechSynthesis.speaking&&!speechSynthesis.pending)end()},Math.min(20000,1500+text.length*120));return true}catch(e){return false}}
@@ -1694,6 +1694,11 @@ html:lang(ko) .ops-bub,html:lang(ko) .opsnew p,html:lang(ko) .opsjob small,html:
 @media (prefers-reduced-motion:reduce){.opsm-f{animation:none}}
 /* step-38 pictures inside buttons and chips (bowl, scale, net, a.m./p.m.) */
 .opsimg.ib,.opb-img.ib{width:1.35em;height:1.35em;object-fit:contain;vertical-align:-.32em;margin-right:2px}
+/* the title never breaks inside a word, and the mood bar gives way to "Show me" instead of sliding under it */
+.ops-tt b>span:first-child{word-break:keep-all;overflow-wrap:normal}.ops-mood .mt{flex:0 0 auto;white-space:nowrap}.ops-mood.up{position:relative;z-index:1}
+@media (max-width:430px){.ops-mood{min-width:0;max-width:100%}.ops-mood i{flex:0 1 52px;width:auto;min-width:18px}}
+@media (max-width:430px){.ops-tt .ops-mood .mt{display:none}}
+@media (max-width:350px){.modal.opsm{padding-left:6px;padding-right:6px}.ops-top{gap:5px;padding-right:46px}.ops-ic,.ops-ic .opspic{width:32px;height:32px}.ops-tt b{font-size:15px;letter-spacing:-.03em}.ops-show{padding:0 6px;font-size:13px}}
 /* ================================================================ inside the undersea tunnel (walk.js) and 🐠 the fish census
    station (census.js). Taps ≥ 44 px, text ≥ 12 px. */
 .wk.tun .wk-deco{display:none}
@@ -2717,6 +2722,13 @@ button.wp-seg{cursor:pointer;min-height:44px}
 @media (orientation:landscape) and (max-height:520px){.mk-tk>b{font-size:20px}.mk-tk{padding:2px 12px}.mk-g{gap:5px}.mk-g.pic .mk-o{min-height:74px}.mk-g.pic .opsimg,.mk-g.pic .mk-em{width:42px;height:42px;line-height:42px;font-size:30px}.mk-tabs button{min-height:46px}.mk-pics .wp-bar{height:32px}.mk-pics .wp-s{height:30px}.mk-tk.bar .wp-bar{height:26px}.mk-tk.bar .wp-s{height:24px}.mk .wp-ctl{justify-content:flex-start}.mk-who{flex-basis:58px}.mk-who .opsimg{width:50px;height:50px}.mk-row{min-height:44px;font-size:15px}.mk-o{font-size:14px;min-height:46px}}
 @media (min-width:700px) and (min-height:600px){.mk-tk>b{font-size:31px}.mk-o{font-size:18px;min-height:60px}.mk-g.pic .mk-o{font-size:17px;min-height:128px}.mk-g.pic .opsimg,.mk-g.pic .mk-em{width:80px;height:80px;font-size:56px;line-height:80px}.mk-tabs span{font-size:15px}.mk-tabs button{min-height:60px}.mk-row{font-size:20px;min-height:54px}.mk-tk.bar .wp-bar{height:44px}}
 @media (prefers-reduced-motion:reduce){.mk *{animation:none!important;transition:none!important}}
+@media (max-width:350px){.mk .wp-pad{grid-template-columns:repeat(6,minmax(44px,58px));gap:4px 2px}.mk-row{padding:4px 7px;font-size:16px}.mk-g.pic{gap:5px}.mk-g.pic .mk-o{font-size:12.5px;padding:4px 0;letter-spacing:-.04em}.mk-tabs{gap:3px}.mk-tabs button{padding:3px 0}.mk-tabs span{font-size:11.5px;letter-spacing:-.04em}.mk-tabs button:nth-child(6) span{font-size:10.5px;letter-spacing:-.06em}.mk-st p{font-size:15px;line-height:1.28}.mk-pics .wp-bar{height:28px}.mk-pics .wp-s{height:26px}.mk-pic>small{font-size:12px}.mk-eq{padding:2px 10px}.mk-who{flex-basis:56px}.mk-who .opsimg{width:52px;height:52px}}
+.mk-tk>b:has(>span:nth-child(2)){white-space:normal}.mk-tk>b>span{white-space:nowrap}
+@media (max-width:430px){.mk-tk{padding-left:8px;padding-right:8px}.mk-tk>b:has(>span:nth-child(2)){font-size:18px;line-height:1.2}}
+/* the bubble shows all of its lines; the scene below scrolls instead */
+.ops[data-st=make] .ops-bub{max-height:none}@media (orientation:landscape) and (max-height:520px){.ops[data-st=make] .ops-bub{max-height:5.7em}}
+.mk-go{display:flex;align-items:center;gap:10px;width:100%;min-height:58px;margin-top:8px;padding:5px 12px;border:0;border-radius:16px;background:#fff4d6;box-shadow:0 3px 0 #f3dca0;font:inherit;color:inherit;text-align:left;cursor:pointer}.mk-go .opsimg,.mk-go .mk-em{width:44px;height:44px;font-size:30px;line-height:44px;text-align:center;object-fit:contain;flex:0 0 auto}.mk-go span{flex:1;min-width:0;line-height:1.25}.mk-go b{display:block;font-size:16px}.mk-go small{font-size:14px;font-weight:700;color:#5b4a1f}.mk-go i{font-style:normal;color:#a4510b}
+.mk-bk{align-self:center;flex:0 0 auto;min-height:44px}
 /* finish the explanation (_src/fill/) */
 .fxi{display:grid;gap:12px;justify-items:center;width:100%;max-width:640px;margin:8px auto 0;justify-self:center}
 .fxi-s{font-size:clamp(18px,4.8vw,22px);font-weight:900;line-height:2.15;text-align:center;word-break:keep-all;overflow-wrap:break-word;max-width:640px}
@@ -20117,6 +20129,7 @@ function fbLeave(){FX=null;hush();save();try{LR.save()}catch(e){}location.replac
 //                   its first three tasks at 2, 1, 0; a brand-new level its first task at 1. A station that counts its own
 //                   misses may call help(1) / help(2) instead (it then counts as a miss), and help(0) to start a task.
 //   onHelp          set it to function(stage): called when the child taps "🤔 Show me" (stage 2 for this task)
+//   heard()              demo helper: until Mooni's last line is spoken (or could be read, with the sound off)
 //   wait(ms), point(el)  demo helpers (Promises): point moves Mooni's hand onto el and taps it (el.click()). Both reject
 //                   when the station closes or the demo is skipped, so a demo just stops.
 //   end(result)     the job is over: {tasks, right, made?, note?}. The frame shows the result card and goes back. Call it once.
@@ -20189,8 +20202,9 @@ function opened(before){const cur=learningId(),out=[];for(const st of all())for(
 function today(){const o=SO(),t=dayKey();if(o.day!==t){o.day=t;o.happy=0;const seen=new Set();o.jobs=o.jobs.filter(j=>j&&!j.done&&get(j.st)&&!seen.has(j.st)&&seen.add(j.st)).slice(0,3)}
  if(o.jobs.length<3&&typeof totalTanks==='function'&&totalTanks()>=1){const cur=learningId();
   const av=all().filter(st=>openLvs(st,cur).length&&(st.id!=='feed'||UNLOCK.feed()));
-  if(av.length){const lf=st=>openLvs(st,cur).some(x=>x.s==='learn')?1:0,order=shuffle(av).sort((a,b)=>lf(b)-lf(a));
-   const have=new Set(o.jobs.map(j=>j.st));for(const st of order){if(o.jobs.length>=3)break;if(!have.has(st.id)){o.jobs.push({st:st.id,done:false});have.add(st.id)}}
+  if(av.length){const lf=st=>openLvs(st,cur).some(x=>x.s==='learn')?1:0,due=st=>st.every&&!o.jobs.some(j=>j.st===st.id)&&!(o.when['offer:'+st.id]>=addDays(t,1-st.every))?1:0,   // a station with every:n comes at least every n days
+    order=shuffle(av).sort((a,b)=>due(b)-due(a)||lf(b)-lf(a));
+   const have=new Set(o.jobs.map(j=>j.st));for(const st of order){if(o.jobs.length>=3)break;if(!have.has(st.id)){o.jobs.push({st:st.id,done:false});have.add(st.id);if(st.every)o.when['offer:'+st.id]=t}}
    if(av.length===1&&o.jobs.length<2&&o.jobs.every(j=>j.st===av[0].id))o.jobs.push({st:av[0].id,done:false})}}
  return o.jobs}
 const waiting=id=>today().some(j=>!j.done&&j.st===id);
@@ -20221,7 +20235,7 @@ function open(id,opt={}){const st=get(id);if(!st)return false;
   firstSt:!o.seen[st.id],firstLv:!o.seen[key],job:opt.from==='job'||(opt.n||3)>=3&&waiting(st.id)};
  const showDemo=opt.demo!==undefined?!!opt.demo:(run.firstSt||run.firstLv);
  audio();sfx('open');
- modal(`<div class="ops" data-st="${st.id}"><div class="ops-top"><span class="ops-ic">${opt.picHTML||stPic(st)}</span><div class="ops-tt"><b><span>${esc(T2(opt.title||st.name))}</span>${meterHTML()}</b><small>${lvLine(L,s)}</small></div><button type="button" class="ops-show hidden">🤔 ${L_('알려 줘요','Show me')}</button></div>
+ modal(`<div class="ops" data-st="${st.id}"><div class="ops-top"><span class="ops-ic">${opt.picHTML||stPic(st)}</span><div class="ops-tt"><b><span>${esc(T2(opt.title||st.name))}</span>${meterHTML()}</b><small>${lvLine(L,s,st)}</small></div><button type="button" class="ops-show hidden">🤔 ${L_('알려 줘요','Show me')}</button></div>
   <div class="ops-mo"><button type="button" class="ops-av" aria-label="${esc(L_('무니 말 다시 듣기','Hear Mooni again'))}">${MAV}</button><div class="ops-bub" aria-live="polite"></div></div>
   <div class="ops-host"></div><span class="ops-hand" aria-hidden="true">👆</span></div>`,
   {cls:'opsm',busy:true,onOpen:box=>{run.box=box;run.host=box.querySelector('.ops-host');run.bub=box.querySelector('.ops-bub');run.showBtn=box.querySelector('.ops-show');run.hand=box.querySelector('.ops-hand');
@@ -20231,24 +20245,29 @@ function open(id,opt={}){const st=get(id);if(!st)return false;
    onClose:()=>teardown(run)});
  return true}
 const L_=(ko,en)=>L(ko,en);
-function lvLine(L,s){const id=newest(L),sk=SKILL_BY[id];return `${sk?sk.icon+' '+esc(sk.name):''}${s==='learn'?` · <span class="ops-learn">🌱 ${L_('배우는 중','learning')}</span>`:''}`}
+function lvLine(L,s,st){const id=newest(L),sk=SKILL_BY[id];return `${st&&st.topic?esc(T2(st.topic(L))):sk?sk.icon+' '+esc(sk.name):''}${s==='learn'?` · <span class="ops-learn">🌱 ${L_('배우는 중','learning')}</span>`:''}`}
 function teardown(run){run.closed=true;for(const t of run.timers)clearTimeout(t);for(const r of run.rejects)try{r(CLOSED)}catch(e){}run.rejects=[];hush();if(RUN===run)RUN=null;
  try{if(run.st.stop)run.st.stop()}catch(e){}save(true);
  const after=run.opt.after;if(after)try{after(run)}catch(e){console.warn(e)}
  if(typeof VIEW!=='undefined'&&VIEW==='home'&&!document.body.classList.contains('staged'))setTimeout(()=>{if(!modalOpen())renderHome()},50)}
 
 // Mooni's line in the station
-function moSay(run,html,speak=true){if(run.closed||!run.bub)return;run.bub.innerHTML=html;run.line=speechOf(html);if(speak)say(run.line,{raw:true})}
+function moSay(run,html,speak=true){if(run.closed||!run.bub)return;run.bub.innerHTML=html;run.line=speechOf(html);if(speak)speak_(run,run.line)}
+// speaks and remembers when the voice is done, so that a demo can wait for it
+function speak_(run,t){run.line=t;const z=run.spk={end:false,n:String(t).length};say(t,{raw:true,onend:()=>{z.end=true}})}
 
 // the ctx a station gets (demo: a sandbox where nothing is paid)
 function mkCtx(run,demo){const {st,L}=run;
  const wait=ms=>new Promise((res,rej)=>{if(run.closed||(demo&&run.skip))return rej(CLOSED);run.rejects.push(rej);const t=setTimeout(()=>{if(run.closed||(demo&&run.skip))rej(CLOSED);else res()},Math.round(ms*API.speed));run.timers.push(t)});
  const point=async el=>{if(!el||run.closed)throw CLOSED;const h=run.hand,r=el.getBoundingClientRect(),b=run.box.getBoundingClientRect();h.classList.add('on');h.style.left=(r.left-b.left+run.box.scrollLeft+r.width/2-8)+'px';h.style.top=(r.top-b.top+run.box.scrollTop+r.height/2-6)+'px';
   await wait(520);h.classList.add('tap');el.click();await wait(260);h.classList.remove('tap')};
+ // until Mooni has finished the last line: the end of the voice, or (sound off, no voice) time to read it; never longer than the limit
+ const heard=async()=>{const z=run.spk,read=700+(z?z.n:0)*65,lim=Math.min(20000,2500+(z?z.n:0)*170),busy=()=>{try{return speechSynthesis.speaking}catch(e){return false}};let t=0;   // say() may report the end by its own clock while the voice still talks
+  while(z&&t<lim){await wait(150);t+=150;if(z.end&&!busy()&&(z.at==null?(z.at=t)&&t>450:z.at>450||t>=read))break}await wait(400)};
  const ctx={g:gOf(L),lv:L.lv,level:L,learning:run.s==='learn',n:run.n,opt:run.opt,demo:!!demo,MONEY,
   rnd:(a,b)=>a==null?Math.random():a+Math.floor(Math.random()*(b-a+1)),pick:a=>a[Math.floor(Math.random()*a.length)],
   L:(ko,en)=>L_(ko,en),say:(html,o)=>moSay(run,html,!(o&&o.quiet)),money:v=>money(v),fishPic:(id,cls='')=>fishImgTag(id,cls),fishes:n=>fishes(n,run.opt.k),img,
-  wait,point,onHelp:null,
+  wait,point,heard,speak:t=>speak_(run,t),onHelp:null,
   reward:o=>{if(!demo)reward(run,o||{})},
   help:w=>{if(demo)return 2;
    // a station that counts its own misses may ask for a stage instead: help(1) / help(2) (help(0) starts a task)
@@ -20266,7 +20285,7 @@ async function demoPhase(run){const {st,L}=run;run.demoing=true;run.showBtn.clas
  skip.addEventListener('click',()=>{sfx('tap');run.skip=true;for(const r of run.rejects)try{r(CLOSED)}catch(e){}run.rejects=[];hush();go()});
  const dctx=mkCtx(run,true);run.ctx=dctx;
  try{if(st.demo){run.host.innerHTML='';const wrap=document.createElement('div');wrap.className='ops-demo';run.host.appendChild(wrap);run.box.querySelector('.ops-top').appendChild(skip);
-   moSay(run,L_('먼저 무니가 보여 줄게요. 잘 봐요!','Watch Mooni first!'));await dctx.wait(1400);await st.demo(wrap,dctx)}
+   moSay(run,L_('먼저 무니가 보여 줄게요. 잘 봐요!','Watch Mooni first!'));await dctx.heard();await st.demo(wrap,dctx)}
   else{run.host.innerHTML=`<div class="ops-intro">${stPic(st,'big')}<p>${esc(L_('이제 ','Now '))}${esc(T2([L.ko,L.en]))}</p></div>`;moSay(run,L_(`이제 ${L.ko}`,`Now ${L.en}.`));await dctx.wait(2600)}}
  catch(e){if(e!==CLOSED)console.warn(e);if(run.skip||run.closed)return}
  skip.remove();if(run.closed||run.skip)return;run.hand.classList.remove('on','tap');
@@ -24007,22 +24026,22 @@ function mean(s){const vs=slotsOf(s).map(k=>s.v[k]);if(vs.some(v=>v==null))retur
  const pw=(whole,p1,q,o={})=>({f:'pw',x,q,at:{},v:{whole,p1,p2:whole-p1},...o});
  const out=(W,pics,st,o={})=>{const m={W,pics,st,ans:st[st.length-1].v,...o};if(m.ex==null)m.ex=exOf(s,st);if(m.key==null)m.key=keyOf(st);return m};
  if(s.e2||s.two)return mean2(s,a,b,c,pw,out,bad,x);
- if(FR[s.e]){const {n,d}=s.fr;const W=s.q==='whole'?a*d/n:a,P=s.q==='whole'?a:a*n/d;if(!whole_(W)||!whole_(P))return bad('cut',{n:s.q==='whole'?n:d,a});
-  const q={part:'P',rest:'R',whole:'W'}[s.q],m={f:'frac',x,d,n,q,at:{},given:[q==='W'?'P':'W'],v:{W,P,R:W-P},...(s.fr.pct?{pct:1}:{})},st=STORY.calcOf(m).map(z=>S1(z.x,z.op,z.y,z.v)),fn=q==='R'?d-n:n,g=gcd(fn,d);
+ if(FR[s.e]){const {n,d}=s.fr;const W=s.q==='whole'?a*d/n:a,P=s.q==='whole'?a:a*n/d;
+  const q={part:'P',rest:'R',whole:'W'}[s.q],m={f:'frac',x,d,n,q,at:{},given:[q==='W'?'P':'W'],v:{W,P,R:W-P},...(s.fr.pct?{pct:1}:{})},st=STORY.calcOf(m).map(z=>S1(z.x,z.op,z.y,z.v)),fn=q==='R'?d-n:n,g=gcd(fn,d);if(!whole_(W)||!whole_(P))return bad('cut',{n:q==='W'?n:d,a,pics:[m]});   // the picture still shows what the story says
   return out({W,P,R:W-P},[m],st,{ex:q==='W'?L2(`□의 ${F(s.fr)} = ${N(P)}`,`${F(s.fr)} of □ = ${N(P)}`):L2(`${N(W)}의 ${F({n:fn,d,pct:s.fr.pct})}`,`${F({n:fn,d,pct:s.fr.pct})} of ${N(W)}`),key:(q==='W'?'w':'o')+a+'|'+fn/g+'/'+d/g,jn:q==='W'?P:s.fr.pct?0:fn,pctEnd:s.fr.pct&&q!=='W'})}
  if(REM[s.e]){if(a<=b)return bad('share',{a,b});const k=Math.floor(a/b),r=a%b;if(!r)return bad('even',{a,b});const ans={full:k,each:k,left:r,last:r,need:k+1}[s.q];
   return {W:{t:a,n:b,k,r},pics:[{f:'rem',x,deal:s.e==='deal',v:{t:a,n:b,k,r}}],st:[S1(a,'÷',b,k)],r,ans,ex:`${N(a)} ÷ ${N(b)}`,key:a+'÷'+b}}
  const W={};SL[s.e][s.q].forEach((k,i)=>W[k]=vs[i]);let pic,st;
- if(s.e==='got'){if(W.st==null)W.st=W.en-W.ch;else if(W.en==null)W.en=W.st+W.ch;else W.ch=W.en-W.st;if(W.st<=0||W.ch<=0)return bad('gain',W);
+ if(s.e==='got'){if(W.st==null)W.st=W.en-W.ch;else if(W.en==null)W.en=W.st+W.ch;else W.ch=W.en-W.st;if(W.st<=0||W.ch<=0)return bad('gain',{a,b,q:s.q});
   pic=pw(W.en,s.q==='start'?W.ch:W.st,s.q==='end'?'whole':'p2');st=s.q==='end'?S1(W.st,'+',W.ch,W.en):s.q==='change'?S1(W.en,'−',W.st,W.ch):S1(W.en,'−',W.ch,W.st);
   return out(W,[pic],[st],{sit:`${s.q==='start'?'□':N(W.st)} + ${s.q==='change'?'□':N(W.ch)} = ${s.q==='end'?'□':N(W.en)}`})}
- if(LOSS[s.e]){if(W.st==null)W.st=W.en+W.ch;else if(W.en==null)W.en=W.st-W.ch;else W.ch=W.st-W.en;if(W.en<=0||W.ch<=0)return bad('loss',W);
+ if(LOSS[s.e]){if(W.st==null)W.st=W.en+W.ch;else if(W.en==null)W.en=W.st-W.ch;else W.ch=W.st-W.en;if(W.en<=0||W.ch<=0)return bad('loss',{a,b,q:s.q});
   pic=pw(W.st,s.q==='change'?W.en:W.ch,s.q==='start'?'whole':'p2');st=s.q==='end'?S1(W.st,'−',W.ch,W.en):s.q==='change'?S1(W.st,'−',W.en,W.ch):S1(W.en,'+',W.ch,W.st);
   return out(W,[pic],[st],{sit:`${s.q==='start'?'□':N(W.st)} − ${s.q==='change'?'□':N(W.ch)} = ${s.q==='end'?'□':N(W.en)}`})}
- if(s.e==='two'){if(s.q==='other'){W.b=W.s-W.a;if(W.b<=0)return bad('part',W);return out(W,[pw(W.s,W.a,'p2')],[S1(W.s,'−',W.a,W.b)],{sit:`${N(W.a)} + □ = ${N(W.s)}`})}
+ if(s.e==='two'){if(s.q==='other'){W.b=W.s-W.a;if(W.b<=0)return bad('part',{a,b});return out(W,[pw(W.s,W.a,'p2')],[S1(W.s,'−',W.a,W.b)],{sit:`${N(W.a)} + □ = ${N(W.s)}`})}
   W.s=W.a+W.b;if(s.q==='all')return out(W,[pw(W.s,W.a,'whole')],[S1(W.a,'+',W.b,W.s)],{sit:`${N(W.a)} + ${N(W.b)} = □`});
   if(W.a===W.b)return bad('same',W);const up=W.a>W.b,B=Math.max(W.a,W.b),M=Math.min(W.a,W.b);W.d=B-M;return out(W,[{f:'cmp',x,q:'diff',at:{},v:{big:B,small:M,diff:W.d},who:up?[nm(s.h),nm(s.p)]:[nm(s.p),nm(s.h)]}],[S1(B,'−',M,W.d)])}
- if(s.e==='more'||s.e==='less'){const sg=s.e==='more'?1:-1;if(W.p==null)W.p=W.h+sg*W.d;else W.h=W.p-sg*W.d;if(W.p<=0||W.h<=0)return bad('diff',{d:W.d,o:s.q==='p'?W.h:W.p});
+ if(s.e==='more'||s.e==='less'){const sg=s.e==='more'?1:-1;if(W.p==null)W.p=W.h+sg*W.d;else W.h=W.p-sg*W.d;if(W.p<=0||W.h<=0)return bad('diff',{d:W.d,o:s.q==='p'?W.h:W.p,u:x.u});
   const B=Math.max(W.p,W.h),M=Math.min(W.p,W.h),q=W[s.q]===B?'big':'small';return out(W,[{f:'cmp',x,q,at:{},v:{big:B,small:M,diff:W.d},who:sg>0?[nm(s.p),nm(s.h)]:[nm(s.h),nm(s.p)]}],[q==='big'?S1(M,'+',W.d,B):S1(B,'−',W.d,M)],
    {sit:s.q==='p'?`${N(W.h)} ${sg>0?'+':'−'} ${N(W.d)} = □`:`□ ${sg>0?'+':'−'} ${N(W.d)} = ${N(W.p)}`})}
  if(s.e==='boxes'){if(W.t==null)W.t=W.k*W.n;else if(W.n==null)W.n=W.t/W.k;else W.k=W.t/W.n;if(!whole_(W.n)||!whole_(W.k)||W.n<2&&s.q!=='total'||W.k<2&&s.q!=='total')return bad('share',{a:W.t,b:vs[1]});
@@ -24033,11 +24052,11 @@ function mean(s){const vs=slotsOf(s).map(k=>s.v[k]);if(vs.some(v=>v==null))retur
 // two steps: the first happening gives ★, the second uses it (had: the second happening is worked out first)
 function mean2(s,a,b,c,pw,out,bad,x){if(!s.e2)return null;const pics=[],st=[];let mid;
  const grp=(n,k,o)=>({f:'grp',x,q:'total',at:{},v:{total:n*k,each:n,count:k},...o});
- if(s.e==='had'){const [m1,m2]=mul(c,b);mid=b*c;const up=s.e2==='gotB',end=up?a+mid:a-mid;if(end<=0)return bad('loss',{st:a,ch:mid});
+ if(s.e==='had'){const [m1,m2]=mul(c,b);mid=b*c;const up=s.e2==='gotB',end=up?a+mid:a-mid;if(end<=0)return bad('loss',{a,b:mid,q:'end'});
   pics.push(grp(c,b));st.push(S1(m1,'×',m2,mid));if(s.q==='now'){pics.push(up?pw(end,a,'whole',{star:'p2'}):pw(a,mid,'p2',{star:'p1'}));st.push(up?S1(a,'+',mid,end,'y'):S1(a,'−',mid,end,'y'))}return out({a,k:b,n:c,mid,end},pics,st)}
  if(s.e==='box2'){const [m1,m2]=mul(b,a);mid=a*b;pics.push(grp(b,a));st.push(S1(m1,'×',m2,mid))}
  else if(s.e==='got'){mid=a+b;pics.push(pw(mid,a,'whole'));st.push(S1(a,'+',b,mid))}
- else{mid=a-b;if(mid<=0)return bad('loss',{st:a,ch:b});pics.push(pw(a,b,'p2'));st.push(S1(a,'−',b,mid))}
+ else{mid=a-b;if(mid<=0)return bad('loss',{a,b,q:'end'});pics.push(pw(a,b,'p2'));st.push(S1(a,'−',b,mid))}
  let end;if(UP2[s.e2])end=mid+c;else if(DN2[s.e2]){end=mid-c;if(end<=0)return bad('loss2',{mid,c})}else{end=mid/c;if(!whole_(end)||end<2)return bad('share',{a:mid,b:c})}
  if(s.q==='now'){pics.push(UP2[s.e2]?pw(end,mid,'whole',{star:'p1'}):DN2[s.e2]?pw(mid,c,'p2',{star:'whole'}):s.e2==='packs'?{f:'grp',x,q:'count',at:{},v:{total:mid,each:c,count:end},star:'total'}:{f:'grp',x,q:'each',at:{},v:{total:mid,each:end,count:c},star:'total'});st.push(S1(mid,UP2[s.e2]?'+':DN2[s.e2]?'−':'÷',c,end,'x'))}
  return out({a,b,c,mid,end},pics,st)}
@@ -24111,7 +24130,7 @@ function text(s,o={}){const H=HERO[s.h],P=HERO[s.p]||H,x=THING[s.x],t=H.t,u=x.u,
   if(q==='all')set(`${pair} 있는 ${Xn} 모두 몇 ${u}일까요?`,`How many ${xs} do they have in all?`,n=>`They have ${cnt(n)} in all.`);
   if(q==='diff'){const sw=s.v.a!=null&&s.v.b!=null&&s.v.a<s.v.b,[k1,k2]=sw?[EP,W]:[E,P_],[e1,e2]=sw?[P_,W]:[W,P_];set(`${k1}는 ${k2}보다 ${Xi} 몇 ${u} 더 많이 있을까요?`,`How many more ${xs} does ${e1} have than ${e2}?`,n=>`${Cap((sw?P:H).en)} has ${N(n)} more ${n===1?x.s:x.p} than ${(sw?H:P).en}.`)}break;
  case 'more':case 'less':{const g=s.e==='more';
-  if(q==='h'){l.push(L2(`${EP} ${Xi} ${num('a')}${u} 있어요.`,`${CP} has ${nx('a')}.`),L2(`${W}보다 ${num('b')}${u} 더 ${g?'많아요':'적어요'}.`,`That is ${num('b')} ${g?'more':'fewer'} than ${W} has.`));qH();break}
+  if(q==='h'){l.push(L2(`${EP} ${Xi} ${num('a')}${u} 있어요.`,`${CP} has ${nx('a')}.`),L2(`${EP}는 ${W}보다 ${num('b')}${u} 더 ${g?'많이':'적게'} 있어요.`,`${CP} has ${num('b')} ${g?'more':'fewer'} than ${W}.`));qH();break}
   l.push(has('a'),L2(`${EP}는 ${W}보다 ${num('b')}${u} 더 ${g?'많이':'적게'} 있어요.`,`${CP} has ${num('b')} ${g?'more':'fewer'} than ${W}.`));if(q)qP();break}
  case 'boxes':if(t==='t'){if(q==='each'){l.push(has('a'),L2(`바위 ${num('b')}개 뒤에 똑같이 나누어 숨었어요.`,`They hide in equal groups behind ${num('b')} rocks.`));set(`바위 하나 뒤에 ${Xi} 몇 ${u}씩 숨어 있을까요?`,`How many ${xs} hide behind each rock?`,n=>`${cnt(n)} hide${n===1?'s':''} behind each rock.`)}
    else if(q==='count'){l.push(has('a'),L2(`바위 하나 뒤에 ${num('b')}${u}씩 숨었어요.`,`${num('b')} of them hide behind each rock.`));set(`${Xi} 숨은 바위는 몇 개일까요?`,`How many rocks have ${xs} behind them?`,n=>`${N(n)} rock${n===1?' has':'s have'} ${x.p} behind ${n===1?'it':'them'}.`)}
@@ -24120,7 +24139,7 @@ function text(s,o={}){const H=HERO[s.h],P=HERO[s.p]||H,x=THING[s.x],t=H.t,u=x.u,
   else if(q==='count'){l.push(has('a'),L2(`${bx.ko} 하나에 ${num('b')}${u}씩 담아요.`,`${num('b')} go in each ${bx.s}.`));set(`${bx.ko}${josa(bx.ko,'은','는')} 몇 개 필요할까요?`,`How many ${bx.p} are needed?`,n=>`${N(n)} ${n===1?bx.s+' is':bx.p+' are'} needed.`)}
   else{l.push(L2(`${E} ${bx.ko}${josa(bx.ko,'이','가')} ${num('a')}개 있어요.`,`${CW} has ${num('a')} ${bx.p}.`),L2(`${bx.ko}마다 ${Xi} ${num('b')}${u}씩 들어 있어요.`,`Each ${bx.s} has ${nx('b')} in it.`));if(q)set(`${Xn} 모두 몇 ${u}일까요?`,`How many ${xs} are there in all?`,n=>`There are ${cnt(n)} in all.`)}break;
  case 'times':
-  if(q==='h'){l.push(L2(`${EP} ${Xi} ${num('a')}${u} 있어요.`,`${CP} has ${nx('a')}.`),L2(`${E} 있는 ${X}의 ${num('b')}배예요.`,`That is ${num('b')} times as many as ${W} has.`));qH();break}
+  if(q==='h'){l.push(L2(`${EP} ${Xi} ${num('a')}${u} 있어요.`,`${CP} has ${nx('a')}.`),L2(`${EP}는 ${W}의 ${num('b')}배만큼 있어요.`,`${CP} has ${num('b')} times as many as ${W}.`));qH();break}
   l.push(has('a'));if(q==='k'){l.push(L2(`${EP}는 ${num('b')}${u} 있어요.`,`${CP} has ${num('b')}.`));set(`${EP} 있는 ${Xn} ${E} 있는 ${X}의 몇 배일까요?`,`How many times as many ${xs} does ${P_} have as ${W}?`,n=>`${ph} has ${N(n)} times as many ${x.p} as ${H.en}.`);break}
   l.push(L2(`${EP}는 ${W}의 ${num('b')}배만큼 있어요.`,`${CP} has ${num('b')} times as many as ${W}.`));if(q)qP();break;
  case 'pack':l.push(has('a'),L2(`${bx.ko} 하나에 ${num('b')}${u}씩 담아요.`,`${num('b')} go in each ${bx.s}.`));
@@ -24151,26 +24170,56 @@ function reason(s,m){const f=s.fr,ty=s.e+'.'+s.q;
   if(s.e==='got'&&HERO[s.h].t==='s')one.got=L2('먼저 들어온 것을 더해요.','First add what came in.');
   one.lost=one.gave;if(s.q==='mid')return one[s.e]+' '+L2('묻는 것은 여기까지라서 한 번만 계산해요.','The question stops there, so there is only one step.');
   return one[s.e]+' '+{got:L2('그다음 늘어난 만큼 더해요.','Then add what came after.'),found:L2('그다음 늘어난 만큼 더해요.','Then add what came after.'),gave:L2('그다음 줄어든 만큼 빼요.','Then subtract what went away after.'),lost:L2('그다음 줄어든 만큼 빼요.','Then subtract what went away after.'),packs:L2('그다음 같은 수가 몇 번 들어가는지 나눠서 구해요.','Then divide to see how many times the same number fits.'),share:L2('그다음 똑같이 나눠요.','Then share it equally.'),gotB:L2('그리고 처음 수와 합해요.','Then put it together with the first number.'),gaveB:L2('그리고 처음 수에서 빼요.','Then take it from the first number.')}[s.e2]}
- const G={end:L2('늘어났으니까 두 수를 합해요.','More came, so we put the two numbers together.'),change:L2('지금 수에서 처음 수를 빼면, 새로 늘어난 만큼이 나와요.','Take the first number from the number now. What remains is the part that came.'),start:L2('지금 수에서 늘어난 만큼 빼면, 처음 수로 돌아가요.','Take away the part that came, and we are back at the start.')},
-  O={end:L2('줄어들었으니까 처음 수에서 빼요.','Some went away, so we subtract from the first number.'),change:L2('처음 수에서 남은 수를 빼면, 줄어든 만큼이 나와요.','Take what is left from the first number. That is the part that went away.'),start:L2('남은 수에 줄어든 만큼 다시 더하면, 처음 수가 돼요.','Put back the part that went away, and we have the first number again. So we add.')};
+ const G={end:L2('늘어났으니까 더해요.','More came, so we add.'),change:L2('지금 수에서 처음 수를 빼면 늘어난 만큼이 나와요.','Now minus the first number: that is how many came.'),start:L2('지금 수에서 늘어난 만큼 빼면, 처음 수로 돌아가요.','Take away the part that came, and we are back at the start.')},
+  O={end:L2('줄어들었으니까 빼요.','Some went away, so we subtract.'),change:L2('처음 수에서 남은 수를 빼면 줄어든 만큼이 나와요.','The first number minus what is left: that is how many went away.'),start:L2('남은 수에 줄어든 만큼 다시 더하면, 처음 수가 돼요.','Put back the part that went away, and we have the first number again. So we add.')};
  if(s.e==='got')return G[s.q];if(LOSS[s.e])return O[s.q];
  if(FR[s.e]){const n=f.n,d=f.d,bx=f.pct&&d===10;if(s.q==='part')return L2(`전체를 똑같이 ${d}칸으로 나눈 것 중 ${n}칸이에요.`,`Split the whole into ${d} equal boxes and take ${n}.`);if(s.q==='rest')return L2(`${d}칸 중 ${n}칸은 빠지고, 남은 ${d-n}칸을 물어요.`,`${n} of the ${d} boxes ${n===1?'is':'are'} taken. The question asks about the other ${d-n}.`);return L2(`아는 수는 전체가 아니라 ${n}칸이에요. 한 칸을 구해서 ${d}칸을 만들어요.`,`The number we know is not the whole. It is ${n} box${n===1?'':'es'}. Find one box, then make ${d}.`)}
- return {'two.all':L2('양쪽을 모두 모으니까 합해요.','We put both sides together, so we add.'),'two.diff':L2('두 수의 차이를 물으니까 큰 수에서 작은 수를 빼요.','It asks for the difference, so we take the smaller number from the bigger one.'),'two.other':L2('전체에서 한쪽을 빼면 다른 쪽이 남아요.','Take one side from the total, and the other side is left.'),
-  'more.p':L2('더 많은 쪽을 물으니까 차이만큼 더해요.','It asks for the side with more, so we add the difference.'),'more.h':L2('“더 많아요”는 이미 아는 쪽의 말이에요. 묻는 쪽은 더 적으니까 빼요.','“More” tells about the side we know. The side it asks for has fewer, so we subtract.'),
-  'less.p':L2('더 적은 쪽을 물으니까 차이만큼 빼요.','It asks for the side with fewer, so we subtract the difference.'),'less.h':L2('“더 적어요”는 이미 아는 쪽의 말이에요. 묻는 쪽은 더 많으니까 더해요.','“Fewer” tells about the side we know. The side it asks for has more, so we add.'),
+ return {'two.all':L2('모두 모으니까 더해요.','We put them together, so we add.'),'two.diff':L2('차이를 물으니까 큰 수에서 작은 수를 빼요.','It asks for the difference, so we subtract.'),'two.other':L2('전체에서 한쪽을 빼면 다른 쪽이 남아요.','Take one side from the total, and the other side is left.'),
+  'more.p':L2('더 많은 쪽을 물으니까 차이만큼 더해요.','It asks for the side with more, so we add the difference.'),'more.h':L2('“더 많이”는 이미 아는 쪽의 말이에요. 묻는 쪽은 더 적으니까 빼요.','“More” tells about the side we know. The side it asks for has fewer, so we subtract.'),
+  'less.p':L2('더 적은 쪽을 물으니까 차이만큼 빼요.','It asks for the side with fewer, so we subtract the difference.'),'less.h':L2('“더 적게”는 이미 아는 쪽의 말이에요. 묻는 쪽은 더 많으니까 더해요.','“Fewer” tells about the side we know. The side it asks for has more, so we add.'),
   'boxes.total':L2('똑같은 묶음이 여러 개니까 곱해요.','The same group comes again and again, so we multiply.'),'boxes.each':L2('전체를 똑같이 나누어 한 묶음을 구하니까 나눗셈이에요.','The total is shared equally to find one group, so we divide.'),'boxes.count':L2('전체에 한 묶음이 몇 번 들어가는지 구하니까 나눗셈이에요.','We find how many times one group fits in the total, so we divide.'),
   'times.p':L2('같은 수가 몇 배만큼 있으니까 곱해요.','The same number comes that many times, so we multiply.'),'times.h':L2('아는 수가 더 큰 쪽이에요. “배”라는 말이 있어도 한 배를 구하려면 나눠요.','We know the bigger side. The story says “times”, but to find one part we divide.'),'times.k':L2('작은 수가 큰 수에 몇 번 들어가는지 구하니까 나눗셈이에요.','We find how many times the smaller number fits in the bigger one, so we divide.'),
   'pack.full':L2('가득 찬 묶음의 수는 몫이에요.','The number of full groups is the quotient.'),'deal.each':L2('한 명이 받는 수는 몫이에요.','What each one gets is the quotient.'),'pack.left':L2('묶고 남은 수는 나머지예요.','What is left over is the remainder.'),'deal.left':L2('나누어 주고 남은 수는 나머지예요.','What is left over is the remainder.'),'trip.last':L2('마지막에 옮기는 것은 나머지예요.','The last trip carries the remainder.'),
   'pack.need':L2('남은 것도 담아야 하니까 몫보다 하나 더 필요해요.','The ones left over need one too, so it is one more than the quotient.'),'trip.need':L2('남은 것도 옮겨야 하니까 몫보다 한 번 더 옮겨요.','The ones left over need a trip too, so it is one more than the quotient.')}[ty]||''}
-function badTxt(m){const a=N(m.a),b=N(m.b);return {
- gain:L2('더 늘어났는데 마지막 수가 처음보다 커지지 않았어요. 이런 일은 생길 수 없어요.','More came, but the last number is not bigger than the first. That can’t happen.'),
- loss:L2('줄어들었는데 수가 맞지 않아요. 처음 있던 것보다 많이 없어지거나, 남은 것이 처음보다 많을 수는 없어요.','Some went away, but the numbers can’t be right: no more can go than there were, and what is left can’t be more than the start.'),
+function badTxt(m,s){const a=N(m.a),b=N(m.b);return {
+ gain:m.q==='start'?L2(`${a}만큼 늘었는데 모두 ${b}일 수는 없어요.`,`${a} more came, so there can’t be only ${b} in all.`):L2(`처음이 ${a}인데 더 늘어서 ${b}${josa(m.b,'이','가')} 될 수는 없어요.`,`It starts with ${a} and more came, so it can’t end with ${b}.`),
+ loss:m.q==='change'?L2(`처음이 ${a}인데 ${b}${josa(m.b,'이','가')} 남을 수는 없어요.`,`It starts with ${a} and some went away, so ${b} can’t be left.`):L2(`${a}만 있는데 ${b}만큼 없어질 수는 없어요.`,`There are only ${a}, so ${b} can’t go away.`),
  loss2:L2(`그때는 ${N(m.mid)}만 있었어요. ${N(m.c)}만큼 없어질 수는 없어요.`,`There were only ${N(m.mid)} at that moment, so ${N(m.c)} can’t go away.`),
- part:L2('한쪽의 수가 둘을 합한 수보다 커요. 이런 일은 생길 수 없어요.','One side has more than both together. That can’t happen.'),same:L2('두 수가 같아서 차이가 없어요.','The two numbers are the same, so there is no difference.'),
- diff:L2(`${N(m.o)}보다 ${N(m.d)}만큼 더 적을 수는 없어요. 차이가 너무 커요.`,`Nothing can be ${N(m.d)} fewer than ${N(m.o)}. The difference is too big.`),
+ part:L2(`모두 ${a}인데 한쪽이 ${b}일 수는 없어요.`,`There are ${a} in all, so one side can’t have ${b}.`),same:L2('두 수가 같아서 차이가 없어요.','The two numbers are the same, so there is no difference.'),
+ // the word of the child's own sentence: more or fewer
+ diff:s&&s.e==='more'?L2(`한쪽이 ${N(m.o)}${m.u}인데, 다른 쪽보다 ${N(m.d)}${m.u} 더 많을 수는 없어요.`,`One side has only ${N(m.o)}. That can’t be ${N(m.d)} more than the other side.`):L2(`한쪽이 ${N(m.o)}${m.u}인데, 다른 쪽이 그보다 ${N(m.d)}${m.u} 더 적을 수는 없어요.`,`One side has only ${N(m.o)}. The other side can’t have ${N(m.d)} fewer.`),
  share:m.a<m.b?L2(`전체가 ${a}인데 ${b}${ro(m.b)} 나누려고 해요. 전체에는 더 큰 수가 와야 해요.`,`The total is ${a}, and it would be split by ${b}. The total needs the bigger number.`):L2(`${a}${josa(m.a,'을','를')} ${b}${ro(m.b)} 똑같이 나누면 딱 맞지 않아요.`,`${a} can’t be split equally by ${b}.`),
  times:L2(`큰 쪽이 ${a}, 다른 수가 ${ye(b)}. ${a}${josa(m.a,'은','는')} ${b}의 몇 배로 딱 맞지 않아요.`,`The bigger side is ${a} and the other number is ${b}, but ${a} is not a whole number of times ${b}.`),
  even:L2('이 수들은 나머지가 없어요.','These numbers leave no remainder.'),cut:L2(`${a}${josa(m.a,'을','를')} 똑같이 ${m.n}칸으로 나눌 수 없어요. ${a}${josa(m.a,'이','가')} 전체인지 부분인지 다시 봐요.`,`${a} can’t be split into ${m.n} equal boxes. Is ${a} the whole, or only a part?`)}[m.bad]}
+
+// ---------------------------------------------------------------- a story that does not fit: the real mistake first
+// The piece to change comes from nearest(). Impossible numbers are named only when nothing but the numbers has to move.
+const KOP={'got.end':'+','gave.start':'+','lost.start':'+','two.all':'+','more.p':'+','less.h':'+','boxes.total':'×','times.p':'×','boxes.each':'÷','boxes.count':'÷','times.h':'÷','times.k':'÷'};
+const opOf=s=>s.e2||s.two||FR[s.e]||REM[s.e]?'':KOP[s.e+'.'+s.q]||'−';
+const OPW=op=>({'+':L2('더하기','adding'),'−':L2('빼기','subtracting'),'×':L2('곱하기','multiplying'),'÷':L2('나누기','dividing')})[op];
+const GO={got:['늘어나는 이야기','a story where more comes'],gave:['줄어드는 이야기','a story where some go away'],two:['둘이 따로 가지고 있는 이야기','a story with two sides'],more:['한쪽이 더 많은 이야기','a story where one side has more'],less:['한쪽이 더 적은 이야기','a story where one side has fewer'],
+ times:['몇 배 이야기','a “times as many” story'],boxes:['똑같은 묶음 이야기','a story with equal groups'],pack:['몇 개씩 담는 이야기','a story about packing'],deal:['똑같이 나누어 주는 이야기','a story about sharing'],trip:['여러 번 옮기는 이야기','a story about trips'],gaveF:['일부가 나가는 이야기','a story where a part goes away'],boxF:['일부를 따로 두는 이야기','a story where a part is put away'],box2:['똑같은 묶음 이야기','a story with equal groups'],had:['처음 수만 있는 이야기','a story with just a first number']};
+GO.lost=GO.gave;
+const GO2={got:['늘어나는 일','more comes'],gave:['줄어드는 일','some go away'],share:['몇 곳에 똑같이 나누는 일','they are shared equally'],packs:['몇 개씩 나누어 놓는 일','the same number goes in each place'],gotB:['상자째 늘어나는 일','more boxes come'],gaveB:['여러 명에게 똑같이 주는 일','each one gets the same']};
+GO2.found=GO2.got;GO2.lost=GO2.gave;
+const adviceTxt=nr=>nr.piece==='ev'?L2(`${jo(GO[nr.z.e][0],'으로','로')} 바꿔요.`,`Make it ${GO[nr.z.e][1]}.`):nr.piece==='then'?L2(`그다음 일을 ${jo(GO2[nr.z.e2][0],'로','로')} 바꿔요.`,`Change what happens then: ${GO2[nr.z.e2][1]}.`):nr.piece==='q'?L2('묻는 것을 바꿔요.','Change what your story asks.'):nr.piece==='fr'?L2('얼마만큼인지 바꿔요.','Change how big the part is.'):L2('수의 자리를 바꿔요.','Put the numbers in other places.');
+const ie=m=>m.pctEnd?'예요':m.jn!=null?josa(m.jn,'이에요','예요'):josa(plain(m.ex),'이에요','예요');
+// the sign a happening goes with when its end is asked
+const NAT={got:'+',gave:'−',lost:'−',more:'+',less:'−'};
+function missTxt(T,L_,s,r,nr){const box=T.k==='box',m=r.m,bar=T.k==='bar',small=L_.lv<=4,why=reason,o1=box?NAT[s.e]||'':opOf(s),o2=box?/−/.test(T.m.sit)?'−':'+':opOf(T.src),
+  // "adding" and then "make it a story where some go away" would sound like a contradiction: say what the ticket needs instead
+  clash=nr.piece==='ev'&&!!NAT[nr.z.e]&&NAT[nr.z.e]!==o2,noWord=T.must&&!MUST[T.must].re().test(plain(storyText(s))),
+  hint=!clash||r.why==='must'||r.why==='bar'?'':noWord?L2(` 이야기에 “${MUST[T.must].w()}”라는 말도 꼭 있어야 해요.`,` It also has to say “${MUST[T.must].w()}”.`):nr.z.q==='start'?L2(' 처음 수를 물으면 거꾸로 계산해요.',' To find the first number, we work backwards.'):'',tk=L2(bar?'그림':'식',bar?'picture':'number sentence');let h='';
+ const wh=s.q==='whole',tw=T.src.q==='whole',pc=s.fr&&s.fr.pct;
+ if(FR[s.e]&&nr.piece==='q'&&r.why!=='ans'&&T.k!=='ans'&&wh!==tw){const n=N(T.nums[0]);h=tw?L2(`이 ${tk}에서 ${n}${josa(T.nums[0],'은','는')} 전체가 아니라 일부예요. 내 이야기에서는 전체예요.`,`In this ${tk}, ${n} is only a part. In your story it is the whole.`):L2(`이 ${tk}에서는 ${n}${josa(T.nums[0],'이','가')} 전체${pc?'(100%)':''}예요. 내 이야기에서는 일부예요.`,`In this ${tk}, ${n} is the whole${pc?' (100%)':''}. In your story it is only a part.`)}
+ else if(r.why==='bad')h=nr.piece==='num'||!nr.piece?badTxt(m,s):o1&&o2&&o1!==o2&&!clash?L2(`이 ${tk}은 <b>${OPW(o2)}</b>예요. 내 이야기는 <b>${OPW(o1)}</b>예요.`,`This ${tk} is <b>${OPW(o2)}</b>. Your story is <b>${OPW(o1)}</b>.`):L2(`내 이야기가 ${tk}과 달라요.`,`Your story doesn’t fit the ${tk} yet.`);
+ else if(r.why==='key'&&L_.lv<=2&&o1&&o2&&o1!==o2&&!clash)h=L2(`이 ${tk}은 <b>${OPW(o2)}</b>예요. 내 이야기는 <b>${OPW(o1)}</b>예요.`,`This ${tk} is <b>${OPW(o2)}</b>. Your story is <b>${OPW(o1)}</b>.`);
+ else if(r.why==='key')h=L2(`내 이야기는 <b>${m.ex}</b>${ie(m)}. `,`Your story says <b>${m.ex}</b>. `)+(small?'':why(s,m)+' ')+(T.k==='eq'||T.k==='must'?L2(`식은 <b>${T.m.ex}</b>${ie(T.m)}.`,`The number sentence is <b>${T.m.ex}</b>.`):o1&&o2&&o1!==o2&&!clash?L2(`이 ${tk}은 <b>${OPW(o2)}</b>예요.`,`This ${tk} is <b>${OPW(o2)}</b>.`):L2(`이 ${tk}과는 달라요.`,`That is not this ${tk}.`));
+ else if(r.why==='first'){const a=m.st[0].x,b=T.m.st[0].x;h=typeof a==='number'&&typeof b==='number'&&a!==b?L2(`답은 같아요. 그런데 내 이야기는 ${N(a)}부터, 식은 ${N(b)}부터 시작해요.`,`Same answer! But your story starts with ${N(a)}, and the number sentence starts with ${N(b)}.`):L2('답은 같아요. 그런데 먼저 계산하는 것이 달라요.','Same answer! But the first step is different.')}
+ else if(r.why==='must')h=L2(`식은 맞아요! 그런데 이야기에 “${MUST[T.must].w()}”라는 말이 없어요.`,`The number sentence fits! But your story doesn’t say “${MUST[T.must].w()}”.`);
+ else if(r.why==='ans')h=L2(`내 이야기의 답은 ${N(m.ans)}${josa(m.ans,'이에요','예요')}. ${why(s,m)} 답이 ${N(T.ans)}${josa(T.ans,'이','가')} 되어야 해요.`,`The answer to your story is ${N(m.ans)}. ${why(s,m)} The answer should be ${N(T.ans)}.`);
+ else{const f=T.m.pics[0].f;h=L2('식은 맞는데 그림이 달라요. ','The numbers fit, but the picture is different. ')+(f==='cmp'?L2('이 그림은 두 쪽을 견주어요.','This picture compares two sides.'):f==='times'?L2('이 그림은 한쪽이 다른 쪽의 몇 배예요.','This picture shows one side as so many times the other.'):f==='grp'?(m.pics[0].f==='grp'?L2('그림에서 물음표가 어디에 있는지 봐요.','Look where the question mark is in the picture.'):L2('이 그림은 똑같은 묶음이에요.','This picture shows equal groups.')):f==='frac'?L2('색칠한 칸이 몇 칸인지, 물음표가 어디에 있는지 봐요.','Look at how many boxes are coloured and where the question mark is.'):L2('이 그림은 전체가 두 부분으로 나뉘어요.','This picture is one whole in two parts.'))}
+ return h+hint+' '+adviceTxt(nr)}
 
 // ---------------------------------------------------------------- levels
 const Q1={got:['end'],gave:['end'],lost:['end'],two:['all']},Q3={got:['end','change','start'],gave:['end','change','start'],lost:['end','change','start'],two:['all','diff','other'],more:['p','h'],less:['p','h']},QM={boxes:['total','each','count'],times:['p','h','k'],gave:['end'],two:['all']};
@@ -24178,18 +24227,18 @@ const QF={gaveF:['part','rest'],boxF:['part','rest']},QW={gaveF:['part','rest','
 // tk: the kinds of ticket (twice = twice as often): eq a sentence, box one with a □ inside, bar a picture, must a sentence and a
 // word that has to be in the story, ans a sentence and the answer the story must have. src: the stories a ticket is made from
 const LV=[
- {lv:1,need:['g1-04','g1-05'],past:2,z:'ten',ev:['got','gave','lost','two'],qs:Q1,tk:['eq'],ty:'ft',dots:1,ko:'덧셈식과 뺄셈식에 맞는 이야기를 직접 만들 수 있어요',en:'you can make up a story for an adding or a taking-away sentence'},
- {lv:2,need:['g1-17','g1-18'],past:2,z:'teen',ev:['got','gave','two'],qs:{got:['end','change'],gave:['end','change'],two:['all','diff']},tk:['eq','eq','box','bar'],ty:'ft',dots:1,ko:'묻는 것을 바꾸어 여러 가지 덧셈과 뺄셈 이야기를 만들 수 있어요',en:'you can make different adding and subtracting stories by changing the question'},
- {lv:3,need:['g2-04','g2-05','g2-06'],past:2,z:'hund',ev:['got','gave','lost','two','more','less'],qs:Q3,tk:['eq','box','bar','must','must'],ty:'fts',ko:'“더”가 나와도 빼는 이야기처럼, 말에 속지 않는 이야기를 만들 수 있어요',en:'you can make tricky stories, like one that says “more” but subtracts'},
- {lv:4,need:['g2-09'],past:2,z:'small',ev:['boxes','times','two','more'],qs:{boxes:['total'],times:['p'],two:['all'],more:['p']},src:['boxes','boxes','times','times','two'],tk:['eq','eq','bar'],ty:'fts',ko:'곱셈식에 맞는 묶음 이야기와 몇 배 이야기를 만들 수 있어요',en:'you can make stories about equal groups and “times as many”'},
- {lv:5,need:['g2-11','g3-06'],past:2,z:'facts',ev:['boxes','times','gave','two'],qs:QM,src:['boxes','times'],tk:['eq','eq','bar','must'],ty:'fts',ko:'나눗셈식 하나로 여러 가지 나눗셈 이야기를 만들 수 있어요',en:'you can turn one division sentence into different sharing and grouping stories'},
- {lv:6,need:['g3-02','g3-07'],past:2,z:'g3',two:1,ev:['box2','got','gave','lost'],then:TH6,tk:['eq'],ty:'fs',ko:'두 번 계산하는 이야기를 만들 수 있어요',en:'you can make a story that takes two steps'},
- {lv:7,need:['g3-13'],past:2,z:'rem',ev:['pack','deal','trip'],qs:{pack:['full','left','need'],deal:['each','left'],trip:['need','last']},tk:['ans'],ty:'fs',ko:'같은 나눗셈으로 답이 서로 다른 이야기를 만들 수 있어요',en:'you can make stories with one division but different answers'},
- {lv:8,need:['g3-15'],past:2,z:'fr1',ev:['gaveF','boxF'],qs:QF,tk:['eq','bar','ans'],ty:'fts',ko:'“12의 2/3” 같은 분수 이야기를 만들 수 있어요',en:'you can make stories about a fraction of an amount'},
- {lv:9,need:['g4-05','g4-06'],past:2,z:'g4',two:1,ev:['box2','got','gave','lost'],then:TH6,tk:['eq'],ty:'s',ko:'큰 수로 두 번 계산하는 이야기를 만들 수 있어요',en:'you can make two-step stories with big numbers'},
- {lv:10,need:['g5-01'],past:2,z:'g5',two:1,one:1,ev:['box2','got','gave','lost','had'],then:[...TH6,'gotB','gaveB'],tk:['eq'],ty:'fs',ko:'괄호가 있는 식이나 섞인 식에 맞는 이야기를 만들 수 있어요',en:'you can make a story for a sentence with brackets or mixed operations'},
- {lv:11,need:['g5-12'],past:2,z:'fr2',ev:['gaveF','boxF'],qs:QW,srcQ:['whole','whole','rest','part'],tk:['eq','bar'],ty:'fts',ko:'부분을 알고 전체를 묻는 분수 이야기를 만들 수 있어요',en:'you can make fraction stories that ask for the whole'},
- {lv:12,need:['g6-05'],past:2,z:'pct',ev:['gaveF','boxF'],qs:QF,tk:['eq','bar','ans'],ty:'fs',pct:1,ko:'백분율 이야기를 만들 수 있어요',en:'you can make percent stories'}];
+ {lv:1,tp:['더하기·빼기 (10까지)','+ and − to 10'],need:['g1-04','g1-05'],past:2,z:'ten',ev:['got','gave','lost','two'],qs:Q1,tk:['eq'],ty:'ft',dots:1,ko:'덧셈식과 뺄셈식에 맞는 이야기를 직접 만들 수 있어요',en:'you can make up a story for an adding or a taking-away sentence'},
+ {lv:2,tp:['더하기·빼기 (20까지)','+ and − to 20'],need:['g1-17','g1-18'],past:2,z:'teen',ev:['got','gave','two'],qs:{got:['end','change'],gave:['end','change'],two:['all','diff']},tk:['eq','eq','box','bar'],ty:'ft',dots:1,ko:'묻는 것을 바꾸어 여러 가지 덧셈과 뺄셈 이야기를 만들 수 있어요',en:'you can make different adding and subtracting stories by changing the question'},
+ {lv:3,tp:['더하기·빼기 (100까지)','+ and − to 100'],need:['g2-04','g2-05','g2-06'],past:2,z:'hund',ev:['got','gave','lost','two','more','less'],qs:Q3,tk:['eq','box','bar','must','must'],ty:'fts',ko:'“더”가 나와도 빼는 이야기처럼, 말에 속지 않는 이야기를 만들 수 있어요',en:'you can make tricky stories, like one that says “more” but subtracts'},
+ {lv:4,tp:['곱하기','Multiplying'],need:['g2-09'],past:2,z:'small',ev:['boxes','times','two','more'],qs:{boxes:['total'],times:['p'],two:['all'],more:['p']},src:['boxes','boxes','times','times','two'],tk:['eq','eq','bar'],ty:'fts',ko:'곱셈식에 맞는 묶음 이야기와 몇 배 이야기를 만들 수 있어요',en:'you can make stories about equal groups and “times as many”'},
+ {lv:5,tp:['곱하기·나누기','× and ÷'],need:['g2-11','g3-06'],past:2,z:'facts',ev:['boxes','times','gave','two'],qs:QM,src:['boxes','times'],tk:['eq','eq','bar','must'],ty:'fts',ko:'나눗셈식 하나로 여러 가지 나눗셈 이야기를 만들 수 있어요',en:'you can turn one division sentence into different sharing and grouping stories'},
+ {lv:6,tp:['두 번 계산하기','Two steps'],need:['g3-02','g3-07'],past:2,z:'g3',two:1,ev:['box2','got','gave','lost'],then:TH6,tk:['eq'],ty:'fs',ko:'두 번 계산하는 이야기를 만들 수 있어요',en:'you can make a story that takes two steps'},
+ {lv:7,tp:['나머지','Remainders'],need:['g3-13'],past:2,z:'rem',ev:['pack','deal','trip'],qs:{pack:['full','left','need'],deal:['each','left'],trip:['need','last']},tk:['ans'],ty:'fs',ko:'같은 나눗셈으로 답이 서로 다른 이야기를 만들 수 있어요',en:'you can make stories with one division but different answers'},
+ {lv:8,tp:['분수','Fractions'],need:['g3-15'],past:2,z:'fr1',ev:['gaveF','boxF'],qs:QF,tk:['eq','bar','ans'],ty:'fts',ko:'“12의 2/3” 같은 분수 이야기를 만들 수 있어요',en:'you can make stories about a fraction of an amount'},
+ {lv:9,tp:['큰 수, 두 번 계산','Big numbers'],need:['g4-05','g4-06'],past:2,z:'g4',two:1,ev:['box2','got','gave','lost'],then:TH6,tk:['eq'],ty:'s',ko:'큰 수로 두 번 계산하는 이야기를 만들 수 있어요',en:'you can make two-step stories with big numbers'},
+ {lv:10,tp:['괄호가 있는 식','Brackets'],need:['g5-01'],past:2,z:'g5',two:1,one:1,ev:['box2','got','gave','lost','had'],then:[...TH6,'gotB','gaveB'],tk:['eq'],ty:'fs',ko:'괄호가 있는 식이나 섞인 식에 맞는 이야기를 만들 수 있어요',en:'you can make a story for a sentence with brackets or mixed operations'},
+ {lv:11,tp:['분수의 전체','Fraction wholes'],need:['g5-12'],past:2,z:'fr2',ev:['gaveF','boxF'],qs:QW,srcQ:['whole','whole','rest','part'],tk:['eq','bar'],ty:'fts',ko:'부분을 알고 전체를 묻는 분수 이야기를 만들 수 있어요',en:'you can make fraction stories that ask for the whole'},
+ {lv:12,tp:['백분율','Percent'],need:['g6-05'],past:2,z:'pct',ev:['gaveF','boxF'],qs:QF,tk:['eq','bar','ans'],ty:'fs',pct:1,ko:'백분율 이야기를 만들 수 있어요',en:'you can make percent stories'}];
 const combos=L_=>L_.two?L_.ev.flatMap(e=>THEN[e].filter(z=>L_.then.includes(z)).flatMap(e2=>['now','mid'].map(q=>({e,e2,q,two:1,...(L_.one?{one:1}:{})})))):L_.ev.flatMap(e=>L_.qs[e].map(q=>({e,q})));
 const tr=(f,g)=>{for(let k=0;k<900;k++){const x=f();if(x&&g(x))return x}return null};
 // the numbers for one kind of story, in reading order
@@ -24209,7 +24258,7 @@ function numsFor(L_,c){const Z=STORY.Z,z=L_.z,v=(...a)=>({a:a[0],b:a[1],c:a[2]})
  if(z==='small'||z==='facts'){const m=tr(()=>Z[z].mul(),x=>x.k!==x.n);const hi=Math.max(m.k,m.n),lo=Math.min(m.k,m.n);return z==='facts'&&r==='wp'?v(m.k*m.n,m.k):v(hi,lo)}
  const m=tr(()=>Z[z][r==='wp'&&c.q==='diff'||'moreless'.includes(c.e)?'cmp':'sum'](),x=>x.a!==x.b),o={p:m.a,q:m.b,w:m.s};return v(o[r[0]],o[r[1]])}
 // words that have to be in the story: they pull the other way from the ticket's operation
-const MUST={more:{w:()=>L2('더','more'),re:()=>L2(/(^|\s)더(\s|$)/,/\bmore\b/),op:'−'},left:{w:()=>L2('남았어요','left'),re:()=>L2(/남았어요/,/\bleft\b/),op:'+'},times:{w:()=>L2('배','times'),re:()=>L2(/배(예요|일까요)/,/\btimes as many\b/),op:'÷'}};
+const MUST={more:{w:()=>L2('더','more'),re:()=>L2(/(^|\s)더(\s|$)/,/\bmore\b/),op:'−'},left:{w:()=>L2('남았어요','left'),re:()=>L2(/남았어요/,/\bleft\b/),op:'+'},times:{w:()=>L2('배','times'),re:()=>L2(/배(만큼|일까요)/,/\btimes as many\b/),op:'÷'}};
 const permsOf=a=>a.length<2?[a]:a.flatMap((x,i)=>permsOf([...a.slice(0,i),...a.slice(i+1)]).map(r=>[x,...r]));
 // a ticket: {k: kind, nums, key, m: the meaning it was made from, must, ans, fr: the fractions offered}
 function ticket(L_,o={}){const t0=pick(L_.ty.split(''));for(let g=0;g<200;g++){let c=pick(combos(L_).filter(x=>x.q!=='mid'&&(!L_.src||L_.src.includes(x.e))));if(L_.src){const e=pick(L_.src);c=pick(combos(L_).filter(x=>x.e===e))}if(L_.srcQ){const q=pick(L_.srcQ);c=pick(combos(L_).filter(x=>x.q===q))}
@@ -24230,16 +24279,18 @@ const blank=(t,o={},max=0)=>{const h=pick(byT(HERO,t));return {h,p:pick(byT(HERO
 function match(T,s){const m=mean(s);if(!m)return null;if(m.bad)return {ok:false,m,why:'bad'};
  if(T.k==='ans')return m.key.split('|')[0]!==T.key.split('|')[0]&&!FR[s.e]?{ok:false,m,why:'key'}:m.ans===T.ans?{ok:true,m}:{ok:false,m,why:'ans'};
  if(m.key!==T.key)return {ok:false,m,why:'key'};
+ if((T.k==='eq'||T.k==='must')&&T.m.st[1]&&m.st[0].v!==T.m.st[0].v)return {ok:false,m,why:'first'};   // two steps: the first result is the same too, or it is another story
  if(T.k==='bar'){const a=T.m.pics[0],b=m.pics[0];if(a.f!==b.f||(a.q==='p1'?'p2':a.q)!==(b.q==='p1'?'p2':b.q)||a.f==='frac'&&a.n!==b.n)return {ok:false,m,why:'bar'}}
  if(T.must&&!MUST[T.must].re().test(plain(storyText(s))))return {ok:false,m,why:'must'};
  return {ok:true,m,turned:m.ex!==T.m.ex&&T.k==='eq'}}
 // every way to a right story with this ticket's numbers: [{e,e2,q,fr,v}]
 function solve(T,L_,ty){const out=[],t=ty||T.ty,b=blank(t);for(const c of combos(L_))for(const f of T.fr||[null])for(const p of permsOf(T.nums)){const s={...b,...c,v:{}};if(f)s.fr=f;slotsOf(s).forEach((k,i)=>s.v[k]=p[i]);const r=match(T,s);if(r&&r.ok)out.push({...c,fr:f,v:s.v})}return out}
-const PIECES=L_=>['who','what','ev',...(L_.two?['then']:[]),...(L_.ev.some(e=>FR[e])?['fr']:[]),'q','num'];
+const PIECES=L_=>['who','what','ev',...(L_.two?['then']:[]),...(L_.ev.some(e=>FR[e])?['fr']:[]),...(L_.two||L_.ev.some(e=>L_.qs[e].length>1)?['q']:[]),'num'];
+const sitOf=(T,z)=>{const m=mean({...blank(T.ty),...z});return m&&m.sit};
 // the right story nearest to what the child has: the fewest pieces to change
 function nearest(T,L_,s,can){const same=(k,z)=>k==='fr'?!s.fr||s.fr.n===z.fr.n:k==='v'?slotsOf({...s,...z}).every(i=>s.v[i]==null||s.v[i]===z.v[i]):s[k]==null||s[k]===z[k];
- const l=solve(T,L_,HERO[s.h]?HERO[s.h].t:T.ty).map(z=>({z,d:(same('e',z)?0:1.1)+(same('e2',z)?0:1)+(same('q',z)?0:.9)+(z.fr&&!same('fr',z)?1:0)+(same('v',z)?0:.8)})).sort((a,b)=>a.d-b.d);if(!l.length)return null;
- const z=(can&&l.find(x=>can(x.z))||l[0]).z;return {z,piece:!same('e',z)?'ev':!same('e2',z)?'then':z.fr&&!same('fr',z)?'fr':!same('q',z)?'q':!same('v',z)?'num':''}}
+ const l=solve(T,L_,HERO[s.h]?HERO[s.h].t:T.ty).map(z=>({z,d:(same('e',z)?0:1.1)+(same('e2',z)?0:1)+(same('q',z)?0:!L_.two&&!same('e',z)&&(!L_.qs[z.e].includes(s.q)||L_.qs[z.e].length<2)?.2:.9)+(z.fr&&!same('fr',z)?.95:0)+(same('v',z)?0:.8)+(T.k==='box'&&sitOf(T,z)!==T.m.sit?.3:0)+(NAT[z.e]&&NAT[z.e]!==opOf(T.src)?.05:0)})).sort((a,b)=>a.d-b.d);if(!l.length)return null;
+ const z=(can&&l.find(x=>can(x.z))||l[0]).z;return {z,piece:!same('e',z)?'ev':!same('e2',z)?'then':!same('q',z)?'q':z.fr&&!same('fr',z)?'fr':!same('v',z)?'num':''}}
 
 // ---------------------------------------------------------------- one piece changed in a finished story
 // What is asked moves the unknown: the story's world stays, another of its numbers is asked. What happens keeps the given numbers.
@@ -24299,11 +24350,11 @@ function one(p,i,n,v,o={}){const last=i===n-1;if(p.f==='rem'){const {k,r,n:e,t}=
 const ticketHTML=(T,o={})=>{const ex=T.k==='box'?T.m.sit:T.m.ex+(FR[T.src.e]&&T.src.q==='whole'?'':T.m.st[1]&&T.m.st[1].star&&!T.one?' = ?':REM[T.src.e]?L2(` = ${T.m.st[0].v} … ${T.m.r}`,` = ${T.m.st[0].v} R ${T.m.r}`):' = □');
  if(T.k==='bar')return `<div class="mk-tk bar">${one(T.m.pics[0],0,1)}</div>`;
  const rq=T.must?L2(`이야기에 “${MUST[T.must].w()}”가 꼭 들어가요`,`Your story must say “${MUST[T.must].w()}”`):T.k==='ans'?L2(`답이 <b>${N(T.ans)}</b>${josa(T.ans,'이','가')} 되는 이야기`,`The answer must be <b>${N(T.ans)}</b>`):'';
- return `<div class="mk-tk"><b>${T.k==='ans'&&FR[T.src.e]?L2(`${N(T.m.W.W)}의 몇 분의 몇`,`a part of ${N(T.m.W.W)}`).replace('몇 분의 몇',T.m.pics[0].pct?'몇 퍼센트':'몇 분의 몇'):ex}</b>${rq?`<small>${rq}</small>`:''}</div>`};
+ return `<div class="mk-tk"><b>${T.k==='ans'&&FR[T.src.e]?L2(`${N(T.m.W.W)}의 몇 분의 몇`,`a part of ${N(T.m.W.W)}`).replace('몇 분의 몇',T.m.pics[0].pct?'몇 퍼센트':'몇 분의 몇'):ex.includes(', ')?`<span>${ex.split(', ').join(',</span> <span>')}</span>`:ex}</b>${rq?`<small>${rq}</small>`:''}</div>`};
 
 // the level of a skill whose lock is open, for the button in the skill window
 const lvFor=id=>{const l=LV.filter(x=>x.need.includes(id)&&OPS.lvState(x)).pop();return l?l.lv:0};
-return {ro,lvFor,things,HERO,THING,BOX,SL,THEN,LV,MUST,FR,REM,LOSS,mean,text,koAns,storyText,plain,reason,badTxt,combos,ticket,match,solve,nearest,twists,twistGoal,work,pic,one,ticketHTML,blank,slotsOf,gapOrder,frOpts,F,PIECES,byT,slipOf,_cfg:CFG}})();
+return {missTxt,adviceTxt,opOf,OPW,ie,ro,lvFor,things,HERO,THING,BOX,SL,THEN,LV,MUST,FR,REM,LOSS,mean,text,koAns,storyText,plain,reason,badTxt,combos,ticket,match,solve,nearest,twists,twistGoal,work,pic,one,ticketHTML,blank,slotsOf,gapOrder,frOpts,F,PIECES,byT,slipOf,_cfg:CFG}})();
 // ================================================================ ✏️ Make a math story: the screens (words and meaning: make.js)
 // build: the ticket, the growing story, one row of pieces and the choices for the piece at hand → check: a friend solves the
 // story and the child looks the work over → twist: one piece changes, and the sentence with it. book: the last stories.
@@ -24311,7 +24362,7 @@ return {ro,lvFor,things,HERO,THING,BOX,SL,THEN,LV,MUST,FR,REM,LOSS,mean,text,koA
 const M=MAKE,{HERO,THING,REM,LOSS,FR}=M,L2=(ko,en)=>L(ko,en),jo=(w,a,b)=>w+josa(w,a,b),Cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const nm=k=>L2(HERO[k].ko,HERO[k].en),im=(o,cls='')=>o.pic?OPS._img(o.pic,o.e,cls):`<span class="mk-em ${cls}">${o.e}</span>`;
 // ★ and → are signs for the eye only
-const voice=h=>speechOf(h).replace(/★/g,L2('별','star')).replace(/\s*→\s*/g,', ');
+const voice=h=>speechOf(String(h).replace(/[Tt]he □/g,'the missing number')).replace(/★/g,L2('별','star')).replace(/\s*→\s*/g,', ');
 const MAXB=12,sj=w=>L2(jo(w,'이','가'),Cap(w));
 // ---------------------------------------------------------------- the save
 function rec(){let m=S.mk;if(!m||typeof m!=='object'||Array.isArray(m))m=S.mk={};if(!m.h||typeof m.h!=='object'||Array.isArray(m.h))m.h={};if(!Array.isArray(m.b))m.b=[];for(const k of ['n','g'])if(typeof m[k]!=='number'||!isFinite(m[k]))m[k]=0;return m}
@@ -24334,16 +24385,16 @@ const LB={got:{f:['🎁','선물로 더 받았어요','Got more as a gift'],t:['
  more:['⬆️','한쪽이 더 많아요','One has more'],less:['⬇️','한쪽이 더 적어요','One has fewer'],times:['✖️','한쪽이 몇 배예요','Times as many'],
  boxes:{f:['🧺','똑같이 담겨 있어요','The same number in each box'],s:['🧺','똑같이 담겨 있어요','The same number in each box'],t:['🪨','바위마다 똑같이 숨어요','The same number behind each rock']},
  pack:['🧺','몇 개씩 담아요','Pack so many in each'],deal:['🤝','똑같이 나누어 주어요','Share them equally'],trip:['🚚','여러 번에 나누어 옮겨요','Carry them in trips'],
- gaveF:{f:['🤲','얼마만큼 친구에게 주었어요','Gave a part to a friend'],t:['👋','얼마만큼 이사 갔어요','A part moved away'],s:['💰','얼마만큼 팔렸어요','A part was sold']},boxF:{f:['📦','얼마만큼 상자에 담았어요','A part went into a box'],s:['📦','얼마만큼 상자에 담았어요','A part went into a box'],t:['🪨','얼마만큼 바위 뒤에 숨었어요','A part went to hide']},
+ gaveF:{f:['🤲','일부를 친구에게 주었어요','Gave a part to a friend'],t:['👋','일부가 이사 갔어요','A part moved away'],s:['💰','일부가 팔렸어요','A part was sold']},boxF:{f:['📦','일부를 상자에 담았어요','A part went into a box'],s:['📦','일부를 상자에 담았어요','A part went into a box'],t:['🪨','일부가 바위 뒤에 숨었어요','A part went to hide']},
  box2:['🧺','똑같이 담겨 있었어요','Boxes with the same number'],had:['🐾','처음에 있었어요','Just had some at first']};
 const LB2={got:{f:['🛍️','더 샀어요','Bought more'],s:['📦','더 들어왔어요','More came in']},found:{f:['🔍','더 찾았어요','Found more'],s:['🧵','더 만들었어요','More were made']},gave:{f:['🤲','사육사에게 주었어요','Gave some to the keeper'],s:['💰','팔렸어요','Some were sold']},lost:{f:['😮','잃어버렸어요','Lost some'],s:['🎀','손님에게 선물로 주었어요','Some were given as gifts']},
  share:{f:['🍽️','접시 몇 개에 똑같이 놓았어요','Put equally on some plates'],s:['🗄️','선반 몇 개에 똑같이 놓았어요','Put equally on some shelves']},packs:{f:['🍽️','접시마다 몇 개씩 놓았어요','Put so many on each plate'],s:['🗄️','선반마다 몇 개씩 놓았어요','Put so many on each shelf']},
  gotB:{f:['📦','상자째 더 샀어요','Bought more boxes'],s:['📦','상자째 더 들어왔어요','More boxes came in']},gaveB:{f:['👫','친구들에게 똑같이 주었어요','Gave the same to each friend'],s:['👫','손님들이 똑같이 샀어요','Visitors bought the same']}};
 const lab=(e,t,two)=>{const z=(two?LB2:LB)[e],a=Array.isArray(z)?z:z[t]||z.f;return [a[0],L2(a[1],a[2])]};
 // what a happening does to the numbers (help with Mooni)
-const EVC=(e,t)=>({got:L2('수가 늘어나는 이야기예요.','The number grows in this story.'),gave:L2('수가 줄어드는 이야기예요.','The number gets smaller in this story.'),two:L2('두 수가 따로 있어요. 모을 수도 있고 견줄 수도 있어요.','There are two numbers. We can put them together or compare them.'),more:L2('두 쪽을 견주는 이야기예요.','This story compares two sides.'),times:L2('같은 수가 몇 번 있는지 견주어요.','One side is the other side again and again.'),boxes:L2('크기가 똑같은 묶음이 생겨요.','There are groups of the same size.'),
+const EVC=(e,t)=>({got:L2('수가 늘어나는 이야기예요.','The number grows in this story.'),gave:L2('수가 줄어드는 이야기예요.','The number gets smaller in this story.'),two:L2('둘이 따로 가지고 있어요.','Two sides have some each.'),more:L2('두 쪽을 견주는 이야기예요.','This story compares two sides.'),times:L2('같은 수가 몇 번 있는지 견주어요.','One side is the other side again and again.'),boxes:L2('크기가 똑같은 묶음이 생겨요.','There are groups of the same size.'),
  pack:L2('똑같이 담고 나면 몇 개가 남아요.','After packing the same number, some are left.'),deal:L2('똑같이 나누고 나면 몇 개가 남아요.','After sharing equally, some are left.'),trip:L2('똑같이 옮기다가 마지막에는 적게 옮겨요.','Each trip is the same, but the last one is smaller.'),gaveF:L2('전체에서 한 부분이 나가요.','A part of the whole goes away.'),boxF:L2('전체가 두 부분으로 나뉘어요.','The whole is split in two parts.'),box2:L2('똑같은 묶음이 여러 개예요.','There are several equal groups.'),had:L2('처음 수만 있어요. 그다음에 일이 생겨요.','Only the first number so far. Something happens next.')})[{lost:'gave',less:'more'}[e]||e]||'';
-const OPL=op=>({'+':L2('+는 늘어나거나 모을 때 써요.','We use + when more comes or when we put things together.'),'−':L2('−는 줄어들 때, 한 부분을 찾을 때, 차이를 볼 때 써요.','We use − when some go away, to find a part, or to find a difference.'),'×':L2('×는 똑같은 묶음이 여러 개이거나 몇 배일 때 써요.','We use × for equal groups or for “times as many”.'),'÷':L2('÷는 똑같이 나눌 때, 몇 묶음인지 찾을 때 써요.','We use ÷ to share equally or to find how many groups.')})[op];
+const OPL=(op,lv)=>({'+':L2('더하기는 늘어나거나 모을 때 써요.','We add when more comes or when we put things together.'),'−':lv<3?L2('빼기는 줄어들 때 써요.','We subtract when some go away.'):L2('빼기는 줄어들 때도, 차이를 볼 때도 써요.','We subtract when some go away, and to find a difference.'),'×':L2('곱하기는 똑같은 묶음이나 몇 배에 써요.','We multiply for equal groups and for “times as many”.'),'÷':L2('나누기는 똑같이 나눌 때 써요.','We divide to share equally.')})[op];
 const TAB={who:['👤',()=>L2('누가','Who')],what:['🐚',()=>L2('무엇','What')],ev:['🎬',()=>L2('무슨 일','Event')],then:['➡️',()=>L2('그다음','Then')],q:['❓',()=>L2('묻는 것','Ask')],fr:['🍕',()=>L2('얼마','Part')],num:['🔢',()=>L2('수','Numbers')]};
 const EXJ=(m,a,b)=>m.pctEnd?b:m.jn!=null?josa(m.jn,a,b):josa(m.ex.replace(/<[^>]*>/g,''),a,b);
 const SPK=`<button type="button" class="wp-spk" data-x="spk" aria-label="${L2('이야기 읽어 주기','Read the story aloud')}">🔊</button>`;
@@ -24383,12 +24434,12 @@ function build(host,T,L_,o={}){const l=o.l||0,Z=screen(host,'mk-b'),{box}=Z,s={v
   if(k==='fr')return `<div class="mk-g fr">${T.fr.map(f=>card(f.n,'',M.F(f),s.fr&&s.fr.n===f.n)).join('')}</div>`;
   return `<div class="wp-tray">${left().map(n=>`<button type="button" class="wp-ch" data-o="${n}">${N(n)}</button>`).join('')}</div>`}
  function paint(){if(Z.dead())return;const lv_=phase==='make'?live():m,ready=phase==='make'&&!cur;
-  const story=s.h&&s.x?(s.e?lines(s,{on:cur,hot:cur==='num'?gap():''}):`<span class="mk-l">${L2(`${esc(nm(s.h))}${HERO[s.h].t==='f'?'에게':'에'} ${jo(THING[s.x].ko,'이','가')} …`,`${esc(Cap(nm(s.h)))} had some ${THING[s.x].p} …`)}</span>`):`<span class="mk-dim">${s.h?L2(`${esc(nm(s.h))} …`,`${esc(Cap(nm(s.h)))} …`):L2('여기에 내 이야기가 자라나요.','Your story grows here.')}</span>`;
-  const pics=lv_&&!lv_.bad?`<div class="mk-pics">${M.pic(s,lv_,L_)}</div>`:'';
+  const story=s.h&&s.x?(s.e?lines(s,{on:cur,hot:cur==='num'?gap():''}):`<span class="mk-l">${L2(`${esc(nm(s.h))}${HERO[s.h].t==='f'?'에게':'에'} ${jo(THING[s.x].ko,'이','가')} …`,`${esc(Cap(nm(s.h)))} had some ${THING[s.x].p} …`)}</span>`):`<span class="mk-dim">${s.h?L2(`${esc(nm(s.h))} …`,`${esc(Cap(nm(s.h)))} …`):L2('여기에 내 이야기가 자라나요.','Your story grows here.')}</span>`,bk=o.book&&phase==='make'&&!s.h?`<button type="button" class="btn ghost mk-bk" data-x="book">📖 ${L2('내가 만든 이야기책','My story book')} <b>${o.book}</b></button>`:'';
+  const pics=lv_&&(!lv_.bad||phase==='no'&&lv_.pics)?`<div class="mk-pics">${M.pic(s,lv_,L_)}</div>`:'';
   const eq=phase!=='make'&&m&&!m.bad?`<div class="mk-eq ${phase}">${phase==='ok'?'✅':'📖'} ${L2('내 이야기','My story')}: <b>${m.ex}${REM[s.e]?` → ${N(m.ans)}`:''}</b></div>`:'';
   const tabs=phase==='ok'?'':`<div class="mk-tabs" role="group" aria-label="${L2('이야기 조각','Story pieces')}">${P.map(k=>{const can=has(k)||k===cur||k===next();return `<button type="button" data-t="${k}" class="${k===cur?'on':''}${has(k)?' done':''}${pulse===k?' pulse':''}" ${can?'':'disabled'} aria-pressed="${k===cur}"><i>${TAB[k][0]}</i><span>${TAB[k][1]()}</span></button>`}).join('')}</div>`;
   const ctl=phase==='ok'?`<button type="button" class="btn wp-nx" data-x="go">${o.next?o.next():L2('다음','Next')} ▶</button>`:cur?opt(cur):phase==='no'?`<p class="mk-tip">${L2('바꾸고 싶은 조각을 눌러요.','Tap the piece you want to change.')}</p>`:`<button type="button" class="btn wp-nx" data-x="check">✔ ${L2('내 이야기 맞춰 보기','Check my story')}</button>`;
-  box.dataset.ph=phase;box.innerHTML=`<div class="wp-scene">${M.ticketHTML(T)}<div class="wp-st mk-st">${SPK}<p>${story}</p></div>${eq}${pics}</div><div class="wp-ctl">${tabs}${ctl}</div>`;
+  box.dataset.ph=phase;box.innerHTML=`<div class="wp-scene">${M.ticketHTML(T)}<div class="wp-st mk-st">${SPK}<p>${story}</p></div>${bk}${eq}${pics}</div><div class="wp-ctl">${tabs}${ctl}</div>`;
   if(phase!=='make'){const sc=box.querySelector('.wp-scene'),e=box.querySelector('.mk-eq');if(e&&sc.scrollHeight>sc.clientHeight+4)sc.scrollTop=e.offsetTop-sc.offsetTop-4}}
  function auto(){if(s.e&&!s.q&&(!s.two||s.e2)&&!s.two&&L_.qs[s.e].length===1)s.q=L_.qs[s.e][0];if(T.nums.length===1)s.v.a=T.nums[0]}
  function set(k,v,quiet){pulse='';m=null;phase='make';let pre='';
@@ -24401,33 +24452,29 @@ function build(host,T,L_,o={}){const l=o.l||0,Z=screen(host,'mk-b'),{box}=Z,s={v
   else{s.v[gap()]=+v;const r=left();if(r.length===1&&gap())s.v[gap()]=r[0]}
   if((k==='q'||k==='fr')&&l===0&&s.q&&(!FR[s.e]||s.fr))pre=M.reason(s);
   cur=next();if(!quiet)tell(pre)}
- function tell(pre=''){if(cur){let t=ask(cur);if(cur==='ev'&&l<2&&!s.e){const op=[...new Set(T.m.st.map(z=>z.op))];if(op.length===1&&!FR[T.src.e]&&!REM[T.src.e])t+=' '+OPL(op[0])}if(cur==='num'&&!Object.keys(s.v).length&&s.q&&!s.two&&['change','start'].includes(s.q)&&l<2)t=L2('묻는 수는 아직 몰라요. ','We don’t know the number it asks for. ')+t;say_((pre?pre+' ':'')+t)}
-  else say_((pre?pre+' ':'')+L2('이야기를 다 만들었어요! 표와 맞는지 볼까요?','Your story is ready! Does it fit the ticket?'))}
- const why={bad:()=>M.badTxt(m),
-  key:()=>L2(`내 이야기를 식으로 쓰면 <b>${m.ex}</b>${EXJ(m,'이에요','예요')}. ${M.reason(s,m)}`,`Your story says <b>${m.ex}</b>. ${M.reason(s,m)}`)+' '+(T.k==='eq'||T.k==='must'?L2(`표는 <b>${T.m.ex}</b>${EXJ(T.m,'이에요','예요')}.`,`The ticket says <b>${T.m.ex}</b>.`):L2('표와는 달라요.','That is not what the ticket shows.')),
-  bar:()=>L2('식은 맞는데 그림이 달라요. ','The number sentence fits, but the picture is different. ')+(T.m.pics[0].f==='cmp'?L2('표는 두 쪽을 견주는 그림이에요.','The ticket’s picture compares two sides.'):T.m.pics[0].f==='times'?L2('표는 한쪽이 다른 쪽의 몇 배인 그림이에요.','The ticket shows one side as so many times the other.'):T.m.pics[0].f==='grp'?(m.pics[0].f==='grp'?L2('표에서는 ?가 어디에 있는지 봐요.','Look where the ? is on the ticket.'):L2('표는 똑같은 묶음 그림이에요.','The ticket shows equal groups.')):T.m.pics[0].f==='frac'?L2('색칠한 칸이 몇 칸인지, ?가 어디에 있는지 봐요.','Look at how many boxes are coloured and where the ? is.'):L2('표는 전체가 두 부분으로 나뉜 그림이에요.','The ticket shows one whole made of two parts.')),
-  must:()=>L2(`식은 딱 맞아요! 그런데 이야기에 “${M.MUST[T.must].w()}”라는 말이 없어요.`,`The number sentence fits! But your story doesn’t say “${M.MUST[T.must].w()}”.`),
-  ans:()=>L2(`내 이야기의 답은 ${N(m.ans)}${josa(m.ans,'이에요','예요')}. ${M.reason(s,m)} 표는 답이 ${N(T.ans)}${josa(T.ans,'이','가')} 되어야 해요.`,`The answer to your story is ${N(m.ans)}. ${M.reason(s,m)} The ticket wants the answer ${N(T.ans)}.`)};
- const pn=k=>`“${TAB[k][1]()}”`;
- function check(){const r=M.match(T,s);m=r.m;if(r.ok){phase='ok';cur='';pulse='';sfx('good');const n=[];if(r.turned)n.push(L2(`내 식은 ${m.ex}${EXJ(m,'이고','이고')}, 표의 식과 답이 같아요.`,`Mine is ${m.ex}, and it has the same answer as the ticket.`));if(T.k==='box'&&m.sit)n.push(m.sit!==T.m.sit?L2(`□를 구하는 식은 ${m.ex}${EXJ(m,'이에요','예요')}.`,`To find the □ we work out ${m.ex}.`):'');
+ function tell(pre=''){if(cur){let t=ask(cur);if(cur==='ev'&&l<2&&!s.e){const op=[...new Set(T.m.st.map(z=>z.op))];if(op.length===1&&!FR[T.src.e]&&!REM[T.src.e])t+=' '+OPL(op[0],L_.lv)}if(cur==='num'&&!Object.keys(s.v).length&&s.q&&!s.two&&['change','start'].includes(s.q)&&l<2)t=L2('묻는 수는 아직 몰라요. ','We don’t know the number it asks for. ')+t;say_((pre?pre+' ':'')+t)}
+  else say_((pre?pre+' ':'')+L2(`이야기를 다 만들었어요! ${T.k==='bar'?'그림과':'식과'} 맞는지 볼까요?`,`Your story is ready! Does it fit the ${T.k==='bar'?'picture':'number sentence'}?`))}
+ function check(){const r=M.match(T,s);m=r.m;if(r.ok){phase='ok';cur='';pulse='';sfx('good');const n=[];if(r.turned)n.push(L2('식은 달라도 답은 같아요.','It looks different, but the answer is the same.'));if(T.k==='box'&&m.sit)n.push(m.sit!==T.m.sit?L2(`□를 구하는 식은 ${m.ex}${EXJ(m,'이에요','예요')}.`,`To find the □ we work out ${m.ex}.`):'');
    say_(L2('딱 맞는 이야기예요! ','Your story fits! ')+M.reason(s,m)+(n.length?' '+n.filter(Boolean).join(' '):''),false,M.storyText(s)+' '+L2('딱 맞는 이야기예요! ','Your story fits! ')+M.reason(s,m));paint();o.fit&&o.fit({s,m});return}
-  miss++;o.miss&&o.miss();sfx('boing');phase='no';cur='';const nr=near();let h=why[r.why]()+' ';if(miss>=2&&nr&&nr.piece){pulse=nr.piece;h+=L2(`${pn(nr.piece)}${josa(TAB[nr.piece][1](),'을','를')} 바꾸면 돼요.`,`Try changing ${pn(nr.piece)}.`)}else h+=L2('한 조각을 바꿔 볼까요?','Which piece could you change?');say_(h);paint()}
+  miss++;o.miss&&o.miss();sfx('boing');phase='no';cur='';const nr=near();pulse=nr.piece;say_(M.missTxt(T,L_,s,r,nr));paint()}
  function go(){Z.destroy();o.done&&o.done({s,m,miss,shown})}
  // Show me: one piece, put in by Mooni
  function showMe(){if(Z.dead()||phase==='ok')return;shown++;sfx('tap');if(!s.h){set('who',whoList()[0]);paint();return}if(!s.x){set('what',whatList()[0]);paint();return}
   const nr=near();if(!nr){return}const z=nr.z,un=next();let k=nr.piece&&(!un||P.indexOf(nr.piece)<P.indexOf(un))?nr.piece:un;if(!k){check();return}
-  if(k==='num'){M.slotsOf({...s,...z}).forEach(i=>s.v[i]=z.v[i]);phase='make';pulse='';cur=next();sfx('pick');say_(L2('수는 이렇게 들어가요. ','The numbers go like this. ')+(cur?ask(cur):L2('표와 맞춰 볼까요?','Shall we check it?')));paint();return}
+  if(k==='num'){M.slotsOf({...s,...z}).forEach(i=>s.v[i]=z.v[i]);phase='make';pulse='';cur=next();sfx('pick');say_(L2('수는 이렇게 들어가요. ','The numbers go like this. ')+(cur?ask(cur):L2('이제 맞춰 볼까요?','Shall we check it?')));paint();return}
   const v=k==='ev'?z.e:k==='then'?z.e2:k==='q'?z.q:z.fr.n;if(k==='ev'&&!evList().includes(v))cache.ev=[v,...evList().slice(0,3)];if(k==='then'&&!thenList().includes(v))cache['then'+s.e]=[v,...thenList().slice(0,3)];
   set(k,v,true);sfx('pick');const w=k==='ev'||k==='then'?lab(v,t_(),k==='then')[1]:k==='q'?M.plain(M.text(s).q):M.F(s.fr);tell(L2(`${TAB[k][1]()}: <b>${w}</b>.`,`${TAB[k][1]()}: <b>${w}</b>.`).replace(/\?<\/b>\./,'?</b>').replace(/\.<\/b>\./,'.</b>')+(k==='q'&&s.q&&!FR[s.e]?' '+M.reason(s):''));paint()}
  Z.on((b,d)=>{if(d.x==='spk'){sfx('tap');say(voice(s.e&&!next()?M.storyText(s):line),{raw:true});return}
-  if(d.x==='go'){sfx('tap');go();return}if(d.x==='check'){check();return}
+  if(d.x==='book'){sfx('tap');closeModal(()=>setTimeout(book,80));return}if(d.x==='go'){sfx('tap');go();return}if(d.x==='check'){check();return}
   if(d.t){sfx('tap');if(d.t==='num'&&!gap()){s.v={}}cur=d.t;phase='make';m=null;pulse='';say_(ask(cur));paint();return}
   if(d.o!=null&&cur){sfx('pick');set(cur,d.o);paint()}});
  paint();
  // the next right button (demo and tests)
  function hint(){if(phase==='ok')return '[data-x=go]';if(!s.h||!s.x)return '.mk-o';const nr=near(),un=next();if(!nr)return null;const k=nr.piece&&(!un||P.indexOf(nr.piece)<P.indexOf(un))?nr.piece:un;if(!k)return '[data-x=check]';if(cur!==k)return `[data-t=${k}]`;
   const z=nr.z;if(k==='num')return `[data-o="${z.v[gap()]}"]`;const v=k==='ev'?z.e:k==='then'?z.e2:k==='q'?z.q:z.fr.n;return box.querySelector(`[data-o="${v}"]`)?`[data-o="${v}"]`:null}
- return {kind:'build',box,show:showMe,hint,destroy:Z.destroy,start(){say_((l===0?L2('같이 만들어 봐요. ','Let’s make one together. '):'')+(T.k==='bar'?L2('이 그림에 맞는 이야기를 만들어요. ','Make a story that fits this picture. '):L2('이 표에 맞는 이야기를 만들어요. ','Make a story that fits this ticket. '))+ask('who'))},get state(){return {kind:'build',phase,cur,s,m,miss,shown,T,busy:Z.busy,line}}}}
+ return {kind:'build',box,show:showMe,hint,destroy:Z.destroy,start(){const h=(T.k==='bar'?L2('이 그림에 맞는 이야기를 만들어요. ','Make a story for this picture. '):T.k==='ans'&&FR[T.src.e]?L2(`답이 ${N(T.ans)}${josa(T.ans,'이','가')} 되는 이야기를 만들어요. `,`Make a story with the answer ${N(T.ans)}. `):L2('이 식에 맞는 이야기를 만들어요. ','Make a story for this number sentence. ')),t0=(l===0?L2('같이 만들어요. ','Let’s make one together. '):'');
+  // the sentence itself is read aloud too
+  const sg=T.k==='eq'||T.k==='must'?T.m.ex:T.k==='box'?T.m.sit.replace(/ = □$/,''):'';say_(t0+h+ask('who'),false,t0+h+(sg?sg+'. ':'')+ask('who'))},get state(){return {kind:'build',phase,cur,s,m,miss,shown,T,busy:Z.busy,line}}}}
 
 // ================================================================ check a friend's work
 const PALS=['ot','pe','tu','ow','fo','se'];
@@ -24446,12 +24493,12 @@ function checkWork(host,s,m,L_,o={}){const Z=screen(host,'mk-c'),{box}=Z,pal=pic
  function fine(i){okRow=i;return i===lastR?L2('묻는 것에 맞는 답이에요.','It answers the question.'):i===0?M.reason(s,m):L2('계산이 맞아요.','The working is right.')}
  function row(i){if(phase!=='look')return;hot=okRow=-1;if(wrong&&W.okp.includes(i)){sfx('good');found();return}
   slip();if(!wrong)say_(L2('그 줄은 맞아요. ','That line is right. ')+fine(i)+' '+L2('다른 줄도 살펴봐요.','Look at the other lines too.'));
-  else if(i>Math.max(...W.okp))say_(L2('여기도 달라졌네요. 그런데 더 위에서 먼저 어긋났어요.','That changed too, but it went wrong earlier. Look further up.'));else say_(L2('그 줄은 맞아요. ','That line is right. ')+fine(i));if(miss>=2&&wrong){hot=W.okp[0];showP=true}paint()}
- function found(){hot=okRow=-1;showP=false;if(W.fix.op){phase='op';no={};say_(L2(`잘 찾았어요! ${sj(pn)} 말만 보고 ${W.fix.no}${{'+':'를','−':'를','×':'를'}[W.fix.no]||'를'} 골랐나 봐요. 무엇으로 고칠까요?`,`Well spotted! ${Cap(pn)} may have looked only at the words and chose ${W.fix.no}. What should it be?`))}
+  else if(i>Math.max(...W.okp))say_(L2('여기도 달라졌네요. 그런데 더 위에서 먼저 틀렸어요.','That changed too, but it went wrong earlier. Look further up.'));else say_(L2('그 줄은 맞아요. ','That line is right. ')+fine(i));if(miss>=2&&wrong){hot=W.okp[0];showP=true}paint()}
+ function found(){hot=okRow=-1;showP=false;if(W.fix.op){phase='op';no={};say_(L2(`잘 찾았어요! ${sj(pn)} 말만 보고 ${M.OPW(W.fix.no)}를 골랐나 봐요. 무엇으로 고칠까요?`,`Well spotted! ${Cap(pn)} may have looked only at the words and chose ${M.OPW(W.fix.no)}. What should it be?`))}
   else{phase='num';typed='';say_(L2('잘 찾았어요! ','Well spotted! ')+W.t+' '+(W.okp.includes(lastR)&&!/=/.test(W.rows[W.okp[0]])||W.okp.length>1?L2('답은 얼마일까요?','What should the answer be?'):L2('이 줄의 답은 얼마일까요?','What should this line come to?')))}paint()}
  function all(){if(!wrong){sfx('good');finish(L2(`맞아요! ${sj(pn)} 바르게 풀었어요. `,`Yes! ${Cap(pn)} solved it correctly. `));return}
-  slip();showP=true;if(miss>=2)hot=W.okp[0];say_(L2('이야기와 견주며 한 줄씩 다시 봐요. 어긋난 줄이 하나 있어요.','Compare each line with the story. One of them is not right.'));paint()}
- function finish(h){phase='end';hot=okRow=-1;say_(h+L2(`${sj(pn)} 말해요. “재미있는 문제 고마워요!”`,`${Cap(pn)} says, “Thank you for the fun problem!”`));paint();o.fin&&o.fin({miss,shown})}
+  slip();showP=true;if(miss>=2)hot=W.okp[0];say_(L2('이야기와 견주며 한 줄씩 다시 봐요. 틀린 줄이 하나 있어요.','Compare each line with the story. One of them is not right.'));paint()}
+ function finish(h){phase='end';hot=okRow=-1;say_(h+L2(`${sj(pn)} 말해요. “재미있는 문제 고마워요!”`,`${Cap(pn)} says, “Thank you for the fun problem!”`));o.fin&&o.fin({miss,shown});paint()}
  function op(x){if(x===W.fix.op){sfx('good');finish(L2('고쳤어요! ','Fixed! ')+W.t+' ');return}slip();no[x]=1;say_(W.t);paint()}
  function key(k){if(k==='del'){typed=typed.slice(0,-1);bad='';sfx('tap');paint();return}if(k!=='ok'){if(typed.length<6){typed=typed==='0'?k:typed+k;bad='';sfx('tap');paint()}return}if(!typed){sfx('tap');return}
   if(+typed===W.fix.n){sfx('good');finish(L2('고쳤어요! ','Fixed! '));return}slip();bad=1;typed='';say_(L2('아직 달라요. 그림을 보고 다시 계산해 봐요.','Not yet. Look at the picture and work it out again.'));showP=true;paint()}
@@ -24459,7 +24506,7 @@ function checkWork(host,s,m,L_,o={}){const Z=screen(host,'mk-c'),{box}=Z,pal=pic
  Z.on((b,d)=>{if(d.x==='spk'){sfx('tap');say(voice(M.storyText(s)),{raw:true});return}if(d.x==='pic'){sfx('tap');showP=!showP;paint();if(showP){const p=box.querySelector('.mk-pics');p&&p.scrollIntoView({block:'nearest'})}return}if(d.x==='all'){all();return}if(d.x==='go'){sfx('tap');Z.destroy();o.done&&o.done({miss,shown});return}if(d.r!=null){row(+d.r);return}if(d.op){op(d.op);return}if(d.k!=null)key(d.k)});
  Z.keys(()=>phase==='num',key);paint();
  function hint(){if(phase==='end')return '[data-x=go]';if(phase==='look')return wrong?`[data-r="${W.okp[0]}"]`:'[data-x=all]';if(phase==='op')return `[data-op="${W.fix.op}"]`;const t=String(W.fix.n);return typed===t?'[data-k=ok]':t.startsWith(typed)?`[data-k="${t[typed.length]}"]`:'[data-k=del]'}
- return {kind:'check',box,show:showMe,hint,destroy:Z.destroy,start(){say_(L2(`${sj(pn)} 내 문제를 풀었어요. 한 줄씩 살펴봐요. 어긋난 줄이 있으면 그 줄을 눌러요.`,`${Cap(pn)} solved your problem. Look over each line. If one is not right, tap it.`))},get state(){return {kind:'check',phase,W,wrong,miss,shown,pal,typed,busy:Z.busy,line}}}}
+ return {kind:'check',box,show:showMe,hint,destroy:Z.destroy,start(){say_(L2(`${sj(pn)} 내 문제를 풀었어요. 틀린 줄이 있으면 눌러요.`,`${Cap(pn)} solved your problem. If a line is wrong, tap it.`))},get state(){return {kind:'check',phase,W,wrong,miss,shown,pal,typed,busy:Z.busy,line}}}}
 
 // ================================================================ twist: one piece changes, the sentence changes
 function twist(host,s0,L_,goal,o={}){const Z=screen(host,'mk-t'),{box}=Z,m0=M.mean(s0),all=M.twists(s0,L_),P=M.PIECES(L_).filter(k=>all.some(x=>x.piece===k));let s=s0,m=m0,cur=goal&&P.length>1?'':P[0],phase='make',miss=0,shown=0,line='',pulse='';
@@ -24475,7 +24522,7 @@ function twist(host,s0,L_,goal,o={}){const Z=screen(host,'mk-t'),{box}=Z,m0=M.me
   const ctl=phase==='end'?`<button type="button" class="btn wp-nx" data-x="go">${o.next?o.next():L2('다음','Next')} ▶</button>`:tabs+o_+(cur||!goal?'':`<p class="mk-tip">${L2('바꿀 조각을 하나 골라요.','Choose one piece to change.')}</p>`);
   box.dataset.ph=phase;box.innerHTML=`<div class="wp-scene">${head}<div class="wp-st mk-st">${SPK}<p>${lines(s,{on:cur})}</p></div>${goal&&s!==s0&&phase!=='end'?`<div class="mk-eq no">📖 ${L2('지금 이야기','The story now')}: <b>${ex(m)}</b></div>`:''}${goal&&L_.two&&s===s0?'':`<div class="mk-pics">${M.pic(s,m,L_,{v:!goal})}</div>`}</div><div class="wp-ctl">${ctl}</div>`}
  function put(x){s=x.s;m=x.m;if(s===s0){sfx('tap');say_(L2('처음 이야기로 돌아왔어요.','Back to the first story.'));paint();return}
-  if(goal&&hit(m)){phase='end';cur='';pulse='';sfx('good');say_(L2(`한 조각만 바꿨는데 식이 <b>${m0.ex}</b>에서 <b>${m.ex}</b>${josaRo(m)} 바뀌었어요! `,`One piece changed, and <b>${m0.ex}</b> became <b>${m.ex}</b>! `).replace(...(rem?[/식이.*바뀌었어요! |and <b>.*! /,L2(`답이 ${N(m0.ans)}에서 ${N(m.ans)}${ro(m.ans)} 바뀌었어요! `,`and the answer went from ${N(m0.ans)} to ${N(m.ans)}! `)]:['\u0000','']))+M.reason(s,m));paint();o.fin&&o.fin({miss,shown});return}
+  if(goal&&hit(m)){phase='end';cur='';pulse='';sfx('good');say_(L_.two?L2('한 조각만 바꿨는데 식이 바뀌었어요! ','One piece changed, and the number sentence changed! '):L2(`한 조각만 바꿨는데 식이 <b>${m0.ex}</b>에서 <b>${m.ex}</b>${josaRo(m)} 바뀌었어요! `,`One piece changed, and <b>${m0.ex}</b> became <b>${m.ex}</b>! `).replace(...(rem?[/식이.*바뀌었어요! |and <b>.*! /,L2(`답이 ${N(m0.ans)}에서 ${N(m.ans)}${ro(m.ans)} 바뀌었어요! `,`and the answer went from ${N(m0.ans)} to ${N(m.ans)}! `)]:['\u0000','']))+M.reason(s,m));o.fin&&o.fin({miss,shown});paint();return}
   if(goal){miss++;o.miss&&o.miss();sfx('boing');if(miss>=2)pulse=goal.piece;say_(L2(`이제 이야기는 <b>${ex(m)}</b>${rem?josa(m.ans,'이에요','예요'):EXJ(m,'이에요','예요')}. ${M.reason(s,m)} 다른 조각도 골라 봐요.`,`Now the story says <b>${ex(m)}</b>. ${M.reason(s,m)} Try another change.`))}
   else{sfx('pick');say_(L2(`이제 <b>${ex(m)}</b>${rem?josa(m.ans,'이에요','예요'):EXJ(m,'이에요','예요')}. ${M.reason(s,m)}`,`Now it says <b>${ex(m)}</b>. ${M.reason(s,m)}`))}paint()}
  const ro=M.ro,josaRo=x=>x.pctEnd?'로':ro(x.jn!=null?x.jn:x.ex.replace(/<[^>]*>/g,'').replace(/\D+$/,''));
@@ -24486,27 +24533,29 @@ function twist(host,s0,L_,goal,o={}){const Z=screen(host,'mk-t'),{box}=Z,m0=M.me
 
 // ================================================================ the work station
 // a job: make a story and check a friend's work on it, twist that story, make another one
-const sayIn=ctx=>(h,q,sp)=>{ctx.say(h,{quiet:1});if(!q)say(voice(sp||h),{raw:true})};
+const sayIn=ctx=>(h,q,sp)=>{ctx.say(h,{quiet:1});if(!q)ctx.speak(voice(sp||h))};
 function run(host,ctx,demo){const L_=ctx.level;let task=0,right=0,made=0,cur=null,last=null;const say_=sayIn(ctx);
  const put=v=>{cur=v;v.start();host.scrollTop=0};
  const pay=(res)=>{task++;const ok=!res.miss&&!res.shown;if(ok)right++;ctx.reward({coins:1,xp:3,happy:ok?1:0});save(true)};
- const nx=()=>task>=ctx.n?L2('다 했어요','All done'):task%3===1&&last&&last.g?L2('한 조각 바꾸기','Change one piece'):L2('새 이야기','New story');
+ const nx=()=>task>=ctx.n?L2('끝내기','Finish'):task%3===1&&last&&last.g?L2('한 조각 바꾸기','Change one piece'):L2('새 이야기','New story');
  const next=()=>{if(cur){cur.destroy();cur=null}host.innerHTML='';
   if(task>=ctx.n){ctx.end({tasks:task,right,note:L2(`📖 이야기 ${made}개가 이야기책에 들어갔어요`,`📖 ${made} stor${made===1?'y is':'ies are'} in your story book now`)});return}
   if(task%3===1&&last&&last.g){const g=last.g;last.g=null;ctx.help('new');let paid=false;put(twist(host,last.s,L_,g,{mo:last.mo,say:say_,miss:()=>ctx.help('miss'),next:nx,fin:r=>{if(!paid){paid=true;pay(r)}},done:next}));return}
   let T=null;for(let k=0;k<6;k++){T=M.ticket(L_);if(T&&(!last||T.m.ex!==last.ex))break}
-  ctx.help('new');put(build(host,T,L_,{l:helpOf(L_.lv).l,say:say_,miss:()=>ctx.help('miss'),next:()=>L2('친구에게 풀어 달라고 하기','Ask a friend to solve it'),
+  ctx.help('new');put(build(host,T,L_,{l:helpOf(L_.lv).l,book:task?0:bookList().length,say:say_,miss:()=>ctx.help('miss'),next:()=>L2('친구에게 풀어 달라고 하기','Ask a friend to solve it'),
    done:r=>{learned(L_.lv,r);host.innerHTML='';const k=rec(),odd=k.g;const wrong=odd<=-2?false:odd>=2?true:Math.random()<.5;k.g=wrong?Math.min(0,odd)-1:Math.max(0,odd)+1;let paid=false;
     put(checkWork(host,r.s,r.m,L_,{wrong,say:say_,miss:()=>ctx.help('miss'),next:()=>nx(),fin:c=>{if(paid)return;paid=true;made++;keep(r.s,L_.lv);last={s:r.s,ex:T.m.ex,g:M.twistGoal(r.s,L_)};if(!last.g)for(let i=0;i<60&&!last.g;i++){const T2=M.ticket(L_),z=T2&&pick(M.solve(T2,L_));if(!z)continue;const s2={...M.blank(T2.ty,{...z},T2.max),...(L_.two?{two:1}:{}),...(L_.one?{one:1}:{})};if(!z.fr)delete s2.fr;const g=M.twistGoal(s2,L_);if(g)Object.assign(last,{s:s2,g,mo:1})};pay({miss:r.miss+c.miss,shown:r.shown+c.shown})},done:next}))}}))};
  ctx.onHelp=()=>{if(cur)cur.show()};ctx.api={get cur(){return cur},get task(){return task},get right(){return right}};
  if(!demo){next();return}
  // the demo: Mooni makes one story, a piece at a time, and shows what it means
- return (async()=>{const T=M.ticket(L_),v=cur=build(host,T,L_,{l:0,say:say_});v.start();try{await ctx.wait(2600);for(let g=0;g<24;g++){if(v.state.phase==='ok')break;const h=v.hint();if(!h)break;await ctx.point(v.box.querySelector(h));await ctx.wait(1300)}await ctx.wait(2200)}finally{v.destroy()}})()}
-OPS.add({id:'make',icon:'✏️',alt:'images/mission-book.webp',name:['이야기 만들기','Story maker'],verb:['내 문제 만들기','Make a story'],job:['내가 문제를 만들어요','Make your own math story'],spot:'photo',levels:M.LV,start(host,ctx){run(host,ctx,false)},demo(host,ctx){return run(host,ctx,true)}});
+ return (async()=>{const T=M.ticket(L_),v=cur=build(host,T,L_,{l:0,say:say_});v.start();try{await ctx.heard();for(let g=0;g<24;g++){if(v.state.phase==='ok')break;const h=v.hint();if(!h)break;await ctx.point(v.box.querySelector(h));await ctx.heard()}}finally{v.destroy()}})()}
+OPS.add({id:'make',icon:'✏️',alt:'images/aq-good-crayons.webp',name:['이야기 만들기','Story maker'],verb:['내 문제 만들기','Make a story'],job:['내가 문제를 만들어요','Make your own math story'],spot:'photo',every:2,levels:M.LV,topic:x=>x.tp,start(host,ctx){run(host,ctx,false)},demo(host,ctx){return run(host,ctx,true)}});
 
 // ================================================================ the story book: the last stories, for someone next to the child
 const canMake=()=>{try{return OPS.isOpen('make')}catch(e){return false}};
-function homeBtn(){const n=bookList().length;if(!canMake()&&!n)return '';return `<button type="button" class="btn ghost mk-home" data-a="mkbook">📖 ${L2('내가 만든 이야기책','My story book')}${n?` <b>${n}</b>`:''}</button>`}
+// the way in from home (not while the station is one of today's jobs, just above); the story book is inside
+function homeBtn(){const n=bookList().length;if(!canMake())return n?`<button type="button" class="btn ghost mk-home" data-a="mkbook">📖 ${L2('내가 만든 이야기책','My story book')} <b>${n}</b></button>`:'';if(OPS.waiting('make'))return '';
+ return `<button type="button" class="mk-go" data-a="mknew">${im({pic:'aq-good-crayons',e:'✏️'})}<span><b>✏️ ${L2('이야기 만들기','Story maker')}</b><small>${L2('내 문제를 만들어요','Make your own math problem')}</small></span><i>▶</i></button>`}
 let BK=null;
 function book(){const list=bookList();let v=null,ln='';
  modal(`<div class="mk-book"><h2>📖 ${L2('내가 만든 이야기책','My story book')}</h2><div class="mk-bh"></div></div>`,{cls:'mkm',onOpen:box=>{const h=box.querySelector('.mk-bh');box.addEventListener('click',e=>{if(!e.target.closest('button'))return},true);
@@ -24522,10 +24571,10 @@ function book(){const list=bookList();let v=null,ln='';
    paint();say_(ln_,false,M.storyText(z.s)+' '+ln_)};
   h.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
    if(b.classList.contains('ops-av')){if(ln)say(ln,{raw:true});return}
-   if(d.b==='new'){sfx('tap');closeModal(()=>setTimeout(()=>OPS.open('make',{from:'book',n:1}),80));return}if(d.b==='list'){sfx('tap');show();box.scrollTop=0;return}if(d.i!=null){sfx('tap');read(+d.i);box.scrollTop=0;return}
+   if(d.b==='new'){sfx('tap');closeModal(()=>setTimeout(()=>OPS.open('make',{from:'book'}),80));return}if(d.b==='list'){sfx('tap');show();box.scrollTop=0;return}if(d.i!=null){sfx('tap');read(+d.i);box.scrollTop=0;return}
    if(d.b==='tw'){sfx('tap');v.tw();return}if(d.b==='pic'){sfx('tap');v.pic();return}if(b.closest('.mk-s')){if(d.x==='spk'){sfx('tap');v.say();return}if(d.k!=null)v.key(d.k)}});
   BK={show,read,get v(){return v},list};show()},onClose:()=>{if(v)v.destroy();v=null;BK=null;hush()}})}
-Object.assign(MAKE,{build,checkWork,twist,run,rec,helpOf,learned,pack,unpack,bookList,keep,homeBtn,book,lab});Object.defineProperty(MAKE,'bk',{get:()=>BK});
+Object.assign(MAKE,{voice,build,checkWork,twist,run,rec,helpOf,learned,pack,unpack,bookList,keep,homeBtn,book,lab});Object.defineProperty(MAKE,'bk',{get:()=>BK});
 })();
 // ================================================================ growth, curriculum, dex, trophies, daily routine, graduation, settings and start-up
 
@@ -24702,7 +24751,7 @@ function wire(){
    case 'spot':if(b.classList.contains('lock')){toast(L('그 학년에 가면 열려요!','Opens when you reach that grade!'));break}sfx('tap');TAB.sea=+b.dataset.g;renderSea();break;
    case 'tquiz':sfx('tap');ticketQuiz();break;
    case 'opsjob':sfx('tap');OPS.homeJob(+b.dataset.j);break;
-   case 'reef':sfx('tap');REEF.open();break;case 'mkbook':sfx('tap');MAKE.book();break;
+   case 'reef':sfx('tap');REEF.open();break;case 'mkbook':sfx('tap');MAKE.book();break;case 'mknew':sfx('tap');OPS.open('make',{from:'home'});break;
    case 'pz':sfx('tap');PZ.open();break;case 'flu':sfx('tap');FLU.open();break;
    case 'fish':startSea('fish');break;case 'dive':startSea('dive');break;case 'placeall':placeAll();break;
    case 'buyitem':buyItem(b.dataset.id);break;case 'decor':decorModal(+b.dataset.k);break;case 'fishbuy':buyFishModal(+b.dataset.k);break;

@@ -83,7 +83,7 @@ const LR=(()=>{const f=(location.pathname.split('/').pop()||'').replace(/\.html$
      const ids=Object.keys(mx);if(ids.length>40)ids.sort((a,b)=>mx[a].l!==mx[b].l?(mx[a].l<mx[b].l?-1:1):mx[a].n-mx[b].n).slice(0,ids.length-40).forEach(x=>delete mx[x])}
     else if(e){e.ok++;e.k=(e.k||0)+1}}
    dirty=true;if(chk&&chk.ok&&src!=='p')try{coachMemo(chk.gap)}catch(e){}return chk},
-  mem(){const m=load().mem;return {st:m&&m.st||0,b:m&&m.b||{}}},
+  help(skill){if(off||desk)return;const t=today(),r=load();t.h=(t.h|0)+1;if(skill!=null){const h=r.hp||(r.hp={}),e=h[skill]||(h[skill]=[0,'']);e[0]++;e[1]=day();(r.ld||(r.ld={}))[skill]=day()}dirty=true}, /* an answer given with help (the answer was shown, or only one choice was left): days[d].h and hp[skill]=[count, last day]; never counted right or wrong, no memory check, no mastery */ mem(){const m=load().mem;return {st:m&&m.st||0,b:m&&m.b||{}}},
   // a game that keeps its own "last practised" day per skill tells LR once at start-up, so skills learned before LR kept ld
   // are measured from the first answer (kn: known right before)
   seen(skill,d){if(off||skill==null||!/^\d{4}-\d\d-\d\d$/.test(d||''))return;const r=load(),ld=r.ld||(r.ld={});if(ld[skill])return;ld[skill]=d;(r.kn||(r.kn={}))[skill]=1;dirty=true},
@@ -145,7 +145,7 @@ function coachPop(pose,ko,en,o={}){if(MG_SHOT)return false;const now=Date.now();
 // call with every final answer: praise runs of right answers, and help after two misses in a row.
 // The optional skill id (one of the skill ids in the game's LR summary) counts the answer for that skill in the report,
 // and the optional item (see LR above) lets the report list the kinds of questions the child often gets wrong.
-function coachAnswer(ok,skill,item){try{LR.ans(ok,skill,item)}catch(e){}
+function coachHelped(skill){try{LR.help(skill)}catch(e){}} function coachAnswer(ok,skill,item){try{LR.ans(ok,skill,item)}catch(e){}
  if(ok){coachRun++;coachMiss=0;if(![3,5,10,15,20,30].includes(coachRun))return;const n=coachRun,t=coachPick([[`${n}번 연속 성공! 집중력이 대단해요 🌙`,`${n} in a row! Amazing focus 🌙`],[`와, ${n}번 연속이에요! 문 코치가 박수 쳐요 👏`,`Wow, ${n} in a row! Coach Moon is clapping 👏`],[`${n}번 연속! 오늘 머리가 반짝반짝해요 ✨`,`${n} straight! Your brain is sparkling today ✨`]]);coachPop('clap',t[0],t[1],{gap:20000});return}
  coachRun=0;coachMiss++;if(coachMiss!==2)return;const nm=coachEsc(coachNm()),t=coachPick([['괜찮아요! 틀리면서 배우는 거예요. 천천히 다시 봐요 🌙','That’s okay! Mistakes help us learn. Take another look 🌙'],[nm?`${nm}, 할 수 있어요! 문 코치가 응원해요 🌙`:'할 수 있어요! 문 코치가 응원해요 🌙',nm?`You can do it, ${nm}! Coach Moon is cheering 🌙`:'You can do it! Coach Moon is cheering 🌙'],['실수는 배움의 친구예요. 한 번 더 해 봐요!','Mistakes are friends of learning. One more try!']]);coachPop('go',t[0],t[1],{gap:30000})}
 // A memory check answered right (see LR): "🧠 Remembered after 5 days!" at the top, over any window, for 2.8 s. It never takes
@@ -3726,7 +3726,7 @@ function builderAct(b){
  else if(a==='fix'){BD.side='tray';BD.res=''}
  // a hint is tried out with drops first, which can take a moment on a slow tablet: say so, then work
  else if(a==='hint'){const w=BD.hint=L('힌트를 찾고 있어요…','Looking for a hint…');BD.sel=null;setTimeout(()=>{if(draft!==d||BD.hint!==w||BD.run||!bdOpen())return;BD.hint=rqHint(d.rq,d.mods,BD.last);const f=document.activeElement?.dataset?.b==='hint';renderBuilder();if(f)document.querySelector('#bdSide [data-b=hint]')?.focus({preventScroll:true});bdSpeak(BD.hint)},40)}
- else if(a==='show'){if(d.mods.join()!==d.rq.sol.join())bdChange(x=>{x.mods=d.rq.sol.slice();x.uid=x.mods.map(()=>++BD.u)});BD.sel=null;BD.hint=L('이렇게 만드는 방법도 있어요. 떨어뜨려서 확인해 봐요!','Here is one way to do it. Drop to check!');bdSpeak(BD.hint)}
+ else if(a==='show'){RQ_SHOWN.add(d.rq.id);if(d.mods.join()!==d.rq.sol.join())bdChange(x=>{x.mods=d.rq.sol.slice();x.uid=x.mods.map(()=>++BD.u)});BD.sel=null;BD.hint=L('이렇게 만드는 방법도 있어요. 떨어뜨려서 확인해 봐요!','Here is one way to do it. Drop to check!');bdSpeak(BD.hint)}
  else if(a==='next'){const o=rq.o[0];if(o)startRequest(o.i);return}
  else if(a==='lesson'){openMrLesson(b.dataset.ls);return}
  else if(a==='big'){chalTest(true);return}
@@ -3887,7 +3887,7 @@ function lnEnd(){LN.run=null;tone(1046,120,'triangle',.07);if(LN.tab==='make'){l
 function lnMade(){const r=lnTellMake();LN.step='make';
  if(!r.ok){LN.res=r;LN.sel=lnN()>1?r.place.k:null;lnRender();lnSay(r.head+' '+r.line+' '+r.why);return}
  const other=LN.mods.join()!==LN.q.sol.join(),b=Line.show(LN.o);LN.pay=0;
- if(!LN.q.done){LN.q.done=1;ln.m.z=1;if(!LN.shown){LN.pay=ln.b<LN_PAID2?LN_COIN2:0;ln.b++;try{LR.ans(true,'line_make')}catch(e){}}}
+ if(!LN.q.done){LN.q.done=1;ln.m.z=1;if(!LN.shown){LN.pay=ln.b<LN_PAID2?LN_COIN2:0;ln.b++;try{LR.ans(true,'line_make')}catch(e){}}else coachHelped('line_make')}
  LN.step='made';LN.res={ok:true,head:LN.shown?L('이 코스가 이 선을 만들어요!','This course makes that line!'):other?L('같은 모양의 선이 나왔어요! 다른 조각으로도 되네요!','Same shape! So another piece can make it, too!'):L('같은 모양의 선이 나왔어요!','You made the same line!'),line:b?`${lnAt(b.k,b.s)} ${L('구슬이 ','The marble ')}${LN_REAL[b.real]}.`:'',why:b?lnWhy(Line.why(LN.o,b)):'',place:b?{k:b.k,s:b.s}:null};
  lnLog('m',Line.pack(LN.goal.v));save();if(LN.pay)try{gTick()}catch(e){}lnRender();if(!LN.shown)jingle();lnSay([LN.res.head,LN.res.line,LN.res.why].filter(Boolean).join(' '))}
 // the notebook: one page for each course; drawing the same course again turns over the same page
@@ -4027,7 +4027,7 @@ function lnAct(b){const a=b.dataset.ln,k=+b.dataset.k;if(LN.run&&!['drop','tab']
 // Three are open at a time; the child picks, may swap them for others, and nothing is lost by leaving one. rq (saved, optional):
 // n = requests done, s = the next number, o = the open ones {i: id, m: the course so far}, by = done for each friend,
 // log = the last 12 courses {i, m, t}, dr / cm = drops and one-change comparisons, g = the first-visit guide (1 dropped, 2 compared)
-const RQ_COIN=5,RQ_PAID=40;
+const RQ_COIN=5,RQ_PAID=40,RQ_SHOWN=new Set(); // RQ_SHOWN: requests whose answer was shown; a plain copy of it pays nothing and is not counted as the child's own
 const RQ_FR={window:'planet',norep:'bounce',steel:'magnet',glass:'magnet',slowest:'fuzzy',set:'zoom',one:'bounce',few:'fuzzy',fast:'zoom'};
 const RQ_SAY={window:[L('너무 빠르지도, 너무 느리지도 않게 굴러가고 싶어!','I want a ride that is not too fast and not too slow!'),L('별똥별이 지나가는 때에 딱 맞춰 도착하고 싶어!','I want to arrive just as the shooting star goes by!')],
  norep:[L('똑같은 건 심심해. 모두 다른 조각으로 해 줘!','The same thing twice is boring. Make every piece different!'),L('조각마다 새로운 놀이가 있으면 좋겠어!','I want something new at every piece!')],
@@ -4116,9 +4116,9 @@ function rqOne(q,mods,now,up,far){const S=q.start,n=S.length,d=q.need.find(x=>x.
  const h=spot(same?c:-1),undo=same?home(c):cut>=0?L(`뺀 ${pcName(S[cut])}${jo(pcName(S[cut]),'을','를')} 제자리에 다시 넣어요.`,`Put ${pcThe(S[cut])} back where it was.`):L(`넣은 ${pcName(mods[c])}${jo(pcName(mods[c]),'을','를')} 빼요.`,`Take out ${pcThe(mods[c])} you added.`);
  return (c>=0?L('이 자리만 바꿔서는 어려워요. ','Changing only this spot will not be enough. '):'')+undo+' '+(h>=0?L(`그다음 ${nb(h,S)}${jo(pcName(S[h]),'을','를')} ${slow}으로 바꿔 봐요.`,`Then swap ${nb(h,S)} for ${slow}.`):'')}
 // the goal is met: a thank-you, the numbers, and a new request takes this one's place
-function rqWin(say){const d=draft,q=d.rq,f=RQ_FR[q.k],T=BD.last.v.T,paid=rq.n<RQ_PAID;d.rqDone=true;d.dirty=false;rq.n++;try{LR.ans(true,'build_req')}catch(e){}rq.by[f]=(rq.by[f]||0)+1;rq.log.unshift({i:q.id,m:d.mods.slice(),t:Math.round(T*10)/10});rq.log=rq.log.slice(0,12);rq.o=rq.o.filter(o=>o.i!==q.id);rqFill();save();
- const th=RQ_THX[rq.n%RQ_THX.length];BD.side='done';BD.res=`<div class="rq-done" role="status">${rqPic(q,RM?'':'hop')}<div><b>🎉 ${L('부탁을 들어줬어요!','Request done!')}</b><p>“${esc(th)}”</p><p class="rq-n">💌 ${L(`지금까지 ${rq.n}번`,`${rq.n} so far`)}${paid?` · ${gC} +${RQ_COIN}`:''}</p></div></div><div class="bd-say">${say.h}</div><div class="bd-acts two"><button class="primary" type="button" data-b="next">💌 ${L('다음 부탁','Next request')}</button><button class="control" type="button" data-b="go">${mrPic('mr-btn-start','🏁')} ${L('저장하고 달리기!','Save and race!')}</button></div>`;
- renderBuilder();bdPieces();bdDraw();jingle();bdSpeak(L('부탁을 들어줬어요! ','Request done! ')+th);rlyMark(4);try{gTick()}catch(e){}checkBadges()}
+function rqWin(say){const d=draft,q=d.rq,f=RQ_FR[q.k],T=BD.last.v.T,copy=RQ_SHOWN.has(q.id)&&d.mods.join()===q.sol.join(),paid=!copy&&rq.n<RQ_PAID;d.rqDone=true;d.dirty=false;if(copy)coachHelped('build_req');else{rq.n++;try{LR.ans(true,'build_req')}catch(e){}rq.by[f]=(rq.by[f]||0)+1;rq.log.unshift({i:q.id,m:d.mods.slice(),t:Math.round(T*10)/10});rq.log=rq.log.slice(0,12)}rq.o=rq.o.filter(o=>o.i!==q.id);rqFill();save();
+ const th=RQ_THX[rq.n%RQ_THX.length];BD.side='done';BD.res=`<div class="rq-done" role="status">${rqPic(q,RM?'':'hop')}<div><b>${copy?L('함께 부탁을 들어줬어요!','We did this request together!'):`🎉 ${L('부탁을 들어줬어요!','Request done!')}`}</b><p>“${esc(th)}”</p><p class="rq-n">${copy?L('다음 부탁은 내 코스로 만들어 봐요.','Try your own course for the next one.'):`💌 ${L(`지금까지 ${rq.n}번`,`${rq.n} so far`)}${paid?` · ${gC} +${RQ_COIN}`:''}`}</p></div></div><div class="bd-say">${say.h}</div><div class="bd-acts two"><button class="primary" type="button" data-b="next">💌 ${L('다음 부탁','Next request')}</button><button class="control" type="button" data-b="go">${mrPic('mr-btn-start','🏁')} ${L('저장하고 달리기!','Save and race!')}</button></div>`;
+ renderBuilder();bdPieces();bdDraw();jingle();bdSpeak((copy?L('함께 부탁을 들어줬어요! ','We did this request together! '):L('부탁을 들어줬어요! ','Request done! '))+th);if(!copy)rlyMark(4);try{gTick()}catch(e){}checkBadges()}
 // the board's part with the three open requests and the courses already delivered
 function rqBoardHTML(){rqFill();return `<section class="rq-board"><h3>💌 ${L('구슬 친구들의 부탁','Requests from the marble friends')} ${rq.n?`<small>${L(`${rq.n}번 들어줬어요`,`${rq.n} done`)}</small>`:''}</h3><p class="ch-intro">${L('하나를 골라 부탁에 맞는 코스를 만들어요. 서두르지 않아도 돼요.','Pick one and build a course that fits. There is no hurry.')}</p>
  <div class="rq-list">${rq.o.map(o=>{const q=rqOf(o.i);return `<button type="button" class="rq-card" data-rq="${o.i}">${rqPic(q)}<span><b>${esc(q.k==='slowest'?`${pcName(q.need[1].p)}! `+rqWish(q):rqWish(q))}</b><small>🎯 ${esc(q.need.map(rqNeed).join(' · '))}</small>${o.m&&o.m.length&&o.m.join()!==q.start.join()?`<small class="rq-wip">🔧 ${L('만드는 중','Started')}</small>`:''}</span></button>`}).join('')}</div>

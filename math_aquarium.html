@@ -85,7 +85,7 @@ const LR=(()=>{const f=(location.pathname.split('/').pop()||'').replace(/\.html$
      const ids=Object.keys(mx);if(ids.length>40)ids.sort((a,b)=>mx[a].l!==mx[b].l?(mx[a].l<mx[b].l?-1:1):mx[a].n-mx[b].n).slice(0,ids.length-40).forEach(x=>delete mx[x])}
     else if(e){e.ok++;e.k=(e.k||0)+1}}
    dirty=true;if(chk&&chk.ok&&src!=='p')try{coachMemo(chk.gap)}catch(e){}return chk},
-  mem(){const m=load().mem;return {st:m&&m.st||0,b:m&&m.b||{}}},
+  help(skill){if(off||desk)return;const t=today(),r=load();t.h=(t.h|0)+1;if(skill!=null){const h=r.hp||(r.hp={}),e=h[skill]||(h[skill]=[0,'']);e[0]++;e[1]=day();(r.ld||(r.ld={}))[skill]=day()}dirty=true}, /* an answer given with help (the answer was shown, or only one choice was left): days[d].h and hp[skill]=[count, last day]; never counted right or wrong, no memory check, no mastery */ mem(){const m=load().mem;return {st:m&&m.st||0,b:m&&m.b||{}}},
   // a game that keeps its own "last practised" day per skill tells LR once at start-up, so skills learned before LR kept ld
   // are measured from the first answer (kn: known right before)
   seen(skill,d){if(off||skill==null||!/^\d{4}-\d\d-\d\d$/.test(d||''))return;const r=load(),ld=r.ld||(r.ld={});if(ld[skill])return;ld[skill]=d;(r.kn||(r.kn={}))[skill]=1;dirty=true},
@@ -120,10 +120,10 @@ const safeLink=()=>`<a class="mg-notice-link" href="notice.html?lang=${LANG}" ta
 const coachDays=()=>{let st={};try{st=JSON.parse(localStorage.getItem('moonGames.coach'+(MGP.me?'@'+MGP.me.id:''))||'{}')||{}}catch(e){}return Math.max((st.played||[]).length,st.dp|0)};
 const coachSay_=t=>{const nm=coachNm(),many=coachDays()>=2,ok=t.filter(x=>(nm||!/\{nm\}/.test(x[0]))&&(many||!x[2])),x=coachPick(ok.length?ok:t);return L(x[0],x[1]).replace(/\{nm\}/g,coachEsc(nm))};
 const COACH={
- up:['clap',[['꾸준히 한 덕분이에요. 정말 멋져요!','Your steady practice paid off. Awesome!',1],['어제보다 오늘 더 잘하고 있어요!','You’re doing even better than yesterday!',1],['계속 도전해서 여기까지 왔어요!','You kept trying, and look how far you’ve come!',1],['해냈어요! 정말 멋져요!','You did it! Awesome!'],['{nm}의 노력이 반짝반짝 빛나요 ✨','Your hard work is shining, {nm} ✨'],['문 코치가 박수 쳐요! 짝짝짝 👏','Coach Moon is clapping for you! 👏'],['이 기세 그대로 가 봐요! 🌙','Keep this going! 🌙']]],
+ up:['clap',[['꾸준히 한 덕분이에요. 정말 멋져요!','Your steady practice paid off. Awesome!',1],['오늘도 와서 배우고 있네요. 멋져요!','You came back to learn again. Awesome!',1],['계속 도전해서 여기까지 왔어요!','You kept trying, and look how far you’ve come!',1],['해냈어요! 정말 멋져요!','You did it! Awesome!'],['{nm}의 노력이 반짝반짝 빛나요 ✨','Your hard work is shining, {nm} ✨'],['문 코치가 박수 쳐요! 짝짝짝 👏','Coach Moon is clapping for you! 👏'],['이 기세 그대로 가 봐요! 🌙','Keep this going! 🌙']]],
  big:['medal',[['정말 대단해요! 이 메달 받아요 🏅','Amazing! This medal is yours 🏅'],['최고예요! 오늘의 주인공이에요 🏅','The best! You’re the star today 🏅'],['{nm}, 문 코치가 정말 자랑스러워요! 🏅','I’m so proud of you, {nm}! 🏅'],['완벽해요! 멋진 실력이에요 🌟','Perfect! What great skills 🌟']]],
- try:['go',[['괜찮아요! 연습하면 다음엔 더 잘할 거예요.','That’s okay! With practice you’ll do even better next time.'],['끝까지 해낸 게 멋져요. 다음에 또 해 봐요!','You finished, and that’s great. Let’s try again next time!'],['틀린 문제에서 제일 많이 배워요. 문 코치가 응원해요 🌙','We learn the most from mistakes. Coach Moon is cheering for you 🌙'],['{nm}, 할 수 있어요! 한 번 더 해 봐요 🌙','You can do it, {nm}! One more try 🌙']]],
- good:['go',[['잘했어요! 조금만 더 연습하면 별 3개예요 ⭐','Nice work! A little more practice and it’s 3 stars ⭐'],['좋아요! 한 번 더 하면 더 잘할 거예요 🌙','Good job! One more go and you’ll do even better 🌙'],['실력이 쑥쑥 자라고 있어요! 문 코치가 응원해요 🌙','Your skills are growing fast! Coach Moon is cheering 🌙'],['{nm}, 점점 더 잘하고 있어요!','You’re getting better and better, {nm}!',1]]],
+ try:['go',[['괜찮아요! 연습하면 점점 쉬워져요.','That’s okay! It gets easier with practice.'],['끝까지 해낸 게 멋져요. 다음에 또 해 봐요!','You finished, and that’s great. Let’s try again next time!'],['틀린 문제에서 제일 많이 배워요. 문 코치가 응원해요 🌙','We learn the most from mistakes. Coach Moon is cheering for you 🌙'],['{nm}, 할 수 있어요! 한 번 더 해 봐요 🌙','You can do it, {nm}! One more try 🌙']]],
+ good:['go',[['잘했어요! 조금만 더 연습하면 별 3개예요 ⭐','Nice work! A little more practice and it’s 3 stars ⭐'],['좋아요! 한 번 더 해 볼까요? 🌙','Good job! Want one more go? 🌙'],['차근차근 배우고 있어요! 문 코치가 응원해요 🌙','You’re learning step by step! Coach Moon is cheering 🌙'],['{nm}, 한 걸음만 더 가 볼까요?','Ready for one more step, {nm}?']]],
  race:['clap',[['응원한 보람이 있어요! 정말 신나요!','Your cheering paid off! So exciting!'],['끝까지 응원한 게 최고예요!','Cheering to the very end was the best!'],['와, 우승이에요! 문 코치도 같이 응원했어요 🎉','A win! Coach Moon was cheering too 🎉']]]};
 // a result or level-up window is a natural break: once today's course is done, its line says "great place to stop"
 // (once a day per player); otherwise one of the kind's lines
@@ -147,7 +147,7 @@ function coachPop(pose,ko,en,o={}){if(MG_SHOT)return false;const now=Date.now();
 // call with every final answer: praise runs of right answers, and help after two misses in a row.
 // The optional skill id (one of the skill ids in the game's LR summary) counts the answer for that skill in the report,
 // and the optional item (see LR above) lets the report list the kinds of questions the child often gets wrong.
-function coachAnswer(ok,skill,item){try{LR.ans(ok,skill,item)}catch(e){}
+function coachHelped(skill){try{LR.help(skill)}catch(e){}} function coachAnswer(ok,skill,item){try{LR.ans(ok,skill,item)}catch(e){}
  if(ok){coachRun++;coachMiss=0;if(![3,5,10,15,20,30].includes(coachRun))return;const n=coachRun,t=coachPick([[`${n}번 연속 성공! 집중력이 대단해요 🌙`,`${n} in a row! Amazing focus 🌙`],[`와, ${n}번 연속이에요! 문 코치가 박수 쳐요 👏`,`Wow, ${n} in a row! Coach Moon is clapping 👏`],[`${n}번 연속! 오늘 머리가 반짝반짝해요 ✨`,`${n} straight! Your brain is sparkling today ✨`]]);coachPop('clap',t[0],t[1],{gap:20000});return}
  coachRun=0;coachMiss++;if(coachMiss!==2)return;const nm=coachEsc(coachNm()),t=coachPick([['괜찮아요! 틀리면서 배우는 거예요. 천천히 다시 봐요 🌙','That’s okay! Mistakes help us learn. Take another look 🌙'],[nm?`${nm}, 할 수 있어요! 문 코치가 응원해요 🌙`:'할 수 있어요! 문 코치가 응원해요 🌙',nm?`You can do it, ${nm}! Coach Moon is cheering 🌙`:'You can do it! Coach Moon is cheering 🌙'],['실수는 배움의 친구예요. 한 번 더 해 봐요!','Mistakes are friends of learning. One more try!']]);coachPop('go',t[0],t[1],{gap:30000})}
 // A memory check answered right (see LR): "🧠 Remembered after 5 days!" at the top, over any window, for 2.8 s. It never takes
@@ -1060,10 +1060,10 @@ main{width:min(780px,100%);margin:0 auto;padding:10px max(12px,env(safe-area-ins
 .qtext{flex:1;font-size:clamp(18px,4.6vw,23px);font-weight:800;line-height:1.5;padding-top:4px}
 .qvis{margin:8px 0;overflow-x:auto}
 .qans{margin-top:8px}
-.choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}.choices.two{grid-template-columns:1fr 1fr}
-.choice{position:relative;min-height:58px;border:0;border-radius:16px;background:#f2f7ff;box-shadow:0 4px 0 #cfdcf3;font-size:clamp(17px,4.4vw,21px);font-weight:800;padding:10px 10px 10px 34px;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;line-height:1.3}
+.choices{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.choices.one{grid-template-columns:minmax(0,1fr)}
+.choice{position:relative;min-height:58px;border:0;border-radius:16px;background:#f2f7ff;box-shadow:0 4px 0 #cfdcf3;font-size:clamp(17px,4.4vw,21px);font-weight:800;padding:10px 10px 10px 34px;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;line-height:1.3;overflow-wrap:break-word;min-width:0}.choice>*{max-width:100%}
 .choice .cn{position:absolute;left:8px;top:8px;width:20px;height:20px;border-radius:50%;background:#fff;color:var(--muted);font-size:12px;display:grid;place-items:center}
-.choices.pics .choice{min-height:90px;padding:8px 8px 8px 30px}.choice svg.vis{max-height:120px;margin:0}
+.choices.pics .choice{min-height:90px;padding:8px}.choice svg.vis{max-height:120px;margin:0}
 .choice:active{transform:translateY(3px);box-shadow:0 1px 0 #cfdcf3}
 .choice.right{background:#d8f8e4;box-shadow:0 4px 0 #8fdcae;animation:pop .4s}.choice.wrong{background:#ffe2e6;box-shadow:0 4px 0 #f5a8b4;animation:shake .4s}
 .inp{display:flex;justify-content:center;margin:6px 0 10px}
@@ -1445,6 +1445,13 @@ html:lang(ko) .modal p,html:lang(ko) .modal h2,html:lang(ko) .cta .bub,html:lang
 /* the grade tabs on a phone: numbers like 20/20 must not push the page wider than the screen (the region's picture stands in
    the heading), and on the map the heading comes first, so the read-aloud tab in the corner covers no grade */
 @media (max-width:700px){.gtabs .ri{display:none}.gtabs small{letter-spacing:-.02em}#v-map:not(.hidden){display:flex;flex-direction:column}#v-map .region{order:-1;padding-right:52px;margin-bottom:10px}}
+.bigbtn.sec{background:linear-gradient(180deg,#6aa9ff,#3c7be0);box-shadow:0 5px 0 #2a5cb0;animation:none;padding:9px 14px;margin-top:12px}
+/* one together (together.js) */
+.togc{background:#fff;border-radius:20px;padding:14px 10px;box-shadow:var(--shadow);text-align:center}.togc.bare{background:none;box-shadow:none;padding:0;text-align:inherit}.tog-t{margin:0 0 10px;font-weight:800;font-size:17px;min-height:24px}
+.tog-g{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.tog-b{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;background:#eaf6ff;border-radius:16px;padding:10px}.tog-b.new:empty{display:none}.tog-b.new{background:#fff3df}
+.tog-o{position:relative;width:58px;height:64px;border:2px solid #b9d7f5;border-radius:14px;background:#fff;font-size:32px;line-height:1;cursor:pointer;touch-action:manipulation}.tog-o.on{border-color:#2fb36a;background:#eafff2}.tog-o b{position:absolute;right:-6px;top:-8px;font-size:17px;background:#2fb36a;color:#fff;border-radius:50%;min-width:26px;height:26px;line-height:26px}.tog-o b:empty{display:none}.tog-o.gone{opacity:.25;border-style:dashed}
+.tog-l{display:flex;justify-content:center;gap:3px;border-bottom:4px solid #8fb7e6;padding-bottom:6px}.tog-n{flex:1 1 0;max-width:64px;min-width:0;height:74px;border:0;border-radius:12px;background:#f1f6ff;font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:4px 0;cursor:pointer;touch-action:manipulation}.tog-n i{font-style:normal;font-size:24px;height:34px}.tog-n b{font-size:20px}.tog-n.at{background:#dff3ff}.tog-n.next{background:#fff1c9;box-shadow:inset 0 0 0 3px #ffb020}
+.tog-go{margin-top:14px}.togdone .keypad,.togdone .qfoot{display:none}
 /* ================================================================ work stations (ops.js): the frame, feeding time, the ticket booth,
    the home card "Today's jobs" and the lesson result's "Now you can …" card. Taps ≥ 44 px, text ≥ 13 px. */
 .modal.opsm{width:min(760px,100%);height:min(calc(100dvh - 28px),860px);max-height:calc(100dvh - 28px);padding:10px 10px 12px;display:flex;flex-direction:column;overflow:hidden;text-align:center}
@@ -2169,6 +2176,17 @@ html:lang(ko) #paper.pk{word-break:keep-all;overflow-wrap:anywhere}
 html:lang(ko) .pz-teach,html:lang(ko) .pz-tip{word-break:keep-all;overflow-wrap:anywhere}
 /* the worksheet itself is the shared studio's (_src/paper/kit.css); a puzzle's picture keeps to the page width there */
 .pk-page .pz-col table,.pk-page .pz-eq{font-size:22px}.pk-page .pz-sh{font-size:24px}.pk-page .pz-seq span{font-size:18px}
+/* Thinking puzzles: Next in view after an answer, the choice before a new kind, the clues of a logic puzzle */
+.pz-ansd .keypad,.pz-ansd .qfoot{display:none}.pz-ansd .pz-nav{position:sticky;bottom:0;z-index:3;background:#fff;padding:6px 0 8px}
+.pz-nav .pz-way{min-height:44px;margin-top:8px}.pz-waybox{margin-top:6px}.pz-waybox:empty{display:none}
+.pz-gate{text-align:center}.pz-gate p{margin:0 0 4px;font-weight:700;color:#4b587c;font-size:15px}
+.pz-clues{display:flex;flex-direction:column;gap:4px;margin-top:8px;text-align:left}.pz-clues span{background:#f4f7ff;border-radius:10px;padding:5px 9px;font-size:.92em;font-weight:700}
+.pz-rowt{align-items:center}.pz-rowt small{font-weight:800;color:#5b6b95}.pz-seq .dots_{min-width:0;background:none;padding:6px 2px}
+.pk-page .pz-clues span{padding:1px 0;background:none}
+/* the daily review: the used keypad goes, so its Next is in view too */
+.qmodal .qcard.ok .keypad,.qmodal .qcard.no .keypad,.qmodal .qcard.ok .qfoot,.qmodal .qcard.no .qfoot{display:none}
+/* phones turned over: the puzzle card is two columns itself (app.css), so the window stays one under the other */
+.ops-host.pz-host{flex-direction:column}.pz-host>*{flex-shrink:0}
 /* ================================================================ review r10 (package M): bring-along window, grade check,
    friends who moved in, job count tag, fish-food kitchen */
 /* MU-1 · "Bring your things along?" */
@@ -17104,6 +17122,8 @@ function recordAnswer(sid,ok,secs,first,item){coachAnswer(ok,sid,item);const r=s
  if(ok&&first){if(r.first.length<6)r.first.push(Math.round(secs*10)/10);r.recent.push(Math.round(secs*10)/10);r.recent=r.recent.slice(-8)}
  const t=dayKey(),h=S.hist[t]=S.hist[t]||{n:0,c:0,s:0};h.n++;if(ok)h.c++;h.s+=Math.min(secs,120);
  const keys=Object.keys(S.hist).sort();if(keys.length>90)for(const k of keys.slice(0,keys.length-90))delete S.hist[k]}
+// an answer Mooni gave or helped with (a worked example, Show me): not right, not wrong, no mastery and no memory check
+function helpedAnswer(sid,secs){coachHelped(sid);const r=skRec(sid);r.last=dayKey();const t=dayKey(),h=S.hist[t]=S.hist[t]||{n:0,c:0,s:0};h.s+=Math.min(secs||0,120)}
 // a quick question (drive, sea, claw, the claw's review question) about skill id: counts for the skill and its review
 function quickSk(id,ok){if(!id||!SKILL_BY[id])return;const r=skRec(id);r.n++;if(ok)r.c++;r.last=dayKey();reviewStep(r,ok,true)}
 // answers in the drive, sea and claw games reach the parents' report one by one (quickAns in views.js); this counts any left over
@@ -17368,9 +17388,10 @@ const STEPS=(()=>{
 
  // ---------------------------------------------------------------- one problem, step by step
  // mount(host, p, {mode:'guide'|'help'|'fix'|'replay', key, level, from: step id, onDone(result)}) → {destroy, card, cheer}
- // result: {ok:true, ans, secs, slips, shown, helped: Show me was used, all: no step was the child's own}
+ // result: {ok:true, ans, secs, slips, shown, helped: Show me was used, all: no step was the child's own, worked: Mooni did the
+ //  answer step or more than half of the steps, so it was her example and not the child's answer}
  function mount(host,p,o={}){const sp=of(p);if(!sp)return null;const fam=sp.fam,key=o.key||'',guide=o.mode==='guide',replay=o.mode==='replay';
-  let lv=o.level!=null?o.level:guide?level(key):1,plan=null,i=0,typed='',slips=0,shown=0,mine=0,miss=0,asked=0,peek=false,dead=false,watch=false,busy=false,over=false,seq=0,tmr=0,sc=null,t0=now(),pdAt=0;
+  let lv=o.level!=null?o.level:guide?level(key):1,plan=null,i=0,typed='',slips=0,shown=0,mine=0,lastShown=false,miss=0,asked=0,peek=false,dead=false,watch=false,busy=false,over=false,seq=0,tmr=0,sc=null,t0=now(),pdAt=0;
   const q=plainQ(p),story=/[가-힣A-Za-z]{2}/.test(q.replace(/[□?]/g,''));
   host.classList.add('stp-host');
   host.innerHTML=`<div class="stp"><div class="stp-side">${story?`<div class="stp-q">${esc(q)}</div>`:''}<div class="stp-say"><button type="button" class="stp-spk" data-x="say" aria-label="${L('읽어 주기','Read aloud')}">${MAV}<i>🔊</i></button><div class="stp-bub" aria-live="polite"></div></div></div>
@@ -17422,18 +17443,18 @@ const STEPS=(()=>{
    if(typed.length<k.want.length)return;const v=typed;typed='';
    if(v===k.want){mine++;right(s,targets(s)[0])}else if(s.t==='tap'&&lv<2){if(c)c.textContent='';nudge()}else wrong(s,v,k.cell)}
   function tapped(id){if(dead||watch||busy||over||sc)return;const s=cur();if(!s||s.t!=='tap')return;if(targets(s).includes(id)){mine++;right(s,id)}else wrong(s,id,null)}
-  function showMe(){if(dead||watch)return;if(sc){sc.show();return}if(busy||over)return;const s=cur();if(!s)return;sfx('tap');shown++;typed='';const t=s.tell||s.ask;apply(s,targets(s)[0]);i++;busy=true;seq++;draw();bub(t,'tell');
+  function showMe(){if(dead||watch)return;if(sc){sc.show();return}if(busy||over)return;const s=cur();if(!s)return;sfx('tap');shown++;lastShown=!plan.steps.slice(i+1).some(z=>z.t!=='say');typed='';const t=s.tell||s.ask;apply(s,targets(s)[0]);i++;busy=true;seq++;draw();bub(t,'tell');
    pace(t,()=>{busy=false;go()},2400)}
   // ---- Mooni shows one first: a problem like this one, done by her; then this one is the child's
   function startWatch(){let st2=sp.st;try{if(fam.like)st2=fam.like(sp.st)||sp.st}catch(e){}let pl=null;try{pl=fam.plan(st2)}catch(e){}if(!pl){startOwn();return}
    plan=pl;i=0;watch=true;padMode('watch');root.classList.add('watching');go()}
   function endWatch(){const t=plan.fin+' '+L('이제 직접 해 봐요!','Now you try!');bub(t,'good');$x('.stp-watch').innerHTML=`<span></span><button type="button" class="btn" data-x="mine">${L('내가 해 볼게요','My turn')} ▶</button>`;speak(t)}
   function startOwn(){clearTimeout(tmr);seq++;hush();watch=false;root.classList.remove('watching');if(guide&&key){const r=rec(key,true);if(r.l<1){r.l=1;r.n=0;save(true)}}if(lv<1)lv=1;
-   plan=fam.plan(sp.st);i=0;t0=now();slips=shown=mine=asked=0;peek=false;padMode('keys');
+   plan=fam.plan(sp.st);i=0;t0=now();slips=shown=mine=asked=0;lastShown=false;peek=false;padMode('keys');
    if(o.from){const k=plan.steps.findIndex(s=>s.id===o.from);if(k>0)for(;i<k;i++)apply(plan.steps[i],targets(plan.steps[i])[0])}
    go()}
   // ---- the end: the answer line, the level for next time, the "why" acts when they are due
-  function finish(){over=true;clearTimeout(tmr);seq++;draw();const res={ok:true,ans:plan.ans,ansF:plan.ansF||null,secs:(now()-t0)/1000,slips,shown,helped:shown>0,all:mine===0};
+  function finish(){over=true;clearTimeout(tmr);seq++;draw();const res={ok:true,ans:plan.ans,ansF:plan.ansF||null,secs:(now()-t0)/1000,slips,shown,helped:shown>0,all:mine===0,worked:mine===0||lastShown||shown>mine};
    let due=[];if(guide&&key){const r=rec(key,true);r.t++;const clean=!shown&&slips<=1&&asked<=1;
     if(res.all||shown||slips>=2){r.l=Math.max(1,r.l-1);r.n=0}else if(clean){r.n++;if(r.l<=1&&r.n>=2){r.l=2;r.n=0}else if(r.l===2&&r.n>=2){r.l=3;r.n=0}}
     if(!res.all)due=scenes().filter(x=>x.t==='rule'?r.l>=2&&!(r.p&1):r.l>=3&&!(r.p&2));save(true)}
@@ -17489,19 +17510,19 @@ const STEPS=(()=>{
  // ---------------------------------------------------------------- the step view as a window over the lesson (help, after a miss, replay)
  let LAYER=null;
  function open(p,o={}){if(!of(p))return null;if(LAYER)LAYER.close();hush();const lay=document.createElement('div');lay.className='stp-layer';lay.setAttribute('role','dialog');lay.setAttribute('aria-modal','true');lay.setAttribute('aria-label',L('차근차근 풀이','Step by step'));
-  lay.innerHTML=`<div class="stp-lbar"><button type="button" class="stp-x" aria-label="${L('닫기','Close')}">←</button><b><span class="stp-ico">👣</span> ${L('차근차근 풀이','Step by step')}</b></div><div class="stp-lbody"></div>`;document.body.appendChild(lay);
+  lay.innerHTML=`<div class="stp-lbar"><button type="button" class="stp-x" aria-label="${L('닫기','Close')}">←</button><b>${o.title||`<span class="stp-ico">👣</span> ${L('차근차근 풀이','Step by step')}`}</b></div><div class="stp-lbody"></div>`;document.body.appendChild(lay);
   let v=null,shut=false;const close=r=>{if(shut)return;shut=true;if(v)v.destroy();hush();window.removeEventListener('keydown',esc_,true);lay.remove();if(LAYER===api)LAYER=null;o.onClose&&o.onClose(r||null)};
   const esc_=e=>{if(e.key==='Escape'&&!modalOpen()){e.preventDefault();e.stopImmediatePropagation();close(null)}};window.addEventListener('keydown',esc_,true);
   lay.querySelector('.stp-x').addEventListener('click',()=>{sfx('tap');close(null)});
   v=mount(lay.querySelector('.stp-lbody'),p,{...o,onDone:r=>close(r)});const api={close:()=>close(null),view:v,el:lay};LAYER=api;return api}
 
  // ---------------------------------------------------------------- in a lesson (lesson.js calls these)
- // Practice tanks and the Challenge: a 👣 button beside the hint. Solving it there with the child's own hands is the answer
- // (as with a hint); every step shown by Mooni is a worked example, and a fresh problem comes.
+ // Practice tanks and the Challenge: a 👣 button beside the hint. Solving it there with the child's own hands is the answer;
+ // one that Mooni mostly solved is a worked example, and a fresh problem comes.
  function attach(L_,card,p){if(!card||!of(p)||L_.mode!=='stage'||L_.spec.fixed)return;const foot=card.querySelector('.qfoot');if(!foot)return;
   foot.insertAdjacentHTML('afterbegin',`<button type="button" class="hintbtn stp-open" data-stp="open">👣 ${L('차근차근','Step by step')}</button>`);
   foot.querySelector('.stp-open').addEventListener('click',e=>{e.stopPropagation();if(LES!==L_||card.classList.contains('ok')||card.classList.contains('no'))return;sfx('tap');const t0=now();
-   open(p,{mode:'help',level:1,onClose:r=>{if(!r||LES!==L_||L_.cur.p!==p)return;if(r.all){nextProblem();return}if(L_.view&&L_.view.solve)L_.view.solve(r.ansF||r.ans);onLessonAnswer(true,(now()-t0)/1000,card,String(r.ans),{slow:1})}})})}
+   open(p,{mode:'help',level:1,onClose:r=>{if(!r||LES!==L_||L_.cur.p!==p)return;if(r.worked){workedOne(L_.cur.sk.id);nextProblem();return}if(L_.view&&L_.view.solve)L_.view.solve(r.ansF||r.ans);onLessonAnswer(true,(now()-t0)/1000,card,String(r.ans),{slow:1,helped:r.helped})}})})}
  // after a wrong typed answer: the slip it looks like, and the way into the steps (they open by themselves for a known slip,
  // except in the mastery show and the skip-ahead check, where the child chooses)
  function after(L_,c,card,v){const p=c.p;if(!of(p))return;const ex=card.querySelector('.qexp'),nx=ex&&ex.querySelector('.next');if(!nx)return;const d=p.a.t==='n'||p.a.t==='f'||p.a.t==='m'?diagnose(p,v):null;
@@ -18980,7 +19001,7 @@ const FILLIN=(()=>{'use strict';
     miss++;const cls=r.map(x=>x?'':'bad');
     if(o.tries===1){lock=r.slice();end(false,cls,r);return}
     if(miss>1){ws=fix(F,ws);lock=[true,true];end(false,[]);return}
-    o.sfx('bad');lock=r.slice();ws=ws.map((x,k)=>r[k]?x:null);draw();M.innerHTML=`💡 ${o.hint||L('맞는 낱말은 그대로 두었어요. 빈칸을 다시 채워 봐요.','The right word stays. Fill the gap again.')}`;if(o.say)o.say(M.textContent.replace('💡',''))}});
+    o.sfx('bad');lock=r.slice();ws=ws.map((x,k)=>r[k]?x:null);draw();M.innerHTML=`💡 ${r[0]||r[1]?o.hint||L('맞는 낱말은 그대로 두었어요. 빈칸을 다시 채워 봐요.','The right word stays. Fill the gap again.'):L('다른 낱말을 넣어 봐요. 처음부터 읽어 볼까요?','Try other words. Shall we read it from the start?')}`;if(o.say)o.say(M.textContent.replace('💡',''))}});
   draw();
   return {F,help(){if(over)return false;const k=[0,1].find(i=>!lock[i]&&ws[i]!==F.a[i]);if(k==null)return false;const at=ws.indexOf(F.a[k]);if(at>=0)ws[at]=null;ws[k]=F.a[k];lock[k]=true;draw();return true},full:()=>full(F)}}
  return {line,mount,text,full,judge,fix,josa}})();
@@ -19207,15 +19228,17 @@ function mountProblem(el,p,o={}){const a=p.a;let vals=a.t==='f'?(a.mixed?['','',
   <div class="qans">${a.t==='c'?`<div class="choices ${pics?'pics':''} ${a.o.length===2?'two':''}">${a.o.map((x,k)=>`<button type="button" class="choice" data-c="${k}">${nob?'':`<span class="cn">${k+1}</span>`}${visE(x)}</button>`).join('')}</div>`:`<div class="inp">${inputHTML()}</div>${pad()}`}</div>
   <div class="qfoot">${o.hints?`<button type="button" class="hintbtn" data-x="hint">${artTag('sci-item-hint','💡')} ${L('힌트','Hint')}<small></small></button>`:''}</div><div class="qhint hidden"></div><div class="qexp hidden"></div></div>`;
  const card=el.querySelector('.qcard');
+ // an answer that does not fit in half the width (a long number, a long word on a small phone): one answer in a row
+ if(a.t==='c'&&[...card.querySelectorAll('.choice')].some(b=>{const z=b.getBoundingClientRect(),cn=b.querySelector('.cn'),r=document.createRange();if(!z.width)return false;if(cn)r.setStartAfter(cn);else r.setStart(b,0);r.setEnd(b,b.childNodes.length);return [...r.getClientRects()].some(q=>q.width&&(q.left<z.left+(cn?30:3)||q.right>z.right-3))}))card.querySelector('.choices').classList.add('one');
  const refresh=()=>{const inp=card.querySelector('.inp');if(inp)inp.innerHTML=inputHTML();const hb=card.querySelector('.hintbtn small');if(hb&&o.hintLabel)hb.textContent=o.hintLabel()};refresh();
  // the hint: the short tip first; a problem may carry hint2 (text, or {t, vis}), a fuller hint with this problem's own numbers that never gives the answer
  const paintHint=spoken=>{const h=card.querySelector('.qhint'),t=p.hint||(spoken?L('천천히 다시 읽어 봐요.','Read it again slowly.'):'');h.innerHTML=`<div class="qh-t">💡 ${t}</div>${p.hint2?`<button type="button" class="qh2-b" data-x="hint2">🔎 ${L('더 자세히','Tell me more')}</button><div class="qhint2 hidden"></div>`:''}`;h.classList.remove('hidden');if(spoken)say(h.querySelector('.qh-t').textContent)};
- let h2Steps=[],h2At=0;
- const nextHint=()=>{const box=card.querySelector('.qhint2'),n=h2Steps.length;if(!box||h2At>=n)return;const t=h2Steps[h2At++],ls=box.querySelector('.qh2-t'),left=n-h2At;
+ let h2Steps=[],h2At=0,h2First='';
+ const nextHint=quiet=>{const box=card.querySelector('.qhint2'),n=h2Steps.length;if(!box||h2At>=n)return;const t=h2Steps[h2At++],ls=box.querySelector('.qh2-t'),left=n-h2At;
   ls.querySelectorAll('.now').forEach(x=>x.classList.remove('now'));ls.insertAdjacentHTML('beforeend',`<p class="now">${h2At===1?'🔎 ':''}${t}</p>`);
   box.querySelector('.qh2-n').innerHTML=n<2?'':`<button type="button" class="qh2-s" data-x="h2say" aria-label="${L('다시 듣기','Hear it again')}">🔊</button>${left?`<button type="button" class="qh2-m" data-x="h2next">${L('다음','Next')} ▶</button>`:''}<span class="qh2-d" role="img" aria-label="${L(`${n}단계 중 ${h2At}단계`,`Step ${h2At} of ${n}`)}">${h2Steps.map((_,k)=>`<i class="${k<h2At?'on':''}"></i>`).join('')}</span>`;
-  say(speechOf(t),{raw:true});try{box.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(e){}};
- const readQ=()=>{const h=o.readHint&&p.hint?speechOf(p.hint):'';if(!h){p.say?say(p.say):say(speechOf(p.q),{raw:true});return}say((p.say?speakable(p.say):speechOf(p.q))+' '+h,{raw:true})};   // readHint: the hint is on screen from the start, so it is read after the question
+  if(quiet){h2First=t;return}h2First='';say(speechOf(t),{raw:true});try{box.scrollIntoView({block:'nearest',behavior:'smooth'})}catch(e){}};
+ const readQ=()=>{const h=h2First?speechOf(h2First):o.readHint&&p.hint?speechOf(p.hint):'';if(!h){p.say?say(p.say):say(speechOf(p.q),{raw:true});return}say((p.say?speakable(p.say):speechOf(p.q))+' '+h,{raw:true})};   // readHint: the hint is on screen from the start, so it is read after the question
  const submit=()=>{if(locked)return;let v;if(a.t==='c')return;const empty=(x,k)=>(x===''&&!(k===0&&a.mixed&&a.imp))||x==='-'||x==='.';if(vals.some(empty)){card.querySelector('.inp').classList.remove('shake');void card.offsetWidth;card.querySelector('.inp').classList.add('shake');sfx('tap');const k=vals.findIndex(empty);if(k>=0){focus=k;refresh()}return}
   v=a.t==='n'?vals[0]:vals.slice();answer(v)};
  const answer=v=>{locked=true;tries++;const ok=checkAnswer(a,v),secs=(now()-t0)/1000;card.classList.add(ok?'ok':'no');
@@ -19232,8 +19255,8 @@ function mountProblem(el,p,o={}){const a=p.a;let vals=a.t==='f'?(a.mixed?['','',
   if(b.dataset.x==='say'){readQ();return}
   if(b.dataset.x==='hint'){if(o.useHint&&o.useHint()){paintHint(true);b.disabled=true}refresh();return}
   // the fuller hint comes one step at a time: a step is shown and read, the next waits for a tap; steps already read stay on screen
-  if(b.dataset.x==='hint2'){const h2=p.hint2,o2=typeof h2==='string'?{t:h2}:h2,box=card.querySelector('.qhint2');if(!o2||!box)return;sfx('tap');b.remove();h2At=0;h2Steps=hintSteps(o2.t);
-   box.innerHTML=`<div class="qh2-t"></div>${o2.vis?`<div class="qvis qh2-v">${o2.vis}</div>`:''}<div class="qh2-n"></div>`;box.classList.remove('hidden');nextHint();return}
+  if(b.dataset.x==='hint2'){const h2=p.hint2,o2=typeof h2==='string'?{t:h2}:h2,box=card.querySelector('.qhint2');if(!o2||!box)return;if(!b.dataset.quiet)sfx('tap');b.remove();h2At=0;h2Steps=hintSteps(o2.t);
+   box.innerHTML=`<div class="qh2-t"></div>${o2.vis?`<div class="qvis qh2-v">${o2.vis}</div>`:''}<div class="qh2-n"></div>`;box.classList.remove('hidden');nextHint(b.dataset.quiet==='1');return}
   if(b.dataset.x==='h2next'){sfx('tap');nextHint();return}
   if(b.dataset.x==='h2say'){say(speechOf(h2Steps[h2At-1]),{raw:true});return}
   if(locked)return;
@@ -19256,10 +19279,22 @@ function mountProblem(el,p,o={}){const a=p.a;let vals=a.t==='f'?(a.mixed?['','',
  if(o.autoRead)setTimeout(()=>{if(!locked&&document.body.contains(card))readQ()},250);
  return {destroy(){document.removeEventListener('keydown',onKey)},card,
   // the answer found another way (step by step, steps.js): shown in the box, and the card takes no more input
-  solve(v){if(locked)return;locked=true;if(a.t==='n'){vals[0]=String(v);refresh()}else if((a.t==='f'||a.t==='m')&&Array.isArray(v)&&v.length===vals.length){vals=v.map(String);refresh()}else if(a.t==='c')card.querySelectorAll('.choice').forEach((b,k)=>{if(k===a.v)b.classList.add('right')})},showHint(){paintHint(false);const hb=card.querySelector('.hintbtn');if(hb&&p.hint)hb.disabled=true}}}
+  solve(v){if(locked)return;locked=true;if(a.t==='n'){vals[0]=String(v);refresh()}else if((a.t==='f'||a.t==='m')&&Array.isArray(v)&&v.length===vals.length){vals=v.map(String);refresh()}else if(a.t==='c')card.querySelectorAll('.choice').forEach((b,k)=>{if(k===a.v)b.classList.add('right')})},showHint(){paintHint(false);const hb=card.querySelector('.hintbtn');if(hb&&p.hint)hb.disabled=true},
+  // the hint with its first fuller step, above the answer, so it is read with the question
+  openMore(){paintHint(false);const hb=card.querySelector('[data-x=hint]');if(hb)hb.disabled=true;const q=card.querySelector('.qhint'),b=q.querySelector('[data-x=hint2]');card.querySelector('.qans').before(q);if(b){b.dataset.quiet='1';handle(b)}}}}
 
 // ---------------------------------------------------------------- problems for a stage
 const genSafe=(sk,lv)=>{for(let k=0;k<5;k++){try{const p=lrTwin(()=>sk.gen(lv));if(p&&p.q&&p.a){p.gr=+sk.id[1];if(p.lr)p.lr.k=lrKind(sk,lv,p);return p}}catch(e){console.warn(sk.id,e)}}return null};
+// a question for a test, a tank, a check or a review that is not like the ones before it: used is {} at the start of the round.
+// The same question never comes twice while others exist, and a template (the words without the numbers and the animals)
+// comes again only when this level's other templates have come as often; never twice in a row while there is another
+let FNR=null,FNL='';
+const fishRe=()=>{if(FNL!==LANG){FNL=LANG;const w=[...new Set(FISH.map(f=>fishName(f.id)))].filter(Boolean).sort((a,b)=>b.length-a.length).map(x=>x.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));FNR=new RegExp(w.join('|'),'g')}return FNR};
+const tmplOf=p=>(p.lr&&p.lr.k||'')+'|'+lrPlain(p.q).t.toLowerCase().replace(fishRe(),'@').replace(/\d+(?:[.,]\d+)*/g,'#').replace(/\s+/g,' ');
+const exactOf=p=>[p.q,p.vis||'',p.a.t==='c'?String(p.a.o[p.a.v]):JSON.stringify(p.a.v)].join('|');
+const noteQ=(used,sk,p)=>{used.x=used.x||new Set();used.m=used.m||{};const t=sk.id+tmplOf(p);used.x.add(exactOf(p));used.m[t]=(used.m[t]|0)+1;used.last=t;return p};
+function freshQ(sk,lv,used){let best=null,c=1e9;for(let k=0;k<40&&c>0;k++){const p=genSafe(sk,lv);if(!p)break;const t=sk.id+tmplOf(p),z=(used.x&&used.x.has(exactOf(p))?1000:0)+10*((used.m||{})[t]|0)+(used.last===t?5:0);if(z<c){c=z;best=p}}return best&&noteQ(used,sk,best)}
+
 // an earlier skill to review: one this child has mastered. A due one first (the earliest due; spaced review, core.js), else
 // one of the four practised longest ago
 function reviewSkill(exceptId){const ids=reviewIds(exceptId);if(!ids.length)return null;   // this grade and the one before (core.js)
@@ -19295,7 +19330,7 @@ function closeStage(){const st=$('stage');if(LES&&LES.view)LES.view.destroy();LE
 function startLesson(g,i,stage,mode='stage',o={}){audio();const sk=skillOf(g,i);if(!sk){toast(L('이 수업은 준비 중이에요.','This lesson is coming soon.'));return}
  if(!aqPlay(g,i)){plusLock(g,i);return}   // a Plus aquarium shows its lock card instead of starting (lessons, the skip-ahead test)
  const a=aqState(g,i),warm=!o.warmed&&(!!o.warm||needsWarm(a,stage,mode)),spec=warm?WARM:mode==='test'?STAGES[4]:STAGES[stage];
- LES={g,i,sk,stage,mode,spec,warm,right:0,asked:0,first:0,wrong:0,combo:0,max:0,miss:0,hintsLeft:stage===0?99:1+skl('hint'),shield:false,coins:0,qn:0,reviewDone:0,t0:now(),redo:[],redone:0};
+ LES={g,i,sk,stage,mode,spec,warm,right:0,asked:0,first:0,wrong:0,combo:0,max:0,miss:0,hintsLeft:stage===0?99:1+skl('hint'),shield:false,coins:0,qn:0,reviewDone:0,t0:now(),redo:[],redone:0,used:{},km:{},rush:0,lastV:null,tog:null};
  // the warm-up before a new try at the Mastery Show starts with the kinds this child missed
  if(warm)LES.redo=REDO.of(sk.id).slice(-3).map(x=>({k:x.k,lv:x.lv,at:0,n:1,q:''}));
  const st=openStage(aqDef(g,i).name);st.className='stage lesson';
@@ -19340,7 +19375,8 @@ function newKinds(sk,stage,then){const parts=[];if(stage>=1&&stage<=3&&slidesOf(
 function openMathBook(g){MiniLesson.book({title:['수학 개념 노트','Math concept notebook'],open:(g||S.grade||1)-1,groups:[1,2,3,4,5,6].map(gr=>({name:[`${gr}학년`,`Grade ${gr}`],
  items:Array.from({length:gradeLen(gr)},(_,i)=>skillOf(gr,i)).filter(Boolean).map(sk=>({id:sk.id,icon:sk.icon,title:OPT[sk.id]?`${sk.name} · ${optTag(sk.id,1)}`:sk.name,key:moreOf(sk).key||[],lesson:()=>mathLesson(sk,0)}))}))})}
 
-function nextProblem(){const L_=LES,s=L_.spec,body=$('lBody'),ddb=document.querySelector('.stage.lesson [data-l=doodle]');body.onclick=null;body.classList.remove('stp-on');if(ddb)ddb.classList.remove('hidden');if(L_.view){L_.view.destroy();L_.view=null}
+function nextProblem(){const L_=LES;if(!L_)return;const s=L_.spec,body=$('lBody'),ddb=document.querySelector('.stage.lesson [data-l=doodle]');body.onclick=null;body.classList.remove('stp-on');if(ddb)ddb.classList.remove('hidden');if(L_.view){L_.view.destroy();L_.view=null}body.scrollTop=0;
+ if(L_.tog){const x=L_.tog;L_.tog=null;TOGETHER.show(L_,x,nextProblem);return}
  if(s.fixed&&L_.qn>=s.fixed.length){finishStage();return}if(!s.fixed&&L_.right>=s.goal){if(SAYIT.due(L_)){SAYIT.show(L_,finishStage);return}finishStage();return}
  let lv=s.fixed?s.fixed[L_.qn]:pick(s.lv),sk=L_.sk,isReview=false;if(!s.fixed&&L_.miss>=2)lv=Math.max(1,lv-1);
  let p=null,back=null;
@@ -19348,9 +19384,10 @@ function nextProblem(){const L_=LES,s=L_.spec,body=$('lBody'),ddb=document.query
  if(!s.fixed&&L_.redo.length){const i=L_.right>=s.goal-1?0:L_.redo.findIndex(x=>L_.asked>=x.at);if(i>=0){const x=L_.redo.splice(i,1)[0];p=REDO.make(sk,x.k,x.lv,x.q);if(p){lv=x.lv;back={n:x.n,old:!!L_.warm}}}}
  if(!p&&!s.fixed&&!L_.warm&&L_.stage>0&&!L_.oldRedo&&L_.right>=1&&L_.right<s.goal-1){const x=REDO.due(),k=x&&SKILL_BY[x.s];if(k){L_.oldRedo=1;p=REDO.make(k,x.k,x.lv);if(p){isReview=k!==sk;sk=k;lv=x.lv;back={n:1,old:true}}else S.redo.splice(S.redo.indexOf(x),1)}}
  if(!p&&s.review&&L_.reviewDone<s.review&&L_.right>=3){const rs=reviewSkill(sk.id);if(rs){sk=rs;lv=2;isReview=true;L_.reviewDone++}}
- if(!p)p=genSafe(sk,lv);if(!p&&isReview){sk=L_.sk;isReview=false;p=genSafe(sk,lv)}if(!p){toast(L('문제를 만들지 못했어요. 다시 시도해 주세요.','Couldn’t make a problem. Please try again.'));closeStage();go('home');return}
+ if(p)noteQ(L_.used,sk,p);
+ if(!p)p=freshQ(sk,lv,L_.used);if(!p&&isReview){sk=L_.sk;isReview=false;p=freshQ(sk,lv,L_.used)}if(!p){toast(L('문제를 만들지 못했어요. 다시 시도해 주세요.','Couldn’t make a problem. Please try again.'));closeStage();go('home');return}
  // Learn tank: while the help for this skill's written method has not faded, its guided problems are ones the step view can show
- if(!back&&!isReview&&!L_.warm&&L_.mode==='stage'&&L_.stage===0&&STEPS.fading(sk)&&!STEPS.guideOf(sk,p)){for(let k=0;k<8;k++){const q=genSafe(sk,lv);if(q&&STEPS.guideOf(sk,q)){p=q;break}}}
+ if(!back&&!isReview&&!L_.warm&&L_.mode==='stage'&&L_.stage===0&&STEPS.fading(sk)&&!STEPS.guideOf(sk,p)){for(let k=0;k<8;k++){const q=genSafe(sk,lv);if(q&&STEPS.guideOf(sk,q)){p=q;if(!L_.used.x.has(exactOf(q)))break}}noteQ(L_.used,sk,p)}
  L_.cur={p,sk,isReview,first:true,lv,back};updateLesson();if(!L_.asked&&!L_.qn&&!L_.cheered){L_.cheered=1;setTimeout(()=>{if(LES===L_)aqbCheer('start')},700)}
  body.innerHTML=`${back?`<div class="rvtag redo">🔁 ${back.old?L('전에 헷갈렸던 문제','A kind that was tricky before'):L('비슷한 문제 한 번 더','One more like that')}${isReview?' · '+esc(sk.name):''}</div>`:isReview?`<div class="rvtag">🧠 ${L('복습 문제','Review')} · ${esc(sk.name)}</div>`:''}<div id="lQ"></div><div class="mooni small" id="lMooni"></div>`;
  // 👣 step by step (steps.js): the child carries out the method on a model and in the written layout, with help that fades
@@ -19365,24 +19402,29 @@ function nextProblem(){const L_=LES,s=L_.spec,body=$('lBody'),ddb=document.query
  L_.view=mountProblem($('lQ'),p,{g:ONT?Math.max(L_.g,+sk.id[1]):L_.g,autoRead:S.opt.readQ,readHint:freeHint&&!!p.hint,hints:true,hintLabel:()=>L_.hintsLeft>0&&L_.hintsLeft<90?` ×${L_.hintsLeft}`:L_.hintsLeft>=90?'':(S.items.hint?` 💡${S.items.hint}`:''),
   useHint:()=>{if(L_.hintsLeft>0){L_.hintsLeft--;return true}if((S.items.hint||0)>0){S.items.hint--;save(true);return true}toast(L('힌트 전구는 상점에서 살 수 있어요.','You can buy hint bulbs in the shop.'));return false},
   onAnswer:(ok,secs,card,v)=>onLessonAnswer(ok,secs,card,v)});
- if(freeHint)L_.view.showHint();
+ // the second miss of this kind in the tank: the fuller hint is open from the start
+ if(L_.mode==='stage'&&!s.fixed&&p.lr&&(L_.km[sk.id+p.lr.k]|0)>=2&&p.hint2)L_.view.openMore();else if(freeHint)L_.view.showHint();
  STEPS.attach(L_,L_.view.card,p);
  STORY.attach(L_,L_.view.card,p);
  DOODLE.attach($('lQ').querySelector('.qcard'),L_.g)}
 // a problem finished in the step view. Done with the child's own hands it is the answer (Show me on some steps costs
 // nothing, like a hint); with every step shown by Mooni it was a worked example: nothing is recorded and a fresh one comes.
 // A step-view answer is never taken as a first-try recall (speed record, review gaps): see onLessonAnswer o.slow
-function stepsAnswer(L_,r){if(LES!==L_||!L_.cur||!L_.view)return;if(r.all){hush();nextProblem();return}const v=L_.view;
- onLessonAnswer(true,r.secs,v.card,String(r.ans),{slow:1});const m=$('lMooni');if(m&&v.cheer)v.cheer(m.textContent)}
+// An answer Mooni gave, or most of whose steps she did, is her example: a fresh problem comes. With less help it opens the tank
+// like any other, but it is not a first-try right. Both are recorded as helped (helpedAnswer, core.js)
+const workedOne=(sid,secs)=>{helpedAnswer(sid,secs);save(true)};
+function stepsAnswer(L_,r){if(LES!==L_||!L_.cur||!L_.view)return;if(r.worked){workedOne(L_.cur.sk.id,r.secs);hush();nextProblem();return}const v=L_.view;
+ onLessonAnswer(true,r.secs,v.card,String(r.ans),{slow:1,helped:r.helped});const m=$('lMooni');if(m&&v.cheer)v.cheer(m.textContent)}
 
 // o.slow: answered through the step view, which takes longer than recall, so its time stays out of the speed record
-function onLessonAnswer(ok,secs,card,v,o={}){const L_=LES,c=L_.cur,s=L_.spec,back=L_.miss>=1;L_.asked++;
- recordAnswer(c.sk.id,ok,secs,c.first&&!o.slow,lrItem(c.sk.id,c.p,v,ok));S.stats.solved++;S.stats.secs+=Math.min(secs,120);
- if(ok){S.stats.correct++;L_.right++;if(c.first)L_.first++;L_.combo++;L_.max=Math.max(L_.max,L_.combo);S.stats.bestCombo=Math.max(S.stats.bestCombo,L_.combo);
+function onLessonAnswer(ok,secs,card,v,o={}){const L_=LES,c=L_.cur,s=L_.spec,back=L_.miss>=1,helped=ok&&!!(o.helped||c.helped);L_.asked++;if(helped)c.first=false;
+ {const key=JSON.stringify(v);L_.rush=secs<3&&key===L_.lastV?L_.rush+1:0;L_.lastV=key}   // the same answer, very fast, again
+ if(helped)helpedAnswer(c.sk.id,secs);else recordAnswer(c.sk.id,ok,secs,c.first&&!o.slow,lrItem(c.sk.id,c.p,v,ok));S.stats.secs+=Math.min(secs,120);if(!helped)S.stats.solved++;
+ if(ok){if(!helped)S.stats.correct++;L_.right++;if(c.first)L_.first++;if(!helped)L_.combo++;L_.max=Math.max(L_.max,L_.combo);S.stats.bestCombo=Math.max(S.stats.bestCombo,L_.combo);
   const base=Math.max(1,Math.round(2*Math.pow(tier(L_.g,L_.i),.7))),bonus=L_.combo>=3?1+.1*Math.min(L_.combo,10)*(1+.2*skl('combo')):1,c_=Math.round(base*bonus);L_.coins+=c_;earn(c_,{at:card.querySelector('.qtext')||card});addXP(4+L_.g);
   mission('solve');markPractice();
   const cb=c.back;if(cb&&c.first)L_.redone++;if(c.first&&c.p.lr){L_.redo=L_.redo.filter(x=>!(c.sk===L_.sk&&x.k===c.p.lr.k&&x.lv<=c.lv));if(cb&&cb.old)REDO.kept(c.sk.id,c.p.lr.k)}
-  const msg=cb&&c.first?praise('redo'):L_.miss>=1?praise('retry'):L_.combo>=3&&L_.combo%3===0?fill(praise('combo'),{n:L_.combo}):praise('right');L_.miss=0;
+  const msg=cb&&c.first?praise('redo'):helped?L('같이 해냈어요! 다음에는 더 많이 혼자 해 봐요.','We did it together! Next time, do a little more on your own.'):L_.miss>=1?praise('retry'):L_.combo>=3&&L_.combo%3===0?fill(praise('combo'),{n:L_.combo}):praise('right');L_.miss=0;
   $('lMooni').innerHTML=`${MAV}<div class="bub good">${msg}</div>`;sfx(L_.combo>=3?'coin':'good');say(msg,{raw:true});if(L_.combo>=5&&L_.combo%5===0)celebrate('stars',16);
   if(s.fixed){L_.marks=L_.marks||[];L_.marks[L_.qn]=true;L_.qn++}
   updateLesson();aqbAnswer(true,{retry:back||!!cb,combo:L_.combo,strand:c.sk.strand});setTimeout(()=>{if(LES===L_)nextProblem()},950)}
@@ -19392,7 +19434,10 @@ function onLessonAnswer(ok,secs,card,v,o={}){const L_=LES,c=L_.cur,s=L_.spec,bac
   if(s.fixed){L_.marks=L_.marks||[];L_.marks[L_.qn]=false;L_.qn++}
   // this kind comes back soon (new numbers), and once more on a later day
   const kd=L_.mode!=='test'&&c.p.lr&&c.p.lr.k,tn=c.back?c.back.n:0;
-  if(kd){REDO.keep(c.sk.id,kd,c.lv);if(!s.fixed&&c.sk===L_.sk&&tn<2){L_.redo=L_.redo.filter(x=>x.k!==kd);L_.redo.push({k:kd,lv:c.lv,at:L_.asked+1,n:tn+1,q:REDO.sig(c.p)})}}
+  // the third miss of a kind in a tank, or the same fast answer three times running: one together, then the kind at its usual level
+  if(kd&&!s.fixed){const kk=c.sk.id+kd,m=L_.km[kk]=(L_.km[kk]|0)+1;if(m>=3||L_.rush>=2){L_.km[kk]=1;L_.rush=0;L_.tog={sk:c.sk,k:kd,lv:c.lv}}}
+  if(kd){REDO.keep(c.sk.id,kd,c.lv);if(!s.fixed&&c.sk===L_.sk&&tn<2){L_.redo=L_.redo.filter(x=>x.k!==kd);L_.redo.push({k:kd,lv:c.lv,at:L_.asked+1,n:tn+1,q:REDO.sig(c.p)})}
+   if(L_.tog&&c.sk===L_.sk){L_.redo=L_.redo.filter(x=>x.k!==kd);L_.redo.unshift({k:kd,lv:c.lv,at:0,n:Math.min(2,tn+1),q:REDO.sig(c.p)})}}
   updateLesson();aqbAnswer(false,{});const ex=card.querySelector('.qexp');ex.insertAdjacentHTML('beforeend',`<button type="button" class="btn next">${L('알겠어요! 다음 문제','Got it! Next')} ▶</button>`);ex.querySelector('.next').addEventListener('click',()=>{sfx('tap');hush();nextProblem()});STEPS.after(L_,c,card,v);STORY.afterMiss(L_,c,card);ex.scrollIntoView({behavior:'smooth',block:'nearest'})}
  c.first=false;save(true)}
 
@@ -19401,7 +19446,7 @@ function finishStage(){const L_=LES,{g,i,sk,stage,mode,spec}=L_,a=aqState(g,i),d
  if(L_.warm){warmDone(L_);return}
  const acc=L_.asked?L_.first/L_.asked:0;let stars,passed=true;
  if(spec.fixed){const r=(L_.marks||[]).filter(Boolean).length;passed=mode==='test'?r>=TEST_PASS:r>=spec.pass;stars=r>=8?3:r>=7?2:1;L_.mr=r}else stars=acc>=.9?3:acc>=.7?2:1;
- const body=$('lBody');$('lProg').innerHTML='';
+ const body=$('lBody');body.scrollTop=0;$('lProg').innerHTML='';
  if(!passed){a.tries++;if(mode==='stage'&&stage===4)a.mf=(a.mf||0)+1;save();const need=mode==='test'?TEST_PASS:spec.pass,drill=mode==='stage'&&stage===4&&!needsWarm(a,stage,mode)&&REDO.of(sk.id).length>0;
   body.innerHTML=`<div class="result"><div class="big">💪</div><h2>${L(`${L_.mr}개 맞혔어요!`,`You got ${L_.mr} right!`)}</h2><p>${mode==='test'?L(`바로 마스터하려면 ${need}개가 필요해요. 하나씩 수조를 열면서 배우면 금방 할 수 있어요!`,`You need ${need} to skip ahead. Open the tanks one by one and you’ll get there fast!`):L(`${need}개 이상이면 통과예요. 조금만 더 연습하면 꼭 할 수 있어요! 틀린 문제의 풀이를 다시 떠올려 봐요.`,`${need} right passes. A little more practice and you’ll do it! Think back to the explanations.`)}</p>${needsWarm(a,stage,mode)?`<p class="muted">✏️ ${L('다음에는 몸풀기 문제 4개를 먼저 풀고 마스터 쇼를 해요.','Next time, 4 warm-up questions come first, then the show.')}</p>`:''}${coachLine('try')}${aqbSay('lose')}
    ${slidesOf(sk,0).length?`<button type="button" class="btn ghost wide relearn" data-r="learn">${mgW('seeIdea')}</button>`:''}
@@ -19445,7 +19490,7 @@ function finishStage(){const L_=LES,{g,i,sk,stage,mode,spec}=L_,a=aqState(g,i),d
  body.onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;sfx('tap');if(b.dataset.r==='ops'){hush();closeStage();go('home');const st_=b.dataset.st,lv_=+b.dataset.lv;setTimeout(()=>{OPS.open(st_,{lv:lv_,from:'lesson'});if(grand)setTimeout(()=>afterGrandOpening(g,i),400)},300);return}if(b.dataset.r==='main'){hush();save();try{LR.save()}catch(e){}location.href=`index.html?lang=${LANG}`;return}closeStage();go('home');if(grand)setTimeout(()=>afterGrandOpening(g,i),500);else if(opened.length)setTimeout(()=>flashTank(opened[opened.length-1]),300)}}
 
 // the warm-up's end (no tank opens): straight on to the mastery show, or back to the aquarium
-function warmDone(L_){const {g,i}=L_,body=$('lBody');$('lProg').innerHTML='';
+function warmDone(L_){const {g,i}=L_,body=$('lBody');body.scrollTop=0;$('lProg').innerHTML='';
  body.innerHTML=`<div class="result"><div class="big">✏️</div><h2>${L('몸풀기 끝!','Warm-up done!')}</h2><p>${L('이제 마스터 쇼예요. 8문제 중 6문제를 맞히면 그랜드 오픈!','Now the Mastery Show: get 6 of 8 right for the grand opening!')}</p>${coachLine('good')}
   <div class="row"><button class="btn ghost" data-r="home">${L('아쿠아리움으로','Back to aquarium')}</button><button class="btn" data-r="show">🏆 ${L('마스터 쇼 시작','Start the show')} ▶</button></div></div>`;
  sfx('good');say(L('몸풀기 끝! 이제 마스터 쇼예요. 8문제 중 6문제를 맞히면 통과!','Warm-up done! Now the Mastery Show. Get 6 of 8 right to pass!'),{raw:true});
@@ -19455,6 +19500,72 @@ function openTank(g,i,k){const a=aqState(g,i),d=aqDef(g,i);a.open=Math.max(a.ope
  // sea friends brought from the last aquarium (views.js bringOffer) move into tank 1 when it opens (review r10 MU-1)
  if(k===0&&Array.isArray(a.come)){const cap=tankCap(a,0);CAME=a.come.filter(x=>FISH_BY[x]).slice(0,BRING_MAX);CAME.forEach(x=>{if(a.fish[0].length<cap)a.fish[0].push(x)});delete a.come}}
 let CAME=[];   // the friends who moved in with this lesson, for its result window
+// ================================================================ 🤝 One together (같이 해 봐요)
+// When one kind of problem keeps going wrong in a tank (the third miss of the kind, or sooner when the same answer comes very
+// fast again and again), telling the child the same thing once more does not help. So Mooni does one with the child:
+// · count: touch each animal while it is counted aloud (also two groups, or some swim away first)
+// · jump: make the jumps on a number line, one tap each
+// · steps: a method the step view knows (steps.js), with its help on
+// · walk: any other kind: a small problem with the fuller hint open, one step at a time
+// The numbers are small, nothing can go wrong, and nothing here is right or wrong for the report (coachHelped). The same kind
+// then comes back at its usual level. No word is said about guessing.
+const TOGETHER=(()=>{
+const WORD=[['하나','one'],['둘','two'],['셋','three'],['넷','four'],['다섯','five'],['여섯','six'],['일곱','seven'],['여덟','eight'],['아홉','nine'],['열','ten']];
+const sumOf=p=>(String(p.q+' '+(p.vis?lrPlain(p.vis).t:'')).replace(/<[^>]*>/g,' ').match(/\d+/g)||[]).reduce((t,x)=>t+(+x),0);
+// a small problem of the kind
+function small(sk,k,lv){let best=null,b=1e9;for(const l of lv>1?[1,lv]:[1]){for(let i=0;i<40;i++){const p=genSafe(sk,l);if(!p||!p.lr||p.lr.k!==k)continue;const s=sumOf(p);if(s<b){b=s;best=p}}if(best)break}return best}
+const COUNT={'g1-01':'one','g1-03':{split:'take',part:'take',box:'take','*':'add'},'g1-04':'add','g1-05':'take','g1-16':{fill:'ten',pair:'ten',minus:'ten',notTen:'ten',take10:'take'}};
+const JUMP={'g1-02':{less1:-1,before:-1,more1:1,after:1,seq:1,between:1,big2:1,small2:1,big3:1,order3:1},'g1-08':{next:1,cmp:1,big3:1},'g1-09':{next:1,line:1,cmp:1,order3:1,between:1},'g1-11':{'*':'by'}};
+function plan(sk,k,lv){const by=(m,k)=>!m?null:typeof m==='string'?m:m[k]!=null?m[k]:m['*'];
+ const p=small(sk,k,lv);if(p&&STEPS.of(p)&&p.a.t==='n')return {t:'steps',p};
+ const c=by(COUNT[sk.id],k),j=by(JUMP[sk.id],k);
+ if(c==='one')return {t:'count',n:[R(3,5)]};if(c==='add')return {t:'count',n:[R(2,3),R(1,2)]};if(c==='take'){const n=R(4,5);return {t:'count',n:[n],take:R(1,2)}}
+ if(c==='ten')return {t:'count',n:[R(6,8)],to:10};
+ if(j==='by'){const s=k==='pairs'||k==='seq2'||k==='odd'?2:k==='seq10'||k==='story'||k==='crabs'?10:5;return {t:'jump',from:0,by:s,n:3}}
+ if(j){const two=sk.id!=='g1-02',at=two?R(1,4)*10+R(3,6):R(3,6),n=/^(big|small|cmp|order)/.test(k)?2:1;return {t:'jump',from:at,by:j,n,row:1}}
+ return p?{t:'walk',p}:null}
+const say_=t=>say(speechOf(t),{raw:true});
+function show(L_,x,then){const pl=plan(x.sk,x.k,x.lv);if(!pl){then();return}
+ coachHelped(x.sk.id);L_.cur=null;const body=$('lBody'),ddb=document.querySelector('.stage.lesson [data-l=doodle]');if(ddb)ddb.classList.add('hidden');body.classList.remove('stp-on');body.onclick=null;
+ const lead=L('이번에는 무니랑 같이 해 봐요. 작은 수로 천천히 해요.','Let’s do one together, slowly, with small numbers.');
+ const fin=()=>{hush();if(LES!==L_)return;if(L_.view){L_.view.destroy();L_.view=null}then()};
+ if(pl.t==='steps'){body.scrollTop=0;body.innerHTML='';const v=STEPS.open(pl.p,{mode:'help',level:1,title:`🤝 ${L('같이 해 봐요','One together')}`,onClose:()=>fin()});if(v)return;pl.t='walk'}
+ body.scrollTop=0;body.innerHTML=`<div class="rvtag togt">🤝 ${L('같이 해 봐요','One together')}</div><div class="togc"></div><div class="mooni small" id="lMooni">${MAV}<div class="bub">${lead}</div></div>`;
+ const box=body.querySelector('.togc'),bub=t=>{const b=body.querySelector('#lMooni .bub');if(b)b.innerHTML=t;say_(t)};
+ const end=t=>{sfx('good');bub(t);box.insertAdjacentHTML('beforeend',`<button type="button" class="btn wide tog-go">${L('이제 내가 해 볼게요','Now my turn')} ▶</button>`);const b=box.querySelector('.tog-go');b.onclick=()=>{sfx('tap');fin()};b.scrollIntoView({block:'nearest'})};
+ L_.view={destroy(){},card:box};
+ if(pl.t==='walk'){box.classList.add('bare');const host=document.createElement('div');box.appendChild(host);let n=0;
+  L_.view=mountProblem(host,pl.p,{g:ONT?Math.max(L_.g,+x.sk.id[1]):L_.g,hints:false,onAnswer:ok=>{const c=host.querySelector('.qcard'),t=ok?L('같이 해냈어요! 이제 혼자 해 봐요.','We did it together! Now try one on your own.'):L('풀이를 같이 봐요. 다음에는 더 쉬워질 거예요.','Let’s look at how it works. The next one will feel easier.');c.classList.add('togdone');end(t)}});
+  L_.view.openMore(true);say(speechOf(lead)+' '+speechOf(pl.p.q),{raw:true});return}
+ if(pl.t==='count')count(box,pl,lead,bub,end);else jump(box,pl,lead,bub,end)}
+
+function count(box,pl,lead,bub,end){const em=pick(['🐟','🦀','🐙','🐚']),tot=pl.n.reduce((a,b)=>a+b,0);let id=0,left=pl.take||0,n=0,adding=pl.to?pl.to-tot:0;
+ const btn=()=>`<button type="button" class="tog-o" data-i="${id++}" aria-label="${L('하나 세기','Count one')}"><span>${em}</span><b></b></button>`;
+ box.innerHTML=`<p class="tog-t"></p><div class="tog-g">${pl.n.map(k=>`<div class="tog-b">${Array.from({length:k},btn).join('')}</div>`).join('')}${pl.to?`<div class="tog-b new"></div>`:''}</div>`;
+ const T_=box.querySelector('.tog-t'),task=(t,first)=>{T_.textContent=t;bub((first?lead+' ':'')+t)};
+ const want=pl.take?tot-pl.take:pl.to||tot;
+ const ask=()=>L('하나씩 짚으며 같이 세어요.','Touch each one and count with me.');
+ task(left?L(`${left}개를 눌러서 보내 줘요.`,`Tap ${left} to send ${left===1?'it':'them'} away.`):ask(),true);
+ box.addEventListener('click',e=>{const b=e.target.closest('.tog-o');if(!b||b.disabled)return;
+  if(left){b.disabled=true;b.classList.add('gone');sfx('tap');left--;if(!left)task(L('남은 것을 하나씩 짚으며 세어요.','Now touch each one that is left and count.'));return}
+  b.disabled=true;n++;b.classList.add('on');b.querySelector('b').textContent=n;sfx('pick');const w=L(...WORD[n-1]);
+  if(pl.to&&n===tot){const g=box.querySelector('.tog-b.new');g.innerHTML=Array.from({length:pl.to-tot},btn).join('');task(L(`${w}! 10이 되게 더 놓았어요. 이어서 세어요.`,`${w}! Here are some more to make 10. Keep counting.`));return}
+  if(n<want){say(w,{raw:true});return}
+  T_.textContent='';
+  end(pl.to?L(`${w}! ${tot}에 ${pl.to-tot}${josa(pl.to-tot,'을','를')} 더하면 10이에요.`,`${w}! ${tot} and ${pl.to-tot} make 10.`):pl.take?L(`${w}! ${tot}에서 ${pl.take}${josa(pl.take,'을','를')} 빼면 ${want}${josa(want,'이에요','예요')}.`,`${w}! ${tot} take away ${pl.take} is ${want}.`)
+   :pl.n.length>1?L(`${w}! ${pl.n[0]}${josa(pl.n[0],'과','와')} ${pl.n[1]}${josa(pl.n[1],'을','를')} 모으면 ${want}${josa(want,'이에요','예요')}.`,`${w}! ${pl.n[0]} and ${pl.n[1]} make ${want}.`):L(`${w}! 마지막에 말한 수가 모두 몇인지 알려 줘요.`,`${w}! The last number you say tells how many.`))})}
+
+function jump(box,pl,lead,bub,end){const s=pl.by,abs=Math.abs(s);let at=pl.from,n=0;const lo=pl.row?pl.from-3:0,len=pl.row?7:pl.n+1,seq=Array.from({length:len},(_,i)=>lo+i*(pl.row?1:abs));
+ const paint=()=>{box.querySelectorAll('.tog-n').forEach(b=>{const v=+b.dataset.v;b.classList.toggle('at',v===at);b.classList.toggle('next',n<pl.n&&v===at+s);b.querySelector('i').textContent=v===at?'🐟':''})};
+ box.innerHTML=`<p class="tog-t"></p><div class="tog-l">${seq.map(v=>`<button type="button" class="tog-n" data-v="${v}"><i></i><b>${v}</b></button>`).join('')}</div>`;
+ const T_=box.querySelector('.tog-t'),line=()=>pl.row?L(`${at}에서 ${s>0?'오른쪽':'왼쪽'}으로 한 칸 뛰어요. 반짝이는 수를 눌러요.`,`From ${at}, jump one to the ${s>0?'right':'left'}. Tap the number that glows.`):L(`${at}에서 ${abs}만큼 뛰어요. 반짝이는 수를 눌러요.`,`From ${at}, jump ${abs}. Tap the number that glows.`);
+ paint();T_.textContent=line();bub(lead+' '+line());
+ box.addEventListener('click',e=>{const b=e.target.closest('.tog-n');if(!b||n>=pl.n)return;if(+b.dataset.v!==at+s){sfx('tap');return}
+  at+=s;n++;sfx('pick');paint();if(n<pl.n){T_.textContent=line();bub(`${at}! `+line());return}T_.textContent='';
+  const big=Math.max(at,pl.from),sm=Math.min(at,pl.from);
+  end(!pl.row?L(`${at}! ${abs}씩 ${pl.n}번 뛰면 ${at}${josa(at,'이에요','예요')}.`,`${at}! ${pl.n} jumps of ${abs} make ${at}.`):pl.n===1?L(`${at}! ${pl.from} ${s>0?'바로 뒤':'바로 앞'}의 수는 ${at}, ${pl.from}보다 1 ${s>0?'커요':'작아요'}.`,`${at}! The number just ${s>0?'after':'before'} ${pl.from} is ${at}. It is 1 ${s>0?'more':'less'}.`)
+   :L(`${at}! 오른쪽으로 갈수록 커져요. 그래서 ${big}${josa(big,'이','가')} ${sm}보다 커요.`,`${at}! Numbers get bigger to the right. So ${big} is bigger than ${sm}.`))})}
+return {show,plan}})();
 // ================================================================ screens: the aquarium, the map, the sea, the shop and headquarters
 
 let VIEW='home';
@@ -19486,16 +19597,23 @@ function ctaHTML(){const {g,i,d,a}=here(),sk=skillOf(g,i),s=nextStageOf(a);
  // a next aquarium that is not open yet (no open one left in the grade) is not offered: the big moment celebrates and the
  // map shows the 🔒 (legal review §7); with Plus or on the open web plusTag is always ''
  const n0=nextSpot(g,i),ni=n0>=0&&plusTag(g,n0)==='p'?-1:n0,nxt=ni>=0?aqDef(g,ni):null,nt=ni>=0?plusTag(g,ni):'';
- if(gradeDone(g)&&g<6)return `<div class="cta done"><div class="mooni">${MAV}<div class="bub">${L(`${g}학년 수학 단원 20개를 모두 마스터했어요! ${g+1}학년 바다로 떠나 볼까요?`,`You mastered all ${coreLen(g)} Grade ${g} math skills! Off to the Grade ${g+1} sea?`)}</div></div><button type="button" class="bigbtn gold" data-a="nextgrade"><span class="bb-ic">🎓</span><span class="bb-t"><b>${L(`${g+1}학년으로 출발`,`Go to Grade ${g+1}`)}</b><small>${REGIONS[g+1].ic} ${regionName(g+1)}</small></span><span class="bb-go">▶</span></button>${replayHTML(a)}</div>`;
+ if(gradeDone(g)&&g<6)return `<div class="cta done"><div class="mooni">${MAV}<div class="bub">${gradeEnd(g)}</div></div><button type="button" class="bigbtn gold" data-a="nextgrade"><span class="bb-ic">🎓</span><span class="bb-t"><b>${L(`${g+1}학년으로 출발`,`Go to Grade ${g+1}`)}</b><small>${REGIONS[g+1].ic} ${regionName(g+1)}</small></span><span class="bb-go">▶</span></button>${moreToDo()}${replayHTML(a)}</div>`;
  if(nxt)return `<div class="cta done"><div class="mooni">${MAV}<div class="bub">${L(`${d.name} 완성! 다음 아쿠아리움 <b>${esc(nxt.name)}</b>${josa(nxt.name,'이','가')} 기다려요.`,`${d.name} is finished! <b>${esc(nxt.name)}</b> is waiting for you.`)}</div></div><button type="button" class="bigbtn" data-a="gonext"${ni!==i+1?` data-i="${ni}"`:''}><span class="bb-ic">${S.car?carPic():'🚐'}</span><span class="bb-t"><b>${L('다음 아쿠아리움으로 운전하기','Drive to the next aquarium')}</b><small>${nt==='m'?`🎁 ${L('이달의 단원','This month')} · `:''}${esc(nxt.name)} · ${esc(skillOf(g,ni)?skillOf(g,ni).name:'')}${OPT[skillId(g,ni)]?' · '+esc(optTag(skillId(g,ni))):''}</small></span><span class="bb-go">▶</span></button>${replayHTML(a)}${reviewLink()}</div>`;
- return `<div class="cta done"><div class="mooni">${MAV}<div class="bub">${L('완성된 아쿠아리움이에요. 수업을 다시 하면 별을 더 받을 수 있어요.','This aquarium is finished. Replay lessons to earn more stars.')}</div></div>${moreToDo()}${replayHTML(a)}<button type="button" class="btn ghost wide" data-a="map">🧭 ${L('지도 보기','Open the map')}</button></div>`}
+ return `<div class="cta done"><div class="mooni">${MAV}<div class="bub">${gradeDone(g)?gradeEnd(g):L('완성된 아쿠아리움이에요. 수업을 다시 하면 별을 더 받을 수 있어요.','This aquarium is finished. Replay lessons to earn more stars.')}</div></div>${moreToDo()}${replayHTML(a)}<button type="button" class="btn ghost wide" data-a="map">🧭 ${L('지도 보기','Open the map')}</button></div>`}
 // coming back on a later day: five problems from skills mastered before today, offered under the big button (the same
 // review as in today's missions, which sit far down the screen); gone once done today
+// a whole grade finished: what the child did, what exists next (the next grade's sea; none after Grade 6), then the harder things
+const gradeEnd=g=>{const c=coreLen(g),o=optLen(g),all=o>0&&optDone(g)===o;
+ return L(`${g}학년 수학 단원 ${c}개를 모두 마스터했어요! 정말 대단해요.`,`You mastered all ${c} Grade ${g} math skills${all?` and all ${o} extra aquariums`:''}! That is a big achievement.`)+' '+(g<6?L(`${g+1}학년 바다도 열려 있어요.`,`The Grade ${g+1} sea is open too.`):L('6학년이 이 게임의 마지막 학년이에요. 이제 더 깊이 생각하는 문제에 도전해 봐요!','Grade 6 is the last grade in this game. Now try problems that need deeper thinking!'))};
 const reviewDue=()=>!S.daily.review&&Object.keys(S.sk).some(isDue);
-// every aquarium this child can open is finished: the big button is never missing. The day's review first, then Story pictures
-const moreToDo=()=>{const rv=reviewDue(),st=OPS.get('story');if(!rv&&!(st&&OPS.isOpen('story')))return '';
- return rv?`<button type="button" class="bigbtn" data-a="review"><span class="bb-ic">🧠</span><span class="bb-t"><b>${L('오늘의 복습','Daily review')}</b><small>${L('예전에 배운 것 5문제','5 problems from before')}</small></span><span class="bb-go">▶</span></button>`:
-  `<button type="button" class="bigbtn" data-a="story"><span class="bb-ic">🖼️</span><span class="bb-t"><b>${L('이야기 그림','Story pictures')}</b><small>${L('이야기를 그림으로 그려 풀어요','Turn a story into a picture')}</small></span><span class="bb-go">▶</span></button>`};
+// every aquarium this child can open is finished: the big button is never missing. Thinking puzzles first, then Story maker (or
+// Story pictures); before the puzzles are open, the day's review or Story pictures
+const pzOpen=()=>{try{return typeof PZ!=='undefined'&&PZ.shown()}catch(e){return false}};
+const moreBtn=(a,ic,t,s,sec)=>`<button type="button" class="bigbtn${sec?' sec':''}" data-a="${a}"><span class="bb-ic">${ic}</span><span class="bb-t"><b>${t}</b><small>${s}</small></span><span class="bb-go">▶</span></button>`;
+const moreToDo=()=>{const pz=pzOpen(),mk=(()=>{try{return OPS.isOpen('make')}catch(e){return false}})(),st=OPS.get('story')&&OPS.isOpen('story'),rv=reviewDue(),
+ P=pz&&['pz','🧩',L('생각 깊은 문제','Thinking puzzles'),L('교과서 한 걸음 너머','A step beyond the textbook')],M=mk&&['mknew','✏️',L('이야기 만들기','Story maker'),L('내 문제를 만들어요','Make your own math problem')],
+ V=rv&&['review','🧠',L('오늘의 복습','Daily review'),L('예전에 배운 것 5문제','5 problems from before')],Y=st&&['story','🖼️',L('이야기 그림','Story pictures'),L('이야기를 그림으로 그려 풀어요','Turn a story into a picture')];
+ const l=(pz?[P,M||Y]:[V||M||Y]).filter(Boolean);return l.map((x,i)=>moreBtn(...x,i>0)).join('')+(rv&&l[0]&&l[0][0]!=='review'?reviewLink():'')};
 const reviewLink=()=>reviewDue()?`<button type="button" class="linkbtn rvlink" data-a="review">🧠 ${L('오늘의 복습','Daily review')} · ${L('예전에 배운 것 5문제','5 problems from before')}</button>`:'';
 function replayHTML(a){return `<div class="replay">${STAGES.map((st,k)=>`<button type="button" data-a="lesson" data-s="${k}">${stagePic(k)}<small>${'⭐'.repeat(a.st[k]||0)||'·'}</small></button>`).join('')}</div>`}
 // car pictures (images/aq-car-<id>.webp) face right; the emoji stands in if one cannot load. The colour the child picks tints the backdrop, not the car
@@ -19508,7 +19626,7 @@ function facCardHTML(k){const f=FAC[k],lv=S.fac[k],{a}=here();if(!totalTanks()&&
 function renderHome(){const {g,i,d,a}=here(),el=$('v-home');const stars=a.done?'⭐'.repeat(a.best):'';
  el.innerHTML=`<div class="aqhead"><div class="bldwrap" data-a="walk" role="button" tabindex="0" aria-label="${esc(L('아쿠아리움 안으로 들어가기','Walk inside the aquarium'))}">${buildingSVG(d)}<span class="walkin">🚶 ${L('안으로 들어가기','Walk inside')}${walkBadge()}</span></div><div class="aqname"><span class="flag">${REGIONS[g].ic}</span><b>${esc(d.name)}</b><small>${L(`${g}학년 · ${REGIONS[g].ko} · ${i+1}/20`,`Grade ${g} · ${REGIONS[g].en} · ${i+1}/${gradeLen(g)}`)}${OPT[skillId(g,i)]?`<span class="optb">${esc(optTag(skillId(g,i)))}</span>`:''}${plusBadge(g,i,'hb')}</small>${stars?`<span class="aqstars">${stars}</span>`:''}</div></div>
  <div class="chips" id="homeChips"></div>
- ${ctaHTML()}${aqbCard()}${OPS.homeCard()}${typeof REEF!=='undefined'?REEF.card():''}${typeof PZ!=='undefined'?PZ.card():''}${typeof FLU!=='undefined'?FLU.card():''}
+ ${ctaHTML()}${aqbCard()}${OPS.homeCard()}${g>=4&&typeof PZ!=='undefined'?PZ.card():''}${typeof REEF!=='undefined'?REEF.card():''}${g<4&&typeof PZ!=='undefined'?PZ.card():''}${typeof FLU!=='undefined'?FLU.card():''}
  <div class="tanks">${[0,1,2,3,4].map(k=>tankHTML(g,i,k)).join('')}</div>${OPS.madeHTML()}
  ${a.open?`<div class="lobby" id="lobby"><span class="floor"></span></div>`:''}
  <div class="facs">${['ticket','toilet','snack','gift','mart'].map(facCardHTML).join('')}${clawCardHTML()}</div>
@@ -20033,7 +20151,7 @@ function fbPick(F){const b=F.b,ids=fbSkills(b),lv=!F.n||F.w[b]+F.s[b]>0?1:2;let 
   let id2=id;for(const j of [id,...ys.filter(x=>x!==id)]){const s2=SKILL_BY[j];for(let t=0;t<60;t++){const q=genSafe(s2,1);if(q&&(!p||(p.a.t!=='c'&&q.a.t==='c'))){p=q;id2=j}if(p&&p.a.t==='c')break}if(p&&p.a.t==='c')break}
   if(p){F.used.add(id2);return {id:id2,sk:SKILL_BY[id2],b,lv:1,p}}}
  for(let k=0;k<6&&pool.length;k++){const nums=pool.filter(id=>SKILL_BY[id].strand==='num'),id=nums.length&&Math.random()<.6?pick(nums):pick(pool),sk=SKILL_BY[id];
-  let p=null;for(let t=0;t<4;t++){const q=genSafe(sk,lv);if(q&&(!p||(p.a.t==='c'&&q.a.t!=='c')))p=q;if(p&&p.a.t!=='c')break}
+  let p=null;for(let t=0;t<4;t++){const q=freshQ(sk,lv,F.qs||(F.qs={}));if(q&&(!p||(p.a.t==='c'&&q.a.t!=='c')))p=q;if(p&&p.a.t!=='c')break}
   if(p){F.used.add(id);return {id,sk,b,lv,p}}pool=pool.filter(x=>x!==id)}
  return null}
 // what the parent card gets. Only answered questions count (Show me does not); names are the report's topic names.
@@ -20298,7 +20416,7 @@ function open(id,opt={}){const st=get(id);if(!st)return false;
   <div class="ops-host"></div><span class="ops-hand" aria-hidden="true">👆</span></div>`,
   {cls:'opsm',busy:true,onOpen:box=>{run.box=box;run.host=box.querySelector('.ops-host');run.bub=box.querySelector('.ops-bub');run.showBtn=box.querySelector('.ops-show');run.hand=box.querySelector('.ops-hand');
    box.querySelector('.ops-av').addEventListener('click',()=>{if(run.line)say(run.line,{raw:true})});run.bub.addEventListener('click',()=>{if(run.line)say(run.line,{raw:true})});
-   run.showBtn.addEventListener('click',()=>{if(!run.ctx||run.demoing||run.ended)return;sfx('tap');run.stage=2;run.showBtn.classList.add('used');try{run.ctx.onHelp&&run.ctx.onHelp(2)}catch(e){console.warn(e)}});
+   run.showBtn.addEventListener('click',()=>{if(!run.ctx||run.demoing||run.ended)return;sfx('tap');run.stage=2;run.helped=run.asked=true;run.showBtn.classList.add('used');try{run.ctx.onHelp&&run.ctx.onHelp(2)}catch(e){console.warn(e)}});
    RUN=run;if(showDemo)demoPhase(run);else play(run)},
    onClose:()=>teardown(run)});
  return true}
@@ -20325,12 +20443,12 @@ function mkCtx(run,demo){const {st,L}=run;
  const ctx={g:gOf(L),lv:L.lv,level:L,learning:run.s==='learn',n:run.n,opt:run.opt,demo:!!demo,MONEY,
   rnd:(a,b)=>a==null?Math.random():a+Math.floor(Math.random()*(b-a+1)),pick:a=>a[Math.floor(Math.random()*a.length)],
   L:(ko,en)=>L_(ko,en),say:(html,o)=>moSay(run,html,!(o&&o.quiet)),money:v=>money(v),fishPic:(id,cls='')=>fishImgTag(id,cls),fishes:n=>fishes(n,run.opt.k),img,
-  wait,point,heard,speak:t=>speak_(run,t),onHelp:null,
+  wait,point,heard,speak:t=>speak_(run,t),onHelp:null,get helped(){return !!run.wasHelped},
   reward:o=>{if(!demo)reward(run,o||{})},
   help:w=>{if(demo)return 2;
    // a station that counts its own misses may ask for a stage instead: help(1) / help(2) (help(0) starts a task)
    if(typeof w==='number'){if(w<=0)w='new';else{run.stage=Math.max(run.stage,Math.min(2,w));run.miss=Math.max(run.miss,w>=2?4:2);run.misses++;return run.stage}}
-   if(w==='new'){run.task++;run.miss=0;run.stage=run.s==='learn'?[2,1,0][Math.min(run.task,2)]:run.firstLv&&run.task===0?1:0;run.showBtn.classList.remove('used');return run.stage}
+   if(w==='new'){run.task++;run.miss=0;run.asked=false;run.stage=run.s==='learn'?[2,1,0][Math.min(run.task,2)]:run.firstLv&&run.task===0?1:0;run.helped=run.stage>=2;run.showBtn.classList.remove('used');return run.stage}
    if(w==='miss'){run.miss++;run.misses++;run.stage=Math.max(run.stage,run.miss>=4?2:run.miss>=2?1:0);return run.stage}return run.stage},
   end:res=>{if(!demo)end(run,res||{})}};
  return ctx}
@@ -20358,15 +20476,15 @@ function play(run){if(run.closed)return;run.demoing=false;run.host.innerHTML='';
  try{run.st.start(run.host,ctx)}catch(e){console.warn(e);run.host.innerHTML=`<p class="muted">${L_('이 일은 지금 준비 중이에요.','This job is not ready yet.')}</p>`}}
 
 // ---------------------------------------------------------------- paying for a task, and the end of a job
-function reward(run,r){if(run.closed||run.ended)return;const first=run.miss===0,o=SO();
+function reward(run,r){if(run.closed||run.ended)return;const first=run.miss===0,o=SO(),helped=!!run.helped;run.wasHelped=helped;run.helped=false;const asked=run.asked;run.asked=false;
  const units=Math.min(3,Math.max(0,r.coins==null?1:+r.coins||0)),c=Math.max(1,Math.round(units*pay1()));earn(c,{at:run.host});sfx('coin');run.coins+=c;
- const xp=r.xp==null?3:r.xp;if(xp)addXP(xp);run.xp+=xp;run.done++;if(first)run.right++;o.n++;S.stats.ops=(S.stats.ops||0)+1;
+ const xp=r.xp==null?3:r.xp;if(xp)addXP(xp);run.xp+=xp;run.done++;if(first&&!asked)run.right++;o.n++;S.stats.ops=(S.stats.ops||0)+1;
  const hp=(r.happy||0)*12;if(hp){const was=o.happy;o.happy=Math.min(100,o.happy+hp);run.happy+=o.happy-was;
   if(o.happy>=100&&o.full!==dayKey()){o.full=dayKey();S.pearls++;updateHud();celebrate('stars',18);toast(`😄 ${L_('오늘 손님들이 모두 웃어요!','Every visitor is smiling today!')} <b>+1 ${PEARL}</b>`)}}
  const m=run.box&&run.box.querySelector('.ops-mood');if(m){const h=Math.round(o.happy);m.querySelector('b').style.width=h+'%';const mf=m.querySelector('.mf'),k=h>=100?3:h>=50?2:1;if(mf.dataset.k!==String(k)){mf.dataset.k=k;mf.innerHTML=moodPic(h)}if(hp){m.classList.remove('up');void m.offsetWidth;m.classList.add('up')}}
  // a task is math done: it counts for the day (days of math need 5 right), the report and the skill's review
- const t=dayKey(),hh=S.hist[t]=S.hist[t]||{n:0,c:0,s:0};hh.n++;if(first)hh.c++;if(!OPS_Q)try{LR.ans(first)}catch(e){}
- if(first&&run.s==='full')try{quickSk(newest(run.L),true)}catch(e){}
+ const t=dayKey(),hh=S.hist[t]=S.hist[t]||{n:0,c:0,s:0};if(!helped){hh.n++;if(first)hh.c++}if(!OPS_Q)try{helped?coachHelped(newest(run.L)):LR.ans(first)}catch(e){}
+ if(first&&!helped&&run.s==='full')try{quickSk(newest(run.L),true)}catch(e){}
  markPractice();checkAch();save(true);
  // the next task starts fresh (for stations that do not call help('new'))
  run.miss=0;run.stage=0}
@@ -22112,16 +22230,17 @@ window.REEF={card,open:openReef,reach,_chant:chant};
 })();
 // ================================================================ 🧩 Thinking puzzles (생각 깊은 문제) · the harder level
 // For children who want more than the textbook: problems a step beyond the lessons (the kind of thinking puzzles that
-// 사고력 books and gifted-program tests use), made from numbers the child already knows. 8 types × 3 tiers, each made
+// 사고력 books and gifted-program tests use), made from numbers the child already knows. 8 types × 4 tiers, each made
 // fresh with its answer checked (digit puzzles are solved by brute force and kept only when the answer is unique).
 // · A type opens when its tier-1 skills are mastered (or the child is placed in a later grade, as the stations do).
-//   A tier opens after 3 puzzles of the tier below are solved and its own skills are mastered.
+//   A tier opens after 3 puzzles of the tier below are solved and its own skills are mastered. Step 4 also needs a
+//   Grade 5 skill (or a Grade 6 child, who starts there). After two misses in the last three of a kind, one step easier.
 // · Teach first: the first puzzle of a type comes after its strategy card. A puzzle has a 💡 hint; a wrong answer shows
 //   the worked answer (the problem card's usual explanation) and a fresh puzzle of the same kind comes back once.
 //   Nothing is lost; no timer.
 // · A round is 4 puzzles (or 4 of one type the child picks). Coins and XP per solved puzzle, a pearl for the first round
 //   of a day. The home card shows from 3 mastered skills (or a Grade 3+ placement) once a type is open.
-// · Save: S.pz = {t:{type:{c:[solved per tier], w, n}}, seen:{type:1}, d: the last day a pearl was given}.
+// · Save: S.pz = {t:{type:{c:[solved per tier], w, n, l: the last three, '1' right '0' missed}}, seen:{type:1}, d: the last day a pearl was given}.
 // · Report: each answer is LR.ans(ok, 'pz-<type>', item); lrSummary adds the area 🧩 (opt:1: not in progress averages).
 // · Paper: PZ.paperSet(n) gives puzzles for the 🧩 worksheet (paper.js).
 // Generators run through lrTwin (same random numbers, the other language) so a missed puzzle reads in both languages.
@@ -22146,7 +22265,7 @@ function solCount(op,rows,bl){const k=bl.length;let n=0;
  for(let m=0;m<10**k;m++){const g=rows.map(r=>r.slice()),ds=String(m).padStart(k,'0');let bad=false;
   bl.forEach(([r,c],i)=>{g[r][c]=ds[i]});
   const v=g.map(r=>{const s=r.join('').trim();if(s.length>1&&s[0]==='0')bad=true;return +s});if(bad)continue;
-  if(op==='+'?v[0]+v[1]===v[2]:v[0]-v[1]===v[2])n++;if(n>1)return n}
+  if((op==='+'?v[0]+v[1]:op==='×'?v[0]*v[1]:v[0]-v[1])===v[2])n++;if(n>1)return n}
  return n}
 function digits(tier){const op=tier===3&&R(0,1)?'−':'+',nd=tier===1?2:tier===2?3:op==='+'?4:3,o=op==='+'?'+':'-';
  let a,b,c,rows,bl,W;
@@ -22218,7 +22337,7 @@ function seq(tier){
   return seqPz(l,jumps(l.slice(0,-1)),L(`${down?k+'씩 작아져요':k+'씩 커져요'}. ${l[4]} ${down?'−':'+'} ${k} = ${l[5]}`,`${down?'Down':'Up'} by ${k} each time. ${l[4]} ${down?'−':'+'} ${k} = ${l[5]}`),down?'seq1dn':'seq1up')}
  if(tier===2){const v=R(0,2);
   if(v===0){const a=R(1,10),p=R(1,4),q=R(p+1,9),l=[a];for(let i=1;i<7;i++)l.push(l[i-1]+(i%2?p:q));
-   return seqPz(l,jumps(l.slice(0,-1)),L(`+${p}, +${q}를 번갈아 더해요. ${l[5]} + ${p} = ${l[6]}`,`Add ${p}, then ${q}, again and again. ${l[5]} + ${p} = ${l[6]}`),'seq2alt')}
+   return seqPz(l,jumps(l.slice(0,-1)),L(`${p}${josa(p,'과','와')} ${q}${josa(q,'을','를')} 번갈아 더해요. ${l[5]} + ${q} = ${l[6]}`,`Add ${p}, then ${q}, again and again. ${l[5]} + ${q} = ${l[6]}`),'seq2alt')}
   if(v===1){const a=R(1,5),l=[a,2*a,4*a,8*a,16*a,32*a];return seqPz(l,'',L(`앞의 수의 2배예요. ${16*a} × 2 = ${32*a}`,`Each number is double the one before. ${16*a} × 2 = ${32*a}`),'seq2dbl',L('앞의 수에 몇을 곱하면 다음 수가 되나요?','What do you multiply each number by to get the next one?'))}
   const a=R(1,10),d0=R(1,3),l=[a];for(let i=1;i<6;i++)l.push(l[i-1]+d0+i-1);
   return seqPz(l,jumps(l.slice(0,-1)),L(`차이가 1씩 커져요. 다음 차이는 ${d0+4}: ${l[4]} + ${d0+4} = ${l[5]}`,`The jump grows by 1 each time. Next jump ${d0+4}: ${l[4]} + ${d0+4} = ${l[5]}`),'seq2grow',L('이웃한 두 수의 차이를 적어 봐요. 차이가 어떻게 변하나요?','Write the jump between neighbours. How do the jumps change?'))}
@@ -22262,12 +22381,16 @@ function sumdiff(tier){
   exp:L(`${tot} − ${p} + ${q} = ${3*b}, ${3*b} ÷ 3 = ${b}마리`,`${tot} − ${p} + ${q} = ${3*b}, and ${3*b} ÷ 3 = ${b}`)}}
 
 // ---------------------------------------------------------------- 6. count every square or rectangle
-function gridSVG(m,n,d){const c=36,W=n*c+8,H=m*c+8;let s='';for(let i=0;i<=m;i++)s+=`<line x1="4" y1="${4+i*c}" x2="${4+n*c}" y2="${4+i*c}"/>`;for(let j=0;j<=n;j++)s+=`<line x1="${4+j*c}" y1="4" x2="${4+j*c}" y2="${4+m*c}"/>`;
- return `<svg class="vis pz-grid" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(d)}" data-d="${esc(d)}"><rect x="4" y="4" width="${n*c}" height="${m*c}" fill="#eaf6ff"/><g stroke="#3a4a7a" stroke-width="2.5" stroke-linecap="round">${s}</g></svg>`}
-function squares(tier){const S3=[[['sq',2,2],['sq',2,3],['rect',1,3],['rect',1,4]],[['sq',3,3],['sq',3,4],['rect',2,2],['rect',1,5]],[['sq',4,4],['sq',3,5],['rect',2,3],['rect',3,3]]][tier-1];
- const [kind,m,n]=pick(S3);lrK(`${kind}${m}x${n}`);const parts=[];let tot=0;
+function gridSVG(m,n,d,star){const c=36,W=n*c+8,H=m*c+8;let s='';for(let i=0;i<=m;i++)s+=`<line x1="4" y1="${4+i*c}" x2="${4+n*c}" y2="${4+i*c}"/>`;for(let j=0;j<=n;j++)s+=`<line x1="${4+j*c}" y1="4" x2="${4+j*c}" y2="${4+m*c}"/>`;
+ return `<svg class="vis pz-grid" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(d)}" data-d="${esc(d)}"><rect x="4" y="4" width="${n*c}" height="${m*c}" fill="#eaf6ff"/><g stroke="#3a4a7a" stroke-width="2.5" stroke-linecap="round">${s}</g>${star?`<text x="${4+star[1]*c+c/2}" y="${4+star[0]*c+c/2+8}" text-anchor="middle" font-size="24" fill="#f08c00">★</text>`:''}</svg>`}
+// the shapes of a step; sheets printed before more shapes were added keep the short list (OLD), so a reprint is the same
+const SHAPES=[[['sq',2,2],['sq',2,3],['rect',1,3],['rect',1,4]],[['sq',3,3],['sq',3,4],['rect',2,2],['rect',1,5]],[['sq',4,4],['sq',3,5],['rect',2,3],['rect',3,3]]],
+ SHAPES2=[[['sq',3,2],['sq',2,4],['rect',3,1],['rect',1,2]],[['sq',4,3],['sq',2,5],['rect',1,6],['rect',4,1]],[['sq',5,3],['sq',3,6],['rect',3,2],['rect',2,4]]];
+let OLD=false;
+function squares(tier){const [kind,m,n]=pick(OLD?SHAPES[tier-1]:SHAPES[tier-1].concat(SHAPES2[tier-1]));return shapes(kind,m,n,tier)}
+function shapes(kind,m,n,tier){lrK(`${kind}${m}x${n}`);const parts=[];let tot=0;
  if(kind==='sq'){for(let k=1;k<=Math.min(m,n);k++){const c=(m-k+1)*(n-k+1);tot+=c;parts.push(L(`${k}×${k} 크기 ${c}개`,`${k}×${k}: ${c}`))}}
- else for(let h=1;h<=m;h++)for(let w=1;w<=n;w++){const c=(m-h+1)*(n-w+1);tot+=c;parts.push(m===1?L(`${w}칸짜리 ${c}개`,`${w} long: ${c}`):L(`${h}×${w} ${c}개`,`${h}×${w}: ${c}`))}
+ else for(let h=1;h<=m;h++)for(let w=1;w<=n;w++){const c=(m-h+1)*(n-w+1);tot+=c;parts.push(m===1?L(`${w}칸짜리 ${c}개`,`${w} long: ${c}`):n===1?L(`${h}칸짜리 ${c}개`,`${h} tall: ${c}`):L(`${h}×${w} ${c}개`,`${h}×${w}: ${c}`))}
  const d=L(`가로 ${n}칸, 세로 ${m}칸인 바둑판 모양`,`a grid ${n} squares wide and ${m} tall`);
  return {q:kind==='sq'?L('그림에서 크고 작은 정사각형은 모두 몇 개일까요?','How many squares of any size are in the picture?'):L('그림에서 크고 작은 사각형은 모두 몇 개일까요? (작은 칸 여러 개가 모인 것도 세요.)','How many rectangles of any size are in the picture? (Count the ones made of several small squares too.)'),
   vis:gridSVG(m,n,d),a:A.n(tot,{u:L('개','')}),
@@ -22287,15 +22410,18 @@ function order(tier){const n=tier+2,ids=shuffle([0,1,2,3,4]).slice(0,n);// ids[0
   exp:L(`많은 쪽부터: ${ids.map(tk).join(' → ')}`,`Most to fewest: ${ids.map(tk).join(' → ')}`)}}
 
 // ---------------------------------------------------------------- 8. shortest paths on a grid (right and up only)
-function pathWays(c,r,blk){const w=[];for(let x=0;x<=c;x++){w[x]=[];for(let y=0;y<=r;y++){if(blk&&blk[0]===x&&blk[1]===y){w[x][y]=0;continue}w[x][y]=x===0&&y===0?1:(x?w[x-1][y]:0)+(y?w[x][y-1]:0)}}return w}
-function pathSVG(c,r,blk,nums,d){const g=44,P=26,W=c*g+2*P,H=r*g+2*P+16,X=x=>P+x*g,Y=y=>P+8+(r-y)*g;let s='';
+// blk: one closed corner [x,y] or a list of them
+const shut=(blk,x,y)=>!!blk&&(Array.isArray(blk[0])?blk:[blk]).some(b=>b[0]===x&&b[1]===y);
+function pathWays(c,r,blk){const w=[];for(let x=0;x<=c;x++){w[x]=[];for(let y=0;y<=r;y++){if(shut(blk,x,y)){w[x][y]=0;continue}w[x][y]=x===0&&y===0?1:(x?w[x-1][y]:0)+(y?w[x][y-1]:0)}}return w}
+function pathSVG(c,r,blk,nums,d,star){const g=44,P=26,W=c*g+2*P,H=r*g+2*P+16,X=x=>P+x*g,Y=y=>P+8+(r-y)*g;let s='';
  for(let y=0;y<=r;y++)s+=`<line x1="${X(0)}" y1="${Y(y)}" x2="${X(c)}" y2="${Y(y)}"/>`;for(let x=0;x<=c;x++)s+=`<line x1="${X(x)}" y1="${Y(0)}" x2="${X(x)}" y2="${Y(r)}"/>`;
  let t=`<circle cx="${X(0)}" cy="${Y(0)}" r="9" fill="#2b8fe0"/><circle cx="${X(c)}" cy="${Y(r)}" r="9" fill="#f59e0b"/>`;
- t+=`<text x="${X(0)}" y="${Y(0)+24}" text-anchor="middle" class="pz-lb">${esc(L('출발','Start'))}</text><text x="${X(c)}" y="${Y(r)-14}" text-anchor="middle" class="pz-lb">${esc(L('도착','End'))}</text>`;
- if(blk)t+=`<circle cx="${X(blk[0])}" cy="${Y(blk[1])}" r="11" fill="#fff" stroke="#e5484d" stroke-width="3"/><path d="M${X(blk[0])-5} ${Y(blk[1])-5}l10 10m0 -10l-10 10" stroke="#e5484d" stroke-width="3"/>`;
- if(nums)for(let x=0;x<=c;x++)for(let y=0;y<=r;y++){if(blk&&blk[0]===x&&blk[1]===y)continue;t+=`<text x="${X(x)+7}" y="${Y(y)-6}" class="pz-num">${nums[x][y]}</text>`}
+ t+=`<text x="${X(0)}" y="${Y(0)+24}" text-anchor="middle" class="pz-lb">${esc(L('출발','Start'))}</text><text x="${X(c)}" y="${Y(r)-(nums?22:14)}" text-anchor="middle" class="pz-lb">${esc(L('도착','End'))}</text>`;
+ (blk?Array.isArray(blk[0])?blk:[blk]:[]).forEach(([x,y])=>{t+=`<circle cx="${X(x)}" cy="${Y(y)}" r="11" fill="#fff" stroke="#e5484d" stroke-width="3"/><path d="M${X(x)-5} ${Y(y)-5}l10 10m0 -10l-10 10" stroke="#e5484d" stroke-width="3"/>`});
+ if(star)t+=`<circle cx="${X(star[0])}" cy="${Y(star[1])}" r="12" fill="#fff" stroke="#f08c00" stroke-width="2.5"/><text x="${X(star[0])}" y="${Y(star[1])+6}" text-anchor="middle" font-size="17" fill="#f08c00">★</text>`;
+ if(nums)for(let x=0;x<=c;x++)for(let y=0;y<=r;y++){if(shut(blk,x,y)||nums[x][y]==='')continue;const o=star&&star[0]===x&&star[1]===y?9:0;t+=`<text x="${X(x)+7+o/2}" y="${Y(y)-6-o}" class="pz-num">${nums[x][y]}</text>`}
  return `<svg class="vis pz-path" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(d)}" data-d="${esc(d)}"><g stroke="#3a4a7a" stroke-width="3" stroke-linecap="round">${s}</g>${t}</svg>`}
-function paths(tier){const P3=[[[1,2],[2,2],[3,1],[2,1]],[[2,3],[3,3],[4,2],[3,2]],[[3,4],[4,3],[4,4],[3,3,1]]][tier-1];
+function paths(tier){const P3=[[[1,2],[2,2],[3,1],[2,1]],[[2,3],[3,3],[4,2],[3,2]],[[3,4],[4,3],[4,4],[3,3,1]]][tier-1].concat(OLD?[]:[[[1,3],[4,1],[1,4]],[[2,4],[5,2],[2,5]],[[3,3,1],[4,3,1],[3,4,1],[5,3]]][tier-1]);
  const pk=pick(P3),c=pk[0],r=pk[1];let blk=null;if(pk[2]){const opts=[];for(let x=0;x<=c;x++)for(let y=0;y<=r;y++)if(!(x===0&&y===0)&&!(x===c&&y===r)&&x&&y&&x<c&&y<r)opts.push([x,y]);blk=pick(opts)}
  const w=pathWays(c,r,blk),ans=w[c][r];lrK(`path${c}x${r}${blk?'b':''}`);
  const d=L(`가로 ${c}칸, 세로 ${r}칸인 길${blk?', 지나갈 수 없는 곳 하나':''}`,`a grid of roads ${c} blocks wide and ${r} high${blk?', with one corner closed':''}`);
@@ -22304,30 +22430,184 @@ function paths(tier){const P3=[[[1,2],[2,2],[3,1],[2,1]],[[2,3],[3,3],[4,2],[3,2
   hint:L('모퉁이마다 그곳까지 가는 방법의 수를 써요. 맨 아래 줄과 맨 왼쪽 줄은 1이에요.','Write at each corner how many ways reach it. The bottom row and the left side are all 1.')+(blk?L(' ✕ 모퉁이에는 0을 써요.',' Write 0 at the ✕ corner.'):''),
   exp:`${L('모퉁이의 수 = 왼쪽 수 + 아래쪽 수. 도착점이 ','Each corner = the number on its left + the number below. The end gets ')}${ans}${L('가지예요.','.')}${pathSVG(c,r,blk,w,d)}`}}
 
+// ---------------------------------------------------------------- Step 4, for children who already have Grade 5+ skills
+// Every kind has its own harder problems. They are still made with small numbers, so the thinking is hard and not the sums.
+// Each answer is unique; _src/dev/u1232/math-puzzle4.js solves every one again by trying all the possibilities.
+const CI=['①','②','③','④','⑤'];
+// a missing digit in a 3-digit × 1-digit multiplication
+function digits4(){let a,m,c,rows,bl=null,W,cand;
+ const cols=()=>{const r=[];let k=0;for(let j=0;j<3;j++){const x=+String(a)[2-j],v=x*m+k;r.push({j,x,k,v});k=Math.floor(v/10)}return r};
+ for(let t=0;t<400&&!bl;t++){a=R(112,987);m=R(3,9);c=a*m;W=String(c).length;rows=[String(a),String(m),String(c)].map(s=>s.padStart(W,' ').split(''));
+  const cs=cols(),hideM=R(0,1)===1;if(cs[0].v<10||cs[1].v<10||String(a)[0]===String(a)[1]&&String(a)[1]===String(a)[2])continue;
+  const js=shuffle([0,1,2]).slice(0,hideM?2:3);if(hideM&&js.includes(0))continue;
+  const b=js.sort((x,y)=>y-x).map(j=>[R(0,1)?0:2,W-1-j]);
+  // a hidden digit of the number being multiplied must follow from its own column alone
+  if(js.some((j,i)=>b[i][0]===0&&[...Array(10).keys()].filter(d=>(d*m+cs[j].k)%10===cs[j].v%10).length>1))continue;
+  if(hideM)b.push([1,W-1]);
+  if(solCount('×',rows,b)!==1)continue;
+  cand=hideM?[2,3,4,5,6,7,8,9].filter(d=>(d*cs[0].x)%10===cs[0].v%10):[];if(hideM&&cand.length>2)continue;bl=b}
+ if(!bl){a=247;m=3;c=741;W=3;rows=[['2','4','7'],[' ',' ','3'],['7','4','1']];bl=[[0,0],[2,1]];cand=[]}
+ const mi=bl.findIndex(([r])=>r===1);lrK('digits4'+(mi>=0?'m':'x'));
+ const at=new Map(bl.map(([r,cc],i)=>[r+':'+cc,i])),cell=(r,cc)=>{const i=at.get(r+':'+cc);return i!=null?bxMark(i):esc(rows[r][cc].trim())};
+ const txt=r=>rows[r].map((ch,cc)=>{const i=at.get(r+':'+cc);return i!=null?bx(i):ch.trim()}).join(''),d=`${txt(0)} × ${txt(1)} = ${txt(2)}`,row=r=>rows[r].map((_,cc)=>`<td>${cell(r,cc)}</td>`).join('');
+ const vis=`<div class="vis pz-col" data-d="${esc(d)}"><table><tr><td></td>${row(0)}</tr><tr><td>×</td>${row(1)}</tr><tr class="pz-sum"><td></td>${row(2)}</tr></table></div>`;
+ const ex=[],cs=cols();
+ if(mi>=0){const x=cs[0].x,z=cs[0].v%10,bad=cand.filter(q=>q!==m);ex.push(L(`일의 자리: ${x} × ${bx(mi)}의 끝자리가 ${z} → ${bx(mi)} = ${cand.join(L(' 또는 ',' or '))}`,`Ones: ${x} × ${bx(mi)} ends in ${z}, so ${bx(mi)} = ${cand.join(' or ')}`));
+  if(bad.length)ex.push(L(`${bx(mi)}에 ${bad[0]}${josa(bad[0],'을','를')} 넣으면 다른 자리의 숫자가 맞지 않아요. 그래서 ${bx(mi)} = ${m}`,`With ${bad[0]}, the other digits do not fit. So ${bx(mi)} = ${m}`))}
+ cs.forEach(({j,x,k,v})=>{const cc=W-1-j,who=bl.map(([r,q],i)=>r!==1&&q===cc?`${bx(i)} = ${rows[r][q]}`:'').filter(Boolean).join(', ');
+  ex.push(`${T(COL[j])}: ${x} × ${m}${k?` + ${k}`:''} = ${v}${v>=10&&j<2?L(` → ${v%10} 쓰고 ${Math.floor(v/10)} 올려요`,` → write ${v%10}, carry ${Math.floor(v/10)}`):''}${who?` (${who})`:''}`)});
+ return {q:L(`곱셈의 ${bl.map((_,i)=>bx(i)).join(', ')}에 알맞은 숫자를 써 보세요.`,`Find the missing digits ${bl.map((_,i)=>bx(i)).join(', ')} in the multiplication.`),vis,a:A.m(bl.map(([r,cc])=>+rows[r][cc]),bl.map((_,i)=>bx(i)),{dig:true}),
+  hint:mi>=0?L(`일의 자리를 봐요. ${cs[0].x}에 몇을 곱하면 끝자리가 ${cs[0].v%10}${josa(cs[0].v%10,'이','가')} 되나요? 되는 수를 모두 찾아 하나씩 넣어 봐요.`,`Look at the ones. What times ${cs[0].x} ends in ${cs[0].v%10}? Find every digit that works, then try each one.`)
+   :L('일의 자리부터 한 자리씩 곱해요. 올린 수를 더한 다음 끝자리를 맞춰 봐요.','Multiply one column at a time from the ones. Add what you carried, then match the last digit.'),exp:ex.join('<br>')}}
+
+function balance4(){const s=SH,same=L('같은 그림은 같은 수예요.','The same picture is always the same number.'),ask=k=>L(`${s[k]}의 값은 얼마일까요?`,`What number is ${s[k]}?`);
+ const ln=(ks,res)=>({h:eq(plus(...ks.map(k=>sp(s[k]))),res),d:`${ks.map(k=>s[k]).join(' + ')} = ${res}`});
+ const out=(k,ls,an,hint,exp)=>{lrK(k);return {q:`${same} ${ask(an[0])}`,vis:`<div class="vis pz-eqs" data-d="${esc(ls.map(x=>x.d).join('; '))}">${ls.map(x=>x.h).join('')}</div>`,a:A.n(an[1]),hint,exp}};
+ const v=R(0,3);
+ if(v===0){const x=[R(2,20),R(2,20),R(2,20)],k=R(0,2),o=[0,1,2].filter(i=>i!==k),a=x[0]+x[1],b=x[1]+x[2],c=x[0]+x[2],t=x[0]+x[1]+x[2];
+  return out('bal4pair',[ln([0,1],a),ln([1,2],b),ln([0,2],c)],[k,x[k]],L('세 식을 모두 더해 봐요. 그림이 각각 몇 번씩 나오나요?','Add all three lines. How many times does each picture appear?'),
+   L(`세 식을 더하면 그림이 모두 2번씩 나와요: ${a} + ${b} + ${c} = ${2*t}<br>한 번씩 더하면 ${2*t} ÷ 2 = ${t}<br>${s[k]} = ${t} − ${x[o[0]]+x[o[1]]} = ${x[k]}`,`Add the three lines and every picture appears twice: ${a} + ${b} + ${c} = ${2*t}<br>One of each makes ${2*t} ÷ 2 = ${t}<br>${s[k]} = ${t} − ${x[o[0]]+x[o[1]]} = ${x[k]}`))}
+ if(v===1){const x=R(2,15),y=R(2,15),P=3*x+2*y,B=x+y,k=R(0,1);
+  return out('bal4dbl',[ln([0,0,0,1,1],P),ln([0,1],B)],[k,k?y:x],L('둘째 식이 두 번 있으면 얼마일까요? 첫째 식과 견주어 봐요.','What would the second line make twice over? Compare that with the first line.'),
+   L(`둘째 식을 2번: ${s[0]} + ${s[0]} + ${s[1]} + ${s[1]} = ${2*B}<br>첫째 식에는 ${s[0]}가 하나 더 있어요: ${P} − ${2*B} = ${x}`,`The second line twice: ${s[0]} + ${s[0]} + ${s[1]} + ${s[1]} = ${2*B}<br>The first line has one more ${s[0]}: ${P} − ${2*B} = ${x}`)+(k?`<br>${s[1]} = ${B} − ${x} = ${y}`:''))}
+ if(v===2){const y=R(2,12),n=R(2,4),p=R(1,9),x=n*y,z=y+p,t=x+y+z,k=R(1,2);
+  return out('bal4sub',[{h:eq(sp(s[0]),`${sp(s[1])} × ${n}`),d:`${s[0]} = ${s[1]} × ${n}`},{h:eq(sp(s[2]),`${sp(s[1])} + ${p}`),d:`${s[2]} = ${s[1]} + ${p}`},ln([0,1,2],t)],[k,k===1?y:z],
+   L(`셋째 식의 ${s[0]}와 ${s[2]}를 ${s[1]}로 바꿔 써 봐요.`,`In the third line, write ${s[0]} and ${s[2]} using ${s[1]}.`),
+   L(`셋째 식을 바꾸면 ${s[1]}가 ${n+2}개와 ${p}: ${t} − ${p} = ${t-p}, ${t-p} ÷ ${n+2} = ${y} → ${s[1]} = ${y}`,`The third line becomes ${n+2} of ${s[1]} and ${p}: ${t} − ${p} = ${t-p}, ${t-p} ÷ ${n+2} = ${y}, so ${s[1]} = ${y}`)+(k===2?`<br>${s[2]} = ${y} + ${p} = ${z}`:''))}
+ const x=R(2,15),y=x+(R(0,1)?1:-1)*R(1,x-1),P=2*x+y,Q=x+2*y,k=R(0,1),e=x+y;
+ return out('bal4add',[ln([0,0,1],P),ln([0,1,1],Q)],[k,k?y:x],L('두 식을 더하면 두 그림이 똑같이 몇 번씩 나오나요?','Add the two lines. How many times does each picture appear now?'),
+  L(`두 식을 더하면 두 그림이 3번씩: ${P} + ${Q} = ${3*e} → ${s[0]} + ${s[1]} = ${3*e} ÷ 3 = ${e}<br>${s[k]}가 하나 더 있는 식에서 빼요: ${k?Q:P} − ${e} = ${k?y:x}`,`Add the two lines: each picture appears 3 times. ${P} + ${Q} = ${3*e}, so ${s[0]} + ${s[1]} = ${3*e} ÷ 3 = ${e}<br>Take that from the line with one more ${s[k]}: ${k?Q:P} − ${e} = ${k?y:x}`))}
+
+function seq4(){const v=R(0,3);
+ if(v===0){const a=R(1,9),d0=R(1,6),e=R(2,5),l=[a];for(let i=0;i<5;i++)l.push(l[i]+d0+i*e);const j=d0+4*e;
+  return seqPz(l,jumps(l.slice(0,-1)),L(`차이가 ${e}씩 커져요. 다음 차이는 ${j}: ${l[4]} + ${j} = ${l[5]}`,`The jump grows by ${e} each time. Next jump ${j}: ${l[4]} + ${j} = ${l[5]}`),'seq4grow',L('차이를 적고, 차이들끼리의 차이도 적어 봐요.','Write the jumps. Then write the jumps between the jumps.'))}
+ if(v===1){const m=R(2,3),a=R(1,5),p=R(1,5),n=m===2?5:4,l=[a];for(let i=0;i<n;i++)l.push(l[i]*m+p);
+  return seqPz(l,'',L(`${m}배한 다음 ${p}${josa(p,'을','를')} 더해요. ${l[n-1]} × ${m} + ${p} = ${l[n]}`,`Times ${m}, then add ${p}. ${l[n-1]} × ${m} + ${p} = ${l[n]}`),'seq4mul',L('앞의 수를 2배나 3배 한 다음, 바로 뒤의 수와 견주어 봐요. 늘 똑같이 얼마가 남나요?','Make each number 2 or 3 times as big and compare it with the next one. Is the same amount always left over?'))}
+ if(v===2){const a=R(1,6),p=R(2,9),l=[a];for(let i=1;i<7;i++)l.push(i%2?l[i-1]*2:l[i-1]+p);
+  return seqPz(l,'',L(`2배 하기와 ${p} 더하기가 번갈아 나와요. 이번에는 더할 차례: ${l[5]} + ${p} = ${l[6]}`,`Double, then add ${p}, by turns. Now it is time to add: ${l[5]} + ${p} = ${l[6]}`),'seq4alt',L('두 가지 일이 번갈아 일어나요. 하나는 곱하기, 하나는 더하기예요.','Two things happen by turns: one is multiplying, the other is adding.'))}
+ const a=R(1,20),k=R(3,9),n=pick([12,15,20,25,30]),l=[0,1,2,3,4].map(i=>a+i*k),an=a+(n-1)*k;lrK('seq4nth');
+ return {q:L(`같은 규칙이 계속 이어져요. ${n}번째 수는 얼마일까요?`,`The pattern goes on in the same way. What is number ${n} in the list?`),vis:`<div class="vis pz-seq" data-d="${esc(l.join(', ')+', …')}">${l.map(x=>`<span>${N(x)}</span>`).join('')}<span class="dots_">…</span><span class="q">?</span></div>`,a:A.n(an),
+  hint:L('2번째 수까지는 1번, 3번째 수까지는 2번 뛰어요. 그럼 물어본 수까지는 몇 번 뛰나요?','It takes 1 jump to reach the 2nd number and 2 jumps to reach the 3rd. How many jumps to the one you want?'),
+  exp:L(`${k}씩 커져요. ${n}번째 수까지는 ${n-1}번 뛰어요: ${k} × ${n-1} = ${k*(n-1)}, ${a} + ${k*(n-1)} = ${an}`,`It goes up by ${k}. Number ${n} is ${n-1} jumps away: ${k} × ${n-1} = ${k*(n-1)}, and ${a} + ${k*(n-1)} = ${an}`)}}
+
+function back4(){const v=R(0,2);
+ if(v===0){let x,k,p,m,r;do{k=R(2,6);m=R(2,5);r=R(3,15);p=R(2,12);x=(r*m+p)/k}while(!Number.isInteger(x)||x<3);lrK('back4num');
+  return {q:L(`어떤 수에 ${k}${josa(k,'을','를')} 곱하고, ${p}${josa(p,'을','를')} 뺀 다음, ${m}${m===3?'으로':'로'} 나눴더니 ${r}${josa(r,'이','가')} 되었어요. 어떤 수는 얼마일까요?`,`I multiply a number by ${k}, subtract ${p}, then divide by ${m}, and get ${r}. What was the number?`),a:A.n(x),
+   hint:L('끝에서 거꾸로 세 걸음 가요. 걸음마다 반대로 해요.','Go back three steps from the end. Undo each one.')+flow([`×${k}`,`−${p}`,`÷${m}`],r),
+   exp:L(`거꾸로: ${r} × ${m} = ${r*m}, ${r*m} + ${p} = ${r*m+p}, ${r*m+p} ÷ ${k} = ${x}`,`Backwards: ${r} × ${m} = ${r*m}, ${r*m} + ${p} = ${r*m+p}, then ${r*m+p} ÷ ${k} = ${x}`)}}
+ if(v===1){let a,b,x,rest,c;do{a=R(2,5);b=R(2,5);x=a*R(2,15);rest=x/a*(a-1);c=rest/b*(b-1)}while(rest%b||c<2||c>40);lrK('back4frac');
+  const back=(left,d,whole,ko,en)=>d===2?L(`${left}봉지가 ${ko}의 절반이에요: ${left} × 2 = ${whole}봉지`,`${left} bags are half of ${en}: ${left} × 2 = ${whole} bags`):L(`${left}봉지가 ${ko}의 ${fr(d-1,d)}: ${left} ÷ ${d-1} = ${left/(d-1)}, ${left/(d-1)} × ${d} = ${whole}봉지`,`${left} bags are ${fr(d-1,d)} of ${en}: ${left} ÷ ${d-1} = ${left/(d-1)}, then ${left/(d-1)} × ${d} = ${whole} bags`);
+  return {q:L(`먹이 봉지가 있었어요. 월요일에 전체의 ${fr(1,a)}을 쓰고, 화요일에는 남은 것의 ${fr(1,b)}을 썼더니 ${c}봉지가 남았어요. 처음에 몇 봉지였을까요?`,`There were some bags of fish food. On Monday Mooni used ${fr(1,a)} of them, and on Tuesday ${fr(1,b)} of what was left. Now there are ${c} bags. How many bags were there at the start?`),a:A.n(x,{u:L('봉지','bags')}),
+   hint:L(`마지막에 남은 ${c}봉지는 화요일 아침에 있던 것의 몇 분의 몇인가요? 막대를 그려 봐요.`,`What fraction of Tuesday morning’s bags are the last ${c}? Draw a bar.`),
+   exp:back(c,b,rest,'화요일 아침','Tuesday morning’s')+'<br>'+back(rest,a,x,'처음','the start')}}
+ const r=R(1,8),q=R(1,5),p=R(1,5),l1=(r+q)*2,x=(l1+p)*2;lrK('back4half');
+ return {q:L(`무니가 조개껍데기를 나눠 줬어요. 첫째 손님에게 가진 것의 절반보다 ${p}개 더 주고, 둘째 손님에게 남은 것의 절반보다 ${q}개 더 줬더니 ${r}개가 남았어요. 처음에 몇 개였을까요?`,`Mooni gave away shells. The first visitor got ${p} more than half of them. The second got ${q} more than half of what was left. Now Mooni has ${r}. How many shells were there at the start?`),a:A.n(x,{u:L('개','')}),
+  hint:L('끝에서 거꾸로 가요. 더 준 것을 먼저 돌려받으면 딱 절반이 돼요.','Go back from the end. Take back the extra ones first, and you have exactly half.')+flow(['÷2',`−${p}`,'÷2',`−${q}`],r),
+  exp:L(`둘째 손님 전: ${r} + ${q} = ${r+q}, ${r+q} × 2 = ${l1}<br>첫째 손님 전: ${l1} + ${p} = ${l1+p}, ${l1+p} × 2 = ${x}`,`Before the second visitor: ${r} + ${q} = ${r+q}, and ${r+q} × 2 = ${l1}<br>Before the first visitor: ${l1} + ${p} = ${l1+p}, and ${l1+p} × 2 = ${x}`)}}
+
+function sumdiff4(){const v=R(0,3),o=shuffle([0,1,2]),X=tk(o[0]),Y=tk(o[1]),Z=tk(o[2]),u={u:L('마리','')},how=n=>L(`${n}에는 물고기가 몇 마리 있을까요?`,`How many fish are in the ${n}?`);
+ if(v===0){const s=R(3,15),k=R(3,6),d=s*(k-1),big=R(0,1);lrK('sd4times');
+  return {q:L(`${X}의 물고기 수는 ${Y}의 ${k}배예요. ${X}가 ${d}마리 더 많아요. `,`The ${X} has ${k} times as many fish as the ${Y}. That is ${d} more fish. `)+how(big?X:Y),a:A.n(big?s*k:s,u),
+   hint:L(`${Y}를 막대 1개로 그려요. ${X}는 막대가 몇 개 더 많나요?`,`Draw the ${Y} as 1 bar. How many more bars does the ${X} have?`),
+   exp:L(`${d}마리가 막대 ${k-1}개예요: ${d} ÷ ${k-1} = ${s}마리`,`${d} fish make ${k-1} bars: ${d} ÷ ${k-1} = ${s}`)+(big?`<br>${X}: ${s} × ${k} = ${s*k}`:'')}}
+ if(v===1){const s=R(4,20),k=R(2,3),p=R(1,9),b=s*k+p,t=s+b,big=R(0,1);lrK('sd4more');
+  return {q:L(`${X}에는 ${Y}의 ${k}배보다 ${p}마리 더 많은 물고기가 있어요. 두 수조를 더하면 ${t}마리예요. `,`The ${X} has ${p} more than ${k} times as many fish as the ${Y}. Together they have ${t}. `)+how(big?X:Y),a:A.n(big?b:s,u),
+   hint:L(`전체에서 ${p}마리를 먼저 빼요. 그러면 ${Y}와 같은 막대가 몇 개인가요?`,`Take the extra ${p} away from the total first. How many bars as big as the ${Y} are left?`),
+   exp:L(`${t} − ${p} = ${t-p}, 막대 ${k+1}개예요: ${t-p} ÷ ${k+1} = ${s}마리`,`${t} − ${p} = ${t-p}, which is ${k+1} bars: ${t-p} ÷ ${k+1} = ${s}`)+(big?`<br>${X}: ${s} × ${k} + ${p} = ${b}`:'')}}
+ if(v===2){const n=R(2,9),h=R(n+2,40),big=R(0,1);lrK('sd4move');
+  return {q:L(`${X}와 ${Y}에 물고기가 모두 ${2*h}마리 있어요. ${X}에서 ${Y}로 ${n}마리를 옮기면 두 수조가 똑같아져요. 옮기기 전에 `,`The ${X} and the ${Y} have ${2*h} fish altogether. If ${n} fish move from the ${X} to the ${Y}, both have the same number. Before the move, `)+L(how(big?X:Y),`how many fish were in the ${big?X:Y}?`),a:A.n(big?h+n:h-n,u),
+   hint:L('똑같아졌을 때는 한 수조에 몇 마리인가요? 거기서 되돌려 봐요.','How many are in each tank when they are the same? Then move the fish back.'),
+   exp:L(`똑같을 때: ${2*h} ÷ 2 = ${h}마리씩<br>되돌리면 ${X} ${h} + ${n} = ${h+n}, ${Y} ${h} − ${n} = ${h-n}`,`When they are the same: ${2*h} ÷ 2 = ${h} each<br>Move them back: ${X} ${h} + ${n} = ${h+n}, ${Y} ${h} − ${n} = ${h-n}`)}}
+ const s=R(3,15),[k1,k2]=shuffle([2,3,4]).slice(0,2),t=s*(1+k1+k2),w=R(0,2);lrK('sd4three');
+ return {q:L(`${X}에는 ${Y}의 ${k1}배, ${Z}에는 ${Y}의 ${k2}배만큼 물고기가 있어요. 세 수조를 더하면 ${t}마리예요. `,`The ${X} has ${k1} times as many fish as the ${Y}, and the ${Z} has ${k2} times as many as the ${Y}. The three tanks have ${t} altogether. `)+how([Y,X,Z][w]),a:A.n(s*[1,k1,k2][w],u),
+  hint:L(`${Y}를 막대 1개로 그려요. 세 수조는 모두 막대 몇 개인가요?`,`Draw the ${Y} as 1 bar. How many bars do the three tanks make?`),
+  exp:L(`막대 1 + ${k1} + ${k2} = ${1+k1+k2}개: ${t} ÷ ${1+k1+k2} = ${s}마리`,`1 + ${k1} + ${k2} = ${1+k1+k2} bars: ${t} ÷ ${1+k1+k2} = ${s}`)+(w?`<br>${[Y,X,Z][w]}: ${s} × ${[1,k1,k2][w]} = ${s*[1,k1,k2][w]}`:'')}}
+
+function squares4(){const v=R(0,2),sum=n=>n*(n+1)/2,down=n=>Array.from({length:n},(_,i)=>n-i).join(' + ');
+ if(v===0){const [m,n]=pick([[5,5],[4,5],[5,4],[4,6],[6,4],[5,6]]);return shapes('sq',m,n,4)}
+ if(v===1){const [m,n]=pick([[3,4],[4,3],[4,4],[2,5],[3,5],[2,6]]),d=L(`가로 ${n}칸, 세로 ${m}칸인 바둑판 모양`,`a grid ${n} squares wide and ${m} tall`);lrK(`rect4${m}x${n}`);
+  return {q:L('그림에서 크고 작은 사각형은 모두 몇 개일까요? (작은 칸 여러 개가 모인 것도 세요.)','How many rectangles of any size are in the picture? (Count the ones made of several small squares too.)'),vis:gridSVG(m,n,d),a:A.n(sum(m)*sum(n),{u:L('개','')}),
+   hint:L('맨 윗줄에서 가로로 만들 수 있는 사각형을 모두 세요. 세로로도 똑같이 센 다음, 두 수를 곱해요.','Count every rectangle in the top row only. Count the same way down one side. Then multiply the two numbers.'),
+   exp:L(`가로로 고르는 방법: ${down(n)} = ${sum(n)}가지<br>세로로 고르는 방법: ${down(m)} = ${sum(m)}가지<br>${sum(n)} × ${sum(m)} = ${sum(n)*sum(m)}개`,`Ways to choose across: ${down(n)} = ${sum(n)}<br>Ways to choose down: ${down(m)} = ${sum(m)}<br>${sum(n)} × ${sum(m)} = ${sum(n)*sum(m)}`)}}
+ const n=R(4,5),r=R(0,n-1),c=R(0,n-1),parts=[];let tot=0;lrK('star4');
+ for(let k=1;k<=n;k++){const w=x=>Math.min(x,n-k)-Math.max(0,x-k+1)+1,q=w(r)*w(c);tot+=q;parts.push(L(`${k}×${k} 크기 ${q}개`,`${k}×${k}: ${q}`))}
+ const d=L(`가로 ${n}칸, 세로 ${n}칸인 바둑판 모양, 위에서 ${r+1}번째 줄 왼쪽에서 ${c+1}번째 칸에 별`,`a grid ${n} by ${n} with a star in row ${r+1}, column ${c+1}`);
+ return {q:L('그림에서 별이 들어 있는 크고 작은 정사각형은 모두 몇 개일까요?','How many squares of any size have the star inside them?'),vis:gridSVG(n,n,d,[r,c]),a:A.n(tot,{u:L('개','')}),
+  hint:L('크기별로 세요. 1칸짜리는 별이 있는 칸 하나뿐이에요. 2칸×2칸짜리는 별을 넣고 몇 자리에 놓을 수 있나요?','Count by size. Only one 1-by-1 square has the star. In how many places can a 2-by-2 square hold it?'),exp:`${parts.join(', ')} → ${tot}${L('개','')}`}}
+
+// tanks in a row: clues about places. The order is the only one that fits all the clues, and every clue is needed
+const perms=a=>a.length<2?[a]:a.flatMap((x,i)=>perms(a.filter((_,j)=>j!==i)).map(p=>[x,...p]));
+function order4(){const nm=i=>L(['빨강','파랑','노랑','초록','보라'][i],['red','blue','yellow','green','purple'][i]),list=p=>p.map(nm).join(' - ');
+ const mk={end:(a)=>[p=>p[0]===a||p[p.length-1]===a,`${tk(a)}는 양쪽 끝 중 한 곳에 있어요.`,`${Tk(a)} is at one of the two ends.`],
+  mid:(a)=>[p=>p[0]!==a&&p[p.length-1]!==a,`${tk(a)}는 끝에 있지 않아요.`,`${Tk(a)} is not at an end.`],
+  adj:(a,b)=>[p=>Math.abs(p.indexOf(a)-p.indexOf(b))===1,`${tk(a)}와 ${tk(b)}는 바로 옆에 붙어 있어요.`,`${Tk(a)} is right next to the ${tk(b)}.`],
+  far:(a,b)=>[p=>Math.abs(p.indexOf(a)-p.indexOf(b))>1,`${tk(a)}와 ${tk(b)}는 붙어 있지 않아요.`,`${Tk(a)} is not next to the ${tk(b)}.`],
+  left:(a,b)=>[p=>p.indexOf(a)<p.indexOf(b),`${tk(a)}는 ${tk(b)}보다 왼쪽에 있어요.`,`${Tk(a)} is somewhere to the left of the ${tk(b)}.`],
+  gap:(a,b)=>[p=>Math.abs(p.indexOf(a)-p.indexOf(b))===2,`${tk(a)}와 ${tk(b)} 사이에는 수조가 딱 하나 있어요.`,`There is exactly one tank between the ${tk(a)} and the ${tk(b)}.`]};
+ const fit=(all,cl)=>all.filter(p=>cl.every(c=>c[0](p)));let n,sol,cl,best;
+ for(let t=0;t<3000;t++){n=t>2500?4:R(4,5);const ids=shuffle([0,1,2,3,4]).slice(0,n),all=perms(ids),nc=R(3,4);sol=ids;cl=[];const seen=new Set();
+  for(let k=0;k<nc*4&&cl.length<nc;k++){const [a,b]=shuffle(ids),ks=['end','mid','adj','far','left','gap'],ty=ks[R(0,5)],key=ty==='end'||ty==='mid'?'e'+a:[a,b].sort().join();if(seen.has(key))continue;const c=mk[ty](a,b);if(!c[0](sol))continue;seen.add(key);cl.push(c)}
+  if(cl.length<3||fit(all,cl).length!==1||cl.some((_,i)=>fit(all,cl.filter((_,j)=>j!==i)).length===1)){cl=null;continue}
+  best=null;for(let i=0;i<cl.length;i++)for(let j=i+1;j<cl.length;j++){const f=fit(all,[cl[i],cl[j]]);if(!best||f.length<best.f.length)best={i,j,f}}
+  if(best.f.length>4){cl=null;continue}break}
+ if(!cl){n=4;sol=[0,1,2,3];cl=[mk.end(0),mk.left(0,3),mk.gap(1,3),mk.left(1,2)];const f=fit(perms(sol),[cl[0],cl[2]]);best={i:0,j:2,f}}
+ const pos=R(0,n-1);lrK('ord4-'+n);const left=best.f,more=cl.map((_,i)=>i).filter(i=>i!==best.i&&i!==best.j).map(i=>CI[i]).join(', ');
+ return {q:L(`수조 ${n}개가 한 줄로 있어요. 왼쪽에서 ${pos+1}번째 수조는 어느 것일까요?`,`${n} tanks stand in a row. Which tank is number ${pos+1} from the left?`)+`<span class="pz-clues">${cl.map((c,i)=>`<span>${CI[i]} ${L(c[1],c[2])}</span>`).join(' ')}</span>`,
+  vis:`<div class="vis pz-seq pz-rowt" data-d="${esc(L(`왼쪽부터 ${n}자리, ${pos+1}번째가 ?`,`${n} places from the left, number ${pos+1} is ?`))}"><small>${L('왼쪽','left')}</small>${sol.map((_,i)=>`<span class="${i===pos?'q':''}">${i===pos?'?':i+1}</span>`).join('')}<small>${L('오른쪽','right')}</small></div>`,
+  a:A.c(tk(sol[pos]),sol.filter((_,i)=>i!==pos).map(tk),{k:n}),
+  hint:L(`${best.i+1}번과 ${best.j+1}번 단서를 함께 써 봐요. 그 둘에 맞는 순서를 모두 적고, 남은 단서로 지워요.`,`Use clues ${best.i+1} and ${best.j+1} together. Write every order that fits both, then check them with the other clues.`),
+  exp:L(`${CI[best.i]}, ${CI[best.j]}에 맞는 순서는 ${left.length}가지예요: ${left.map(list).join(' / ')}<br>${more}까지 맞는 것은 하나뿐이에요: ${list(sol)}`,`Orders that fit ${CI[best.i]} and ${CI[best.j]}: ${left.map(list).join(' / ')}<br>Only one also fits ${more}: ${list(sol)}`)}}
+
+// two closed corners, or a corner every route has to pass
+function paths4(){const inner=(c,r)=>{const o=[];for(let x=1;x<c;x++)for(let y=1;y<r;y++)o.push([x,y]);return o};
+ if(R(0,1)){let c,r,b,w;do{[c,r]=pick([[3,3],[3,4],[4,3],[4,4],[5,3]]);b=shuffle(inner(c,r)).slice(0,2);w=pathWays(c,r,b)}while(w[c][r]<4);lrK('path4two');
+  const d=L(`가로 ${c}칸, 세로 ${r}칸인 길, 지나갈 수 없는 곳 둘`,`a grid of roads ${c} blocks wide and ${r} high, with two corners closed`)+': '+b.map(q=>q.join()).join(' ');
+  return {q:L('물고기 차가 선을 따라 출발에서 도착까지 가요. 오른쪽과 위쪽으로만 가고, ✕ 표시 두 곳은 지나갈 수 없어요. 가는 길은 모두 몇 가지일까요?','The fish truck drives along the lines from Start to End, only right and up. It can’t pass the two corners marked ✕. How many different ways can it go?'),vis:pathSVG(c,r,b,null,d),a:A.n(w[c][r],{u:L('가지','')}),
+   hint:L('모퉁이마다 그곳까지 가는 방법의 수를 써요: 왼쪽 수 + 아래쪽 수. ✕ 모퉁이에는 0을 써요.','Write at each corner how many ways reach it: the left number + the number below. Write 0 at both ✕ corners.'),
+   exp:`${L('모퉁이의 수 = 왼쪽 수 + 아래쪽 수, ✕는 0. 도착점이 ','Each corner = the number on its left + the number below, and ✕ is 0. The end gets ')}${w[c][r]}${L('가지예요.','.')}${pathSVG(c,r,b,w,d)}`}}
+ let c,r,s,a,b;do{[c,r]=pick([[3,3],[4,3],[3,4],[4,4],[5,3]]);s=pick(inner(c,r));a=pathWays(s[0],s[1])[s[0]][s[1]];b=pathWays(c-s[0],r-s[1])[c-s[0]][r-s[1]]}while(a*b<6);lrK('path4via');
+ const d=L(`가로 ${c}칸, 세로 ${r}칸인 길, 꼭 지나야 하는 별 하나`,`a grid of roads ${c} blocks wide and ${r} high, with a star to pass`)+': '+s.join();
+ // the numbers of the worked picture: up to the star, then from the star on
+ const w=[];for(let x=0;x<=c;x++){w[x]=[];for(let y=0;y<=r;y++)w[x][y]=x<=s[0]&&y<=s[1]?pathWays(x,y)[x][y]:x>=s[0]&&y>=s[1]?a*pathWays(x-s[0],y-s[1])[x-s[0]][y-s[1]]:''}
+ return {q:L('물고기 차가 선을 따라 출발에서 도착까지 가요. 오른쪽과 위쪽으로만 가고, 별이 있는 곳에 꼭 들러야 해요. 가는 길은 모두 몇 가지일까요?','The fish truck drives along the lines from Start to End, only right and up. It must stop at the star on the way. How many different ways can it go?'),vis:pathSVG(c,r,null,null,d,s),a:A.n(a*b,{u:L('가지','')}),
+  hint:L('출발에서 별까지 가는 길을 먼저 세고, 별에서 도착까지 가는 길을 따로 세요. 그다음 곱해요.','First count the ways from Start to the star. Then count the ways from the star to End. Then multiply.'),
+  exp:`${L(`출발에서 별까지 ${a}가지, 별에서 도착까지 ${b}가지. ${a} × ${b} = ${a*b}가지`,`Start to the star: ${a} ways. Star to End: ${b} ways. ${a} × ${b} = ${a*b}`)}${pathSVG(c,r,null,w,d,s)}`}}
+
+// what is new in Step 4, one card per kind
+const UP={
+ digits:{t:['끝자리를 맞춰요','Match the last digit'],lines:[['일의 자리부터 곱해요. 끝자리가 맞는 숫자를 찾아요.','Multiply from the ones. Find the digit that gives the right last digit.'],['맞는 숫자가 둘이면 하나씩 넣어 끝까지 계산해 봐요.','If two digits work, try each one all the way through.'],['올린 수를 다음 자리에 꼭 더해요.','Always add what you carried to the next column.']],ex:['7 × □의 끝자리가 1 → 7 × 3 = 21이니까 □ = 3, 2를 올려요.','7 × □ ends in 1: 7 × 3 = 21, so □ = 3 and you carry 2.']},
+ balance:{t:['식을 더하거나 바꿔 써요','Add lines, or swap a picture'],lines:[['식이 바로 안 풀리면 식끼리 더하거나 견주어 봐요.','If no line can be solved alone, add the lines or compare them.'],['모든 그림이 똑같은 횟수로 나오게 만들면 나눌 수 있어요.','When every picture appears the same number of times, you can divide.'],['한 그림을 다른 그림으로 바꿔 쓸 수도 있어요.','You can also write one picture in place of another.']],ex:['🐟 + 🦀 = 5, 🦀 + 🐙 = 7, 🐟 + 🐙 = 6 → 모두 더하면 18, 하나씩은 9 → 🐙 = 9 − 5 = 4','🐟 + 🦀 = 5, 🦀 + 🐙 = 7, 🐟 + 🐙 = 6. All together 18, so one of each is 9 and 🐙 = 9 − 5 = 4']},
+ seq:{t:['차이의 차이도 봐요','Look at the jumps of the jumps'],lines:[['차이가 바뀌면 차이들끼리의 차이를 적어요.','If the jumps change, write the jumps between them.'],['수가 빨리 커지면 2배, 3배 한 것과 견주어 봐요.','If the numbers grow fast, compare with 2 or 3 times as big.'],['먼 자리의 수는 몇 번 뛰는지 세어 곱해요.','For a number far along, count the jumps and multiply.']],ex:['3, 7, 15, 31 → 2배하고 1을 더해요 → 다음은 63','3, 7, 15, 31: times 2, then add 1, so next is 63']},
+ back:{t:['남은 것에서 전체로','From what is left to the whole'],lines:[['끝에서 한 걸음씩 거꾸로 가요.','Go back from the end, one step at a time.'],['“남은 것의 몇 분의 몇”은 막대를 그려서 한 칸의 크기를 먼저 구해요.','For “a fraction of what was left”, draw a bar and find the size of one part first.'],['구한 답을 처음부터 넣어 맞는지 확인해요.','Put your answer in at the start and check.']],ex:['3분의 1을 쓰고 8개가 남았으면 8개가 2칸 → 1칸은 4개 → 전체 12개','Used 1 third and 8 are left: 8 is 2 parts, 1 part is 4, so the whole is 12']},
+ sumdiff:{t:['막대 몇 개인지 세요','Count the bars'],lines:[['가장 작은 수를 막대 1개로 그려요.','Draw the smallest number as 1 bar.'],['“3배”는 막대 3개예요. 더 많은 것은 따로 그려요.','“3 times as many” is 3 bars. Draw any extra separately.'],['더 많은 것을 빼고, 막대 수로 나누면 막대 1개를 알 수 있어요.','Take away the extra, divide by the number of bars, and you know 1 bar.']],ex:['3배이고 10마리 더 많다 → 막대 2개가 10마리 → 1개는 5마리, 큰 쪽은 15마리','3 times as many, and 10 more: 2 bars are 10, so 1 bar is 5 and the big one is 15']},
+ squares:{t:['자리를 세어 곱해요','Count the places and multiply'],lines:[['크기를 하나 정하고, 놓을 수 있는 자리를 세요.','Choose one size and count the places it can go.'],['가로 자리 수와 세로 자리 수를 곱해요.','Multiply the places across by the places down.'],['크기를 하나씩 키우며 모두 더해요.','Do it for every size and add.']],ex:['4×4 판의 2×2 크기: 가로 3자리, 세로 3자리 → 3 × 3 = 9개','2-by-2 squares on a 4-by-4 grid: 3 places across, 3 down, so 3 × 3 = 9']},
+ order:{t:['맞는 순서를 모두 적어요','Write every order that fits'],lines:[['가장 많이 알려 주는 단서 두 개를 먼저 골라요.','Pick the two clues that tell you the most.'],['그 둘에 맞는 순서를 모두 적어요.','Write every order that fits both.'],['남은 단서에 맞지 않는 순서를 지워요.','Cross out the orders that break the other clues.']],ex:['빨강은 끝, 빨강과 파랑은 붙어 있다 → 빨강-파랑-노랑 또는 노랑-파랑-빨강','Red is at an end and next to blue: red-blue-yellow or yellow-blue-red']},
+ paths:{t:['길을 둘로 나눠요','Split the trip'],lines:[['지나갈 수 없는 모퉁이에는 0을 써요.','Write 0 at a corner you can’t pass.'],['꼭 들르는 곳이 있으면 그 앞과 뒤를 따로 세요.','If there is a place you must stop at, count before it and after it separately.'],['앞의 가짓수와 뒤의 가짓수를 곱해요.','Multiply the two counts.']],ex:['별까지 2가지, 별에서 3가지 → 2 × 3 = 6가지','2 ways to the star and 3 ways from it: 2 × 3 = 6 ways']}};
+
 // ---------------------------------------------------------------- the types, their strategy cards and the skills that open them
 const TYPES=[
- {id:'digits',icon:'🔢',name:['빈칸 숫자','Missing digits'],need:[['g2-04'],['g3-01'],['g3-02']],gen:digits,
+ {id:'digits',icon:'🔢',name:['빈칸 숫자','Missing digits'],need:[['g2-04'],['g3-01'],['g3-02'],['g3-12']],gen:x=>x>3?digits4():digits(x),up:UP.digits,
   t:['일의 자리부터','Start with the ones'],lines:[['빈칸이 있는 세로셈은 일의 자리부터 한 자리씩 풀어요.','Solve a column puzzle one column at a time, starting with the ones.'],['한 자리의 합이 10을 넘으면 윗자리로 1을 받아올려요.','If a column makes 10 or more, carry 1 to the next column.'],['다 채우면 처음부터 다시 계산해서 맞는지 확인해요.','When every box is filled, work it out again to check.']],
   ex:['□ + 7의 일의 자리가 3이면? 6 + 7 = 13이니까 □ = 6, 1을 받아올려요.','□ + 7 ends in 3? 6 + 7 = 13, so □ = 6 and you carry 1.']},
- {id:'balance',icon:'⚖️',name:['그림 식','Picture equations'],need:[['g2-06'],['g2-06'],['g2-12']],gen:balance,
+ {id:'balance',icon:'⚖️',name:['그림 식','Picture equations'],need:[['g2-06'],['g2-06'],['g2-12'],['g2-12']],gen:x=>x>3?balance4():balance(x),up:UP.balance,
   t:['같은 그림은 같은 수','Same picture, same number'],lines:[['같은 그림은 언제나 같은 수예요.','The same picture always stands for the same number.'],['모르는 그림이 한 가지뿐인 식부터 풀어요.','Start with a line that has only one picture you don’t know.'],['찾은 수를 다음 식에 넣어요.','Put the number you found into the next line.']],
   ex:['🐟 + 🐟 = 8 → 🐟 = 4. 🐟 + 🦀 = 11 → 4 + 🦀 = 11 → 🦀 = 7','🐟 + 🐟 = 8, so 🐟 = 4. 🐟 + 🦀 = 11, so 4 + 🦀 = 11 and 🦀 = 7']},
- {id:'seq',icon:'🔁',name:['수의 규칙','Number patterns'],need:[['g1-11'],['g2-10'],['g2-12']],gen:seq,
+ {id:'seq',icon:'🔁',name:['수의 규칙','Number patterns'],need:[['g1-11'],['g2-10'],['g2-12'],['g4-09']],gen:x=>x>3?seq4():seq(x),up:UP.seq,
   t:['차이를 적어 봐요','Write the jumps'],lines:[['이웃한 두 수의 차이를 수 사이에 적어요.','Write the jump between each pair of neighbours.'],['차이가 같으면 그만큼 더해요. 차이가 바뀌면 차이들의 규칙을 찾아요.','Same jump? Add it again. The jumps change? Find the rule in the jumps.'],['더하기로 안 맞으면 2배, 3배 같은 곱하기도, 한 칸씩 건너뛰며 보는 것도 해 봐요.','If adding doesn’t fit, try times 2 or times 3, or read every other number.']],
   ex:['2, 5, 8, 11 → 차이 3, 3, 3 → 다음은 14','2, 5, 8, 11: jumps of 3, 3, 3, so next is 14']},
- {id:'back',icon:'↩️',name:['거꾸로 풀기','Working backwards'],need:[['g1-17','g1-18'],['g3-06'],['g3-06']],gen:back,
+ {id:'back',icon:'↩️',name:['거꾸로 풀기','Working backwards'],need:[['g1-17','g1-18'],['g3-06'],['g3-06'],['g3-10']],gen:x=>x>3?back4():back(x),up:UP.back,
   t:['끝에서 거꾸로','Work backwards'],lines:[['일어난 일을 차례로 화살표로 그려요.','Draw what happened, in order, with arrows.'],['끝에서 출발해 거꾸로 가요. 더했으면 빼고, 뺐으면 더해요.','Start from the end and go back: undo adding by subtracting, undo subtracting by adding.'],['곱했으면 나누고, 나눴으면 곱해요.','Undo times by dividing, and dividing by times.']],
   ex:['? → +5 → 12. 거꾸로: 12 − 5 = 7','? → +5 → 12. Backwards: 12 − 5 = 7']},
- {id:'sumdiff',icon:'🧮',name:['합과 차','Sum and difference'],need:[['g1-18'],['g2-05'],['g3-06']],gen:sumdiff,
+ {id:'sumdiff',icon:'🧮',name:['합과 차','Sum and difference'],need:[['g1-18'],['g2-05'],['g3-06'],['g3-06']],gen:x=>x>3?sumdiff4():sumdiff(x),up:UP.sumdiff,
   t:['막대로 그려 봐요','Draw the bars'],lines:[['큰 수와 작은 수를 막대 두 개로 그려요.','Draw the big number and the small number as two bars.'],['합에서 차를 빼면 작은 막대 두 개가 남아요.','Take the difference away from the total: two small bars are left.'],['그것을 반으로 나누면 작은 수, 작은 수에 차를 더하면 큰 수예요.','Half of that is the small number; add the difference for the big one.']],
   ex:['합 10, 차 2 → (10 − 2) ÷ 2 = 4, 큰 수는 4 + 2 = 6','Total 10, difference 2: (10 − 2) ÷ 2 = 4, and the big one is 4 + 2 = 6']},
- {id:'squares',icon:'🟦',name:['도형 세기','Counting shapes'],need:[['g1-15'],['g3-04'],['g3-04']],gen:squares,
+ {id:'squares',icon:'🟦',name:['도형 세기','Counting shapes'],need:[['g1-15'],['g3-04'],['g3-04'],['g3-04']],gen:x=>x>3?squares4():squares(x),up:UP.squares,
   t:['크기별로 세요','Count by size'],lines:[['가장 작은 것부터 세요.','Count the smallest ones first.'],['그다음 2칸, 3칸짜리로 크기를 키우며 세요.','Then the ones made of 2 squares, then 3, and so on.'],['크기마다 센 수를 모두 더해요.','Add up the counts for every size.']],
   ex:['2×2 판: 작은 정사각형 4개 + 큰 정사각형 1개 = 5개','A 2-by-2 grid: 4 small squares + 1 big square = 5']},
- {id:'order',icon:'📏',name:['순서 논리','Ordering logic'],need:[['g1-02'],['g1-02'],['g1-02']],gen:order,
+ {id:'order',icon:'📏',name:['순서 논리','Ordering logic'],need:[['g1-02'],['g1-02'],['g1-02'],['g1-02']],gen:x=>x>3?order4():order(x),up:UP.order,
   t:['한 줄로 세워요','Line them up'],lines:[['문장 하나마다 어느 쪽이 더 많은지 표시해요.','For each sentence, mark which one has more.'],['많은 쪽부터 한 줄로 세워요.','Put them in one line, from most to fewest.'],['‘적어요’ 문장은 뒤집어 읽으면 ‘많아요’ 문장이 돼요.','A “fewer” sentence read the other way round is a “more” sentence.']],
   ex:['빨강 > 파랑, 파랑 > 노랑 → 빨강 > 파랑 > 노랑','red > blue and blue > yellow, so red > blue > yellow']},
- {id:'paths',icon:'🧭',name:['길의 수 세기','Counting paths'],need:[['g1-12'],['g2-04'],['g2-04']],gen:paths,
+ {id:'paths',icon:'🧭',name:['길의 수 세기','Counting paths'],need:[['g1-12'],['g2-04'],['g2-04'],['g3-07']],gen:x=>x>3?paths4():paths(x),up:UP.paths,
   t:['모퉁이마다 수를 써요','Number every corner'],lines:[['맨 아래 줄과 맨 왼쪽 줄의 모퉁이는 가는 방법이 1가지씩이에요.','Every corner on the bottom row and the left side can be reached 1 way.'],['다른 모퉁이는 왼쪽 수 + 아래쪽 수예요.','Any other corner: the number on its left + the number below it.'],['도착점에 나온 수가 답이에요.','The number at the end is the answer.']],
   ex:['가로 2칸, 세로 1칸: 아래 줄 1, 1, 1 → 위 줄 1, 2, 3 → 3가지','2 blocks wide, 1 high: bottom row 1, 1, 1; top row 1, 2, 3, so 3 ways']}];
 const BY={};TYPES.forEach(t=>BY[t.id]=t);
@@ -22342,18 +22622,27 @@ const needOK=list=>list.every(skOK);
 // a tier opens when its skills are learned and 3 of the tier below are solved; a child placed in a later grade than all of a
 // tier's skills starts at that tier straight away (review r10 MU-4b: a grade-5 child no longer climbs grade-1 puzzles first)
 const past=list=>{try{const g=here().g;return list.every(id=>{const p=POS[id];return !!p&&p.g<g})}catch(e){return false}};
-function top(T){let k=0;const r=peek(T.id);for(let t=1;t<=3;t++){if(!needOK(T.need[t-1]))break;if(t>1&&r.c[t-2]<3&&!past(T.need[t-1]))break;k=t}return k}
+// Step 4: a Grade 5 skill is mastered; a child in Grade 6, or who finished Grade 5, starts there
+const big=()=>{try{return here().g>=6||gradeDone(5)}catch(e){return false}};
+const g5=()=>big()||Object.keys(POS).some(id=>POS[id].g>=5&&isDone(id));
+const got=(r,k)=>r.c[k]|0;
+function top(T){let k=0;const r=peek(T.id);for(let t=1;t<=4;t++){if(!needOK(T.need[t-1])||(t===4&&!g5()))break;if(t>1&&got(r,t-2)<3&&!(t===4?big():past(T.need[t-1])))break;k=t}return k}
+// the step to play now: the highest open one. Two misses in the last three of this kind: one step easier, three misses: two, until they go right again
+const last3=r=>typeof r.l==='string'?r.l.slice(-3):'';
+const tierNow=T=>{const t=top(T),m=last3(peek(T.id)).split('0').length-1;return Math.max(Math.min(t,1),t-(m>2?2:m>1?1:0))};
+// stars: three of a step solved light its star and the ones below; the fourth shows once Step 4 is open
+const starsOf=T=>{const r=peek(T.id);for(let k=3;k>=0;k--)if(got(r,k)>=3)return k+1;return 0},starN=T=>top(T)>3||got(peek(T.id),3)?4:3;
 const openTypes=()=>TYPES.filter(t=>top(t)>0);
 const doneN=()=>{try{return totalDone()}catch(e){return 0}};
 const shown=()=>{try{return !!S.grade&&openTypes().length>0&&(doneN()>=3||here().g>=3)}catch(e){return false}};
-const stars=T=>{const r=peek(T.id);return [0,1,2].map(k=>r.c[k]>=3?'★':'☆').join('')};
-const make=(id,tier)=>{const T=BY[id];for(let k=0;k<5;k++){try{const p=lrTwin(()=>oneProblem(T.gen(tier)));if(p&&p.q&&p.a){if(p.lr)p.lr.k=p.lr.k||'t'+tier;p.pz={id,tier};return p}}catch(e){console.warn(id,e)}}return null};
+const stars=T=>Array.from({length:starN(T)},(_,k)=>k<starsOf(T)?'★':'☆').join('');
+const make=(id,tier,old)=>{const T=BY[id];OLD=!!old;try{for(let k=0;k<5;k++){try{const p=lrTwin(()=>oneProblem(T.gen(tier)));if(p&&p.q&&p.a){if(p.lr)p.lr.k=p.lr.k||'t'+tier;p.pz={id,tier};return p}}catch(e){console.warn(id,e)}}return null}finally{OLD=false}};
 
 // ---------------------------------------------------------------- a round
 const L_=(ko,en)=>L(ko,en);
 let RUN=null;
 function plan(only){const open=openTypes();if(!open.length)return [];const q=[];
- const tierOf=T=>{const t=top(T);return t>1&&Math.random()<.25?R(1,t-1):t};
+ const tierOf=tierNow;
  if(only&&BY[only]&&top(BY[only])){for(let i=0;i<4;i++)q.push({id:only,tier:tierOf(BY[only])});return q}
  const order=shuffle(open).sort((a,b)=>(PZS().seen[a.id]?1:0)-(PZS().seen[b.id]?1:0)||peek(a.id).n-peek(b.id).n);
  for(let i=0;i<4;i++){const T=order[i%order.length];q.push({id:T.id,tier:tierOf(T)})}
@@ -22366,39 +22655,57 @@ function open(only){if(!shown()&&!only){toast(L_('조금 더 배우면 열려요
  modal(`<div class="ops pzm" data-st="pz"><div class="ops-top"><span class="ops-ic pz-ic">🧩</span><div class="ops-tt"><b><span>${esc(L_('생각 깊은 문제','Thinking puzzles'))}</span></b><small>${esc(L_('교과서 한 걸음 너머 · 선택 도전','A step beyond the textbook · optional'))}</small></div></div>
   <div class="ops-mo"><button type="button" class="ops-av" aria-label="${esc(L_('무니 말 다시 듣기','Hear Mooni again'))}">${MAV}</button><div class="ops-bub" aria-live="polite"></div></div>
   <div class="ops-host pz-host"></div></div>`,{cls:'opsm',busy:true,
-  onOpen:box=>{RUN={box,host:box.querySelector('.pz-host'),bub:box.querySelector('.ops-bub'),q:[],i:0,right:0,done:0,coins:0,xp:0,ups:[],view:null};
+  onOpen:box=>{RUN={used:new Set(),box,host:box.querySelector('.pz-host'),bub:box.querySelector('.ops-bub'),q:[],i:0,right:0,done:0,coins:0,xp:0,ups:[],view:null};
    const re=()=>{if(RUN&&RUN.line)say(RUN.line,{raw:true})};box.querySelector('.ops-av').addEventListener('click',re);RUN.bub.addEventListener('click',re);home(only)},
   onClose:()=>{if(RUN&&RUN.view)RUN.view.destroy();RUN=null;hush();save(true);if(typeof VIEW!=='undefined'&&VIEW==='home')setTimeout(()=>{if(!modalOpen())renderHome()},50)}})}
 function home(only){const r=RUN;if(!r)return;if(only){start(only);return}const open=openTypes(),locked=TYPES.length-open.length;
  r.host.innerHTML=`<div class="pz-home"><button type="button" class="btn wide pz-go">▶ ${esc(L_('4문제 풀기','Solve 4 puzzles'))}</button>
-  <p class="pz-tip">${esc(L_('한 가지만 골라서 풀 수도 있어요. 별 3개를 모으면 다음 단계가 열려요.','You can also pick one kind. Solve 3 to light a star and open the next step.'))}</p>
-  <div class="pz-types">${open.map(T=>`<button type="button" class="pz-type" data-t="${T.id}"><span class="pz-ti">${T.icon}</span><b>${esc(T2(T.name))}</b><small aria-label="${esc(L_(`${top(T)}단계`,`Step ${top(T)}`))}">${stars(T)}</small></button>`).join('')}</div>
+  <p class="pz-tip">${esc(L_('한 가지만 골라서 풀 수도 있어요. 3문제를 풀면 별이 켜지고 다음 단계가 열려요.','You can also pick one kind. Solve 3 to light a star and open the next step.'))}</p>
+  <div class="pz-types">${open.map(T=>`<button type="button" class="pz-type" data-t="${T.id}"><span class="pz-ti">${T.icon}</span><b>${esc(T2(T.name))}</b><small aria-label="${esc(L_(`${top(T)}단계까지 열림, 별 ${starsOf(T)}개`,`Step ${top(T)} open, ${starsOf(T)} star${starsOf(T)===1?'':'s'}`))}">${stars(T)}</small></button>`).join('')}</div>
   ${locked?`<p class="pz-more">🔒 ${esc(L_(`수학을 더 배우면 ${locked}가지가 더 열려요.`,`${locked} more kind${locked>1?'s':''} open as you learn more math.`))}</p>`:''}</div>`;
  r.host.querySelector('.pz-go').onclick=()=>{sfx('tap');start(null)};
  r.host.querySelectorAll('.pz-type').forEach(b=>b.onclick=()=>{sfx('tap');start(b.dataset.t)});
  moSay(L_('생각을 깊게 하는 문제예요. 천천히 풀어도 돼요. 시간 제한은 없어요.','These puzzles take deep thinking. Take your time: there is no time limit.'))}
 const T2=p=>L_(p[0],p[1]);
-function start(only){const r=RUN;if(!r)return;r.q=plan(only);r.i=0;if(!r.q.length){home();return}next()}
+function start(only){const r=RUN;if(!r)return;r.q=plan(only);r.i=0;r.used=new Set();if(!r.q.length){home();return}next()}
 function progHTML(){const r=RUN;return `<div class="dots pz-dots">${r.q.map((x,k)=>`<i class="${k<r.i?(x.ok?'g':'r'):k===r.i?'c':''}"></i>`).join('')}</div>`}
 function next(){const r=RUN;if(!r)return;if(r.view){r.view.destroy();r.view=null}if(r.i>=r.q.length){finish();return}
- const x=r.q[r.i],T=BY[x.id];if(!PZS().seen[x.id]){teach(T);return}ask(x)}
-function teach(T){const r=RUN;PZS().seen[T.id]=1;save(true);
- r.host.innerHTML=`<div class="pz-teach"><h3>${T.icon} ${esc(T2(T.name))}: ${esc(T2(T.t))}</h3><ol>${T.lines.map(l=>`<li>${esc(T2(l))}</li>`).join('')}</ol><p class="pz-ex">✏️ ${esc(T2(T.ex))}</p>
-  <button type="button" class="btn wide pz-ok">${esc(L_('알겠어요! 풀어 볼게요','Got it! Let me try'))}</button></div>`;
- r.host.querySelector('.pz-ok').onclick=()=>{sfx('tap');ask(r.q[r.i])};
- moSay(`${L_('새 문제예요! 먼저 푸는 방법을 알려 줄게요.','A new kind of puzzle! Here is a way to solve it.')} ${T2(T.t)}. ${T2(T.lines[0])}`)}
-function ask(x){const r=RUN;if(!r)return;const p=make(x.id,x.tier);if(!p){r.i++;next();return}r.p=p;
- r.host.innerHTML=`${progHTML()}<div class="pz-tag">${BY[x.id].icon} ${esc(T2(BY[x.id].name))} · ${esc(L_(`${x.tier}단계`,`Step ${x.tier}`))}</div><div class="pz-q"></div><div class="pz-nav"></div>`;
+ const x=r.q[r.i],T=BY[x.id],o=PZS();r.host.classList.remove('pz-ansd');r.host.scrollTop=0;if(!o.seen[x.id]||(x.tier===4&&!o.seen[x.id+'4'])){teach(T,x);return}ask(x)}
+// the strategy card of a kind (Step 4 has its own)
+const wayOf=x=>x.tier===4?BY[x.id].up:BY[x.id];
+const wayHTML=c=>`<h3>📖 ${esc(T2(c.t))}</h3><ol>${c.lines.map(l=>`<li>${esc(T2(l))}</li>`).join('')}</ol><p class="pz-ex">✏️ ${esc(T2(c.ex))}</p>`;
+// before the first puzzle of a kind. From Grade 4 (and on Step 4) the child chooses first: try alone, or see the way; the way
+// stays one tap away under every puzzle (ask). Younger children see the way at once
+function teach(T,x){const r=RUN,o=PZS(),c=wayOf(x);o.seen[T.id]=1;if(x.tier===4)o.seen[T.id+'4']=1;save(true);
+ const show=()=>{r.host.innerHTML=`<div class="pz-teach"><div class="pz-tag">${T.icon} ${esc(T2(T.name))}</div>${wayHTML(c)}<button type="button" class="btn wide pz-ok">${esc(L_('알겠어요! 풀어 볼게요','Got it! Let me try'))}</button></div>`;
+  r.host.querySelector('.pz-ok').onclick=()=>{sfx('tap');x.way=1;ask(x)};moSay(`${L_('새 문제예요! 먼저 푸는 방법을 알려 줄게요.','A new kind of puzzle! Here is a way to solve it.')} ${T2(c.t)}. ${T2(c.lines[0])}`)};
+ if(!(x.tier===4||here().g>=4)){show();return}
+ r.host.innerHTML=`<div class="pz-teach pz-gate"><h3>${T.icon} ${esc(T2(T.name))}${x.tier===4?` · ${esc(L_('4단계','Step 4'))}`:''}</h3><p>${esc(x.tier===4?L_('새로운 생각이 필요한 문제예요. 어떻게 시작할까요?','This step needs a new idea. How do you want to start?'):L_('새로운 종류의 문제예요. 어떻게 시작할까요?','This is a new kind of puzzle. How do you want to start?'))}</p>
+  <button type="button" class="btn wide pz-try">🤔 ${esc(L_('먼저 풀어 볼게요','Let me try first'))}</button><button type="button" class="btn ghost wide pz-way1">📖 ${esc(L_('푸는 방법 먼저 보기','Show me a way first'))}</button></div>`;
+ r.host.querySelector('.pz-try').onclick=()=>{sfx('tap');ask(x)};r.host.querySelector('.pz-way1').onclick=()=>{sfx('tap');show()};
+ moSay(L_('새로운 문제예요! 먼저 풀어 봐도 되고, 푸는 방법을 먼저 봐도 돼요.','Something new! You can try it first, or see a way to solve it first.'))}
+// no question and no picture twice in a round, nor one of the last ones of the rounds before while there are others
+const sigOf=p=>[p.q,p.vis||'',p.a.t==='c'?'':p.a.v].join('|'),visOf=p=>p.vis&&!/pz-rowt/.test(p.vis)?'v'+p.vis:'';
+const LAST=[];
+function freshPz(x){const u=RUN.used;let old=null,p=null;for(let k=0;k<80;k++){p=make(x.id,x.tier);if(!p)return null;const a=sigOf(p),b=visOf(p);if(u.has(a)||(b&&u.has(b)))continue;old=p;if(!LAST.includes(a)){break}}
+ p=old||p;const a=sigOf(p);u.add(a);if(visOf(p))u.add(visOf(p));LAST.push(a);while(LAST.length>24)LAST.shift();return p}
+function ask(x){const r=RUN;if(!r)return;const p=freshPz(x);if(!p){r.i++;next();return}r.p=p;
+ r.host.innerHTML=`${progHTML()}<div class="pz-tag">${BY[x.id].icon} ${esc(T2(BY[x.id].name))} · ${esc(L_(`${x.tier}단계`,`Step ${x.tier}`))}</div><div class="pz-q"></div><div class="pz-nav"><button type="button" class="btn ghost pz-way" aria-expanded="false">📖 ${esc(L_('푸는 방법','A way to solve it'))}</button></div><div class="pz-waybox"></div>`;r.host.scrollTop=0;
+ const wb=r.host.querySelector('.pz-way');wb.onclick=()=>{sfx('tap');way(x,wb.getAttribute('aria-expanded')!=='true')};
  r.view=mountProblem(r.host.querySelector('.pz-q'),p,{g:1,hints:()=>true,useHint:()=>true,onAnswer:(ok,secs,card,v)=>answered(x,p,ok,v)});
  moSay(x.again?L_('아까와 같은 종류예요. 이번에는 할 수 있어요!','The same kind as before. You can do it this time!'):L_('천천히 읽고 생각해 봐요. 💡 힌트를 봐도 괜찮아요.','Read it slowly and think. It’s fine to use the 💡 hint.'),false)}
-function answered(x,p,ok,v){const r=RUN;if(!r)return;const T=BY[x.id],rc=rec(x.id),was=top(T);rc.n++;x.ok=ok;r.done++;
- if(ok){rc.c[x.tier-1]=(rc.c[x.tier-1]||0)+1;r.right++;const c=pay();earn(c,{at:r.host.querySelector('.pz-q')});r.coins+=c;addXP(4);r.xp+=4;sfx('good');celebrate('stars',10)}
- else{rc.w++;addXP(1);r.xp+=1;sfx('bad');if(!x.again&&r.q.length<6)r.q.push({id:x.id,tier:x.tier,again:1})}
+function way(x,on,quiet){const r=RUN,b=r.host.querySelector('.pz-way'),w=r.host.querySelector('.pz-waybox'),c=wayOf(x);if(!w)return;w.innerHTML=on?`<div class="pz-teach">${wayHTML(c)}</div>`:'';if(b)b.setAttribute('aria-expanded',on?'true':'false');
+ if(on){x.way=1;if(quiet)return;say(speechOf(`${T2(c.t)}. ${c.lines.map(T2).join(' ')}`),{raw:true});w.scrollIntoView({block:'nearest'})}}
+function answered(x,p,ok,v){const r=RUN;if(!r)return;const T=BY[x.id],rc=rec(x.id),was=top(T);rc.n++;x.ok=ok;r.done++;rc.l=(last3(rc)+(ok?'1':'0')).slice(-3);
+ if(ok){while(rc.c.length<x.tier)rc.c.push(0);rc.c[x.tier-1]=(rc.c[x.tier-1]|0)+1;r.right++;const c=pay();earn(c,{at:r.host.querySelector('.pz-q')});r.coins+=c;addXP(4);r.xp+=4;sfx('good');celebrate('stars',10)}
+ else{rc.w++;addXP(1);r.xp+=1;sfx('bad');if(!x.again&&r.q.length<6)r.q.push({id:x.id,tier:x.tier,again:1,way:1})}
  const sid='pz-'+x.id;try{LR.ans(ok,sid,lrItem(sid,p,ok?undefined:v,ok))}catch(e){}
  try{const t=dayKey(),hh=S.hist[t]=S.hist[t]||{n:0,c:0,s:0};hh.n++;if(ok)hh.c++;S.stats.solved=(S.stats.solved||0)+1;if(ok)S.stats.correct=(S.stats.correct||0)+1;markPractice();checkAch()}catch(e){console.warn(e)}
  const up=top(T)>was;if(up)r.ups.push(`${T.icon} ${T2(T.name)} ${L_(`${top(T)}단계`,`step ${top(T)}`)}`);save(true);
- const nav=r.host.querySelector('.pz-nav');nav.innerHTML=`<button type="button" class="btn wide pz-next">${esc(L_('다음','Next'))} ▶</button>`;nav.querySelector('.pz-next').onclick=()=>{sfx('tap');r.i++;next()};
+ // the used keypad and the hint button go, and Next stays in view at the bottom; after a miss without it, the way is shown too
+ if(!ok&&!x.way)way(x,true,true);r.host.classList.add('pz-ansd');const nav=r.host.querySelector('.pz-nav');nav.innerHTML=`<button type="button" class="btn wide pz-next">${esc(L_('다음','Next'))} ▶</button>`;nav.querySelector('.pz-next').onclick=()=>{sfx('tap');r.i++;next()};
  try{nav.querySelector('.pz-next').focus({preventScroll:true})}catch(e){}
+ if(ok)r.host.scrollTop=r.host.scrollHeight;else{const e=r.host.querySelector('.qexp');if(e)e.scrollIntoView({block:'nearest'})}
  moSay(ok?(up?L_(`정답! ⭐ ${T2(T.name)}의 다음 단계가 열렸어요!`,`Right! ⭐ The next step of ${T2(T.name)} is open!`):pick([L_('정답! 깊게 생각했어요.','Right! Deep thinking.'),L_('맞았어요! 멋진 생각이에요.','Correct! Great thinking.'),L_('해냈어요!','You got it!')])):L_('괜찮아요! 풀이를 같이 봐요. 비슷한 문제가 한 번 더 나와요.','That’s okay! Look at how it works. A puzzle like it comes back once more.'))}
 function finish(){const r=RUN;if(!r)return;const o=PZS(),t=dayKey();let pearl=0;if(r.right&&o.d!==t){o.d=t;S.pearls=(S.pearls|0)+1;pearl=1}save(true);updateHud();try{LR.save()}catch(e){}
  const good=r.right>=Math.ceil(r.done*2/3);
@@ -22412,19 +22719,19 @@ function finish(){const r=RUN;if(!r)return;const o=PZS(),t=dayKey();let pearl=0;
  sfx(good?'fanfare':'good');if(good)celebrate('confetti',20)}
 
 // ---------------------------------------------------------------- the home card
-function card(){try{if(!shown())return '';const open=openTypes(),st=open.reduce((n,T)=>n+peek(T.id).c.filter(c=>c>=3).length,0);
+function card(){try{if(!shown())return '';const open=openTypes(),st=open.reduce((n,T)=>n+starsOf(T),0);
  return `<button type="button" class="xcard card pzcard" data-a="pz"><span class="xc-pic" aria-hidden="true">🧩</span><span class="xc-t"><b>${esc(L_('생각 깊은 문제','Thinking puzzles'))}</b><small>${esc(L_(`${open.length}가지 · 별 ${st}개 · 교과서 한 걸음 너머`,`${open.length} kind${open.length>1?'s':''} · ${st} star${st===1?'':'s'} · a step beyond the textbook`))}</small></span><span class="xc-go" aria-hidden="true">▶</span></button>`}catch(e){console.warn(e);return ''}}
 
 // ---------------------------------------------------------------- for the report and the worksheet
 function lrArea(){const tried=TYPES.filter(T=>top(T)>0||peek(T.id).n);if(!tried.length)return null;
  return {id:'pz',opt:1,name:['생각 깊은 문제 (선택 도전)','Thinking puzzles (optional challenge)'],icon:'🧩',school:['교과서 밖 사고력 문제 · 학년 진도와 따로','Beyond the curriculum · separate from grade progress'],
-  skills:tried.map(T=>{const r=peek(T.id),sum=r.c[0]+r.c[1]+r.c[2],k={id:'pz-'+T.id,name:T.name,st:r.c[2]>=3?2:r.n?1:0,p:r.c[2]>=3?1:Math.min(.99,(Math.min(3,r.c[0])+Math.min(3,r.c[1])+Math.min(3,r.c[2]))/9)};if(r.n){k.r=sum;k.w=r.w}k.tier=top(T);return k})}}
+  skills:tried.map(T=>{const r=peek(T.id),up=starsOf(T)>=3,sum=got(r,0)+got(r,1)+got(r,2)+got(r,3),k={id:'pz-'+T.id,name:T.name,st:up?2:r.n?1:0,p:up?1:Math.min(.99,(Math.min(3,r.c[0])+Math.min(3,r.c[1])+Math.min(3,r.c[2]))/9)};if(r.n){k.r=sum;k.w=r.w}k.tier=top(T);return k})}}
 // n puzzles for paper: each open type at its top tier (the child solves them by hand; the answer key has the worked answer)
-function paperSet(n){const open=openTypes();if(!open.length)return [];const out=[];const order=shuffle(open);for(let i=0;out.length<n&&i<n*3;i++){const T=order[i%order.length],p=make(T.id,top(T));if(p)out.push({T,p})}return out}
+function paperSet(n){const open=openTypes();if(!open.length)return [];const out=[];const order=shuffle(open);for(let i=0;out.length<n&&i<n*3;i++){const T=order[i%order.length],p=make(T.id,tierNow(T));if(p)out.push({T,p})}return out}
 // a puzzle marked on paper by a grown-up counts like one solved in the game
-function paperMark(id,tier,ok){if(!BY[id])return;const r=rec(id);r.n++;if(ok)r.c[tier-1]=(r.c[tier-1]||0)+1;else r.w++}
-const plan_=n=>{const open=openTypes();if(!open.length)return [];const order=shuffle(open),out=[];for(let i=0;i<n;i++){const T=order[i%order.length];out.push({t:T.id,tier:top(T)})}return out};
-window.PZ={card,open,TYPES,make,top,openTypes,shown,lrArea,paperSet,paperMark,plan:plan_,_solCount:solCount,_pathWays:pathWays};
+function paperMark(id,tier,ok){if(!BY[id])return;const r=rec(id);r.n++;if(ok){while(r.c.length<tier)r.c.push(0);r.c[tier-1]=(r.c[tier-1]|0)+1}else r.w++}
+const plan_=n=>{const open=openTypes();if(!open.length)return [];const order=shuffle(open),out=[];for(let i=0;i<n;i++){const T=order[i%order.length];out.push({t:T.id,tier:tierNow(T),v:2})}return out};
+window.PZ={card,open,TYPES,make,top,openTypes,shown,lrArea,starsOf,tierNow,_plan:plan,paperSet,paperMark,plan:plan_,_solCount:solCount,_pathWays:pathWays};
 })();
 // ================================================================ ⏱ Speed check (빠르기 확인) · only when a grown-up turns it on
 // Some families want fact fluency measured (Kumon style); timed tests make other children anxious. So it is off by
@@ -22893,7 +23200,7 @@ function ppPlanRetry(ids,n){if(!ids.length)return null;const plan=[];for(let k=0
 const ppFactSets=()=>typeof FLU!=='undefined'?FLU.openSets():[];
 // no question twice on a sheet: each planned problem is made once here and drawn again (z) while it repeats one already on the
 // sheet (used); after that an easier or harder level, then it is left out. The z stays in the plan, so a reprint is the same.
-const ppMake=(sp,x,i)=>{const seed=sp.seed+i*7919+(x.z||0)*104729;return x.t?ppSeeded(seed,()=>PZ.make(x.t,x.tier)):SKILL_BY[x.id]?ppSeeded(seed,()=>genSafe(SKILL_BY[x.id],x.lv)):null};
+const ppMake=(sp,x,i)=>{const seed=sp.seed+i*7919+(x.z||0)*104729;return x.t?ppSeeded(seed,()=>PZ.make(x.t,x.tier,!x.v)):SKILL_BY[x.id]?ppSeeded(seed,()=>genSafe(SKILL_BY[x.id],x.lv)):null};
 const ppKey=p=>`${MGPaper.plain(p.q,400)}|${p.vis||''}|${p.a.t==='c'?[...p.a.o].map(String).sort().join('/'):''}`.replace(/\sid="[^"]*"/g,'');
 function ppFresh(sp,ctx){const used=ctx&&ctx.used||new Set(),keep=[];
  for(const x0 of sp.plan||[]){let hit=null;for(let z=0;z<24&&!hit;z++){const x=Object.assign({},x0);if(z)x.z=z;if(z>15&&x.id)x.lv=1+(x0.lv+z)%(S.sk[x.id]&&S.sk[x.id].m?3:2);const p=ppMake(sp,x,keep.length);if(!p)break;const k=ppKey(p);if(!used.has(k)){used.add(k);hit=x}}
@@ -23124,7 +23431,7 @@ const checkOK=(g,i)=>{try{return checkList(g,i).length>=2}catch(e){return false}
 let CK=null;
 function ckProg(){const c=CK;return `<div class="dots ckdots">${c.list.map((j,k)=>`<span class="ckaq">${[0,1].map(q=>`<i class="${k<c.k||(k===c.k&&q<c.q)?'g':k===c.k&&q===c.q&&!c.stop?'c':c.stop&&k===c.k&&q===c.q?'r':''}"></i>`).join('')}</span>`).join('')}</div><span>${L(`아쿠아리움 ${Math.min(c.k+1,c.list.length)} / ${c.list.length}`,`Aquarium ${Math.min(c.k+1,c.list.length)} of ${c.list.length}`)}</span>`}
 function startCheck(g,i){audio();const list=checkList(g,i);if(list.length<2){startLesson(g,i,4,'test');return}
- CK={g,list,k:0,q:0,pass:[],stop:false,view:null,t0:now()};
+ CK={g,list,k:0,q:0,pass:[],stop:false,used:{},view:null,t0:now()};
  const st=openStage(L('학년 확인','Grade check'));st.className='stage lesson ckstage';
  st.innerHTML=`<div class="lbar"><button type="button" class="lx" data-l="quit" aria-label="${mgW('leave')}">←</button><div class="ltitle"><b>🏃 ${L('학년 확인','Grade check')}</b><small id="ckSub"></small></div>${aqbMini()}<div class="lcombo" id="lCombo"></div></div>
   <div class="lprog" id="lProg"></div><div class="lbody" id="lBody"></div>`;
@@ -23132,9 +23439,9 @@ function startCheck(g,i){audio();const list=checkList(g,i);if(list.length<2){sta
  say(L('학년 확인을 시작해요! 아쿠아리움마다 두 문제씩이에요. 둘 다 맞히면 그 아쿠아리움은 통과!','Let’s start the grade check! Two questions for each aquarium. Get both right and that aquarium is done!'),{raw:true});
  ckNext()}
 function ckNext(){const c=CK;if(!c)return;if(c.view){c.view.destroy();c.view=null}if(c.k>=c.list.length){checkEnd(true);return}
- const g=c.g,j=c.list[c.k],sk=skillOf(g,j),p=genSafe(sk,CHECK_LV[c.q]);if(!p){c.k++;c.q=0;ckNext();return}
+ const g=c.g,j=c.list[c.k],sk=skillOf(g,j),p=freshQ(sk,CHECK_LV[c.q],c.used);if(!p){c.k++;c.q=0;ckNext();return}
  c.cur={p,sk,j};$('lProg').innerHTML=ckProg();$('ckSub').textContent=`${aqDef(g,j).name} · ${sk.name}`;
- const body=$('lBody');body.onclick=null;
+ const body=$('lBody');body.onclick=null;body.scrollTop=0;
  body.innerHTML=`<div class="rvtag">${sk.icon} ${esc(aqDef(g,j).name)} · ${esc(sk.name)}</div><div id="lQ"></div><div class="mooni small" id="lMooni"></div>`;
  c.view=mountProblem($('lQ'),p,{g:ONT?Math.max(g,+sk.id[1]):g,autoRead:S.opt.readQ,hints:false,onAnswer:(ok,secs,card,v)=>ckAnswer(ok,secs,card,v)})}
 function ckAnswer(ok,secs,card,v){const c=CK;if(!c)return;const {p,sk}=c.cur;
@@ -23158,7 +23465,7 @@ function checkEnd(all){const c=CK;if(!c)return;if(c.view){c.view.destroy();c.vie
  CAME=[];if(coins)earn(coins,{pop:false});checkAch();save();if(c.pass.length)LR.save();
  // where learning goes on: the missed aquarium, else the next one this child may start (never a locked one: no preview)
  let nx=c.stop?c.list[c.k]:(()=>{const last=c.pass[c.pass.length-1];return last!=null?nextSpot(g,last):-1})();if(nx>=0&&(!skillOf(g,nx)||!aqPlay(g,nx)))nx=-1;const n=c.pass.length;
- const body=$('lBody');$('lProg').innerHTML='';$('ckSub').textContent='';
+ const body=$('lBody');body.scrollTop=0;$('lProg').innerHTML='';$('ckSub').textContent='';
  const nsk=nx>=0?skillOf(g,nx):null;
  body.innerHTML=`<div class="result ckres"><div class="big">${n?'🏃':'📚'}</div>
   <h2>${n?L(`아쿠아리움 ${n}곳 통과!`,`${n} ${n>1?'aquariums':'aquarium'} passed!`):L('여기부터 차근차근 배워요!','Let’s learn this one step by step!')}</h2>${coachLine(n?'up':'try')}
@@ -23244,7 +23551,7 @@ function run(host,ctx,demo){const lv=ctx.lv,id=ctx.level.need[ctx.level.need.len
    box.querySelector('.kt-who')?.classList.add('yum');
    if(!demo){ctx.reward({coins:1,xp:3,happy:first?1:0});
     // every task is practice for the skill (the frame already counts a first-try task at a mastered level)
-    if(ctx.learning||!first)try{quickSk(id,first)}catch(e){}}
+    if((ctx.learning||!first)&&!ctx.helped)try{quickSk(id,first)}catch(e){}}
    setTimeout(()=>{if(box.isConnected)next()},demo?900:1500);return}
   miss++;const st=demo?0:ctx.help('miss');sfx('bad');
   const [k,c]=amount(),bad=(o.n*c)%o.d!==0;
@@ -23546,7 +23853,7 @@ function run(host,ctx,demo){const id=OPS.newest(ctx.level),used=new Set(),book=[
   try{
    if(r.ok){const first=!demo&&OPS.cur&&OPS.cur.miss===0,line=T.book;sfx('good');
     // paid as soon as it is right, so closing the window during the customers' visit loses nothing
-    if(!demo){ctx.reward({coins:1,xp:3,happy:first?1:0});if(ctx.learning||!first)try{quickSk(id,first)}catch(e){}}
+    if(!demo){ctx.reward({coins:1,xp:3,happy:first?1:0});if((ctx.learning||!first)&&!ctx.helped)try{quickSk(id,first)}catch(e){}}
     ctx.say(`${pick([L2('딱 맞아요!','Exactly right!'),L2('멋진 가게예요!','What a great shop!')])} ${T.done}`);
     await open();book.push(line);ledger(`${line[0]} = <b>${money(line[1])}</b>`);sfx('coin');await ctx.wait(demo?1300:2300);next();return}
    if(demo){next();return}
@@ -24049,7 +24356,7 @@ function onCard(card,res){if(!res||!card.isConnected)return;const old=card.query
  const k=card.querySelector('.qfoot')||card,r=k.getBoundingClientRect();if(r.bottom>innerHeight)e.scrollIntoView({block:'start'})}
 function attach(L_,card,prob){if(!card||!modelOf(prob)||L_.mode!=='stage'||L_.spec.fixed)return;const foot=card.querySelector('.qfoot');if(!foot)return;
  foot.insertAdjacentHTML('afterbegin',`<button type="button" class="hintbtn wp-open" aria-label="${L2('그림으로 풀기','Solve with a picture')}">🖼️ ${L2('그림으로','Picture')}</button>`);
- foot.querySelector('.wp-open').addEventListener('click',e=>{e.stopPropagation();if(LES!==L_||card.classList.contains('ok')||card.classList.contains('no'))return;sfx('tap');open(prob,{g:L_.g,onClose:res=>{if(LES===L_&&L_.cur&&L_.cur.p===prob)onCard(card,res)}})})}
+ foot.querySelector('.wp-open').addEventListener('click',e=>{e.stopPropagation();if(LES!==L_||card.classList.contains('ok')||card.classList.contains('no'))return;sfx('tap');open(prob,{g:L_.g,onClose:res=>{if(LES===L_&&L_.cur&&L_.cur.p===prob){if(res&&res.shown)L_.cur.helped=true;onCard(card,res)}}})})}
 // after a wrong answer: the picture shows why it is this operation
 function afterMiss(L_,c,card){const prob=c.p;if(!modelOf(prob))return;const nx=card.querySelector('.qexp .next');if(!nx)return;
  nx.insertAdjacentHTML('beforebegin',`<button type="button" class="btn ghost stp-again wp-again">🖼️ ${L2('그림으로 풀어 보기','Solve it with a picture')}</button>`);
@@ -24727,10 +25034,10 @@ function missionChest(){if(S.daily.chest)return;S.daily.chest=true;const c=chest
 // first (spaced review), then the oldest
 function dailyReview(){const ids=reviewIds().sort((x,y)=>{const a=dueOf(S.sk[x]),b=dueOf(S.sk[y]);return a!==b?(a<b?-1:1):(S.sk[x].last||'')<(S.sk[y].last||'')?-1:1});if(!ids.length)return;
  // up to two kinds this child missed earlier and that are due again come first (REDO, lesson.js)
- const old=REDO.dues().slice(0,2),list=Array.from({length:5},(_,k)=>old[k]?{sk:SKILL_BY[old[k].s],x:old[k]}:{sk:SKILL_BY[ids[(k-old.length)%ids.length]]});let n=0,right=0;
+ const old=REDO.dues().slice(0,2),list=Array.from({length:5},(_,k)=>old[k]?{sk:SKILL_BY[old[k].s],x:old[k]}:{sk:SKILL_BY[ids[(k-old.length)%ids.length]]});let n=0,right=0;const used={};
  const step=()=>{if(n>=5){S.daily.review=true;S.stats.reviews++;mission('review');const p=right>=4?2:1;S.pearls+=p;const c=Math.round(right*12*Math.pow(tier(S.at.g,S.at.i),.6));earn(c,{pop:false});save();
    modal(`<div class="big">🧠</div><h2>${L(`복습 ${right}/5!`,`Review: ${right}/5!`)}</h2><div class="rew"><span>${PEARL} +${p}</span><span>${COIN} +${short(c)}</span></div><p>${right>=4?L('예전에 배운 것도 다 기억하고 있네요! 머리가 튼튼해요.','You still remember what you learned! Strong brain!'):L('조금 잊었던 것도 다시 보니 기억나죠? 복습하면 오래 기억해요.','Seeing it again brings it back. Reviewing helps you remember for a long time.')}</p>${aqbSay('review')}<button class="btn wide" data-act="close">${L('좋아요!','Great!')}</button>`);renderDailyMini();return}
-  const {sk,x:rx}=list[n],lv=rx?rx.lv:R(1,3),p=(rx&&REDO.make(sk,rx.k,lv))||genSafe(sk,lv);if(!p){n++;step();return}modal(`<h2>🧠 ${L('오늘의 복습','Daily review')} ${n+1}/5</h2><p class="muted">${sk.icon} ${esc(sk.name)}</p>${rx?`<div class="rvtag redo">🔁 ${L('전에 헷갈렸던 문제','A kind that was tricky before')}</div>`:''}<div id="rvQ"></div>`,{cls:'qmodal',closable:true,busy:true,onOpen:box=>{mountProblem(box.querySelector('#rvQ'),p,{g:+sk.id[1],autoRead:S.opt.readQ,onAnswer:(ok,secs,card,v)=>{recordAnswer(sk.id,ok,secs,true,lrItem(sk.id,p,v,ok));if(p.lr&&p.lr.k){if(ok)REDO.kept(sk.id,p.lr.k);else REDO.keep(sk.id,p.lr.k,lv)}S.stats.solved++;if(ok){S.stats.correct++;right++;sfx('good');mission('solve');markPractice()}else{S.stats.wrong++;sfx('bad')}n++;
+  const {sk,x:rx}=list[n],lv=rx?rx.lv:R(1,3),p=(rx&&REDO.make(sk,rx.k,lv))||freshQ(sk,lv,used);if(!p){n++;step();return}modal(`<h2>🧠 ${L('오늘의 복습','Daily review')} ${n+1}/5</h2><p class="muted">${sk.icon} ${esc(sk.name)}</p>${rx?`<div class="rvtag redo">🔁 ${L('전에 헷갈렸던 문제','A kind that was tricky before')}</div>`:''}<div id="rvQ"></div>`,{cls:'qmodal',closable:true,busy:true,onOpen:box=>{mountProblem(box.querySelector('#rvQ'),p,{g:+sk.id[1],autoRead:S.opt.readQ,onAnswer:(ok,secs,card,v)=>{recordAnswer(sk.id,ok,secs,true,lrItem(sk.id,p,v,ok));if(p.lr&&p.lr.k){if(ok)REDO.kept(sk.id,p.lr.k);else REDO.keep(sk.id,p.lr.k,lv)}S.stats.solved++;if(ok){S.stats.correct++;right++;sfx('good');mission('solve');markPractice()}else{S.stats.wrong++;sfx('bad')}n++;
    card.insertAdjacentHTML('beforeend',`<button class="btn wide" data-act="next">${ok?praise('right'):L('알겠어요!','Got it!')} ▶</button>`)}})},acts:{next:()=>()=>step()}})};step()}
 
 // ---------------------------------------------------------------- after a grand opening: on to the next aquarium, or graduation

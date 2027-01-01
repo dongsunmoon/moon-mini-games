@@ -652,7 +652,7 @@ function gate(cb,kind){kind=kind||'buy';if(typeof window.mgGate==='function'){wi
  w.$('.go').addEventListener('click',go);w.$('.gin').addEventListener('keydown',e=>{if(e.key==='Enter')go()})}
 function parent(ctx){if(has()&&mode!=='app'&&mode!=='test'){paywall(ctx);return}gate(ok=>{if(ok)paywall(ctx)})}
 // ---- the parent screen: what Plus opens, the store's prices, restore, refund, license code, the fine print
-const OPENS=()=>[T('수학 아쿠아리움: 1~6학년 수족관 120곳 모두','Math Aquarium: all 120 aquariums, grades 1–6'),T('코딩 섬: 파이썬 미션 84개와 보스 13명','Coding Island: all 84 Python missions and 13 bosses'),
+const OPENS=()=>[T('수학 아쿠아리움: 1~6학년 수족관 120곳 모두','Math Aquarium: all 120 aquariums, grades 1–6'),T('코딩 섬: 파이썬 미션 86개와 보스 13명','Coding Island: all 86 Python missions and 13 bosses'),
  T('꼬마 체스 기사단: 보스 8명, 연습 상대, 대국 복기, 보스 코스, 레슨 57개','Little Chess Knights: all 8 bosses, practice partners, game review, boss courses, 57 lessons'),T('과학·음악의 모든 세계와 단원, 꼬마 탐정의 모든 사건, 구슬 레이스의 모든 세계','Every science world and music unit, every detective case, every Marble Rally world'),
  T('부모 리포트 전체: 과목별 분석, 틀린 문제, 집에서 돕기, 인쇄','The full parents’ report: subjects, missed questions, home plan, printing'),T('모든 수료증','Every certificate')];
 // The child's own record on this device, first on the parent screen (parents pay for learning they can see): days and
@@ -2523,11 +2523,16 @@ function why(pos,e){
  let res=null,lost=0;pos.make(m);const r=e.reply?pos.fromUci(e.reply):null;
  if(r){
   pos.make(r);const at=r.t,fv=V(r.pr||r.p),hit=[],t0=pos.turn,ep=pos.ep;pos.turn=them;pos.ep=-1;
-  for(const x of pos.pseudo(true))if(x.f===at&&x.c&&!hit.some(h=>h.t===x.t)&&(typeOf(x.c)===K||V(x.c)>=300&&(V(x.c)>fv||!pos.attacked(x.t,me))))hit.push(x);
+  for(const x of pos.pseudo(true))if(x.f===at&&x.c&&!hit.some(h=>h.t===x.t)&&(typeOf(x.c)===K||V(x.c)>=300&&(V(x.c)>fv+50||!pos.attacked(x.t,me))))hit.push(x);
   pos.turn=t0;pos.ep=ep;const loose=pos.attacked(at,me)&&!pos.attacked(at,them)&&!pos.inCheck();pos.undo();
   if(hit.length>=2&&!loose)res={kind:'fork',d:{by:typeOf(r.pr||r.p),at:sqName(at),tg:hit.map(h=>typeOf(h.c)),sqs:hit.map(h=>sqName(h.t))}};
   else if(m.c&&r.t===m.t&&V(m.pr||m.p)>V(m.c)+50){res={kind:'trade',d:{p:typeOf(m.pr||m.p),x:typeOf(m.c),at:sqName(m.t)}};lost=V(m.pr||m.p)-V(m.c)}
-  else if(r.c&&typeOf(r.c)!==K){const free=!pos.attacked(r.t,me);if(free||V(r.p)<V(r.c)){res={kind:'hang',d:{p:typeOf(r.c),at:sqName(r.t),by:typeOf(r.p),free}};lost=free?V(r.c):V(r.c)-V(r.p)}}
+  else if(r.c&&typeOf(r.c)!==K){const free=!pos.attacked(r.t,me);
+   if(free||V(r.p)+50<V(r.c)){res={kind:'hang',d:{p:typeOf(r.c),at:sqName(r.t),by:typeOf(r.p),free}};lost=free?V(r.c):V(r.c)-V(r.p)}
+   else{ // guarded, and still lost: whoever takes back is taken too, and that costs more
+    const sw=Strong.swap(pos,r);if(sw>=200){pos.make(r);const B=pos.legal(true).filter(z=>z.t===r.t&&z.c).sort((x,y)=>V(x.p)-V(y.p)),z=B[0];
+     if(z&&B.every(x=>Strong.swap(pos,x)<0))res={kind:'hang',d:{p:typeOf(r.c),at:sqName(r.t),by:typeOf(r.p),free:false,back:typeOf(z.p)}};else if(!z)res={kind:'hang',d:{p:typeOf(r.c),at:sqName(r.t),by:typeOf(r.p),free:true}};
+     if(res)lost=sw;pos.undo()}}}
  }
  pos.undo();
  if(b&&b.c&&(!res||res.kind!=='fork')){pos.make(b);const free=!pos.legal().some(x=>x.t===b.t&&x.c),safe=free||V(b.c)>V(b.pr||b.p)+50;pos.undo();
@@ -2613,7 +2618,7 @@ const Strong=(()=>{
  function low(b,s,by){let bt=0,bs=-1;const see=(q,t)=>{if(!bt||t<bt){bt=t;bs=q}};
   const dn=by===WHITE?16:-16;for(const d of [dn-1,dn+1]){const q=s+d;if(!(q&0x88)&&b[q]===(P|by))return q}
   for(let k=0;k<8;k++){const q=s+KNIGHT[k];if(!(q&0x88)&&b[q]===(N|by))return q}
-  for(let k=0;k<8;k++){const d=KING[k];let q=s+d,n=1;while(!(q&0x88)){const p=b[q];if(p){if((p&8)===by){const t=p&7,di=(d&1)&&(d&15)!==1&&(d&15)!==15;if(t===Q||t===(di?B:R)||t===K&&n===1)see(q,t)}break}q+=d;n++}}
+  for(let k=0;k<8;k++){const d=KING[k];let q=s+d,n=1;while(!(q&0x88)){const p=b[q];if(p){if((p&8)===by){const t=p&7,di=(d&1)&&d!==1&&d!==-1;if(t===Q||t===(di?B:R)||t===K&&n===1)see(q,t)}break}q+=d;n++}}
   return bs}
  function swap(pos,m){const b=pos.b,s=m.t,ch=[],g=[m.c?SV[m.c&7]:0];let side=pos.turn^8,on=m.pr&&(m.pr&7)?SV[m.pr&7]:SV[m.p&7];if(m.pr)g[0]+=SV[m.pr&7]-100;
   const put=(q,p)=>{ch.push([q,b[q]]);b[q]=p};if(m.fl&2)put(pos.turn===WHITE?s+16:s-16,0);put(m.f,0);put(s,m.pr||m.p);
@@ -2726,8 +2731,30 @@ function matOf(pos,us){const a=pos.material();return us===WHITE?a[0]-a[1]:a[1]-a
 function boardLeft(pos){let n=0;for(let s=0;s<120;s++){if(s&8){s+=7;continue}const t=typeOf(pos.b[s]);if(t>1)n+=KV[t]}return n}
 function passed(pos,s,us,skip){const f=s&7;for(let r=s>>4;us===WHITE?r>0:r<7;){r+=us===WHITE?-1:1;for(let x=f-1;x<=f+1;x++){if(x<0||x>7)continue;const q=r*16+x;if(q!==skip&&pos.b[q]===(P|(us^8)))return false}}return true}
 function playAll(pos,list){const h=pos.hist.length;let k=0;for(const x of list){const m=pos.fromUci(typeof x==='string'?x:pos.uci(x));if(!m)break;pos.make(m);k++}return {h,k}}
-// the points once the captures that pay have been played out (both sides take only when it wins points)
-function matCalm(pos,us){let n=0;for(;n<8;n++){if(pos.inCheck())break;const g=gains(pos).sort((a,b)=>b.v-a.v)[0];if(!g)break;pos.make(g.m)}const v=matOf(pos,us);while(n--)pos.undo();return v}
+// the points once the captures are over, for side us: whoever has the move takes only when it pays and may always leave it
+function matCalm(pos,us){let n=0;const q=(a,b,d)=>{const s=matOf(pos,pos.turn);if(d>7||++n>4000||s>=b)return s;let v=s;if(v>a)a=v;
+  for(const m of pos.legal(true).filter(m=>m.c).sort((x,y)=>KV[y.c&7]*9-KV[y.p&7]-KV[x.c&7]*9+KV[x.p&7])){pos.make(m);const x=-q(-b,-a,d+1);pos.undo();if(x>v){v=x;if(v>a)a=v;if(v>=b)break}}return v};
+ const v=q(-99,99,0);return pos.turn===us?v:-v}
+// losses(moves,me): what the child really lost, counted on the board only. Captures that answer each other (one right after
+// the other, or back on the same square within two moves) belong together; a run that costs 2 points or more is one entry:
+// {i: ply of their capture, p: my move before it, net: points lost, lost: my pieces nothing of the same value came back for,
+//  b: points on the board before, e: the board after the run, q: my move right after, when I could have won points back with it}. curve: my side's score per board (reviewer); with it, a run
+// that was paid back at once in another way (a real sacrifice) is left out.
+function losses(moves,me,curve){const p=new Position(),R=[],pr={};let r=null,n=0;
+ for(;n<moves.length;n++){const m=p.fromUci(moves[n]);if(!m)break;const mine=p.turn===me;
+  if(m.c){const v=pr[m.t]!=null&&n-pr[m.t]<3?1:KV[typeOf(m.c)];
+   if(!r||!(r.z===n-1||r.sq[m.t]&&n-r.z<=4)){r={s:n,sq:{},L:[],T:[],b:matOf(p,me),i:-1};R.push(r)}
+   r.z=n;r.sq[m.t]=1;if(mine)r.T.push(v);else{r.L.push({v,t:v===1?P:typeOf(m.c)});if(r.i<0||v>r.iv){r.i=n;r.iv=v}}}
+  delete pr[m.f];if(m.pr)pr[m.t]=n;else delete pr[m.t];p.make(m);
+  if(r&&r.z===n)r.c=p.turn===me&&!mine?Math.max(0,matCalm(p,me)-matOf(p,me)):0} // what I could take back right then
+ const out=[];for(const r of R){if(r.i<0)continue;let net=r.L.reduce((a,x)=>a+x.v,0)-r.T.reduce((a,x)=>a+x,0);
+  if(r.z===n-1)net-=r.c; // the game stopped before I could take back
+  const late=r.c>1&&r.z<n-1?1:0; // not taken back: then the board after that move of mine tells
+  if(net<2||curve&&curve[r.z+1+late]>=Math.max(-850,Math.min(900,100*r.b-80)))continue;
+  let L=r.L.slice().sort((a,b)=>b.v-a.v),T=r.T.slice();L=L.filter(x=>{const k=T.indexOf(x.v);if(k<0)return true;T.splice(k,1);return false});
+  let t=T.reduce((a,x)=>a+x,0);while(L.length>1&&L[L.length-1].v<=t){t-=L[L.length-1].v;L.pop()}
+  out.push({i:r.i,p:r.s%2===(me===WHITE?0:1)?r.s:r.s-1,net,lost:L.filter((x,k)=>!k||x.v>1).map(x=>x.t),b:r.b,e:r.z+1,...(late?{q:r.z+1}:{})})}
+ return out}
 // hintFor(moves,{ms}): the hint items: the move, why, and the moves expected after it. moves = the game so far.
 function hintFor(moves,o={}){const h=Strong.history(moves);if(!h)return null;const pos=h.pos,r=Strong.think(pos,{ms:o.ms||1000,past:h.past});if(!r)return null;
  return {uci:pos.uci(r.move),line:r.pv.slice(1,4).map(m=>pos.uci(m)),why:tell(pos,r.move,r.pv.slice(1),r.score),score:r.score,depth:r.depth}}
@@ -2739,7 +2766,7 @@ function hintFor(moves,o={}){const h=Strong.history(moves);if(!h)return null;con
 // After a loss or a draw smaller drops count too: many games are lost a little at a time, and a child should learn how.
 // Result: {mist:[{ply,fen,prevFen,prev,u,best,alts,reply,drop,wd,big,bs,ps,kind,d,why,line,bline,lost,depth}] in game order,
 //  sum:{…}, curve:[my side's score per board, −9.99…9.99 pawns ×100], n, ms, v}.
-const REV_V=2,chance=x=>1/(1+Math.pow(10,-Math.max(-1500,Math.min(1500,x))/400));
+const REV_V=3,chance=x=>1/(1+Math.pow(10,-Math.max(-1500,Math.min(1500,x))/400));
 function reviewer(moves,me,o={}){
  const T0=Date.now(),ms=o.ms||9000,pos=new Position(),fens=[pos.fen()],past=[],P=[],ok=[];const lostGame=o.res==='lose'||o.res==='draw';
  for(let i=0;i<moves.length;i++){const m=pos.fromUci(moves[i]);if(!m)break;ok.push(moves[i]);if(pos.turn===me&&i>0&&pos.legal().length>1)P.push({i,u:moves[i]});pos.make(m);fens.push(pos.fen())}
@@ -2747,29 +2774,36 @@ function reviewer(moves,me,o={}){
  const cut=x=>x>MATE-200?2000:x<-(MATE-200)?-2000:Math.max(-1900,Math.min(1900,x)),left=f=>Math.max(0,ms*f-(Date.now()-T0));
  // a slip in a game that is already lost explains little: it counts for less
  const drop=(b,p)=>(chance(cut(b))-chance(cut(p)))*(cut(b)<-420&&p>-(MATE-200)?.3:1);
- let k=n,stage=1,C=[];const mist=[];Strong.clear();
+ let k=n,stage=1,C=[],EV=[];const mist=[],soft=e=>e.kind==='better'||e.kind==='hang'&&e.d.p===1&&!e.ev;Strong.clear();
  const look=(i,t,mg)=>{const p=new Position(fens[i]);if(!p.legal().length)return {end:p.inCheck()?-MATE:0,p};const r=Strong.think(p,{ms:t,margin:mg||0,full:true,depth:o.depth||(mg?12:8)});return {r,p}};
  function step(){
   // the last board first: what happened later in the game is then already known to the earlier boards
   if(stage===1){const x=look(k,Math.max(12,Math.min(o.per||110,left(.62)/(k+1)))*(k===n?4:1)),s=x.r?x.r.score:x.end,mine=x.p.turn===me;val[k]=mine?s:-s;if(x.r)bst[k]=x.p.uci(x.r.move);
    if(--k<0){for(const e of P){e.bs=val[e.i];e.ps=val[e.i+1];if(bst[e.i]===e.u)e.ps=Math.max(e.ps,e.bs);e.w=drop(e.bs,e.ps);if(e.bs>MATE-200&&e.ps<=MATE-200)e.w=Math.max(e.w,.12)}
-    C=P.filter(e=>e.w>=(lostGame?.045:.12)).sort((a,b)=>b.w-a.w).slice(0,lostGame?7:5);k=0;stage=C.length?2:4}return false}
+    C=P.filter(e=>e.w>=(lostGame?.045:.12)).sort((a,b)=>b.w-a.w).slice(0,lostGame?7:5);
+    // every real loss of a piece (3 points or more) points at my move that cost it, also in a game that stood badly: of my last
+    // moves before it the one that gave up the most, as long as a better move was there
+    EV=losses(ok,me,val);for(const v of EV){if(v.net<3)continue;const raw=e=>cut(e.bs)-cut(e.ps),A=P.filter(e=>e.i<=(v.q||v.p)&&e.i>=v.p-4&&raw(e)>=100&&cut(e.bs)>-1500),top=Math.max(0,...A.map(raw)),e=A.find(e=>e.i===v.p&&raw(e)>=250)||A.filter(e=>raw(e)>=top*.6).pop();
+     if(e&&(!e.ev||e.ev.net<v.net)){e.ev={i:v.i,p:v.p,net:v.net,lost:v.lost};if(!C.includes(e))C.push(e)}}
+    k=0;stage=C.length?2:4}return false}
   if(stage===2){const e=C[k],t=Math.max(40,Math.min(450,left(.97)/(C.length-k)/2)),a=look(e.i,t,o.margin||40),q=a.p,b=look(e.i+1,t),L=a.r.list,s2=b.r?-b.r.score:-b.end;
    const own=L.find(x=>q.uci(x.m)===e.u);let bs=L[0].s,ps=s2;if(own&&L[0]===own)ps=bs;ps=Math.min(ps,bs);
    e.bs=bs;e.ps=ps;e.best=q.uci(L[0].m);e.drop=cut(bs)-cut(ps);e.w=drop(bs,ps);if(bs>MATE-200&&ps<=MATE-200)e.w=Math.max(e.w,.12);e.depth=a.r.depth;val[e.i]=bs;val[e.i+1]=ps;
    e.alts=L.filter(x=>x.x&&x!==own&&x!==L[0]&&cut(x.s)>=cut(bs)-(o.margin||40)).map(x=>q.uci(x.m)).slice(0,8);
-   if(e.best!==e.u&&e.w>=(lostGame?.05:.17)||e.best!==e.u&&bs>MATE-200&&ps<=MATE-200){
+   if(e.best!==e.u&&(e.w>=(lostGame?.05:.17)||e.ev&&e.drop>=100&&cut(bs)>-1500)||e.best!==e.u&&bs>MATE-200&&ps<=MATE-200){
     const pv=b.r?b.r.pv.map(m=>q.uci(m)):[];e.reply=pv[0]||null;e.line=pv.slice(0,5);e.bline=L[0].pv.slice(1,4).map(m=>q.uci(m));e.big=e.w>=.17;
     e.why=tell(q,q.fromUci(e.best),L[0].pv.slice(1),bs);Object.assign(e,why(q,e));
-    // what the expected moves cost, once the captures are over
-    const m0=matCalm(q,me),h=playAll(q,[e.u].concat(pv.slice(0,5)));const m1=matCalm(q,me);while(q.hist.length>h.h)q.undo();if(e.reply){const x=playAll(q,[e.u]),rm=q.fromUci(e.reply);e.rw=rm?tell(q,rm,b.r.pv.slice(1),b.r.score):[];while(q.hist.length>x.h)q.undo()}
-    e.lost=ps<-(MATE-200)?0:Math.max(0,m0-m1);
+    // what the expected moves cost, once the captures are over: the smaller of two counts of the board before (as it stands, and
+    // with my own captures), and only when the score of the board agrees with that many points
+    const m0=Math.min(matOf(q,me),matCalm(q,me)),h=playAll(q,[e.u].concat(pv.slice(0,5)));const m1=matCalm(q,me);while(q.hist.length>h.h)q.undo();if(e.reply){const x=playAll(q,[e.u]),rm=q.fromUci(e.reply);e.rw=rm?tell(q,rm,b.r.pv.slice(1),b.r.score):[];while(q.hist.length>x.h)q.undo()}
+    e.lost=ps<-(MATE-200)?0:Math.max(0,m0-m1);if(100*e.lost>e.drop+50||ps>100*(m0-e.lost)+100||Math.abs(bs)>900)e.lost=0;
     mist.push(e)}
-   if(++k>=C.length){k=0;C=mist.filter(x=>x.kind==='better'&&x.w<.2);stage=C.length?3:4}return false}
+   if(++k>=C.length){k=0;C=mist.filter(soft);stage=C.length?3:4}return false}
   // a small difference with nothing to point at is checked once more: both moves are played and looked at for the same time
-  if(stage===3){const e=C[k],after=u=>{const p=new Position(fens[e.i]);p.make(p.fromUci(u));if(!p.legal().length)return p.inCheck()?MATE:0;return -Strong.think(p,{ms:ms*.035}).score},b=after(e.best),q=after(e.u);
-   e.w2=drop(b,q);if(++k>=C.length)stage=4;return false}
+  if(stage===3){const e=C[k],after=u=>{const p=new Position(fens[e.i]);p.make(p.fromUci(u));if(!p.legal().length)return p.inCheck()?MATE:0;return -Strong.think(p,{ms:ms*Math.min(.035,.08/C.length)}).score},b=after(e.best),q=after(e.u);
+   e.w2=drop(b,q);e.c2=cut(b)-cut(q);if(e.w2<.17||!e.lost)e.big=false;if(++k>=C.length)stage=4;return false}
   return true}
+ // a loose pawn is a fact, but often not worth a page: it needs the second look as well
  // a good move for the words of the review: at most half a pawn (50) worse than the best one the searcher found
  // (its quick look can be half a pawn off, so the words promise only one pawn). A checkmate that
  // was let go, or one that was allowed, is never good, however the game stood.
@@ -2777,19 +2811,21 @@ function reviewer(moves,me,o={}){
  // facts about the whole game, each one counted on the board, never guessed
  function sum(){const p=new Position(),us=me,S={ph:[0,0,0],small:0,big:0,good:0,near:0,my:0,dev:0,castled:0,queen:0,topAt:-1,top:0,turn:-1,home:1,devAt:0};let my=0;const out={},home=us===WHITE?[113,118,114,117]:[1,6,2,5];
   for(const e of P){const ph=e.i<20?0:-1;e.ph=ph}
-  for(let i=0;i<n;i++){const m=p.fromUci(ok[i]);if(p.turn===us){my++;const e=P.find(x=>x.i===i);if(e){if(e.ph<0)e.ph=boardLeft(p)<=26?2:1;S.ph[e.ph]+=Math.max(0,e.w);if(e.w>=.17)S.big++;else if(e.w>=.05)S.small++;if(e.w<.02||e.u===bst[e.i])S.good++;if(e.u===bst[e.i]||close(e))S.near++}
+  for(let i=0;i<n;i++){const m=p.fromUci(ok[i]);if(p.turn===us){my++;const e=P.find(x=>x.i===i);if(e){e.can=!m.c&&gains(p).some(x=>x.v>=300);if(e.ph<0)e.ph=boardLeft(p)<=26?2:1;S.ph[e.ph]+=Math.max(0,e.w);if(e.w>=.17)S.big++;else if(e.w>=.05)S.small++;if(e.w<.02||e.u===bst[e.i])S.good++;if(e.u===bst[e.i]||close(e))S.near++}
     if(m.fl&4)S.castled=my;if(typeOf(m.p)===Q&&my<=10)S.queen++;if(home.includes(m.f)&&(typeOf(m.p)===N||typeOf(m.p)===B))out[m.f]=1}
    p.make(m);if(p.turn!==us&&my===10&&!S.devAt){S.devAt=10;S.dev=Object.keys(out).length}}
   if(!S.devAt)S.dev=Object.keys(out).length;S.my=my;
   const kf=p.ks[us>>3]&7;S.home=kf>=2&&kf<=5&&(us===WHITE?p.ks[0]>>4===7:p.ks[1]>>4===0)?1:0;
   for(let i=1;i<=n;i++){const v=cut(val[i]);if(v>S.top){S.top=Math.round(v);S.topAt=i}}
   // the board after which I was never close to even again
-  let i=n;while(i>0&&cut(val[i])<-120)i--;S.turn=i<n?i:-1;S.end=Math.round(cut(val[n]));S.mat=matOf(p,us);S.ph=S.ph.map(x=>Math.round(x*100));return S}
+  let i=n;while(i>0&&cut(val[i])<-120)i--;S.turn=i<n?i:-1;S.end=Math.round(cut(val[n]));S.miss=P.filter(e=>e.bs>MATE-200&&e.ps<=MATE-200||e.can&&cut(e.bs)-cut(e.ps)>=200).length;S.mat=matOf(p,us);S.ph=S.ph.map(x=>Math.round(x*100));return S}
  // "there was a better move" with nothing to point at is said only when the difference is big or was still there
  // at the second look; a lost game keeps at least one moment. L: biggest first
- function sure(L){const ok=L.filter(e=>e.kind!=='better'||e.w>=.2||(e.w>=.1&&e.w2>=.045));if(lostGame&&!ok.length&&L[0])ok.push(L.slice().sort((a,b)=>(b.w2||0)-(a.w2||0))[0]);return ok}
- function result(){const max=lostGame?4:3;return {v:REV_V,n:P.length,ms:Date.now()-T0,curve:val.map(x=>Math.round(Math.max(-999,Math.min(999,cut(x))))),sum:n?sum():null,mist:sure(mist.sort((a,b)=>b.w-a.w)).slice(0,max).sort((a,b)=>a.i-b.i).map(e=>({ply:e.i,fen:fens[e.i],prevFen:fens[e.i-1],prev:ok[e.i-1],
-  u:e.u,best:e.best,alts:e.alts||[],reply:e.reply,drop:e.drop,wd:+e.w.toFixed(2),big:e.big?1:0,bs:e.bs,ps:e.ps,kind:e.kind,d:e.d,why:e.why,rw:e.rw||[],line:e.line,bline:e.bline,lost:e.lost,depth:e.depth}))}}
+ function sure(L){const ok=L.filter(e=>!soft(e)||e.ev&&e.c2>=(e.i>=e.ev.p?100:250)||e.w>=.1&&e.w2>=Math.max(.045,e.w*.35));if(lostGame&&!ok.length){const e=L.slice().sort((a,b)=>(b.w2||0)-(a.w2||0))[0];if(e&&e.w2>=.03)ok.push(e)}return ok}
+ function result(){let L=sure(mist.sort((a,b)=>b.w-a.w));const big=e=>e.ev&&e.ev.lost.some(t=>t>=R),max=Math.min(5,Math.max(lostGame?4:3,L.filter(big).length+1));
+  const vague=e=>e.kind==='better'&&!e.ev&&!e.lost,K=L.filter(e=>!vague(e));L=K.concat(L.filter(vague).sort((a,b)=>(b.w2||0)-(a.w2||0)).slice(0,Math.max(0,(lostGame?2:1)-K.length))).sort((a,b)=>b.w-a.w);
+  if(L.length>max){const H=L.filter(big).sort((a,b)=>b.ev.net-a.ev.net).slice(0,max-1);L=H.concat(L.filter(e=>!H.includes(e))).slice(0,max)}return {v:REV_V,n:P.length,ms:Date.now()-T0,curve:val.map(x=>Math.round(Math.max(-999,Math.min(999,cut(x))))),sum:n?sum():null,mist:L.sort((a,b)=>a.i-b.i).map(e=>({ply:e.i,fen:fens[e.i],prevFen:fens[e.i-1],prev:ok[e.i-1],
+  u:e.u,best:e.best,alts:e.alts||[],reply:e.reply,drop:e.drop,wd:+e.w.toFixed(2),big:e.big?1:0,bs:e.bs,ps:e.ps,kind:e.kind,d:e.d,why:e.why,rw:e.rw||[],line:e.line,bline:e.bline,lost:e.lost,ev:e.ev,depth:e.depth}))}}
  return {step,result,get prog(){return stage===1?(1-k/Math.max(1,n))*.62:stage===2?.62+k/C.length*.28:stage===3?.9+k/C.length*.1:1},run(){while(!step());return result()}};
 }
 // one board, one try (2026-12-27): for "find it yourself" in the review and the check before a move in a game with the coach.
@@ -2803,7 +2839,7 @@ function tryMove(fen,u,o={}){const pos=new Position(fen),m=pos.fromUci(u);if(!m)
  const e={u,ps:Math.min(ps,Math.max(b.bs,ps)),bs:Math.max(b.bs,ps),best:b.best,reply,rw};e.wd=Math.max(0,chance(cutS(e.bs))-chance(cutS(ps)));
  Object.assign(e,u===e.best?{kind:null,d:{}}:why(pos,e));return e}
 
-return {Position,START_FEN,sqName,sqOf,typeOf,colorOf,WHITE,BLACK,P,N,B,R,Q,K,LETTER,bestMove,evaluate,MATE,judge,reviewer,botStyle,Strong,tell,hintFor,REV_V,rateBoard,tryMove};
+return {Position,START_FEN,sqName,sqOf,typeOf,colorOf,WHITE,BLACK,P,N,B,R,Q,K,LETTER,bestMove,evaluate,MATE,judge,reviewer,losses,matCalm,botStyle,Strong,tell,hintFor,REV_V,rateBoard,tryMove};
 })();
 /*ENGINE-END*/
 </script>
@@ -7435,6 +7471,17 @@ const S={
  // knights and bishops still on their first squares (in a game)
  home(pos){const me=pos.turn;if(pos.full>12)return null;const r=me?0:112,hs=[[1,2],[6,2],[2,3],[5,3]].filter(([c,t])=>pos.b[r+c]===(t|me)).map(([c])=>r+c);if(hs.length<2)return null;
   return {k:'home',t:[`아직 집에 있는 나이트와 비숍이 ${hs.length}개예요. 꺼내 주면 힘이 세져요.`,`${hs.length} of your knights and bishops are still at home. Bring them out to help!`],a:[],q:hs.map(s=>[s,'b']),d:{hs}}},
+ // (in a game) a piece of mine was just taken: that comes first
+ took(pos){const h=pos.hist[pos.hist.length-1],m=h&&h[0];if(!m||!m.c||V[T(m.c)]<3)return null;const p=T(m.pr||m.p),x=m.t;
+  return {k:'took',t:[`방금 상대 ${J(p,'이','가')} ${N(x)} 칸에서 내 ${J(T(m.c),'을','를')} 잡았어요. 무엇이 달라졌나요?`,`Their ${EN[p]} just took your ${EN[T(m.c)]} on ${N(x)}. What is different now?`],a:[[m.f,x,'od']],q:[],d:{c:T(m.c),at:x}}},
+ // (in a game) the capture that wins the most points, two or more, also of a guarded piece; the moves ahead have to agree
+ win(pos){const L=pos.legal(true).filter(m=>m.c&&!(m.fl&2)&&!m.pr).map(m=>[gain(pos,m),m]).filter(e=>e[0]>=2).sort((u,v)=>v[0]-u[0]||V[T(u[1].p)]-V[T(v[1].p)]).slice(0,3);
+  const say=(m,g,back,ok)=>{const p=T(m.p),x=T(m.c);return {k:'win',t:[`내 ${J(p,'이','가')} ${N(m.t)} 칸의 상대 ${J(x,'을','를')} 잡을 수 있어요. ${!ok?'상대의 답도 생각해 봐요.':back?'되잡혀도 이득이에요!':'되잡히지 않아요!'}`,`Your ${EN[p]} can take their ${EN[x]} on ${N(m.t)}. ${!ok?'Think about their answer too.':back?'Even if they take back, you win points!':'They can’t take back!'}`],a:[[m.f,m.t,'g']],q:[[m.t,'r']],d:{m:mv(m),g,back,ok}}};let may=null,top=null;
+  for(const [g,m] of L){if(loose(pos,m.t,pos.turn^8))return null;const A=ahead(pos,m),back=after(pos,m,()=>pos.legal(true).some(r=>r.t===m.t));if(A.mate)continue;
+   if(A.g>=1&&!A.down&&A.s>=100*A.d0+50)return say(m,g,back,1);
+   // it takes, but the answer wins something too: shown without a promise, and only when it is about as good as the best move
+   if(!may){if(top==null){Chess.Strong.clear();top=Chess.Strong.think(pos,{nodes:LOOK_N,ms:1500}).score}if(A.s>=top-60)may=say(m,g,back,0)}}
+  return may},
  // (in a game) a piece I can take that nobody guards
  free(pos){const them=pos.turn^8,c=pos.legal(true).filter(m=>m.c&&!(m.fl&2)&&loose(pos,m.t,them)&&after(pos,m,()=>!pos.legal(true).some(r=>r.t===m.t))).sort((a,b)=>V[T(b.c)]-V[T(a.c)])[0];if(!c)return null;const g=T(c.c);
   return {k:'free',t:[`${N(c.t)} 칸의 상대 ${J(g,'을','를')} 지키는 기물이 없어요. 내가 잡을 수 있어요!`,`Nobody guards their ${EN[g]} on ${N(c.t)}, and you can take it!`],a:[],q:[[c.t,'r']],d:{at:c.t}}},
@@ -7477,20 +7524,30 @@ function steps(pos,ln,th){const ans=pos.fromUci(ln[0]);if(!ans)return [];const s
  if(out.length<3)add(S.threat(pos));if(out.length<3&&!list(pos,0,(s,q)=>T(q)>1&&T(q)<6).length&&!list(pos,8,(s,q)=>T(q)>1&&T(q)<6).length)add(S.pawns(pos,true));
  pushLast(two(pos,ans));return trim(out,MAX)}
 function trim(o,n){while(o.length>n){let i=o.findIndex(s=>s.plain);if(i<0)i=o.findIndex(s=>s.k==='last');if(i<0)i=o.findIndex(s=>!['fail','checks','mate1'].includes(s.k));if(i<0||i===o.length-1)i=o.length-2;o.splice(i,1)}return o}
+// in a game the steps that matter most stay: what was taken, the check, what I can win and what they threaten
+function trimG(o,n){for(const k of ['pin','home','last','badcap','pawns','flee','checks','free'])while(o.length>n){const i=o.findIndex(s=>s.k===k);if(i<0)break;o.splice(i,1)}return trim(o,n)}
 // game(pos): the steps in a game against the computer: no answer is known, so only what is true on this board
-function game(pos){const mm=pos.legal().find(m=>isMate(pos,m)&&!m.pr)||pos.legal().find(m=>isMate(pos,m));
- if(mm){const o=steps(pos,[pos.uci(mm)],'m1').filter(s=>s.k!=='last');o.unshift({k:'mate1',t:['지금 한 수 만에 체크메이트할 수 있어요!','You can checkmate in one move right now!'],a:[],q:[[pos.ks[(pos.turn^8)>>3],'r']],d:{}});return trim(o,5)}
- const L=S.last(pos,null),th=S.threat(pos),few=list(pos,0,()=>1).length+list(pos,8,()=>1).length<8; // near the end of a game: the enemy king's squares and the pawns
- const o=[S.incheck(pos)||(L&&th&&L.d.w==='hit'&&L.d.at===th.d.m.t?null:L),th,few?S.flee(pos):null,few?S.pawns(pos,true)||S.pawns(pos,false):null,S.free(pos),S.badcap(pos,null),S.pin(pos,null)].filter(Boolean),h=S.home(pos);if(h&&o.length<4)o.push(h);
+function game(pos){const mm=pos.legal().find(m=>isMate(pos,m)&&!m.pr)||pos.legal().find(m=>isMate(pos,m)),K=S.took(pos);
+ if(mm){const o=steps(pos,[pos.uci(mm)],'m1').filter(s=>s.k!=='last');o.unshift({k:'mate1',t:['지금 한 수 만에 체크메이트할 수 있어요!','You can checkmate in one move right now!'],a:[],q:[[pos.ks[(pos.turn^8)>>3],'r']],d:{}});if(!K)return trim(o,5);for(const k of ['flee','checks'])if(o.length>4){const i=o.findIndex(s=>s.k===k);if(i>0)o.splice(i,1)}trim(o,4).unshift(K);return o}
+ const L=K?null:S.last(pos,null),th=S.threat(pos),few=list(pos,0,()=>1).length+list(pos,8,()=>1).length<8; // near the end of a game: the enemy king's squares and the pawns
+ const o=[K,S.incheck(pos)||(L&&th&&L.d.w==='hit'&&L.d.at===th.d.m.t?null:L),S.win(pos)||S.free(pos),th,few?S.flee(pos):null,few?S.pawns(pos,true)||S.pawns(pos,false):null,S.badcap(pos,null),S.pin(pos,null)].filter(Boolean),h=S.home(pos);if(h&&o.length<4)o.push(h);
  if(o.length<3){const ch=checks(pos);if(ch.length)o.push(S.checks(pos,ch))}
- o.push({k:'ask',t:['이제 골라 봐요. 두기 전에 물어봐요. “내가 가는 칸을 상대가 공격하나요?”','Now choose. Before you move, ask: “Do they attack the square I am going to?”'],a:[],q:[],d:{}});return trim(o,5)}
+ o.push({k:'ask',t:['이제 골라 봐요. 두기 전에 물어봐요. “내가 가는 칸을 상대가 공격하나요?”','Now choose. Before you move, ask: “Do they attack the square I am going to?”'],a:[],q:[],d:{}});return trimG(o,5)}
 
-// their last move took a big piece of mine: how the exchange stands (points on the board before my own last move and now, and
+// their last move took a piece of mine: how the exchange stands (points on the board before my own last move and now, and
 // what taking back on that square would bring). A trade is called a trade, and nothing is asked that the board does not offer.
-function took(pos,who){const H=pos.hist,h=H[H.length-1];if(!h||!h[0].c||T(h[0].c)<4)return null;const r=h[0],me=pos.turn,x=T(r.c),my=H.length>1?H[H.length-2][0]:null,had=my?V[T(my.c)]+(my.pr?V[T(my.pr)]-1:0):0,net=had-V[x]-(r.pr?V[T(r.pr)]-1:0),back=see(pos,r.t),d={net,back,x};
+// A knight or a bishop is spoken of only when it is really lost. goal: 1 = tie it to the question before a move, 2 = that is the goal of this game
+function took(pos,who,goal){const H=pos.hist,h=H[H.length-1];if(!h||!h[0].c||T(h[0].c)<2)return null;const r=h[0],me=pos.turn,x=T(r.c),my=H.length>1?H[H.length-2][0]:null;let had=my?V[T(my.c)]+(my.pr?V[T(my.pr)]-1:0):0;
+ if(!had&&H.length>3){const z=H[H.length-4][0];if(z.c&&z.t===r.t&&!H[H.length-3][0].c)had=V[T(z.c)]+(z.pr?V[T(z.pr)]-1:0)} // taken back one move later
+ const net=had-V[x]-(r.pr?V[T(r.pr)]-1:0),back=see(pos,r.t),d={net,back,x};
  const ko=`${who[0]}${bat(who[0])?'이':'가'} 내 ${J(x,'을','를')} 잡았어요.`,en=`${who[1]} took your ${EN[x]}.`;
+ if(x<4&&(back>0||net>-3||!goal))return null;
  if(back>0)return {k:'back',t:[ko+' 나도 되잡을 수 있어요!',en+' You can take back!'],d};
- if(my&&my.c&&net>=0)return {k:'swap',t:[net===0?'서로 같은 점수의 기물을 바꿨어요.':'서로 기물을 바꿨어요. 내가 점수를 더 얻었어요!',net===0?'You traded pieces of the same points.':'You traded pieces, and you won more points!'],d};
+ if(had&&net>=0)return {k:'swap',t:[net===0?'서로 같은 점수의 기물을 바꿨어요.':'서로 기물을 바꿨어요. 내가 점수를 더 얻었어요!',net===0?'You traded pieces of the same points.':'You traded pieces, and you won more points!'],d};
+ const bk=()=>Math.max(0,...pos.legal(true).filter(m=>m.c&&!(m.fl&2)).map(m=>gain(pos,m))); // what I can win elsewhere right now
+ if(goal&&net<=-3&&bk()+net<=-2){const here=my&&my.t===r.t,q=here?['두기 전에 “여기 두면 잡히나?” 하고 물어봐요.','“Can it be taken there?”']:['두기 전에 “잡힐 기물이 있나?” 하고 둘러봐요.','“Is a piece of mine in danger?”'];
+  return {k:'lost',t:goal>1?[`${J(x,'이','가')} 잡혔어요. 괜찮아요! 이번 판 목표 기억나요? ${q[0]}`,`They took your ${EN[x]}. That’s okay! Remember your goal! ${q[1]}`]:[`앗, ${J(x,'이','가')} 잡혔어요. 괜찮아요! ${q[0]}`,`They took your ${EN[x]}. That’s okay! Before a move, ask ${q[1]}`],d:{...d,goal,here}}}
+ if(x<4)return null;
  return {k:'lost',t:['앗, '+ko+' 괜찮아요. 남은 기물을 잘 살펴봐요.','Oh no, '+en+' That’s okay. Look carefully at the pieces you have left.'],d}}
 // ---- how a try really goes on: the strong searcher looks a few moves ahead, always over the same number of boards, so every
 // device says the same. r: their best answer; s: how good my side stands then (centipawns); g: my points at the calm end of the
@@ -7936,7 +7993,7 @@ function startBattle(bi,me,{boss=null,resume=null,ready=false,taught=false,back=
  if(!resume&&!ready&&!young&&!place){chBefore(BATTLE_LS,n=>startBattle(bi,me,{boss,ready:true,taught:n>0,back,goal}));return}
  const bot=botOf(bi),pos=new Position(),hb=!resume&&!bot.bud&&!place&&!redo&&!coach?habitOf(S.games):null;
  setupGame('battle');PZ=null;DR=null;
- BT={bi,bot,me,boss,moves:[],sans:[],keys:{},over:false,thinking:false,taught,spar:!!bot.spar,back,young,place:!!place,goal:goal&&CROWN_KEYS.includes(goal)&&crownKind(bot.id,goal)?goal:null,help:help&&typeof help==='object'?{...help}:{},redo,co:coach?{stop:0,fix:0,asks:0,at:-1,...(typeof coach==='object'?coach:{})}:null,moon:moon|0,hints:Array.isArray(hints)?hints.slice():[]};
+ BT={bi,bot,me,boss,moves:[],sans:[],keys:{},over:false,thinking:false,taught,spar:!!bot.spar,back,young,place:!!place,goal:goal&&CROWN_KEYS.includes(goal)&&crownKind(bot.id,goal)?goal:null,help:help&&typeof help==='object'?{...help}:{},redo,co:coach?{stop:0,fix:0,asks:0,at:-1,...(typeof coach==='object'?coach:{})}:null,moon:moon|0,hints:Array.isArray(hints)?hints.slice():[],gaim:hb?hb.h.id:null};
  if(resume)for(const u of resume){const m=pos.fromUci(u);if(!m)break;BT.sans.push(pos.san(m));pos.make(m);BT.moves.push(u);const k=pos.key();BT.keys[k]=(BT.keys[k]||0)+1}
  BD.side=me;BD.onMove=battleMove;BD.interactive=false;boardSet(pos,me===BLACK);
  if(BT.goal&&crownNow(BT).st==='done')BT.crSaid=true; // a continued game whose goal was already reached: said before
@@ -7981,7 +8038,19 @@ function renderBattle(){
 }
 // a line about one board (a check, a taken piece, a hint) must not stay for the moves after it: when the child moves and nothing
 // new is said, the bubble goes back, without a sound, to what is true all game long (the goal or the tip of this game).
-function lineRest(o,n){setTimeout(()=>{if(SAYN!==n||LOOK||(BT!==o&&DR!==o)||o.over||o.yt||o.co&&o.co.ask)return;const el=$('coachLine');if(el)el.textContent=o.line||L('두기 전에 체크, 잡기, 공격을 차례로 살펴봐요.','Before you move, look for checks, captures and threats.')},0)}
+function lineRest(o,n){setTimeout(()=>{if(SAYN!==n||LOOK||(BT!==o&&DR!==o)||o.over||o.yt||o.co&&o.co.ask)return;const el=$('coachLine'),b=o===BT&&!o.place?phaseLine(BD.pos,o.me):null;
+ if(el)el.textContent=b&&b.end&&!o.goal&&!o.bot.bud&&!o.co?tx(b.t):o.line||(b?tx(b.t):L('두기 전에 체크, 잡기, 공격을 차례로 살펴봐요.','Before you move, look for checks, captures and threats.'))},0)}
+// what to think of now: pieces at home and the king at the start, later checks and captures, and near the end the rule the
+// endgame lessons teach for exactly these pieces (their own words: CH_LS). Said quietly, in the bubble only.
+function phaseLine(pos,me){const A=[0,0,0,0,0,0,0],B=[0,0,0,0,0,0,0];for(let s=0;s<120;s++){if(s&8){s+=7;continue}const p=pos.b[s];if(p)(colorOf(p)===me?A:B)[typeOf(p)]++}
+ const big=c=>3*(c[2]+c[3])+5*c[4]+9*c[5],lone=c=>!big(c)&&!c[1],key=(id,i)=>({end:1,id:id+i,t:CH_LS[id].key[i]}),k=pos.ks[me>>3],o=pos.ks[(me^8)>>3],dr=Math.abs((k>>4)-(o>>4)),dc=Math.abs((k&7)-(o&7)),edge=(o>>4)%7===0||(o&7)%7===0;
+ if(lone(B)){if(A[4]+A[5]>1)return key('twoRooks',0);if(A[5])return key('kqk',edge?1:0);if(A[1])return key('promo',0);if(A[4])return key('krk',dr+dc===2&&dr*dc===0?1:edge&&Math.max(dr,dc)<=3?2:0)}
+ if(lone(A))return {end:1,id:'lone',t:['내 킹만 남았어요. 체크가 아닌데 둘 수 있는 수가 없으면 비겨요.','Only your king is left. If you are not in check and have no move at all, it is a draw.']};
+ if(!B[5]&&big(B)<=8&&big(A)+big(B)<=26)return !big(A)&&!big(B)?key('opposition',0):key('activity',2);
+ const r=me?0:112,home=[[1,2],[6,2],[2,3],[5,3]].filter(([c,t])=>pos.b[r+c]===(t|me)).length;
+ if(pos.full<=12&&home>1)return {id:'home',t:['아직 집에 있는 나이트와 비숍을 꺼내요.','Bring out the knights and bishops that are still at home.']};
+ if(pos.full<=15&&pos.castle&(me?12:3))return {id:'castle',t:CH_LS.castleEarly.key[0]};
+ return {id:'mid',t:['두기 전에 체크, 잡기, 공격을 차례로 살펴봐요.','Before you move, look for checks, captures and threats.']}}
 function battleMove(m){if(!BT||BT.over||BT.thinking||BD.pos.turn!==BT.me)return;if(BT.co){coMove(m);return}const yk=ytKind(m),tk=trickPre(m);battleSp(m);applyBattleMove(m);trickSaw(tk);ytDone(yk);if(!BT.over){if(!crownSaw()&&!yk)petSaw(m);botThink()}} // (chess-flow: trickSaw keeps my tricks; r10: ytDone praises a way out of check taught in the game)
 function applyBattleMove(m,pre){ // pre: the move already stands on the board (a game with the coach)
  if(BT&&colorOf(m.p)===BT.me)lineRest(BT,SAYN);
@@ -7997,11 +8066,13 @@ function botThink(){
   if(BT!==bt||bt.over)return;
   const mv=u&&BD.pos.fromUci(u);bt.thinking=false;
   if(!mv){checkBattleEnd();return}
-  const big=mv.c&&typeOf(mv.c)>=4;applyBattleMove(mv);
+  const big=mv.c&&typeOf(mv.c)>=2;applyBattleMove(mv);if(!bt.over)lineRest(bt,SAYN);
   if(!bt.over){BD.interactive=true;renderBattle();coReady();if(bt.redo)redoTick(bt);crownSaw(); // (an endgame without queens may begin with their move)
    if(youngTeach())return; // (r10) a young beginner's first check or first chance to checkmate: taught right here
    if(BD.pos.inCheck())say(L('체크! 킹을 지켜요!','Check! Protect your king!'));
-   else if(big){const w=ChLook.took(BD.pos,[bt.bot.name,bt.bot.name]);if(w)say(tx(w.t))}
+   else if(big){ // the first real loss of a piece is tied to the question before a move, once in a game; a knight or bishop is not spoken of after that
+    if(bt.lossSaid==null)bt.lossSaid=Chess.losses(bt.moves.slice(0,-1),bt.me).some(x=>x.net>=3)?1:0;
+    const w=ChLook.took(BD.pos,[bt.bot.name,bt.bot.name],bt.place||bt.lossSaid?0:bt.gaim==='give'?2:1);if(w&&w.d.goal)bt.lossSaid=1;if(w&&(w.d.x>3||w.d.goal))say(tx(w.t))}
    battleTeach();if(bt.moon)battleHint('moon',true);
   }
  },Math.max(0,wait-(Date.now()-t0))));
@@ -8154,7 +8225,7 @@ function runReview(g,prog){
  // no worker: the same steps on the page, a little at a time
  const here=()=>new Promise(res=>{const R=Chess.reviewer(g.moves,g.me,{...REV_OPT,res:g.res});const tick=()=>{const t=Date.now();while(Date.now()-t<30){if(R.step()){res(R.result());return}}tell(R.prog);setTimeout(tick,0)};setTimeout(tick,0)});
  J.p=new Promise(res=>{const w=revWorkerGet();if(!w){here().then(res);return}const id=++revSeq;revWait[id]={ok:res,prog:tell,fail:()=>here().then(res)};w.postMessage({id,moves:g.moves,me:g.me,opts:{...REV_OPT,res:g.res}})})
-  .then(r=>{delete REV_RUN[g.id];const gg=S.games.find(x=>x.id===g.id)||g;gg.rev={at:Date.now(),v:r.v,n:r.n,ms:r.ms,mist:r.mist,curve:r.curve,sum:r.sum};if(gg!==g)g.rev=gg.rev;save();return gg.rev});
+  .then(r=>{delete REV_RUN[g.id];const gg=S.games.find(x=>x.id===g.id)||g;gg.rev={at:Date.now(),v:r.v,n:r.n,ms:r.ms,mist:r.mist,curve:r.curve,sum:r.sum};if(gg.trs){gg.rev.mist.forEach(m=>{if(gg.trs[m.ply])m.tr=gg.trs[m.ply]});delete gg.trs}if(gg!==g)g.rev=gg.rev;save();return gg.rev});
  REV_RUN[g.id]=J;return J.p}
 // own: the part of the child's moves made without a hint (0…1); a gain is counted for that part only
 function growRate(bi,res,own=1){const G=S.grow,R=botOf(bi).elo||0,K=G.n<20?40:24,E=1/(1+Math.pow(10,(R-G.r)/400)),s=res==='win'?1:res==='draw'?.5:0,p=G.r;
@@ -8185,6 +8256,9 @@ function mistWords(m){const d=m.d||{},p=pcW(d.p),x=pcW(d.x),by=pcW(d.by),lo=s=>s
  if(m.kind==='trade')return {icon:'⚖️',title:['큰 기물을 작은 기물과 바꿨어요','A big piece for a small one'],
   text:[`${josa(p[0],'으로','로')} ${josa(x[0],'을','를')} 잡았지만 다시 잡혀요. ${PV[d.p]}점을 주고 ${PV[d.x]}점만 받는 거래예요.`,`Your ${lo(p[1])} took a ${lo(x[1])} but gets taken back: you give ${PV[d.p]} points for ${PV[d.x]}.`],
   tip:['잡기 전에 “다시 잡히나?”를 확인하고 점수를 세어 봐요.','Before you capture, ask “Can it be taken back?” and count the points.'],goal:['손해 보지 않는 좋은 수를 찾아요!','Find a good move that doesn’t lose points!']};
+ if(m.kind==='hang'&&d.back)return {icon:'🎁',title:[`${josa(p[0],'을','를')} 잃는 자리였어요`,`Your ${lo(p[1])} could be won`],
+  text:[`상대 ${josa(by[0],'이','가')} ${d.at} 칸의 내 ${josa(p[0],'을','를')} 잡을 수 있었어요. 내 ${josa(pcW(d.back)[0],'으로','로')} 되잡으면 그 ${josa(pcW(d.back)[0],'을','를')} 잃어요.`,`Their ${lo(by[1])} could take your ${lo(p[1])} on ${d.at}. If your ${lo(pcW(d.back)[1])} takes back, you lose the ${lo(pcW(d.back)[1])}.`],
+  tip:['기물을 옮기기 전에 그 칸을 공격하는 기물과 지키는 기물을 세어 봐요.','Before you move a piece, count who attacks that square and who guards it.'],goal:['기물을 잃지 않는 좋은 수를 찾아요!','Find a good move that keeps your pieces safe!']};
  if(m.kind==='hang')return {icon:'🎁',title:d.free?[`${josa(p[0],'을','를')} 지키지 못했어요`,`Your ${lo(p[1])} was left unguarded`]:[`${josa(p[0],'이','가')} 더 작은 기물에게 잡혀요`,`A smaller piece could take your ${lo(p[1])}`],
   text:d.free?[`${d.at} 칸의 내 ${josa(p[0],'을','를')} 아무도 지키지 않아서 상대가 공짜로 잡을 수 있었어요.`,`Nobody guarded your ${lo(p[1])} on ${d.at}, so it could be taken for free.`]:[`${d.at} 칸의 내 ${josa(p[0],'을','를')} 상대 ${josa(by[0],'이','가')} 잡을 수 있었어요. 지키는 기물이 있어도 점수는 손해예요.`,`Their ${lo(by[1])} could take your ${lo(p[1])} on ${d.at}. Even with a guard, you lose points.`],
   tip:['기물을 옮기기 전에 그 칸을 상대가 공격하는지, 내가 지키는지 봐요.','Before you move a piece, check if that square is attacked and if it is guarded.'],goal:['기물을 잃지 않는 좋은 수를 찾아요!','Find a good move that keeps your pieces safe!']};
@@ -8199,8 +8273,8 @@ function mistWords(m){const d=m.d||{},p=pcW(d.p),x=pcW(d.x),by=pcW(d.by),lo=s=>s
   text:d.check?[`이 수 다음에 형세가 ${sz[0]} 나빠졌어요. 체크하는 더 좋은 수가 있었어요.`,`After this move things got ${sz[1]} worse. There was a better move, with check.`]:d.cap?[`이 수 다음에 형세가 ${sz[0]} 나빠졌어요. 잡는 더 좋은 수가 있었어요.`,`After this move things got ${sz[1]} worse. There was a better move, a capture.`]:[`이 수 다음에 형세가 ${sz[0]} 나빠졌어요.`,`After this move things got ${sz[1]} worse.`],
   tip:['두기 전에 체크, 잡기, 공격을 차례로 살펴봐요.','Before you move, look for checks, captures and threats.'],goal:['더 좋은 수를 찾아요! 체크, 잡기, 공격부터 봐요.','Find the better move! Look at checks, captures and threats.']}}
 const REV_CHEER=[['실수를 찾아보는 사람이 제일 빨리 늘어요. 정말 멋져요!','Looking at your own mistakes is the fastest way to grow. Awesome!'],['문 코치도 이런 실수를 하면서 배웠어요 🌙','Coach Moon learned from mistakes like these too 🌙'],['이 자리들은 내 퍼즐로 다시 만나요. 다음엔 꼭 찾을 거예요!','You will meet these spots again as puzzles. Next time you will find it!']];
-const REV_CALM=['큰 실수가 없었어요. 차근차근 정확하게 뒀어요.','No big mistakes. Careful, accurate play.'];
-const REV_PRAISE=[['큰 실수 없이 끝까지 집중했어요! 정말 대단해요 👏','You stayed focused all game with no big mistakes! Amazing 👏'],['차근차근 잘 뒀어요. 실력이 쑥쑥 자라고 있어요!','Careful, steady moves. Your skills are really growing!']];
+const REV_CALM=['끝까지 차근차근 뒀어요.','You played steadily to the end.'];
+const REV_PRAISE=[['끝까지 집중했어요! 정말 대단해요 👏','You stayed focused all game! Amazing 👏'],['차근차근 잘 뒀어요. 실력이 쑥쑥 자라고 있어요!','Careful, steady moves. Your skills are really growing!']];
 // a reviewed game's mistakes become puzzles once (the same board and answer is never added twice); 30 at most
 function makePuzzles(g){if(!g.rev||g.rev.made)return 0;g.rev.made=true;let n=0;
  for(const m of g.rev.mist){if(!m.prevFen||!m.prev||m.drop<(g.res!=='win'&&m.wd>=.1?60:90)||S.myPz.some(q=>q.fen===m.prevFen))continue;
@@ -8216,9 +8290,18 @@ function myPzHelp(z){const q=S.myPz.find(x=>x.id===z.mine);if(!q)return;q.last=d
 function startMine(id,back){const q=S.myPz.find(x=>x.id===id);if(!q)return;const w=mistWords(q);
  startPuzzle(-1,'mine',{p:{fen:q.fen,moves:[q.pre,q.ans],rating:0,theme:'my',alts:q.alts||[],goal:tx(w.goal)},mine:q.id,due:q.box<4&&!!q.due&&q.due<=dayKey(),back:back||'grow'})}
 
+// ---- what was really lost in a game (Chess.losses), from its list of moves, so it also works for games looked at long ago
+const LOSS_C=new WeakMap(),lossOf=g=>{const k=g.moves.length+'|'+(g.rev&&g.rev.curve?1:0);let c=LOSS_C.get(g);if(!c||c.k!==k){let v=[];try{v=Chess.losses(g.moves,g.me,g.rev&&g.rev.curve)}catch(e){}c={k,v};LOSS_C.set(g,c)}return c.v};
+const bigLoss=g=>lossOf(g).filter(x=>x.net>=3);
+// "a queen (after move 3), a rook (after move 12)": at most five, the biggest ones, in game order
+function lossWords(g){const V=lossOf(g),n=V.length;if(!n)return null;const T=V.slice().sort((a,b)=>b.net-a.net).slice(0,5).sort((a,b)=>a.i-b.i),f=k=>T.map(x=>{const w=x.lost.map(t=>k?pcW(t)[1].toLowerCase():pcW(t)[0]).join(k?' + ':'·');return k?`${w} (after move ${moveNo(x.p)})`:`${w}(${moveNo(x.p)}수째 다음)`}).join(', ')+(n>5?k?` and ${n-5} more`:` 그리고 ${n-5}번 더`:'');
+ return [`점수를 손해 보며 기물을 잃은 적이 ${n}번 있었어요: ${f(0)}.`,`${n===1?'Once':n===2?'Twice':n+' times'} you lost a piece and did not get its points back: ${f(1)}.`]}
+// what the game itself showed after this move
+const evWords=m=>{const v=m.ev;if(!v)return null;if(m.ply>v.i)return [`${josa(koList(v.lost.map(t=>pcW(t)[0])),'을','를')} 잃은 다음, 점수를 되찾을 기회가 있었어요.`,`After you lost your ${enList(v.lost.map(t=>pcW(t)[1].toLowerCase()))}, there was a chance to win points back.`];const ws=v.lost.map(pcW),ko=koList(ws.map(w=>w[0])),en=enList(ws.map(w=>w[1].toLowerCase())),now=v.i-m.ply<=1;return now?[`대국에서는 바로 ${josa(ko,'을','를')} 잃었어요.`,`In the game, you lost your ${en} right away.`]:[`대국에서는 몇 수 안에 ${josa(ko,'을','를')} 잃었어요.`,`In the game, you lost your ${en} a few moves later.`]};
+
 // ---- the review screen
 let REV=null,revBack='grow',growBack='battle',growTab='power';
-function openReview(id,back,at){const g=S.games.find(x=>x.id===id);if(!g)return;if(!plusOK('review')){plusLock(revCard());return}if(g.rev&&(g.rev.v|0)<Chess.REV_V)g.rev=null; // looked at before the stronger review: once more
+function openReview(id,back,at){const g=S.games.find(x=>x.id===id);if(!g)return;if(!plusOK('review')){plusLock(revCard());return}if(g.rev&&(g.rev.v|0)<Chess.REV_V){g.trs={};(g.rev.mist||[]).forEach(m=>{if(m.tr)g.trs[m.ply]=m.tr});g.rev=null} // looked at before the stronger review: once more
  REV={id,i:at!==undefined?at:g.res==='win'?0:-1,cheer:rnd(9)};revBack=back||'grow';go('review')}
 // a quiet slip: what their best answer does shows why the move was weak (only facts that read the same from their side)
 const REV_RW=/^(free|win|fork|aim|aimMate|save|promo|dev|center|pass|check|castle)$/,revRw=m=>m.kind==='better'?(m.rw||[]).filter(w=>REV_RW.test(w.k)):[];
@@ -8234,45 +8317,47 @@ function revLesson(m){const k=REV_LES[m.kind]||((m.why||[]).map(w=>WHY_LES[w.k])
 const lesChip=(id,why)=>id&&CH_LS[id]?`<button class="mlx-chip" type="button" data-rvles="${id}">📖 ${why?why+' ':''}${esc(tx(CH_LS[id].title))}${plusBadge(lsOK(id))}</button>`:'';
 // what the game was like, in the child's words. t: sentences [ko,en]
 function revStory(g){const R=g.rev,s=R.sum,M=R.mist,t=[],hab=[];let good=null;if(!s)return {t:[['','']],hab,good};
- const main=M.slice().sort((a,b)=>b.wd-a.wd)[0],n=main?moveNo(main.ply):0,c=R.curve||[],lost=g.res==='lose',led=s.top>=180&&(!main||s.topAt<=main.ply+1),b4=main?(c[main.ply]||0):0,small=s.small;
+ const main=M.slice().sort((a,b)=>b.wd-a.wd)[0],n=main?moveNo(main.ply):0,c=R.curve||[],lost=g.res==='lose',led=s.top>=180&&(!main||s.topAt<=main.ply+1),b4=main?(c[main.ply]||0):0,small=s.small,gone=bigLoss(g),mated=lost&&g.why==='mate';
  const upEnd=g.why==='resign'&&lost&&s.end>=150;
  if(upEnd)t.push(['기권했을 때 내가 앞서고 있었어요! 이길 수 있는 판이었어요.','You were ahead when you resigned! You could have won this game.']);
  else if(g.why==='resign'&&lost&&s.end>-100)t.push(['기권했을 때 형세는 아직 비슷했어요. 끝까지 둬도 좋은 판이었어요!','The game was still close when you resigned. It was worth playing on!']);
  if(led&&!upEnd)t.push([`${moveNo(s.topAt-1)}수째에는 내가 앞서고 있었어요!`,`At move ${moveNo(s.topAt-1)} you were ahead!`]);
- if(main&&main.big)t.push(led||b4>-120?[`${led?'그런데 ':''}${n}수째에 형세가 크게 바뀌었어요.`,`${led?'Then the':'The'} game changed a lot at move ${n}.`]:[`조금씩 밀리다가, ${n}수째에 크게 기울었어요.`,`You slipped back a little at a time, and move ${n} hurt the most.`]);
- else if(lost&&!t.length)t.push(small>1?[`한 번에 크게 잘못 둔 수는 없었어요. 작은 손해가 ${small}번 쌓여서 졌어요. 이런 판은 왜 졌는지 알기 어려워요. 같이 찾아봐요!`,`There was no single big mistake. Small losses added up ${small} times. Games like this are hard to understand, so let’s look together!`]:['크게 잘못 둔 수는 없었어요. 상대가 조금 더 잘 뒀어요.','There was no big mistake. Your opponent played a little better.']);
- else if(!lost&&!t.length)t.push(['끝까지 팽팽한 판이었어요.','It was a close game to the end.']);
+ if(main&&main.big&&main.bs>-150&&main.bs-main.ps>=200&&(main.ps<=150||main.bs-main.ps>=450))t.push(led||b4>-120||gone.some(x=>x.p<main.ply)?[`${led?'그런데 ':''}${n}수째에 형세가 크게 바뀌었어요.`,`${led?'Then the':'The'} game changed a lot at move ${n}.`]:[`조금씩 밀리다가, ${n}수째에 크게 기울었어요.`,`You slipped back a little at a time, and move ${n} hurt the most.`]);
+ else if(lost&&!t.length)t.push(gone.length?['기물을 잃은 자리가 중요한 판이었어요. 같이 볼까요?','Losing pieces mattered in this game. Let’s look at those spots together!']:main&&main.wd>=.15?[`${n}수째부터 같이 볼까요?`,`Let’s start with move ${n}!`]:small>1?[`큰 실수 하나를 콕 집을 수는 없었어요. 작은 손해가 ${small}번쯤 쌓인 판 같아요. 이런 판은 왜 졌는지 알기 어려워요. 같이 찾아봐요!`,`I can’t point to one big mistake. It looks like small losses added up, about ${small} times. Games like this are hard to understand, so let’s look together!`]:['큰 실수 하나를 콕 집을 수는 없었어요. 상대가 잘 뒀어요.','I can’t point to one big mistake. Your opponent played well.']);
+ else if(!lost&&!t.length)t.push(Math.min(...c)<-250?['밀리던 때도 있었지만 지지 않았어요!','You were behind for a while, but you did not lose!']:Math.max(...c)>250?['내가 앞선 때도 있었어요.','There were times when you were ahead.']:['끝까지 팽팽한 판이었어요.','It was a close game to the end.']);
  const all=s.ph[0]+s.ph[1]+s.ph[2],w=s.ph.indexOf(Math.max(...s.ph));
  if(all>15&&s.ph[w]>all*.55)t.push([[`가장 많이 밀린 때는 시작 부분(첫 10수)이에요.`,`You lost the most ground in the opening, the first 10 moves.`],['가장 많이 밀린 때는 대국의 가운데 부분이에요.','You lost the most ground in the middle of the game.'],['가장 많이 밀린 때는 기물이 적게 남은 끝부분(엔드게임)이에요.','You lost the most ground at the end, with few pieces left.']][w]);
  // habits: what the board shows, and the lesson that helps
- const give=M.filter(m=>m.kind==='hang'||m.kind==='trade').length;
- if(give>1)hab.push([[`기물을 그냥 내준 자리가 ${give}번 있었어요. 두기 전에 “여기 두면 잡히나?” 하고 봐요.`,`You gave pieces away ${give} times. Before you move, ask “Can it be taken there?”`],'blunder']);
+ const give=lossWords(g);
+ if(give)hab.push([[give[0]+' 두기 전에 “여기 두면 잡히나?” 하고 봐요.',give[1]+' Before you move, ask “Can it be taken there?”'],'blunder']);
  if(s.devAt&&s.dev<3)hab.push([[`첫 10수 동안 나이트와 비숍 4개 중 ${s.dev}개만 나왔어요. 다음엔 모두 꺼내 봐요.`,`In the first 10 moves only ${s.dev} of your 4 knights and bishops came out. Bring them all out next time.`],'develop']);
  if(!s.castled&&s.home&&s.my>=12)hab.push([['킹이 캐슬링하지 않고 가운데에 남아 있었어요. 다음엔 일찍 캐슬링해 봐요.','Your king stayed in the middle without castling. Castle early next time.'],'castleEarly']);
  if(s.queen>=4)hab.push([[`첫 10수 안에 퀸이 ${s.queen}번 움직였어요. 다른 기물을 먼저 꺼내 봐요.`,`Your queen moved ${s.queen} times in the first 10 moves. Bring out other pieces first.`],'queenEarly']);
  if(w===2&&all>15&&s.ph[2]>all*.55)hab.push([['엔드게임을 연습하면 이 상대를 이기기 쉬워져요. 킹도 앞으로 나와서 도와요.','Practice endgames to beat this rival. Bring your king forward to help.'],'opposition']);
  if(!hab.length)hab.push(M.length?[tip1(M),revLesson(main)]:[['두기 전에 체크, 잡기, 공격을 차례로 살펴봐요.','Before you move, look for checks, captures and threats.'],'cct']);
- good=s.devAt&&s.dev===4?['첫 10수 안에 나이트와 비숍을 모두 꺼냈어요.','You brought out all your knights and bishops in the first 10 moves.']:s.castled&&s.castled<=10?[`${s.castled}수째에 캐슬링해서 킹을 지켰어요.`,`You castled at move ${s.castled} and kept your king safe.`]:s.near>=4?[`좋은 수를 ${s.near}번쯤 뒀어요. (가장 좋은 수보다 손해가 폰 한 개보다 적은 수예요.)`,`You played about ${s.near} good moves (within one pawn of the best move).`]:['끝까지 도전했어요.','You took on the challenge.'];
+ good=s.devAt&&s.dev===4?['첫 10수 안에 나이트와 비숍을 모두 꺼냈어요.','You brought out all your knights and bishops in the first 10 moves.']:s.castled&&s.castled<=10?mated?[`${s.castled}수째에 일찍 캐슬링했어요.`,`You castled early, at move ${s.castled}.`]:[`${s.castled}수째에 캐슬링해서 킹을 지켰어요.`,`You castled at move ${s.castled} and kept your king safe.`]:s.near>=4?[`좋은 수를 ${s.near}번쯤 뒀어요. (가장 좋은 수보다 손해가 폰 한 개보다 적은 수예요.)`,`You played about ${s.near} good moves (within one pawn of the best move).`]:['어려운 상대에게 도전했어요.','You took on a tough rival.'];
  const kept=habitKept(g);if(kept)good=['🎯 '+kept[0],'🎯 '+kept[1]];
  return {t,hab:hab.slice(0,2),good}}
 // ---- one thing to work on, found across games: a habit seen in at least two of the last five games looked at again.
-// f(rev): true = it happened in that game, false = it did not, null = that game cannot tell (too short). Nothing is saved.
+// f(rev,game): true = it happened in that game, false = it did not, null = that game cannot tell (too short). Nothing is saved.
 const revKinds=(R,...k)=>R.mist.some(m=>k.includes(m.kind));
+// a game counts as a game where it went well only when the whole game says so (real losses from the list of moves, the checkmate, chances counted
+// over every move); a game that cannot tell counts for neither
 const HABITS=[
- {id:'give',ls:'blunder',f:R=>revKinds(R,'hang','trade'),t:['두기 전에 “여기 두면 잡히나?” 보기','Before a move, ask “Can it be taken there?”'],ok:['이번 판에서는 기물을 그냥 내준 자리가 없었어요!','No pieces given away this game!']},
- {id:'idea',ls:'theirIdea',f:R=>revKinds(R,'allow','fork'),t:['상대가 노리는 것 먼저 보기','Look at what they are aiming for first'],ok:['이번 판에서는 상대의 큰 노림수에 걸리지 않았어요!','You didn’t fall for a big threat this game!']},
- {id:'miss',ls:'free',f:R=>revKinds(R,'mate','cap'),t:['내 차례마다 체크와 잡기 먼저 찾기','Each turn, look for checks and captures first'],ok:['이번 판에서는 큰 기회를 놓치지 않았어요!','You didn’t miss a big chance this game!']},
+ {id:'give',ls:'blunder',f:(R,g)=>lossOf(g).length>0||revKinds(R,'hang','trade'),t:['두기 전에 “여기 두면 잡히나?” 보기','Before a move, ask “Can it be taken there?”'],ok:['이번 판에서는 기물을 그냥 내준 자리가 없었어요!','No pieces given away this game!']},
+ {id:'idea',ls:'theirIdea',f:(R,g)=>revKinds(R,'allow','fork')||(g.res==='lose'&&g.why==='mate'||bigLoss(g).length?null:false),t:['상대가 노리는 것 먼저 보기','Look at what they are aiming for first'],ok:['이번 판에서는 상대의 큰 노림수에 걸리지 않았어요!','You didn’t fall for a big threat this game!']},
+ {id:'miss',ls:'free',f:R=>revKinds(R,'mate','cap')||(R.sum.miss==null||R.sum.miss>0?null:false),t:['내 차례마다 체크와 잡기 먼저 찾기','Each turn, look for checks and captures first'],ok:['이번 판에서는 큰 기회를 놓치지 않았어요!','You didn’t miss a big chance this game!']},
  {id:'dev',ls:'develop',f:R=>R.sum.devAt?R.sum.dev<3:null,t:['첫 10수 안에 나이트와 비숍 꺼내기','Bring out knights and bishops in the first 10 moves'],ok:['이번 판에서는 나이트와 비숍을 일찍 꺼냈어요!','You brought out your knights and bishops early this game!']},
- {id:'castle',ls:'castleEarly',f:R=>R.sum.my>=12?!R.sum.castled&&!!R.sum.home:null,t:['일찍 캐슬링해서 킹 지키기','Castle early to keep the king safe'],ok:['이번 판에서는 킹이 가운데에 남아 있지 않았어요!','Your king didn’t stay in the middle this game!']},
- {id:'queen',ls:'queenEarly',f:R=>R.sum.devAt?R.sum.queen>=4:null,t:['퀸보다 다른 기물 먼저 꺼내기','Bring out other pieces before the queen'],ok:['이번 판에서는 퀸을 서두르지 않았어요!','You didn’t rush your queen this game!']}];
+ {id:'castle',ls:'castleEarly',f:R=>R.sum.castled?R.sum.castled<=12?false:null:R.sum.my>=12&&R.sum.home?true:null,t:['일찍 캐슬링해서 킹 지키기','Castle early to keep the king safe'],ok:['이번 판에서는 킹이 가운데에 남아 있지 않았어요!','Your king didn’t stay in the middle this game!']},
+ {id:'queen',ls:'queenEarly',f:(R,g)=>!R.sum.devAt?null:R.sum.queen>=4?true:R.sum.queen>1||lossOf(g).some(x=>x.i<22&&x.lost.includes(5))?null:false,t:['퀸보다 다른 기물 먼저 꺼내기','Bring out other pieces before the queen'],ok:['이번 판에서는 퀸을 서두르지 않았어요!','You didn’t rush your queen this game!']}];
 // games: newest first → {h, row:[newest … oldest], hit, n} or null
 function habitOf(games){const G=games.filter(g=>!g.co&&g.rev&&g.rev.sum&&g.rev.mist).slice(0,5);if(G.length<2)return null;let best=null;
- for(const h of HABITS){const row=G.map(g=>h.f(g.rev)),n=row.filter(x=>x!==null).length,hit=row.filter(x=>x===true).length;if(hit<2||!row.slice(0,3).includes(true))continue;if(!best||hit>best.hit)best={h,row,hit,n}}
+ for(const h of HABITS){const row=G.map(g=>h.f(g.rev,g)),n=row.filter(x=>x!==null).length,hit=row.filter(x=>x===true).length;if(hit<2||!row.slice(0,3).includes(true))continue;if(!best||hit>best.hit)best={h,row,hit,n}}
  return best}
 function habitCard(){const x=habitOf(S.games);if(!x)return '';const {h,row,hit,n}=x,seen=row.filter(v=>v!==null).reverse();
  return `<div class="card gwhab"><b>🎯 ${L('요즘 내 목표','My goal now')}</b><p>${esc(tx(h.t))}</p><div class="hbrow" role="img" aria-label="${esc(L(`최근 ${n}판 중 ${n-hit}판에서 해냈어요`,`Done in ${n-hit} of the last ${n} games`))}">${seen.map(v=>`<i class="${v?'':'on'}">${v?'':'✓'}</i>`).join('')}<small>${L('✓ 해낸 판 · 오른쪽이 최근 판','✓ done · newest on the right')}</small></div>${lesChip(h.ls)}</div>`}
 // this game, seen against the goal of the games before it
-function habitKept(g){const i=S.games.indexOf(g);if(i<0||!g.rev||!g.rev.sum)return null;const x=habitOf(S.games.slice(i+1));return x&&x.h.f(g.rev)===false?x.h.ok:null}
+function habitKept(g){const i=S.games.indexOf(g);if(i<0||!g.rev||!g.rev.sum)return null;const x=habitOf(S.games.slice(i+1));return x&&x.h.f(g.rev,g)===false?x.h.ok:null}
 function tip1(M){return mistWords(M.slice().sort((a,b)=>b.wd-a.wd)[0]).tip}
 // who was better, board by board: up = me. The dots are the mistakes (tap one to open it).
 function revGraph(g,W=560,H=150){const c=g.rev.curve;if(!c||c.length<4)return '';const n=c.length-1,l=8,r=8,t=20,b=20,h=H-t-b,X=i=>l+i*(W-l-r)/n,Y=v=>t+h/2-Math.max(-1,Math.min(1,2/(1+Math.pow(10,-v/400))-1))*h/2,f=x=>x.toFixed(1);
@@ -8302,7 +8387,7 @@ function renderReview(){
  else if(i<M.length&&!M[i].tr){const m=M[i];fqState(g,i);board=fqBoard(m,g.me);talk=tx(fqText(g,m).t);body+=fqCard(g,i)}
  else if(i<M.length){const m=M[i],w=mistWords(m),q=new Position(m.fen),pm=q.fromUci(m.u),bm=q.fromUci(m.best);let s3='';
   const s1=pm?q.san(pm):m.u,s2=bm?q.san(bm):m.best;if(pm&&revReply(m)){q.make(pm);const r=q.fromUci(m.reply);if(r)s3=q.san(r);q.undo()}
-  const bet=m.why&&m.why.length&&m.kind!=='mate'?tx(whyWords(m.why)):'',cost=m.kind==='better'&&m.lost>=1?L(`상대가 잘 두면 몇 수 안에 ${m.lost}점을 잃는 길이었어요.`,`If they play well, it costs you ${m.lost} point${m.lost>1?'s':''} within a few moves.`):'';
+  const bet=m.why&&m.why.length&&m.kind!=='mate'?tx(whyWords(m.why)):'',cost=m.ev?tx(evWords(m)):m.kind==='better'&&m.lost>=1?L(`상대가 잘 두면 몇 수 안에 ${m.lost}점을 잃는 길이었어요.`,`If they play well, it costs you ${m.lost} point${m.lost>1?'s':''} within a few moves.`):'';
   const rw=s3&&revRw(m).length?L(`상대의 좋은 답은 ${s3}: `,`Their good answer is ${s3}: `)+tx(whyWords(revRw(m))):'';
   board=revBoard(m,g.me);talk=tx(w.text);
   body+=`<div class="card rvcard"><div class="rvb" id="rvBoard"></div><div class="rvt">
@@ -8318,8 +8403,9 @@ function renderReview(){
   body+=`<div class="card rvcard"><div class="rvb" id="rvBoard"></div><div class="rvt"><span class="rvn">${L('마지막 세 수','The last three moves')}</span><b class="rvk">🏁 ${L('체크메이트가 된 장면','How the checkmate happened')}</b><p>${esc(talk)}</p>
    <div class="rvbtns"><button class="btn small green" type="button" data-rv="scene">▶ ${L('다시 보기','Watch it')}</button><button class="btn small ghost rvre" type="button" data-rv="reset" aria-label="${L('처음 자리로','Back to the start')}">↺</button></div>
    <p class="rvtip">💡 ${L('킹이 도망갈 칸이 있는지 자주 살펴봐요. 막힌 칸이 많으면 미리 길을 열어요.','Check often if your king has a square to run to. If most are closed, open one early.')}</p>${lesChip('kingSafety')}${mkRevChip(mkFromEnd(g))}</div></div>`}
- else body+=`<div class="card rvgood"><div class="big">🌟</div><b>${L('큰 실수가 없었어요!','No big mistakes!')}</b><p>${L('한 수 만에 형세가 크게 나빠진 자리가 없었어요.','No single move made things much worse.')}</p></div>`;
- const line=M.length||first<0?REV_CHEER[REV.cheer%2]:calmOn()?REV_CALM:REV_PRAISE[REV.cheer%REV_PRAISE.length],mz=M.filter(m=>S.myPz.some(x=>x.fen===m.prevFen)),here=i>=0&&i<M.length&&M[i].tr===3&&S.myPz.some(x=>x.fen===M[i].prevFen);
+ else body+=`<div class="card rvgood"><div class="big">🌟</div><b>${bigLoss(g).length?L('끝까지 잘 싸웠어요!','Well fought!'):L('큰 실수는 찾지 못했어요!','I found no big mistakes!')}</b>${bigLoss(g).length?'':`<p>${L('한 수 만에 형세가 크게 나빠진 자리는 안 보였어요.','I saw no single move that made things much worse.')}</p>`}</div>`;
+ const gone=first<0?null:lossWords(g);if(gone)body+=`<div class="card rvwhy"><p>📋 ${esc(tx(gone))}</p></div>`;
+ const line=M.length||first<0||gone?REV_CHEER[REV.cheer%2]:calmOn()?REV_CALM:REV_PRAISE[REV.cheer%REV_PRAISE.length],mz=M.filter(m=>S.myPz.some(x=>x.fen===m.prevFen)),here=i>=0&&i<M.length&&M[i].tr===3&&S.myPz.some(x=>x.fen===M[i].prevFen);
  el.innerHTML=head+body+`<div class="rvcoach"><div class="mcoach"><img src="images/coach-moon-${M.length||first<0?'idea':'clap'}.webp" alt="" width="58" height="70" onerror="this.parentNode.remove()"><p><b>${L('문 코치','Coach Moon')}</b>${esc(tx(line))}</p></div></div>
   ${mz.length?`<p class="rvnote">🧩 ${L(`${mz.length}곳은 ‘내 퍼즐’이 되었어요. 내일부터 다시 만나요!`,`${mz.length} of these ${mz.length>1?'are':'is'} now in “My puzzles”. See you tomorrow!`)}</p>`:''}
   <div class="rvrow">${here?`<button class="btn gold" type="button" data-rv="try">🧩 ${L('이 자리 풀어 보기','Try this spot')}</button>`:''}${g.bi<BOTS.length&&g.res!=='win'?`<button class="btn green" type="button" data-rv="study">📓 ${L('연구 노트','Notebook')}</button>`:''}<button class="btn red" type="button" data-rv="again">🏁 ${L('다시 도전','Rematch')}</button><button class="btn ghost" type="button" data-rv="games">📜 ${L('내 대국','My games')}</button></div>`;
@@ -8327,7 +8413,7 @@ function renderReview(){
  // a phone on its side: bring the tabs and the board up under the top bar
  if(innerHeight<500&&innerWidth>innerHeight)requestAnimationFrame(()=>{const c=el.querySelector('.rvtabs:not(:empty)')||el.querySelector('.rvcard'),hud=document.querySelector('.hud');if(c&&VIEW==='review')window.scrollTo({top:Math.max(0,c.getBoundingClientRect().top+scrollY-(hud?hud.offsetHeight:0)-6)})});
  REV.talk=talk;actRev();
- if(REV.fresh){REV.fresh=false;speak(i<0?talk:M.length?L(`중요한 자리 ${M.length}곳을 찾았어요. ${talk}`,`I found ${M.length} key moment${M.length>1?'s':''}. ${talk}`):L('큰 실수가 없었어요! 정말 잘 뒀어요.','No big mistakes! You played really well.'))}
+ if(REV.fresh){REV.fresh=false;speak(i<0?talk:M.length?L(`중요한 자리 ${M.length}곳을 찾았어요. ${talk}`,`I found ${M.length} key moment${M.length>1?'s':''}. ${talk}`):gone?tx(gone):L('큰 실수는 찾지 못했어요! 잘 뒀어요.','I found no big mistakes! Well played.'))}
 }
 $('v-review').addEventListener('click',e=>{
  const t=e.target.closest('[data-rvi]'),a=e.target.closest('[data-rv]'),ls=e.target.closest('[data-rvles]'),fq=e.target.closest('[data-fq]');const g=REV&&S.games.find(x=>x.id===REV.id);if(!g)return;
@@ -8734,6 +8820,7 @@ const stEnd=fen=>{let n=0;for(const c of fen.split(' ')[0])n+={q:9,r:5,b:3,n:3}[
 const stCat=m=>/^(hang|trade)$/.test(m.kind)?'give':/^(allow|fork)$/.test(m.kind)?'idea':/^(mate|cap)$/.test(m.kind)?'miss':stEnd(m.fen)?'end':'slow';
 function studyOf(id){if(!S.study||typeof S.study!=='object')S.study={};const bi=BOTS.findIndex(b=>b.id===id),st=S.study[id]||(S.study[id]={log:[],set:null});let ch=false;
  for(const g of S.games.slice().reverse()){if(g.bi!==bi||g.co||!g.rev||!g.rev.mist||st.log.some(x=>x.i===g.id))continue;const k={};for(const m of g.rev.mist){const c=stCat(m);k[c]=+((k[c]||0)+(m.wd||.1)).toFixed(2)}
+  const un=bigLoss(g).filter(x=>!g.rev.mist.some(m=>stCat(m)==='give'&&m.ev&&m.ev.i===x.i)).length;if(un)k.give=+((k.give||0)+.12*un).toFixed(2); // real losses count, also when the board stood badly
   st.log.unshift({i:g.id,d:g.day,r:g.res,k,t:g.rev.sum&&g.rev.sum.top>=180?1:0});ch=true}
  if(st.log.length>12)st.log.length=12;if(ch)save();return st}
 // what cost the most over the last six games not won: [{k,w,n (games)}], biggest first

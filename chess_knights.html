@@ -1204,7 +1204,7 @@ main{width:min(1120px,100%);margin:0 auto;padding:14px max(12px,env(safe-area-in
 .lbth{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .lbth span{background:#fff;border-radius:14px;padding:8px 12px;font-size:15px;font-weight:900;box-shadow:0 2px 0 #e1e7fb}
 .mlx .values>span{min-width:50px;padding:4px 6px;font-size:15px}.mlx .values .pc{width:40px;height:40px;min-width:0;padding:0;background:none}
-.goal .mlx-chip{margin-top:6px}
+.goal .mlx-chip{margin-top:6px}.btsp{flex:0 0 auto;white-space:nowrap}
 
 /* ---------------------------------------------------------------- growth: chess power, my games, my puzzles, game review */
 #v-grow,#v-review{max-width:820px;margin:0 auto}
@@ -2751,7 +2751,7 @@ function reviewer(moves,me,o={}){
  const look=(i,t,mg)=>{const p=new Position(fens[i]);if(!p.legal().length)return {end:p.inCheck()?-MATE:0,p};const r=Strong.think(p,{ms:t,margin:mg||0,full:true,depth:o.depth||(mg?12:8)});return {r,p}};
  function step(){
   // the last board first: what happened later in the game is then already known to the earlier boards
-  if(stage===1){const x=look(k,Math.max(12,Math.min(o.per||110,left(.62)/(k+1)))),s=x.r?x.r.score:x.end,mine=x.p.turn===me;val[k]=mine?s:-s;if(x.r)bst[k]=x.p.uci(x.r.move);
+  if(stage===1){const x=look(k,Math.max(12,Math.min(o.per||110,left(.62)/(k+1)))*(k===n?4:1)),s=x.r?x.r.score:x.end,mine=x.p.turn===me;val[k]=mine?s:-s;if(x.r)bst[k]=x.p.uci(x.r.move);
    if(--k<0){for(const e of P){e.bs=val[e.i];e.ps=val[e.i+1];if(bst[e.i]===e.u)e.ps=Math.max(e.ps,e.bs);e.w=drop(e.bs,e.ps);if(e.bs>MATE-200&&e.ps<=MATE-200)e.w=Math.max(e.w,.12)}
     C=P.filter(e=>e.w>=(lostGame?.045:.12)).sort((a,b)=>b.w-a.w).slice(0,lostGame?7:5);k=0;stage=C.length?2:4}return false}
   if(stage===2){const e=C[k],t=Math.max(40,Math.min(450,left(.97)/(C.length-k)/2)),a=look(e.i,t,o.margin||40),q=a.p,b=look(e.i+1,t),L=a.r.list,s2=b.r?-b.r.score:-b.end;
@@ -7946,6 +7946,7 @@ function startBattle(bi,me,{boss=null,resume=null,ready=false,taught=false,back=
  else say(BT.redo?(BT.redo.on?L('여기서부터 이어서 둬요.','Let’s carry on from here.'):BT.redo.led?L(`여기서는 내가 앞서고 있었어요! ${ST_MOVES}수 동안 지켜 봐요.`,`You were ahead here! Hold on to it for ${ST_MOVES} moves.`):L('여기서부터 다시 둬요! 이번엔 다르게 둬 볼까요?','Play on from here! Will you try something different?')):BT.co?(resume?L('코치와 함께 이어서 둬요.','Let’s go on, with the coach.'):L('코치와 함께 두는 연습 대국이에요. 큰 실수를 하려 하면 제가 “잠깐!” 하고 물어볼게요.','A practice game with the coach. Before a big mistake I will say “Wait!” and ask you to look again.')):hb?`🎯 ${L('이번 판 목표','Goal for this game')}: ${tx(hb.h.t)}`:resume?L('대결을 이어서 해요. 힘내요!','Let’s continue the game. You can do it!'):bot.bud?`${bot.icon} 💡 ${bot.tip}`:`${bot.icon} ${bot.name}: “${bot.hi}”`,!(bot.bud&&!resume));
  if((BT.goal||BT.co||hb||bot.bud||BT.redo&&!BT.redo.led)&&!(resume&&!BT.goal&&!BT.co&&!BT.redo))BT.line=BT.goal?`👑 ${tx(CROWN_G[crownKind(bot.id,BT.goal)].h)}`:BT.co||BT.redo?null:$('coachLine').textContent;
  btGoal();
+ if(resume&&!redo&&(pos.status()||BT.keys[pos.key()]>=3)){const bt=BT;setTimeout(()=>{if(BT===bt&&!bt.over)checkBattleEnd()},500);return}
  if(pos.turn!==me)botThink();else{BD.interactive=true;coReady();if(!youngTeach()){battleTeach();if(BT.moon)battleHint('moon',true)}}
 }
 // the goal card under the board in a game against the computer (a teaching moment puts its own card there: ytCard)
@@ -7971,7 +7972,7 @@ function renderBattle(){
  if(!BT)return;const b=BT.bot,mat=BD.pos.material(),diff=mat[BT.me>>3]-mat[(BT.me^8)>>3];
  const caps=side=>capturedBy(side).map(p=>`<span class="pc ${colorOf(p)?'b':'w'}" style="position:relative;display:inline-block;width:22px;height:22px;transform:none">${pieceSVG(p)}</span>`).join('');
  const theirTurn=BD.pos.turn!==BT.me&&!BT.over;
- $('topBar').innerHTML=`<div class="av">${pic(b.img,b.icon)}</div><div class="who"><b>${esc(b.name)} · ${sideName(BT.me^8)}</b><div class="caps">${caps(BT.me^8)}${diff<0?`<em>+${-diff}</em>`:''}</div></div>${BT.thinking?`<span class="turn on thinking">${L('생각 중','Thinking')} <i></i><i></i><i></i></span>`:theirTurn?'<span class="turn">…</span>':''}`;
+ $('topBar').innerHTML=`<div class="av">${pic(b.img,b.icon)}</div><div class="who"><b>${esc(b.name)} · ${sideName(BT.me^8)}</b><div class="caps">${caps(BT.me^8)}${diff<0?`<em>+${-diff}</em>`:''}</div></div>${BT.thinking?`<span class="turn on thinking">${L('생각 중','Thinking')} <i></i><i></i><i></i></span>`:theirTurn?'<span class="turn">…</span>':BT.sp&&!BT.over?`<button class="mlx-chip btsp" type="button" data-btsp="${BT.sp}">📖 ${tx(BT_SPW[BT.sp])}</button>`:''}`;
  $('botBar').innerHTML=`<div class="av">${pic(COACHES[S.equip.coach].img,COACHES[S.equip.coach].icon)}</div><div class="who"><b>${L('나','Me')} · ${sideName(BT.me)}</b><div class="caps">${caps(BT.me)}${diff>0?`<em>+${diff}</em>`:''}</div></div>${!theirTurn&&!BT.over?`<span class="turn on">${L('내 차례!','Your move!')}</span>`:''}${petMini()}`;
  $('tools').innerHTML=lookTool({dis:BT.over||BT.thinking||theirTurn})+toolBtn('bhint',pic(ITEMS.hint.img,ITEMS.hint.icon),L('추천 수','Best move'),{n:S.inv.hint,dis:BT.over})+toolBtn('bmoon',pic(ITEMS.moon.img,ITEMS.moon.icon),L('문 추천','Moon’s pick'),{n:S.inv.moon,cls:BT.moon?'on':'',dis:BT.over})+toolBtn('undo',pic(ITEMS.undo.img,ITEMS.undo.icon),L('무르기','Take back'),{n:S.inv.undo,dis:BT.over})+toolBtn('resign',pic('images/ch-tool-flag.webp','🏳️'),BT.resignArm?L('정말 기권?','Really resign?'):L('기권','Resign'),{wide:true,cls:BT.resignArm?'warn':'',dis:BT.over});
  let ml='';for(let i=0;i<BT.sans.length;i+=2)ml+=`<span>${i/2+1}.</span><b class="${i===BT.sans.length-1?'cur':''}">${BT.sans[i]}</b><b class="${i+1===BT.sans.length-1?'cur':''}">${BT.sans[i+1]||''}</b>`;
@@ -7981,7 +7982,7 @@ function renderBattle(){
 // a line about one board (a check, a taken piece, a hint) must not stay for the moves after it: when the child moves and nothing
 // new is said, the bubble goes back, without a sound, to what is true all game long (the goal or the tip of this game).
 function lineRest(o,n){setTimeout(()=>{if(SAYN!==n||LOOK||(BT!==o&&DR!==o)||o.over||o.yt||o.co&&o.co.ask)return;const el=$('coachLine');if(el)el.textContent=o.line||L('두기 전에 체크, 잡기, 공격을 차례로 살펴봐요.','Before you move, look for checks, captures and threats.')},0)}
-function battleMove(m){if(!BT||BT.over||BT.thinking||BD.pos.turn!==BT.me)return;if(BT.co){coMove(m);return}const yk=ytKind(m),tk=trickPre(m);applyBattleMove(m);trickSaw(tk);ytDone(yk);if(!BT.over){if(!crownSaw()&&!yk)petSaw(m);botThink()}} // (chess-flow: trickSaw keeps my tricks; r10: ytDone praises a way out of check taught in the game)
+function battleMove(m){if(!BT||BT.over||BT.thinking||BD.pos.turn!==BT.me)return;if(BT.co){coMove(m);return}const yk=ytKind(m),tk=trickPre(m);battleSp(m);applyBattleMove(m);trickSaw(tk);ytDone(yk);if(!BT.over){if(!crownSaw()&&!yk)petSaw(m);botThink()}} // (chess-flow: trickSaw keeps my tricks; r10: ytDone praises a way out of check taught in the game)
 function applyBattleMove(m,pre){ // pre: the move already stands on the board (a game with the coach)
  if(BT&&colorOf(m.p)===BT.me)lineRest(BT,SAYN);
  if(BT.tip){const tp=BT.tip;BT.tip=null;bdArrows(null);if(tp.k==='moon'&&BT.moon>0&&colorOf(m.p)===BT.me)BT.moon--}
@@ -8081,7 +8082,8 @@ function redoOver(bt,res,why){renderBattle();const o=bt.redo,chip=o.st&&!o.far&&
   {closable:false,onClose:null,acts:{more:()=>()=>redoStart({id:o.id,ply:o.ply,led:o.led,st:o.st}),rev:()=>()=>go(o.st?'study':'review')}}),900)}
 function redoStart(o){const g=S.games.find(x=>x.id===o.id);if(!g){go('grow');return}startBattle(g.bi,g.me,{resume:g.moves.slice(0,o.ply),redo:o,back:o.st?'study':'review',taught:true})}
 function battleOver(res,why){
- const bt=BT;ytClear();bt.over=true;BD.interactive=false;bt.tip=null;bdArrows(null);if(bt.redo){S.act=null;save();redoOver(bt,res,why);return}if(bt.co){coDone(bt,res,why);return}S.battle=null;
+ const bt=BT;ytClear();bt.over=true;BD.interactive=false;bt.tip=null;bdArrows(null);if(bt.redo){S.act=null;save();redoOver(bt,res,why);return}if(bt.co){coDone(bt,res,why);return}
+ if(bt.place&&!S.place&&!bt.lk&&res!=='win'&&bt.moves.length>=6){placeLook(bt,res,why);return}S.battle=null;
  const b=bt.bot,sp=bt.spar,first=!sp&&!(S.botWins[b.id]>0),bossFirst=bt.boss!=null&&!S.bossWins.includes(bt.boss);
  let coins=0,xp=0,extra='',title,icon,line;
  // a sparring game: small rewards, its own tally, nothing to unlock
@@ -8108,17 +8110,17 @@ function battleOver(res,why){
  const cq=res!=='win'&&plusOK('course')?COURSES.find(c=>c.boss===b.id||c.spar===b.id):null,ci=cq?courseCurD(cq):-1,cs=ci>=0&&cq.steps[ci].k!=='boss'?cq.steps[ci]:null;
  // a boss lost before the rival below it was ever beaten (in the adventure Prince Ribbit comes before any game with Chirpy)
  // (or a beginner buddy lost before the one below it has 3 stars: that friend is offered)
- const easy=res!=='win'&&!sp&&bt.bi>0&&bt.bi<BOTS.length&&!(S.botWins[BOTS[bt.bi-1].id]>0)&&bossOK(bt.bi-1)&&(!bt.place||botUnlocked(bt.bi-1))?BOTS[bt.bi-1]:res!=='win'&&b.bud&&bt.bi>200&&botStars(BUDS[bt.bi-201].id)<3?BUDS[bt.bi-201]:null,
+ const easy=res!=='win'&&!sp&&bt.bi>0&&bt.bi<BOTS.length&&!(S.botWins[BOTS[bt.bi-1].id]>0)&&bossOK(bt.bi-1)&&(!bt.place||botUnlocked(bt.bi-1)&&S.grow.r<BOTS[bt.bi-1].elo+50)?BOTS[bt.bi-1]:res!=='win'&&b.bud&&bt.bi>200&&botStars(BUDS[bt.bi-201].id)<3?BUDS[bt.bi-201]:null,
   easyChip=easy?`<button class="mlx-chip" type="button" data-act="easy">${pic(easy.img,easy.icon)} ${L(`${jo(easy.name,'과','와')} 먼저 연습하기`,`Practice with ${easy.name} first`)}</button>`:'';
  say((fo.say?fo.say+' ':'')+(cw.say?cw.say+' ':'')+(b.bud&&res==='lose'?`${b.icon} “${b.win}” `:'')+(res==='win'?`${b.icon} “${b.lose}” ${calmOn()?L('좋은 대국이었어요.','Well played.'):L('대단해요!','Amazing!')}`:easy?L(`괜찮아요! ${jo(easy.name,'과','와')} 먼저 연습해 볼까요?`,`That’s okay! Want to practice with ${easy.name} first?`):cq?(cs?L(`괜찮아요! 대국을 돌아보고, 코스 ${ci+1}단계를 해 봐요.`,`That’s okay! Let’s review the game, then try course step ${ci+1}.`):L('괜찮아요! 대국을 돌아보고 다시 도전해요.','That’s okay! Let’s review the game and try again.'))
   :res==='lose'?L('괜찮아요! 퍼즐로 연습하면 더 강해져요. 다시 도전해 봐요!','That’s okay! Solve some puzzles to get stronger. Then try again!'):line)); // (a beginner buddy that won says its line first)
  const nt=res!=='win'&&bt.bi<BOTS.length&&gm&&revOK&&stuckAt(b.id);
- const coach=cq?`<div class="mcoach cqcoach"><img src="images/coach-moon-idea.webp" alt="" width="58" height="70" onerror="this.parentNode.remove()"><p><b>${L('문 코치','Coach Moon')}</b>${nt?L('괜찮아요! 진 판들 속에 이기는 방법이 숨어 있어요.','That’s okay! Your lost games hide the way to win.'):cs?L(`괜찮아요! 다음엔 코스 ${ci+1}단계 ‘${esc(tx(cs.t))}’${pcl(tx(cs.t),'을','를')} 해 봐요.`,`That’s okay! Next, try course step ${ci+1}: ${esc(tx(cs.t))}.`):L('괜찮아요! 코스를 다 끝냈으니 꼭 이길 수 있어요.','That’s okay! You finished the course, so you can do this.')}${gm&&revOK?' '+(nt?L('먼저 왜 졌는지 보고, 연구 노트의 훈련을 해 봐요.','First see what happened, then try the exercises in the notebook.'):L('먼저 왜 졌는지 같이 봐요.','First, let’s see what happened.')):''}</p></div>`:coachLine(res==='win'?(bossFirst?'big':'up'):res==='draw'?'up':'try');
+ const coach=cq?`<div class="mcoach cqcoach"><img src="images/coach-moon-idea.webp" alt="" width="58" height="70" onerror="this.parentNode.remove()"><p><b>${L('문 코치','Coach Moon')}</b>${nt?L('괜찮아요! 진 판들 속에 이기는 방법이 숨어 있어요.','That’s okay! Your lost games hide the way to win.'):cs?L(`괜찮아요! 다음엔 코스 ${ci+1}단계 ‘${esc(tx(cs.t))}’${pcl(tx(cs.t),'을','를')} 해 봐요.`,`That’s okay! Next, try course step ${ci+1}: ${esc(tx(cs.t))}.`):L('괜찮아요! 코스를 다 끝냈으니 꼭 이길 수 있어요.','That’s okay! You finished the course, so you can do this.')}${gm&&revOK?' '+(nt?L('먼저 왜 졌는지 보고, 연구 노트의 훈련을 해 봐요.','First see what happened, then try the exercises in the notebook.'):L('먼저 왜 졌는지 같이 봐요.','First, let’s see what happened.')):''}</p></div>`:why==='resign'?'':coachLine(res==='win'?(bossFirst?'big':'up'):res==='draw'?'up':'try');
  const bossNext=res==='win'&&bt.boss!=null&&bt.boss+1<CHAPTERS.length,out=bt.back||(bt.boss!=null?'map':'battle');
  // the rule behind the ending, one tap away: stalemate, or how a checkmate happens
  const les=why==='stalemate'?'stale':res==='lose'&&why==='mate'?'mate':null,chip=les||easy||cw.chip?`<p class="chips">${les?`<button class="mlx-chip" type="button" data-act="les">📖 ${L(`${tx(CH_LS[les].title)} 다시 보기`,`Review: ${tx(CH_LS[les].title)}`)}${plusBadge(lsOK(les))}</button>`:''}${easyChip}${cw.chip}</p>`:'';
  setTimeout(()=>modal(`<i data-coach-noread hidden></i><div style="font-size:70px">${icon}</div><h2>${title}</h2><p class="opp">${pic(b.img,b.icon)} ${esc(b.name)}: “${esc(res==='draw'?line:res==='win'?b.lose:b.win)}”</p>${res==='draw'||cq?'':`<p>${esc(res==='lose'?L('질 때도 도전 보상을 받아요. 다음엔 이길 수 있어요!','You still get a reward for trying. You can win next time!'):'')}</p>`}${coach}${cw.html}${petResult(res)}${rewardChips(r,extra)}${flowWinLines()}${chip}${gm&&!revOK?revLockLine():''}
-  <div class="row">${gm&&revOK?`<button class="btn gold rvgo" type="button" data-act="review">🔍 ${res==='lose'?L('왜 졌는지 알아보기','See why I lost'):L('대국 돌아보기','Review game')}</button>`:''}${nt?`<button class="btn green" type="button" data-act="study">📓 ${L('연구 노트','Notebook')}</button>`:cs?`<button class="btn green" type="button" data-act="course">🧭 ${L(`코스 ${ci+1}단계`,`Step ${ci+1}`)}</button>`:''}${cs&&out==='course'?'':`<button class="btn ghost" type="button" data-act="out">${out==='course'?L('코스로','Course'):out==='map'?L('지도로','Map'):L('상대 고르기','Rivals')}</button>`}${res==='win'?(bossNext?`<button class="btn green" type="button" data-act="nextland">${CHAPTERS[bt.boss+1].icon} ${L('새 지역으로!','To the new land!')}</button>`:''):`<button class="btn red" type="button" data-act="again">🏁 ${L('다시 도전','Rematch')}</button>`}${goFin?homeBtn():''}</div>`,
+  <div class="row">${gm&&revOK?`<button class="btn gold rvgo" type="button" data-act="review">🔍 ${res==='lose'&&why!=='resign'?L('왜 졌는지 알아보기','See why I lost'):L('대국 돌아보기','Review game')}</button>`:''}${nt?`<button class="btn green" type="button" data-act="study">📓 ${L('연구 노트','Notebook')}</button>`:cs?`<button class="btn green" type="button" data-act="course">🧭 ${L(`코스 ${ci+1}단계`,`Step ${ci+1}`)}</button>`:''}${cs&&out==='course'?'':`<button class="btn ghost" type="button" data-act="out">${out==='course'?L('코스로','Course'):out==='map'?L('지도로','Map'):L('상대 고르기','Rivals')}</button>`}${res==='win'?(bossNext?`<button class="btn green" type="button" data-act="nextland">${CHAPTERS[bt.boss+1].icon} ${L('새 지역으로!','To the new land!')}</button>`:''):`<button class="btn red" type="button" data-act="again">🏁 ${L('다시 도전','Rematch')}</button>`}${goFin?homeBtn():''}</div>`,
   {closable:false,onClose:null,acts:{revlock:()=>{plusLock(revCard());return false},easy:()=>()=>startBattle(bt.bi-1,bt.me,{back:out}),review:()=>()=>openReview(gm.id,out),study:()=>()=>runReview(gm).then(()=>openStudy(b.id,out==='study'?studyBack:out)),course:()=>()=>openCourse(cq.id,out==='course'?courseBack:out),les:()=>{if(lsGate(les))MiniLesson.open(chL(les));return false},out:()=>()=>go(out),crown:()=>()=>{go(out);crownStart(bt.bi,{back:out})},again:()=>()=>startBattle(bt.bi,bt.me,{boss:bt.boss,back:bt.back,goal:bt.goal}),nextland:()=>()=>{mapChapter=bt.boss+1;S.lastChapter=mapChapter;save();go('map')}}}),res==='win'?1200:900);
 }
 // ---------------------------------------------------------------- growth: game review, my puzzles, chess power
@@ -8233,8 +8235,10 @@ const lesChip=(id,why)=>id&&CH_LS[id]?`<button class="mlx-chip" type="button" da
 // what the game was like, in the child's words. t: sentences [ko,en]
 function revStory(g){const R=g.rev,s=R.sum,M=R.mist,t=[],hab=[];let good=null;if(!s)return {t:[['','']],hab,good};
  const main=M.slice().sort((a,b)=>b.wd-a.wd)[0],n=main?moveNo(main.ply):0,c=R.curve||[],lost=g.res==='lose',led=s.top>=180&&(!main||s.topAt<=main.ply+1),b4=main?(c[main.ply]||0):0,small=s.small;
- if(g.why==='resign'&&lost&&s.end>-150)t.push(['기권했을 때 형세는 아직 비슷했어요. 끝까지 둬도 좋은 판이었어요!','The game was still close when you resigned. It was worth playing on!']);
- if(led)t.push([`${moveNo(s.topAt-1)}수째에는 내가 앞서고 있었어요!`,`At move ${moveNo(s.topAt-1)} you were ahead!`]);
+ const upEnd=g.why==='resign'&&lost&&s.end>=150;
+ if(upEnd)t.push(['기권했을 때 내가 앞서고 있었어요! 이길 수 있는 판이었어요.','You were ahead when you resigned! You could have won this game.']);
+ else if(g.why==='resign'&&lost&&s.end>-100)t.push(['기권했을 때 형세는 아직 비슷했어요. 끝까지 둬도 좋은 판이었어요!','The game was still close when you resigned. It was worth playing on!']);
+ if(led&&!upEnd)t.push([`${moveNo(s.topAt-1)}수째에는 내가 앞서고 있었어요!`,`At move ${moveNo(s.topAt-1)} you were ahead!`]);
  if(main&&main.big)t.push(led||b4>-120?[`${led?'그런데 ':''}${n}수째에 형세가 크게 바뀌었어요.`,`${led?'Then the':'The'} game changed a lot at move ${n}.`]:[`조금씩 밀리다가, ${n}수째에 크게 기울었어요.`,`You slipped back a little at a time, and move ${n} hurt the most.`]);
  else if(lost&&!t.length)t.push(small>1?[`한 번에 크게 잘못 둔 수는 없었어요. 작은 손해가 ${small}번 쌓여서 졌어요. 이런 판은 왜 졌는지 알기 어려워요. 같이 찾아봐요!`,`There was no single big mistake. Small losses added up ${small} times. Games like this are hard to understand, so let’s look together!`]:['크게 잘못 둔 수는 없었어요. 상대가 조금 더 잘 뒀어요.','There was no big mistake. Your opponent played a little better.']);
  else if(!lost&&!t.length)t.push(['끝까지 팽팽한 판이었어요.','It was a close game to the end.']);
@@ -10373,11 +10377,16 @@ function knowBtn(id){if(S.kidStart!=='knows'||!calmOn())return;const n=document.
 function chBefore(ids,then){const list=ids.filter(id=>CH_LS[id]&&!chSeen(id)&&!knowsLs(id)&&!CH_OFFERED.has(id)&&lsOK(id)).slice(0,2),n=list.length;
  const step=()=>{const id=list.shift();if(!id){then&&then(n);return}CH_OFFERED.add(id);MiniLesson.before(chL(id),step);knowBtn(id)};step()}
 const pzBefore=(idx,go)=>thIntro(PUZ[idx].theme,go); // its lesson, or for a theme without one its idea, the first time
-// a special move the child has not learned turns up in a battle: teach it now (once per battle)
-function battleTeach(){const bt=BT;if(!bt||bt.over||bt.taught||bt.yt||MiniLesson.on||CUR||BD.pos.turn!==bt.me)return;const ms=BD.pos.legal();
- const t=[['ep',m=>m.fl&2],['promo',m=>m.pr],['castle',m=>m.fl&4]].find(([id,f])=>!chSeen(id)&&!knowsLs(id)&&!CH_OFFERED.has(id)&&lsOK(id)&&ms.some(f));if(!t)return;
- bt.taught=true;CH_OFFERED.add(t[0]);say(L('지금 쓸 수 있는 특별한 수가 있어요! 잠깐 배워 봐요.','There is a special move you can use right now! Let’s learn it quickly.'),false);
- setTimeout(()=>{if(BT===bt&&!bt.over&&!MiniLesson.on){MiniLesson.open(chL(t[0]));knowBtn(t[0])}},500)}
+// a special move the child has not learned turns up in a battle: a chip beside the rival's name (once per battle, said aloud
+// once per visit) opens its lesson. Nothing covers the board by itself, and a placement game never teaches. A child who plays the
+// move without help knows it. The chip goes when the move is no longer there.
+const BT_SP=[['ep',m=>m.fl&2],['promo',m=>m.pr],['castle',m=>m.fl&4]],BT_SPW={ep:['앙파상','En passant'],promo:['폰 승진','Promotion'],castle:['캐슬링','Castling']};
+function battleTeach(){const bt=BT;if(!bt||bt.over||bt.place||bt.yt||MiniLesson.on||CUR||BD.pos.turn!==bt.me)return;const ms=BD.pos.legal();
+ if(bt.sp&&(chSeen(bt.sp)||knowsLs(bt.sp)||!ms.some(BT_SP.find(t=>t[0]===bt.sp)[1]))){bt.sp=null;renderBattle()}
+ if(bt.taught)return;const t=BT_SP.find(([id,f])=>!chSeen(id)&&!knowsLs(id)&&lsOK(id)&&ms.some(f));if(!t)return;
+ bt.taught=true;bt.sp=t[0];renderBattle();if(!CH_OFFERED.has(t[0])){CH_OFFERED.add(t[0]);if(!BD.pos.inCheck())say(L('지금 쓸 수 있는 특별한 수가 있어요! 📖를 누르면 배울 수 있어요.','There is a special move you can use right now! Tap 📖 to learn it.'),false),speak(L('지금 쓸 수 있는 특별한 수가 있어요! 책 그림을 누르면 배울 수 있어요.','There is a special move you can use right now! Tap the book to learn it.'))}}
+function battleSp(m){const bt=BT,t=bt&&BT_SP.find(([id,f])=>f(m));if(!t||bt.hints.includes(bt.moves.length)||bt.tip||knowsLs(t[0])||chSeen(t[0]))return;if(!Array.isArray(S.knows))S.knows=[];S.knows.push(t[0])}
+$('topBar').addEventListener('click',e=>{const b=e.target.closest('[data-btsp]');if(!b||!BT||BT.thinking)return;SFX.click();const id=b.dataset.btsp;if(!lsGate(id))return;BT.sp=null;renderBattle();MiniLesson.open(chL(id));knowBtn(id)});
 // ================================================================ r10 (2026-12-19, _src/reviews/r10/chess.md): young beginners play
 // first, a fast lane for children who already play, and the young friend picker
 // ---- D-young (H10-2 / HU-1): a young beginner (the simple home's children, flowYoung) playing a beginner buddy or Chirpy starts
@@ -10436,20 +10445,38 @@ function ytMateCard(){const ls=CH_LS.mate;
 // ---- D-fast (HU-2): "Show me your chess", the placement game. A child who already plays (said "I know how to play", or is not
 // a young beginner) and can't play Sir Wolf yet may play him at once, with no rules lessons first. A result that counts (not a
 // resign before the third move) sets the chess power from the game as before, and at least Wolf's measured level after a win
-// (1060) or a little under it after a draw (910); then every boss within FAST_M of that power opens, with the land where it
+// (1060) or a little under it after a draw (910). A game not won also counts by its moves and its last board (placeRate), which
+// can only raise the power; then every boss within FAST_M of that power opens, with the land where it
 // lives (its stars are still to collect). From then on every game opens bosses the same way (the beginner buddies open by +250).
 // S.place {d,res} and S.botOpen [boss ids] only grow: nothing ever closes. A boss that Plus keeps closed (bossOK) is never
 // put in S.botOpen, so the free range is exactly as before; with Plus it opens by power then. Old saves have neither field.
 const PLACE_BI=3,FAST_M=150;
-const PLACE_SAY=['늑대 기사와 한 판 둬요! 이기든 지든 비기든, 내 체스 힘에 맞는 보스들과 지역이 열려요.','Play one game with Sir Wolf! Win, lose or draw, the bosses and lands that fit your chess power open up.'];
+const PLACE_SAY=['늑대 기사와 한 판 둬요! 이기지 못해도 괜찮아요. 어떻게 두는지 보고, 내 체스 힘에 맞는 보스들과 지역을 열어 줄게요.','Play one game with Sir Wolf! You don’t have to win. I’ll look at how you play and open the bosses and lands that fit your chess power.'];
+// How strong were the moves? r = Chess.reviewer's result for the game, mine = the child's moves. Three numbers tell it: the part
+// of good moves (within half a pawn), what a move cost on average, and who stood better on the last board. The weights were fitted
+// to games of ten computer players of known strength (270 to 1710) against Sir Wolf, whole and cut off after 8, 12 and 20 moves
+// (2027-01-01); a short game says less, so it counts for less. Careful: a player of 390 comes out near 600 (the start), one of
+// 1060 near 850, one of 1500 at the cap: a game not won never
+// says more than a win does (Wolf's 1060). The result is only ever used to raise the power.
+const PLACE_MS=5000;
+function placeRate(r,mine){const s=r&&r.sum;if(!s||!r.n||mine<5)return 0;const loss=(s.ph[0]+s.ph[1]+s.ph[2])/r.n,up=1/(1+Math.pow(10,-Math.max(-1500,Math.min(1500,s.end))/400));
+ const raw=450+845*s.near/r.n-155*Math.log(loss+1)+195*up;return Math.round(Math.min(BOTS[PLACE_BI].elo,600+(raw-680)*1.2*Math.min(1,r.n/12)))}
+// after a placement game that was not won: look at the moves first (about 5 s), then the result window. Nothing is saved before
+// that, so a page that closes here comes back to the same last board.
+function placeLook(bt,res,why){const g={moves:bt.moves.slice(),me:bt.me,res},t=L('잠깐만요. 어떻게 뒀는지 보고 있어요.','One moment. I’m looking at how you played.');let over=false;
+ const end=r=>{if(over)return;over=true;if(BT!==bt)return;bt.lk=r||{};if(CUR&&CUR.look)closeModal();battleOver(res,why)};
+ modal(`<div style="font-size:64px">${pic((COACHES[S.equip.coach]||COACHES.puppy).img,'🔎')}</div><h2>🔎 ${L('수를 살펴봐요','Looking at your moves')}</h2><p>${t}</p><div class="rvwait plwait"><div class="mbar"><i id="plBar" style="width:4%"></i></div></div>`,{closable:false,sticky:true,look:true,onOpen:()=>speak(t)});
+ const prog=p=>{const i=$('plBar');if(i)i.style.width=Math.round(4+p*96)+'%'},o={...REV_OPT,ms:PLACE_MS,res},w=revWorkerGet();setTimeout(()=>end(null),PLACE_MS*3);
+ if(w){const id=++revSeq;revWait[id]={ok:end,prog,fail:()=>end(null)};w.postMessage({id,moves:g.moves,me:g.me,opts:o})}
+ else{const R=Chess.reviewer(g.moves,g.me,o),tick=()=>{if(over)return;const s=Date.now();while(Date.now()-s<30)if(R.step()){end(R.result());return}prog(R.prog);setTimeout(tick,0)};setTimeout(tick,0)}}
 function fastOpen(){if(!S.place)return [];if(!Array.isArray(S.botOpen))S.botOpen=[];const got=[];
  BOTS.forEach((b,i)=>{if(S.botOpen.includes(b.id)||b.elo>S.grow.r+FAST_M||!bossOK(i))return;const was=botUnlocked(i);S.botOpen.push(b.id);if(!was)got.push(b)});
  if(got.length)save();return got}
 // after a game: the placement (once) and what opened; say is the line to read, chip the result window's chip
 function fastAfter(bt,res,gm){const out={say:'',chip:''};if(!S.place&&!(bt.place&&gm))return out;
  const lands0=CHAPTERS.map((c,i)=>chapterUnlocked(i));
- if(bt.place&&gm&&!S.place){S.place={d:dayKey(),res};const G=S.grow,P=res==='win'&&(bt.hints||[]).length<3?bt.bot.elo:res==='draw'?bt.bot.elo-150:-1e9;
-  if(G.r<P){const d=P-G.r;G.r=P;const h=G.h[G.h.length-1];if(h)h.r=P;gm.r=P;gm.dr=(gm.dr|0)+d}}
+ if(bt.place&&gm&&!S.place){S.place={d:dayKey(),res};const G=S.grow,P=res==='win'&&(bt.hints||[]).length<3?bt.bot.elo:res==='draw'?bt.bot.elo-150:-1e9,mine=bt.moves.filter((u,i)=>(i%2===0)===(bt.me===WHITE)).length,Q=(bt.hints||[]).length<3?placeRate(bt.lk,mine):0,PP=Math.max(P,Q);
+  if(G.r<PP){const d=PP-G.r;G.r=PP;const h=G.h[G.h.length-1];if(h)h.r=PP;gm.r=PP;gm.dr=(gm.dr|0)+d}}
  const got=fastOpen(),lands=CHAPTERS.filter((c,i)=>!lands0[i]&&chapterUnlocked(i));
  if(got.length||lands.length){out.say=L('준비된 보스들이 열렸어요!','The bosses you’re ready for are open now!');
   out.chip=`<span class="item fastchip">🗝️ ${L('새로 열렸어요','Open now')} ${got.map(b=>b.icon).join(' ')}${lands.length?' · '+lands.map(c=>c.icon).join(' '):''}</span>`}
@@ -10457,10 +10484,10 @@ function fastAfter(bt,res,gm){const out={say:'',chip:''};if(!S.place&&!(bt.place
 function placeOffer(){try{return !S.place&&!botUnlocked(PLACE_BI)&&bossOK(PLACE_BI)&&(S.kidStart==='knows'||!flowYoung())}catch(e){return false}}
 function placeCard(){if(!placeOffer())return '';const w=BOTS[PLACE_BI];
  return `<button class="resume placecard" type="button" data-place="1"><span class="ic">${pic(w.img,w.icon)}</span><span><b>♟️ ${L('체스를 둘 줄 알아요? 보여 줘요!','Already play chess? Show me!')}</b><br><small class="sub">${L(`${jo(w.name,'과','와')} 한 판 두면 내 체스 힘에 맞는 보스들이 열려요`,`One game with ${w.name} opens the bosses that fit your chess power`)}</small></span><span class="chev" aria-hidden="true">›</span></button>`}
-function placeIntro(back){if(!placeOffer())return;const w=BOTS[PLACE_BI],t=tx(PLACE_SAY);
+function placeIntro(back,first){if(!placeOffer())return;const w=BOTS[PLACE_BI],t=tx(PLACE_SAY);
  modal(`<div class="botintro"><span class="pt">${pic(w.img,w.icon)}</span></div><h2>♟️ ${L('내 체스를 보여 줘요!','Show me your chess!')}</h2><p>${esc(t)}</p><p class="sub">${L('나는 백이라서 먼저 둬요. 무르기와 힌트 아이템도 그대로 쓸 수 있어요.','You play White and move first. Take-back and hint items work as usual.')}</p>
-  <div class="row"><button class="btn ghost" type="button" data-act="close">${L('나중에','Later')}</button><button class="btn green" type="button" data-act="play">▶ ${L('한 판 두기','Play')}</button></div>`,
- {acts:{play:()=>()=>startBattle(PLACE_BI,WHITE,{place:true,back:back||'battle'})},onOpen:()=>speak(t)})}
+  <div class="row">${first?`<button class="btn green" type="button" data-act="play">▶ ${L('한 판 두기','Play')}</button><button class="btn ghost small" type="button" data-act="pz">🧩 ${L('퍼즐부터 할래요','Start with puzzles')}</button>`:`<button class="btn ghost" type="button" data-act="close">${L('나중에','Later')}</button><button class="btn green" type="button" data-act="play">▶ ${L('한 판 두기','Play')}</button>`}</div>`,
+ {closable:!first,acts:{pz:()=>()=>startStage(0,0),play:()=>()=>startBattle(PLACE_BI,WHITE,{place:true,back:back||'battle'})},onOpen:()=>speak(t)})}
 $('v-home').addEventListener('click',e=>{const p=e.target.closest('[data-place]');if(p){SFX.click();placeIntro('battle')}});
 
 // ---- HU-4 / H10-3: the young friend picker. From the simple home (not "More"), Play → Computer friends shows only the friends a
@@ -11523,12 +11550,12 @@ if(SHOT)shotScene(SHOT);else{
  if(!S.intro&&!GO_U){S.intro=true;save();const c=COACHES[S.equip.coach];
   // the first screen (panel PLAN C): one picture, a few words, one spoken line and two big equal buttons (2026-12-05).
   // "I'm new to chess" starts First Steps (how each piece moves, as tiny games) and then the adventure; "I know how to
-  // play" starts land 1 (its lesson teaches what a free piece is). The answer is kept as S.kidStart ('new' | 'knows'),
+  // play" offers the placement game, with puzzles (land 1) as the way around it; a child of 7 or under starts with land 1. The answer is kept as S.kidStart ('new' | 'knows'),
   // asked once: a player who has seen this window (S.intro) never sees it again.
   const hi=L('안녕! 나는 멍멍 코치예요. 체스를 해 본 적 있어요?','Hi! I’m Coach Woof. Have you played chess before?');
   modal(`<button class="hearbtn" type="button" data-act="hear" data-coach-noread aria-label="${L('다시 듣기','Hear again')}">🔊</button><div style="font-size:70px">${pic(c.img,c.icon)}</div><h2>${L('안녕! 나는 멍멍 코치예요','Hi! I’m Coach Woof')}</h2><p>${L('체스를 해 본 적 있어요?','Have you played chess before?')}</p>
    <div class="row khstart"><button class="btn gold cta" type="button" data-act="new">🐣 ${L('처음이에요','I’m new to chess')}</button><button class="btn green cta" type="button" data-act="knows">♞ ${L('할 줄 알아요','I know how to play')}</button></div>`,
-  {closable:false,acts:{new:()=>{S.kidStart='new';save();townInit();return ()=>fsBegin()},knows:()=>{S.kidStart='knows';save();townInit();return ()=>startStage(0,0)},hear:()=>{speak(hi);return false}},onOpen:()=>speak(hi)});
+  {closable:false,acts:{new:()=>{S.kidStart='new';save();townInit();return ()=>fsBegin()},knows:()=>{S.kidStart='knows';save();townInit();return ()=>{const a=khAge();if(a>0&&a<=7||!placeOffer())startStage(0,0);else placeIntro('home',true)}},hear:()=>{speak(hi);return false}},onOpen:()=>speak(hi)});
  }
  dailyLogin(first);
  if(GO_U)plusLater(goStart); // after the daily gift window

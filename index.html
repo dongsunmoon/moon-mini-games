@@ -466,6 +466,8 @@ a{color:inherit}
 .stat{align-self:flex-start;font-size:13px;font-weight:800;color:#2f6b45;background:#e4f6ea;border-radius:10px;padding:6px 10px}
 .play{margin-top:auto;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:16px;background:var(--brand);color:var(--brand-ink);font-size:18px;font-weight:900;box-shadow:0 8px 18px rgba(91,108,255,.35)}
 .card:hover .play{filter:brightness(1.08)}
+@media(max-width:600px){.card.played .thumb{aspect-ratio:21/9}}
+.nexts{margin:0;display:flex;align-items:baseline;gap:8px;font-size:17px;line-height:1.35;color:var(--ink,#1d2a5a)}.nexts small{flex:none;font-size:13px;font-weight:800;color:#8a5a00;background:#fff0c9;border-radius:9px;padding:3px 8px}.nexts b{min-width:0;font-weight:800;overflow-wrap:anywhere;word-break:keep-all}
 /* Detective thumbnail: city-map mint with the detective, magnifier and buddies */
 .t-detective{background:radial-gradient(circle,#b2d7cb 1.4px,transparent 1.6px) 0 0/30px 30px,linear-gradient(160deg,#d9f2e6,#c4e7f6)}
 .t-detective .road{position:absolute;left:-10%;right:-10%;top:58%;height:22px;background:#fefdf0;transform:rotate(-8deg);box-shadow:0 0 0 2px #c3d6c7}
@@ -816,13 +818,15 @@ function orderForm(){let list=orderedGames().map(g=>g.file);const by=f=>GAMES.fi
   <div class="prow3"><button type="button" class="pbtn ghost" data-o="reset">${L('처음 순서로','Original order')}</button><button type="button" class="pbtn" data-o="done">${L('완료','Done')}</button></div>`,box=>{draw(box);
   box.addEventListener('click',e=>{const mv=e.target.closest('[data-mv]');if(mv){const i=+mv.dataset.i,j=i+ +mv.dataset.mv;if(j<0||j>=list.length)return;[list[i],list[j]]=[list[j],list[i]];setJ(OKEY(),list);draw(box);const nb=box.querySelector(`[data-i="${j}"][data-mv="${mv.dataset.mv}"]`);(nb&&!nb.disabled?nb:box.querySelector(`[data-i="${j}"]`)).focus();return}
    const o=e.target.closest('[data-o]');if(!o)return;if(o.dataset.o==='reset'){list=GAMES.map(g=>g.file);try{localStorage.removeItem(OKEY())}catch(x){}draw(box);return}closeP();renderGames()})})}
-function renderGames(){document.getElementById('games').innerHTML=orderedGames().map(g=>`
-  <a class="card" href="${esc(g.file)}?lang=${LANG}">
+// a game this child already plays: the card says what comes next there instead of what the game is
+function cardNext(f){if(!me())return '';try{const nx=nxOf(f);return nx&&!longAway(f)&&Array.isArray(nx.t)?String(L(nx.t[0],nx.t[1])||'').slice(0,60):''}catch(e){return ''}}
+function renderGames(){document.getElementById('games').innerHTML=orderedGames().map(g=>({...g,next:cardNext(g.file)})).map(g=>`
+  <a class="card${g.next?' played':''}" href="${esc(g.file)}?lang=${LANG}">
     ${g.thumb}
     <div class="body">
       <div class="title"><h2>${esc(pick(g.title))}</h2><span class="age">${esc(pick(g.age))}</span></div>
-      <p class="desc">${esc(pick(g.desc))}</p>
-      <ul class="tags">${g.tags.map(t=>`<li>${esc(pick(t))}</li>`).join('')}</ul>
+      ${g.next?`<p class="nexts"><small>${L('다음','Next')}</small> <b>${esc(g.next)}</b></p>`:`<p class="desc">${esc(pick(g.desc))}</p>
+      <ul class="tags">${g.tags.map(t=>`<li>${esc(pick(t))}</li>`).join('')}</ul>`}
       ${(s=>s?`<span class="stat">${esc(s)}</span>`:'')((()=>{try{return g.stat?.()}catch(e){return ''}})())}
       <span class="play">▶ ${L('플레이','Play')}</span>
     </div>
@@ -965,7 +969,7 @@ function coachSay(pose,text,act){if(me()&&!me().name)text=text.replace(/^, /,'')
  $('coMsg').textContent=text;const a=typeof act==='string'?{file:act,href:`${act}?lang=${LANG}`}:act;
  $('coActs').innerHTML=!a?'':a.first?`<button type="button" class="co-go" id="coFirst">▶ <img class="co-ic" src="images/sci-ico-compass.webp" alt="" data-e="🧭" onerror="this.replaceWith(document.createTextNode(this.dataset.e))"> ${esc(L('첫 수조 만들러 가기','Build your first tank'))}</button>`:`<a class="co-go" href="${esc(a.href)}">▶ ${esc(L(`${gname(a.file)} 하기`,`Play ${gname(a.file)}`))}</a>`;
  const f=$('coFirst');if(f)f.addEventListener('click',()=>firstOffer(me()))}
-function coachRec(st){const d=String(st.day||today()).replace(/-/g,'')|0,open=st.open||{},list=CREC.filter(f=>nxOf(f)!==null);if(!list.length)return 'marble_rush_3d.html';
+function coachRec(st){const d=String(st.day||today()).replace(/-/g,'')|0,open=st.open||{},old=(()=>{const a=getJ(FKEY(),null);return !!(me()&&a&&+a.age>=10)})(),cases='detective_game.html',list=CREC.filter(f=>nxOf(f)!==null&&!(f===cases&&old&&((getJ(CKEY+'@'+me().id,{}).open||{})[f]||'')<dAgo(13)));/* the sleuths are for ages 6–9: an older child gets them as a suggestion only while playing them */if(!list.length)return 'marble_rush_3d.html';
  return list.map((f,i)=>[f,open[f]||'',(i+d)%list.length]).sort((a,b)=>a[1]<b[1]?-1:a[1]>b[1]?1:a[2]-b[2])[0][0]}
 const MEMK=['mathAquarium.learn','scienceGuardians.learn','musicAcademy.learn','chessKnights.learn','little-detective-learn','marbleRush.learn','pythonIsland.learn'];
 // the last 7 days for one child, from every game's learning record: days with learning, and things remembered (memory

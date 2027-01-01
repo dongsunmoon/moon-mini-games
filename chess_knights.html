@@ -83,7 +83,7 @@ const LR=(()=>{const f=(location.pathname.split('/').pop()||'').replace(/\.html$
      const ids=Object.keys(mx);if(ids.length>40)ids.sort((a,b)=>mx[a].l!==mx[b].l?(mx[a].l<mx[b].l?-1:1):mx[a].n-mx[b].n).slice(0,ids.length-40).forEach(x=>delete mx[x])}
     else if(e){e.ok++;e.k=(e.k||0)+1}}
    dirty=true;if(chk&&chk.ok&&src!=='p')try{coachMemo(chk.gap)}catch(e){}return chk},
-  mem(){const m=load().mem;return {st:m&&m.st||0,b:m&&m.b||{}}},
+  help(skill){if(off||desk)return;const t=today(),r=load();t.h=(t.h|0)+1;if(skill!=null){const h=r.hp||(r.hp={}),e=h[skill]||(h[skill]=[0,'']);e[0]++;e[1]=day();(r.ld||(r.ld={}))[skill]=day()}dirty=true}, /* an answer given with help (the answer was shown, or only one choice was left): days[d].h and hp[skill]=[count, last day]; never counted right or wrong, no memory check, no mastery */ mem(){const m=load().mem;return {st:m&&m.st||0,b:m&&m.b||{}}},
   // a game that keeps its own "last practised" day per skill tells LR once at start-up, so skills learned before LR kept ld
   // are measured from the first answer (kn: known right before)
   seen(skill,d){if(off||skill==null||!/^\d{4}-\d\d-\d\d$/.test(d||''))return;const r=load(),ld=r.ld||(r.ld={});if(ld[skill])return;ld[skill]=d;(r.kn||(r.kn={}))[skill]=1;dirty=true},
@@ -145,7 +145,7 @@ function coachPop(pose,ko,en,o={}){if(MG_SHOT)return false;const now=Date.now();
 // call with every final answer: praise runs of right answers, and help after two misses in a row.
 // The optional skill id (one of the skill ids in the game's LR summary) counts the answer for that skill in the report,
 // and the optional item (see LR above) lets the report list the kinds of questions the child often gets wrong.
-function coachAnswer(ok,skill,item){try{LR.ans(ok,skill,item)}catch(e){}
+function coachHelped(skill){try{LR.help(skill)}catch(e){}} function coachAnswer(ok,skill,item){try{LR.ans(ok,skill,item)}catch(e){}
  if(ok){coachRun++;coachMiss=0;if(![3,5,10,15,20,30].includes(coachRun))return;const n=coachRun,t=coachPick([[`${n}번 연속 성공! 집중력이 대단해요 🌙`,`${n} in a row! Amazing focus 🌙`],[`와, ${n}번 연속이에요! 문 코치가 박수 쳐요 👏`,`Wow, ${n} in a row! Coach Moon is clapping 👏`],[`${n}번 연속! 오늘 머리가 반짝반짝해요 ✨`,`${n} straight! Your brain is sparkling today ✨`]]);coachPop('clap',t[0],t[1],{gap:20000});return}
  coachRun=0;coachMiss++;if(coachMiss!==2)return;const nm=coachEsc(coachNm()),t=coachPick([['괜찮아요! 틀리면서 배우는 거예요. 천천히 다시 봐요 🌙','That’s okay! Mistakes help us learn. Take another look 🌙'],[nm?`${nm}, 할 수 있어요! 문 코치가 응원해요 🌙`:'할 수 있어요! 문 코치가 응원해요 🌙',nm?`You can do it, ${nm}! Coach Moon is cheering 🌙`:'You can do it! Coach Moon is cheering 🌙'],['실수는 배움의 친구예요. 한 번 더 해 봐요!','Mistakes are friends of learning. One more try!']]);coachPop('go',t[0],t[1],{gap:30000})}
 // A memory check answered right (see LR): "🧠 Remembered after 5 days!" at the top, over any window, for 2.8 s. It never takes
@@ -6726,7 +6726,10 @@ const fresh=()=>({coins:200,earned:0,xp:0,lvl:1,rating:600,solved:0,clean:0,clea
  games:[],myPz:[],grow:{r:600,n:0,h:[]},
  // the boss road (2026-11-22): puzzles solved (PUZ indexes), each ladder's chosen step, endgame drills, sparring results,
  // course steps already ticked, "my puzzles" solved on their review day, themes whose idea was shown
- pzOk:[],ladAt:{},drills:{},spar:{},cdone:null,myOk:0,thSeen:[]});
+ pzOk:[],ladAt:{},drills:{},spar:{},cdone:null,myOk:0,thSeen:[],
+ // with help only (2026-12-31): puzzles shown today; PUZ indexes solved only with help; stages with only a helped solve; stage stars
+ // earned by copying (5 coins paid); First Steps levels done only with the glowing square
+ shown:{d:'',l:[]},pzH:[],stH:{},cp:{},fsH:{}});
 let S=fresh();
 try{const d=SHOT?null:JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(d&&typeof d==='object'){const f=fresh();S={...f,...d,inv:{...f.inv,...d.inv},owned:{...f.owned,...d.owned},equip:{...f.equip,...d.equip},login:{...f.login,...d.login},daily:{...f.daily,...d.daily},missions:{...f.missions,...d.missions},grow:{...f.grow,...d.grow}}}}catch(e){}
 // a save from before the ladders: the adventure stages with stars and a solved daily puzzle are solved puzzles too,
@@ -7568,19 +7571,20 @@ function startDaily(){
   S.daily={day:d,idx:pool.length?pool[h%pool.length]:h%PUZ.length,done:false};save();
  }
  if(S.daily.done){modal(`<div style="font-size:64px">${modePic('daily','📅')}</div><h2>${L('오늘의 퍼즐 완료!','Daily puzzle done!')}</h2><p>${L('내일 새로운 문제가 기다려요. 실력 퍼즐도 도전해 봐요!','A new one arrives tomorrow. Try the rated puzzles too!')}</p><div class="row"><button class="btn" type="button" data-act="again">${L('다시 풀어 보기','Solve it again')}</button><button class="btn green" type="button" data-act="rated">🧩 ${L('실력 퍼즐','Rated')}</button></div>`,{acts:{again:()=>()=>startPuzzle(S.daily.idx,'daily',{replay:true}),rated:()=>startRated}});return}
+ if(S.daily.cp&&ANS_SHOWN.has(S.daily.idx)){const i=pzFresh({mode:'daily',idx:S.daily.idx,p:PUZ[S.daily.idx]});if(i!=null){S.daily.idx=i;save()}} // the first one was copied: a fresh one with the same idea
  pzBefore(S.daily.idx,()=>startPuzzle(S.daily.idx,'daily'));
 }
 function startPuzzle(idx,mode,extra={}){
  const p=extra.p||PUZ[idx],pos=new Position(p.fen);
  if(MODE!=='puzzle'||VIEW!=='game')setupGame('puzzle');
- const z={idx,mode,...extra,p,step:0,mistakes:0,hints:0,shieldUsed:false,busy:true,done:false,firstTry:!S.seen.includes(idx),missSaid:false};
+ const z={idx,mode,...extra,p,step:0,mistakes:0,hints:extra.hints0||0,shieldUsed:false,busy:true,done:false,firstTry:!S.seen.includes(idx),missSaid:false};
  PZ=z;BT=null;DR=null;BD.side=pos.turn^8;BD.interactive=false;BD.onMove=puzzleMove;
  boardSet(pos,BD.side===BLACK);
  renderPuzzleBars();renderPuzzleGoal();renderPuzzleTools();
  say(mode==='rush'?L('준비!','Ready!'):L('상대가 먼저 한 수 둬요. 잘 보세요!','Your opponent moves first. Watch closely!'),mode!=='rush');
  setTimeout(()=>{
   if(PZ!==z||z.done)return;
-  boardPlay(pos.fromUci(p.moves[0]));z.step=1;z.busy=false;BD.interactive=true;
+  boardPlay(pos.fromUci(p.moves[0]));z.step=1;z.busy=false;z.tr=performance.now();BD.interactive=true;
   say(`${sideName(BD.side)} ${L('차례!','to move!')} ${p.goal||THEMES[p.theme].goal}`,mode!=='rush');renderPuzzleBars();
  },mode==='rush'?380:900);
 }
@@ -7593,8 +7597,8 @@ function renderPuzzleBars(){
   else{
   const ch=z.mode==='stage'?CHAPTERS[z.c]:null;
   const cq=z.mode==='ladder'&&z.src?COURSES.find(c=>c.id===z.src.c):null;
-  const label=z.mode==='town'||z.mode==='teach'?flowPzLabel(z):z.mode==='stage'?`${ch.icon} ${esc(ch.name)} · ${L('스테이지','Stage')} ${z.c+1}-${z.k+1}`:z.mode==='daily'?`📅 ${L('오늘의 퍼즐','Daily puzzle')}`:z.mode==='ladder'&&z.src&&z.src.st?`📓 ${L('맞춤 퍼즐','For you')} · ${esc(THEMES[z.th].name)}`:cq?`🧭 ${esc(BOTS[cq.bi].name)} · ${L(`코스 ${z.src.i+1}단계`,`Course step ${z.src.i+1}`)}`:z.mode==='ladder'?`🪜 ${esc(THEMES[z.th].name)} · ${L('사다리','Ladder')} ✅ ${ladDone(z.th)}/${LADDER[z.th].length}`:`🧩 ${L('실력 퍼즐','Rated puzzle')}`;
-  $('topBar').innerHTML=`<div class="av">${z.mode==='town'||z.mode==='teach'?flowPzAv(z):z.mode==='stage'?pic(ch.img,ch.icon):z.mode==='daily'?modePic('daily','📅'):z.mode==='ladder'?thIc(z.p.theme):modePic('rated','🧩')}</div><div class="who"><b>${label}</b><small>${z.mode==='teach'?L('💡 문제를 낸 사람이 힌트를 줄 수 있어요','💡 The quiz master can give a hint'):`${L('문제 난이도','Difficulty')} ${z.p.rating} · ${L('내 점수','My score')} ${num(S.rating)}`}</small></div>`;
+  const label=z.mode==='town'||z.mode==='teach'?flowPzLabel(z):z.mode==='stage'?`${ch.icon} ${esc(ch.name)} · ${L('스테이지','Stage')} ${z.c+1}-${z.k+1}`:z.mode==='daily'?`📅 ${L('오늘의 퍼즐','Daily puzzle')}`:z.mode==='ladder'&&z.src&&z.src.st?`📓 ${L('맞춤 퍼즐','For you')} · ${esc(THEMES[z.th].name)}`:cq?`🧭 ${esc(BOTS[cq.bi].name)} · ${L(`코스 ${z.src.i+1}단계`,`Course step ${z.src.i+1}`)}`:z.mode==='ladder'?`🪜 ${esc(THEMES[z.th].name)} · ${L('사다리','Ladder')} ✅ ${ladDone(z.th)}/${LADDER[z.th].length}`:z.mode==='warm'?`🌱 ${L('연습','Practice')} · ${esc(THEMES[z.p.theme].name)}`:`🧩 ${L('실력 퍼즐','Rated puzzle')}`;
+  $('topBar').innerHTML=`<div class="av">${z.mode==='town'||z.mode==='teach'?flowPzAv(z):z.mode==='stage'?pic(ch.img,ch.icon):z.mode==='daily'?modePic('daily','📅'):z.mode==='ladder'||z.mode==='warm'?thIc(z.p.theme):modePic('rated','🧩')}</div><div class="who"><b>${label}</b><small>${z.mode==='teach'?L('💡 문제를 낸 사람이 힌트를 줄 수 있어요','💡 The quiz master can give a hint'):`${L('문제 난이도','Difficulty')} ${z.p.rating} · ${L('내 점수','My score')} ${num(S.rating)}`}</small></div>`;
  }}
  const myTurn=BD.pos&&BD.pos.turn===BD.side&&!z.done;
  $('botBar').innerHTML=`<div class="av">${pic(COACHES[S.equip.coach].img,COACHES[S.equip.coach].icon)}</div><div class="who"><b>${z.mode==='teach'?L('어른','Grown-up'):L('나','Me')} · ${sideName(BD.side)}</b><small>${titleOf(S.lvl).icon} Lv.${S.lvl}${S.cleanRun>=2&&z.mode!=='rush'&&z.mode!=='teach'&&!flowYoung()?` · 🔥 ${L(`${S.cleanRun}연속 완벽`,`${S.cleanRun} perfect in a row`)}`:''}</small></div>${z.undoNow&&!z.done?`<button type="button" class="turn on pzback" data-pzback="1">↺ ${L('다시 두기','Try again')}</button>`:`<span class="turn ${myTurn?'on':''}">${myTurn?L('내 차례!','Your move!'):z.done?'✅':'…'}</span>`}${petMini()}`;
@@ -7620,7 +7624,7 @@ function renderPuzzleTools(){
 $('tools').addEventListener('click',e=>{
  const b=e.target.closest('[data-tool]');if(!b)return;SFX.click();const t=b.dataset.tool;if(t==='look'||t==='hint'||t==='retry')pzBack(true); // a wrong try still on the board goes back first
  if(t==='look')lookOpen();else if(t==='hint')useHint();else if(t==='shield'){S.shieldOn=!S.shieldOn;save();renderPuzzleTools();toast(S.shieldOn?L('🛡️ 실수하면 방패가 자동으로 막아줘요','🛡️ The shield will block your next mistake'):L('🛡️ 방패를 아껴 둘게요','🛡️ Saving the shield for later'))}
- else if(t==='retry'){if(PZ&&!PZ.busy)startPuzzle(PZ.idx,PZ.mode,pzAgain(PZ))}
+ else if(t==='retry'){if(PZ&&!PZ.busy){const z=PZ;startPuzzle(z.idx,z.mode,{...pzAgain(z),hints0:z.hints,told:z.told,glow:z.glow,look:z.look,missed:z.missed})}} // help already had on this board stays had
  else if(t==='giveup')giveUp();
  else if(t==='rushquit'){if(RUSH)rushEnd()}
  else if(t==='bhint')battleHint('hint');else if(t==='bmoon')battleHint('moon');else if(t==='undo')battleUndo();else if(t==='resign')battleResign();
@@ -7629,14 +7633,14 @@ $('tools').addEventListener('click',e=>{
  else if(t==='dretry'){if(DR)drillBegin(DR.d)}
 });
 // the same puzzle again (a stage, the daily replay, or one of my puzzles with its own board)
-const pzAgain=z=>({c:z.c,k:z.k,replay:z.replay,...(z.mode==='mine'?{p:z.p,mine:z.mine,due:z.due,help:z.help,back:z.back}:{}),...(z.mode==='ladder'?{th:z.th,src:z.src,back:z.back}:{}),...(z.mode==='town'||z.mode==='teach'?{tq:z.tq,who:z.who,tk:z.tk,p:z.p}:{})});
+const pzAgain=z=>({c:z.c,k:z.k,replay:z.replay,sub:z.sub,...(z.mode==='warm'?{from:z.from,back:z.back}:{}),...(z.mode==='mine'?{p:z.p,mine:z.mine,due:z.due,help:z.help,back:z.back}:{}),...(z.mode==='ladder'?{th:z.th,src:z.src,back:z.back}:{}),...(z.mode==='town'||z.mode==='teach'?{tq:z.tq,who:z.who,tk:z.tk,p:z.p}:{})});
 function useHint(){
  const z=PZ;if(!z||z.busy||z.done)return;
  const free=z.mode==='teach'; // chess-flow: in a grown-up's quiz the hint is the quiz master's, free
  if(S.inv.hint<=0&&!free){toast(`💡 ${L('힌트가 없어요. 상점에서 살 수 있어요!','No hints left. Get more in the shop!')}`);return}
  const m=BD.pos.fromUci(z.p.moves[z.step]);if(!m)return;
  if(!free)S.inv.hint--;z.hints++;if(z.mode==='mine'&&(z.due||z.help)){myPzDone(z,false);z.due=z.help=false;renderPuzzleBars()}save();SFX.hint();
- if(BD.hint&&BD.hint.f===m.f){BD.hint={f:m.f,t:m.t};say(L('반짝이는 칸으로 옮겨 봐요!','Move it to the glowing square!'))}
+ if(BD.hint&&BD.hint.f===m.f){BD.hint={f:m.f,t:m.t};z.told=z.told||2;say(L('반짝이는 칸으로 옮겨 봐요!','Move it to the glowing square!'))}
  else{BD.hint={f:m.f,t:-1};say(L('반짝이는 기물을 움직여 봐요! 어디로 갈지 생각해요.','Move the glowing piece! Where should it go?'))}
  marks();renderPuzzleTools();
 }
@@ -7653,6 +7657,7 @@ function puzzleMove(m){
   renderPuzzleBars();return;
  }
  z.busy=true;flashSq(m.t,'bad',700);shakeBoard();SFX.bad();
+ pzQuick=z.tr&&performance.now()-z.tr<2500?pzQuick+1:0;
  if(z.mode==='rush'){try{LR.ans(false,pzSkill(z),lr)}catch(e){}rushMiss();return}
  const undo=z.undoNow=()=>{z.undoNow=null;if(PZ!==z)return;boardUndo();z.busy=false};z.undoAt=performance.now();
  setTimeout(()=>{if(PZ===z&&!z.done&&z.undoNow===undo)puzzleWrong(z,u,fen0,lr,hintWas)},30); // the piece is seen moving first; then the coach looks at what the move does
@@ -7669,8 +7674,8 @@ function puzzleWrong(z,u,fen0,lr,hintWas){let w=null;try{const p=new Position(fe
  z.nudge=true;save();renderPuzzleTools();if(w)bdLook(w);
  // the wrong move, the reason and the answer drawn on the board stay until the child goes on: a tap on the board, the button
  // under it, a key or a tool takes the move back. Only then does the help of a second or third miss follow, after the reason.
- z.undoAt=performance.now();z.undoNow=()=>{z.undoNow=null;if(PZ!==z)return;bdArrows(null);boardUndo();z.busy=false;if(z.done)return;renderPuzzleBars();const g=BD.pos.fromUci(z.p.moves[z.step]);
-  if(help&&g){const to=help>1||!!(hintWas&&hintWas.t>=0);BD.hint={f:g.f,t:to?g.t:-1};marks();say(to?L('반짝이는 칸으로 옮겨 봐요!','Move it to the glowing square!'):L('반짝이는 기물을 움직여 봐요! 어디로 갈지 생각해요.','Move the glowing piece! Where should it go?'))}
+ z.undoAt=z.tr=performance.now();z.undoNow=()=>{z.undoNow=null;if(PZ!==z)return;bdArrows(null);boardUndo();z.busy=false;if(z.done)return;renderPuzzleBars();if(pzQuick>=3)easyOffer(z);const g=BD.pos.fromUci(z.p.moves[z.step]);
+  if(help&&g){const to=help>1||!!(hintWas&&hintWas.t>=0);BD.hint={f:g.f,t:to?g.t:-1};z.glow=true;if(to)z.told=1;marks();say(to?L('반짝이는 칸으로 옮겨 봐요!','Move it to the glowing square!'):L('반짝이는 기물을 움직여 봐요! 어디로 갈지 생각해요.','Move the glowing piece! Where should it go?'))}
   else if(hintWas&&g&&hintWas.f===g.f){BD.hint=hintWas;marks()}};
  renderPuzzleBars();
 }
@@ -7682,7 +7687,7 @@ $('frame').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' '||e.ke
 $('botBar').addEventListener('click',e=>{if(e.target.closest('[data-pzback]')){SFX.click();pzBack(true)}});
 // up: help was used (🔎), so the score may rise a little but never falls
 function rateChange(z,score,up){
- if(!z.firstTry||z.mode==='rush'||z.mode==='mine'||z.mode==='teach')return 0;
+ if(!z.firstTry||pzShown(z)&&score>0||z.mode==='rush'||z.mode==='mine'||z.mode==='teach')return 0;
  const K=S.ratedPlays<20?40:26,exp=1/(1+Math.pow(10,(z.p.rating-S.rating)/400));
  let d=Math.round(K*(score-exp));if(d<0)d=up?0:Math.round(d*.6);
  const before=S.rating;S.rating=Math.max(400,S.rating+d);S.ratedPlays++;
@@ -7691,39 +7696,46 @@ function rateChange(z,score,up){
 }
 function puzzleSolved(mate){
  const z=PZ;z.done=true;z.busy=true;BD.interactive=false;
- if(z.mode==='rush'){try{LR.ans(true,pzSkill(z),z.lr)}catch(e){}rushHit();return}
+ if(z.mode==='rush'){try{if(pzShown(z))LR.help(pzSkill(z));else LR.ans(true,pzSkill(z),z.lr)}catch(e){}rushHit();return}
  if(z.mode==='teach'){renderPuzzleBars();trickTeachEnd(z);return} // chess-flow: a grown-up's quiz counts nothing for the child
- if(z.look||z.hints)coachAnswer(true);else coachAnswer(true,pzSkill(z),z.lr); // solved with 🔎 or a hint: an answer, but no proof that the skill was remembered (LR's memory check waits for one without help)
+ if(pzShown(z)){pzCopied(z);return} // the answer was shown before: copying it is a try of its own
+ // with 🔎, a hint or a glow: an answer, but no proof that the skill was remembered (LR's memory check waits for one without help).
+ // With the square shown it is neither right nor wrong. The same board again right after help is not "without help" either.
+ const hk=pzKey(z),helped=!!(z.look||z.hints||z.told||z.glow||PZ_HELP.has(hk));
+ if(z.told)coachHelped(pzSkill(z));else if(helped)coachAnswer(true);else coachAnswer(true,pzSkill(z),z.lr);
+ if(helped)PZ_HELP.add(hk);else{pzGave=0;pzQuick=0}
  renderPuzzleBars();
- const clean=z.mistakes===0&&z.hints===0,pen=z.mistakes+z.hints,stars=clean?3:pen<=2?2:1;
- if(z.mode!=='mine')pzMark(z.idx);
+ const clean=z.mistakes===0&&z.hints===0,pen=z.mistakes+z.hints,stars=z.told===1?1:clean?3:pen<=2?2:1;
+ if(z.mode!=='mine')pzMark(z.idx,helped);
  S.solved++;if(clean){S.clean++;S.cleanRun++;S.bestRun=Math.max(S.bestRun,S.cleanRun)}else S.cleanRun=0;
  const isMate=z.p.theme==='m1'||z.p.theme==='m2'||mate;if(isMate)S.mates++;
  track('solve');if(clean)track('clean');if(isMate)track('mate');
- const dr=rateChange(z,clean&&!z.look?1:.5,clean&&z.look); // 🔎 keeps the stars and coins; the puzzle score counts it like a hint, but never goes down for it
- trickPz(z); // chess-flow: a solved fork, pin, mate… puzzle joins my tricks
+ const dr=z.told===1?rateChange(z,0,true):rateChange(z,clean&&!z.look?1:.5,clean&&z.look); // 🔎 keeps the stars and coins; the puzzle score counts it like a hint, but never goes down for it
+ if(!helped)trickPz(z); // chess-flow: a solved fork, pin, mate… puzzle joins my tricks
  if(z.mode==='town'){save();townReqPz(z);return} // chess-flow: a villager's riddle ends with the villager's thanks
  let coins=0,xp=0,head='',extra='';
  if(z.mode==='stage'){
   const key=z.c+'-'+z.k,prev=S.stars[key]||0;
-  if(stars>prev){coins=STAR_COINS[stars]-STAR_COINS[prev];S.stars[key]=stars;if(stars===3)track('star3')}
+  if(helped){if(!prev)S.stH[key]=1}else delete S.stH[key];
+  if(stars>prev||S.cp[key]){coins=STAR_COINS[stars]-(S.cp[key]?CP_COINS:STAR_COINS[prev]);delete S.cp[key];S.stars[key]=Math.max(stars,prev);if(stars===3)track('star3')}
   xp=prev?6:10+stars*5;extra+=townStageChip(z.c); // chess-flow: every stage builds a little of the land's building
- }else if(z.mode==='daily'){if(!z.replay&&!S.daily.done){coins=60;xp=40;S.daily.done=true;track('daily')}else xp=5}
+ }else if(z.mode==='daily'){if(!z.replay&&!S.daily.done){coins=60-(S.daily.cp?CP_COINS:0);xp=40;S.daily.done=true;track('daily')}else xp=5}
  else if(z.mode==='mine'){if(z.help){z.help=false;coins=20;xp=20;extra+=`<span class="item">📅 ${L('내일 도움 없이 한 번 더 만나요','See it again tomorrow, on your own')}</span>`}
   else if(z.due){const q=myPzDone(z,true);coins=20;xp=20;if(q)extra+=`<span class="item">📅 ${q.box>=4?L('완전히 익혔어요!','Mastered!'):L(`${PZ_DAYS[q.box]}일 뒤에 다시 만나요`,`Back in ${PZ_DAYS[q.box]} days`)}</span>`}
   else{xp=6;const q=S.myPz.find(x=>x.id===z.mine);if(q)q.n=(q.n||0)+1;extra+=`<span class="item">💪 ${L('연습 완료','Practice done')}</span>`}}
+ else if(z.mode==='warm'){coins=clean?20:10;xp=clean?20:12}
  else{coins=clean?20:10;xp=clean?20:12;track('rated');
   if(z.mode==='ladder'&&z.src&&z.src.st)extra+=studyTick(z.src.st,'pz');
   else if(z.mode==='ladder'){const cq=z.src&&COURSES.find(c=>c.id===z.src.c),s=cq&&cq.steps[z.src.i];
-   if(s){const p=stepProg(cq,s),counts=s.th.includes(z.p.theme)&&z.p.rating>=s.min&&!ANS_SHOWN.has(z.idx);extra+=`<span class="item">🧭 ${L(`코스 ${z.src.i+1}단계`,`Course step ${z.src.i+1}`)} ${Math.min(p.n,p.of)}/${p.of}${counts?' ✅':''}</span>`}
+   if(s){const p=stepProg(cq,s),counts=s.th.includes(z.p.theme)&&z.p.rating>=s.min&&!helped;extra+=`<span class="item">🧭 ${L(`코스 ${z.src.i+1}단계`,`Course step ${z.src.i+1}`)} ${Math.min(p.n,p.of)}/${p.of}${counts?' ✅':helped&&s.th.includes(z.p.theme)&&z.p.rating>=s.min?L(' · 혼자 풀면 +1',' · +1 when you solve alone'):''}</span>`}
    else extra+=`<span class="item">🪜 ${esc(THEMES[z.th].name)} ✅ ${ladDone(z.th)}/${LADDER[z.th].length}</span>`}}
  // a ?go= unit: today's puzzle, or GO_LAD puzzles from the linked ladder
  const gl=!!GO&&!GO.done&&((GO.k==='ladder'&&z.mode==='ladder'&&z.th===GO.th&&!z.src)||(GO.k==='adv'&&(z.mode==='stage'||z.mode==='rated')));if(gl){GO.n++;extra+=`<span class="item">🎯 ${Math.min(GO.n,GO_LAD)}/${GO_LAD}</span>`}
  const goFin=!!GO&&((GO.k==='daily'&&z.mode==='daily'&&!z.replay)||(gl&&GO.n>=GO_LAD))&&goFinish();
  // the words say what happened: a wrong try (also one the shield blocked) is no perfect solve
- head=z.missed?L('다시 생각해서 찾았어요!','You thought again and found it!'):stars===3?L('완벽해요!','Perfect!'):stars===2?L('잘했어요!','Well done!'):L('해냈어요!','You did it!');
+ head=z.told===1?L('도움을 받아 해냈어요!','You did it with help!'):z.missed?L('다시 생각해서 찾았어요!','You thought again and found it!'):stars===3?L('완벽해요!','Perfect!'):stars===2?L('잘했어요!','Well done!'):L('해냈어요!','You did it!');
  SFX.win();celebrate();boardMsg('🎉 '+L('정답!','Solved!'));
- if(calmOn())say(calmPraise(z,clean&&!z.missed));
+ if(z.told===1)say(head);else if(calmOn())say(calmPraise(z,clean&&!z.missed));
  else say(`${COACHES[S.equip.coach].say} ${head} ${pick(z.p.rating>=1200&&clean&&!z.missed?[L('날카로운 수였어요!','Sharp move!'),L('끝까지 정확하게 읽었어요!','You read it right to the end!'),L('깔끔한 풀이예요!','Clean solve!')]:[L('멋진 수였어요!','What a move!'),L('역시 체스 기사!','A true chess knight!'),L('머리가 쑥쑥 자라고 있어요!','Your brain is growing!')])}`);
  const r=grant({coins,xp});
  if(dr&&(dr>0||(z.mode!=='stage'&&z.mode!=='daily')))extra+=`<span class="rate">🧠 ${num(S.rating-dr)} → ${num(S.rating)} (${dr>0?'+':''}${dr})</span>`;
@@ -7733,11 +7745,12 @@ function puzzleSolved(mate){
  if(z.mode==='stage'){
   const nk=z.k+1;
   btns=`<button class="btn ghost" type="button" data-act="retry">↺ ${L('다시','Again')}</button>`+(nk<10?`<button class="btn green" type="button" data-act="next">${L('다음 스테이지','Next stage')} ▶</button>`:`<button class="btn gold" type="button" data-act="boss">${L('보스 대결!','Boss match!')} 🏁${plusBadge(bossOK(CHAPTERS[z.c].boss))}</button>`);
-  acts={retry:()=>()=>startPuzzle(z.idx,'stage',{c:z.c,k:z.k}),next:()=>()=>startStage(z.c,nk),boss:()=>()=>bossIntro(z.c),close:()=>()=>go('map')};
+  acts={retry:()=>()=>startPuzzle(z.idx,'stage',{c:z.c,k:z.k,sub:z.sub}),next:()=>()=>startStage(z.c,nk),boss:()=>()=>bossIntro(z.c),close:()=>()=>go('map')};
  }else if(z.mode==='mine'){const nx=myDue().find(q=>q.id!==z.mine),bk=z.back||'grow';
   btns=`<button class="btn ghost" type="button" data-act="back">${bk==='review'?'🔍 '+L('돌아보기','Review'):'🧩 '+L('내 퍼즐','Puzzles')}</button>`+(nx?`<button class="btn green" type="button" data-act="next">${L('다음 퍼즐','Next')} ▶</button>`:'');
   acts={back:()=>()=>{if(bk==='grow')growTab='pz';go(bk)},next:()=>()=>startMine(nx.id,bk),close:()=>()=>go(bk)};
  }else if(z.mode==='rated'){btns=`<button class="btn ghost" type="button" data-act="home">${L('홈','Home')}</button><button class="btn green" type="button" data-act="next">${L('다음 퍼즐','Next puzzle')} ▶</button>`;acts={home:()=>()=>go('home'),next:()=>startRated}}
+ else if(z.mode==='warm'){const w=warmEnd(z);btns=w.btns;acts=w.acts}
  else if(z.mode==='ladder'){const bk=z.back||'ladder';btns=`<button class="btn ghost" type="button" data-act="back">${bk==='study'?'📓 '+L('노트','Notebook'):bk==='course'?'🧭 '+L('코스','Course'):'🪜 '+L('사다리','Ladder')}</button><button class="btn green" type="button" data-act="next">${L('다음 퍼즐','Next puzzle')} ▶</button>`;acts={back:()=>()=>go(bk),next:()=>()=>pzNextOf(z),close:()=>()=>go(bk)}}
  else{btns=`<button class="btn green" type="button" data-act="home">${L('좋아요!','Great!')}</button>`;acts={home:()=>()=>go('home')}}
  if(goFin)btns+=homeBtn();
@@ -7749,19 +7762,55 @@ function giveUp(){
  const z=PZ;if(!z||z.done)return;
  if(!z.giveArm){z.giveArm=true;renderPuzzleTools();say(L('정말 정답을 볼까요? 한 번 더 누르면 보여줘요. 나중에 다시 도전할 수 있어요!','Want to see the answer? Tap again. You can try this puzzle again later!'));setTimeout(()=>{if(PZ===z&&!z.done){z.giveArm=false;renderPuzzleTools()}},4000);return}
  if(z.undoNow)z.undoNow(); // a wrong try still on the board goes back first
- z.done=true;z.busy=true;BD.interactive=false;if(z.mode!=='teach'){S.cleanRun=0;if(z.idx>=0)ANS_SHOWN.add(z.idx)} // seen with its answer: not counted as solved this visit
+ z.done=true;z.busy=true;BD.interactive=false;if(z.mode!=='teach'){S.cleanRun=0;pzShow(z);pzGave++} // seen with its answer: today it can only be copied
  if(z.mode==='mine'&&(z.due||z.help)){myPzDone(z,false);z.due=z.help=false}
  const dr=rateChange(z,0);save();
  say(L('정답을 보여줄게요. 잘 봐 두면 다음엔 꼭 풀 수 있어요!','Here is the answer. Watch closely and you will get it next time!'));
  const play=()=>{if(PZ!==z)return;if(z.step>=z.p.moves.length){end();return}const m=BD.pos.fromUci(z.p.moves[z.step]);BD.hint={f:m.f,t:m.t};marks();setTimeout(()=>{if(PZ!==z)return;boardPlay(m);z.step++;setTimeout(play,650)},500)};
  const end=()=>{
-  const ls=TH_LS[z.p.theme],acts={retry:()=>()=>startPuzzle(z.idx,z.mode,pzAgain(z)),next:()=>z.mode==='stage'?()=>go('map'):z.mode==='rated'?startRated:z.mode==='ladder'?()=>pzNextOf(z):z.mode==='mine'?()=>go(z.back||'grow'):()=>go('home'),close:()=>()=>go(gameBack()),les:()=>{if(lsGate(ls))MiniLesson.open(chL(ls));return false}};
+  const ls=TH_LS[pzTh(z)],two=z.mode!=='teach'&&pzGave>=2,ez=two?pzFresh(z,true):null,acts={easy:()=>()=>startWarm(z,ez),retry:()=>()=>startPuzzle(z.idx,z.mode,pzAgain(z)),next:()=>z.mode==='warm'?warmEnd(z).acts.back():z.mode==='stage'?()=>go('map'):z.mode==='rated'?startRated:z.mode==='ladder'?()=>pzNextOf(z):z.mode==='mine'?()=>go(z.back||'grow'):()=>go('home'),close:()=>()=>go(gameBack()),les:()=>{if(lsGate(ls))MiniLesson.open(chL(ls));return false}};
+  if(two&&(ez!=null||ls&&lsOK(ls))){modal(easyBody(ez,ls,`<button class="btn ghost" type="button" data-act="retry">↺ ${L('이 퍼즐 해 보기','Try this one')}</button>`),{acts,onClose:()=>setTimeout(()=>{if(PZ===z&&VIEW==='game'&&!CUR&&!DEFER)go(gameBack())},0),onOpen:()=>speak(easySay(ez))});renderPuzzleTools();return}
   modal(`<div style="font-size:64px">${pic((COACHES[S.equip.coach]||COACHES.puppy).img,'💪')}</div><h2>${L('다음엔 꼭 풀 수 있어요!','You will get it next time!')}</h2><p>${L('정답을 봤으니 이제 한 번 직접 풀어 봐요. 언제든 다시 도전할 수 있어요.','Now that you have seen it, try solving it yourself. You can retry anytime.')}</p>${ls?`<p><button class="mlx-chip" type="button" data-act="les">📖 ${L('개념 다시 보기','See the idea again')}${plusBadge(lsOK(ls))}</button></p>`:''}${dr&&z.mode!=='stage'&&z.mode!=='daily'?`<div class="rewards"><span class="rate">🧠 ${num(S.rating-dr)} → ${num(S.rating)} (${dr})</span></div>`:''}
-   <div class="row"><button class="btn ghost" type="button" data-act="next">${z.mode==='stage'?L('지도로','Map'):z.mode==='rated'||z.mode==='ladder'?L('다른 퍼즐','Another puzzle'):z.mode==='mine'?L('돌아가기','Back'):L('홈','Home')}</button><button class="btn green" type="button" data-act="retry">↺ ${L('직접 풀어 보기','Try it myself')}</button></div>`,{acts,closable:false});
+   <div class="row"><button class="btn ghost" type="button" data-act="next">${z.mode==='stage'?L('지도로','Map'):z.mode==='rated'||z.mode==='ladder'?L('다른 퍼즐','Another puzzle'):z.mode==='mine'||z.mode==='warm'?L('돌아가기','Back'):L('홈','Home')}</button><button class="btn green" type="button" data-act="retry">↺ ${L('직접 풀어 보기','Try it myself')}</button></div>`,{acts,closable:false});
  };
  if(BD.pos.turn!==BD.side){setTimeout(play,900)}else play();
  renderPuzzleTools();
 }
+
+// ---- help and copying (2026-12-31). Once its answer was shown, a puzzle solved the same day was copied: true words, one star, a few
+// coins, no score, no trick, and a fresh puzzle with the same idea, where all the stars can be earned. After two answers shown in a
+// row, or three very quick wrong tries, an easier puzzle with the same idea or its lesson is offered, and nothing is said about why.
+const CP_COINS=5,PZ_HELP=new Set(),CP_PAID=new Set();let pzGave=0,pzQuick=0;
+const pzKey=z=>z.mode==='mine'?'m:'+z.mine:z.idx,pzShown=z=>ANS_SHOWN.has(pzKey(z));
+function pzShow(z){const k=pzKey(z);if(k===-1)return;ANS_SHOWN.add(k);const d=dayKey();if(!S.shown||S.shown.d!==d)S.shown={d,l:[]};if(!S.shown.l.includes(k))S.shown.l.push(k);if(S.shown.l.length>200)S.shown.l.shift();coachHelped(pzSkill(z))}
+// the idea of a puzzle: its theme, or for a board from the child's own game the nearest one
+const pzTh=z=>{if(z.p.theme!=='my')return z.p.theme;const q=S.myPz.find(x=>x.id===z.mine);return q?{hang:'h',cap:'h',trade:'h',fork:'f',mate:'m1',allow:'m1'}[q.kind]||'a':'a'};
+// another puzzle with the same idea, about as hard (or a step easier): not shown today, not longer, one not solved yet first
+function pzFresh(z,easy){const r=z.p.rating||S.rating-100,n=Math.max(2,z.p.moves.length);let a=(LADDER[pzTh(z)]||[]).filter(i=>i!==z.idx&&!ANS_SHOWN.has(i)&&PUZ[i].moves.length<=n);if(easy)a=a.filter(i=>PUZ[i].rating<=r-20);
+ const o=a.filter(i=>!PZOK.has(i)),l=o.length?o:a,to=easy?r-120:r;if(!l.length)return null;return l.reduce((b,i)=>Math.abs(PUZ[i].rating-to)<Math.abs(PUZ[b].rating-to)?i:b)}
+// the fresh puzzle stands in for the one that was shown: the same stage, daily puzzle, riddle or ladder step
+function startFresh(z,i){const {p,...x}=pzAgain(z);
+ if(z.mode==='mine'||z.replay){startPuzzle(i,'warm',{from:null,back:z.mode==='mine'?z.back||'grow':'home'});return}
+ if(z.mode==='stage')x.sub=true;if(z.mode==='daily')S.daily.idx=i;if(z.mode==='town'){const q=townSt().rq;if(q&&q.id===z.tq)q.i=i}
+ save();startPuzzle(i,z.mode,x)}
+function startWarm(z,i){const from=z.mode==='warm'?z.from:z.mode==='mine'||z.replay?null:{idx:z.idx,mode:z.mode,p:z.p,x:pzAgain(z)};pzGave=0;pzQuick=0;startPuzzle(i,'warm',{from,back:z.mode==='mine'?z.back||'grow':z.back||gameBack()})}
+// after the practice puzzle: on to the one it was for (a fresh one if that answer was shown)
+function warmEnd(z){const f=z.from,out=()=>()=>go(z.back||'home'),on=()=>()=>{const o={idx:f.idx,mode:f.mode,p:f.p,...f.x},i=pzShown(o)?pzFresh(o):null;if(i!=null)startFresh(o,i);else startPuzzle(f.idx,f.mode,f.x)};
+ return {acts:{back:out,on,close:out},btns:`<button class="btn ghost" type="button" data-act="back">${L('돌아가기','Back')}</button>${f?`<button class="btn green" type="button" data-act="on">${f.mode==='stage'?L('스테이지로','To the stage'):L('이어서 풀기','Go on')} ▶</button>`:''}`}}
+function pzCopied(z){const stage=z.mode==='stage',key=z.c+'-'+z.k,pk=pzKey(z),prev=stage?S.stars[key]||0:0;let coins=0;renderPuzzleBars();PZ_HELP.add(pk);
+ if(stage){if(!prev){S.stars[key]=1;S.cp[key]=1;S.stH[key]=1;coins=CP_COINS}}
+ else if(z.mode==='daily'){if(!z.replay&&!S.daily.done&&!S.daily.cp){S.daily.cp=1;coins=CP_COINS}}
+ else if(!CP_PAID.has(pk))coins=CP_COINS;CP_PAID.add(pk);
+ const r=grant({coins,xp:coins?3:0}),i=pzFresh(z,pzGave>=2)??pzFresh(z),head=L('보고 나서 따라 해냈어요!','You did it after watching!'),t=i==null?'':stage?L('이제 같은 생각으로 푸는 새 퍼즐이에요. 혼자서 풀면 별 3개를 받을 수 있어요!','Now a fresh puzzle with the same idea. Solve it on your own and you can earn all 3 stars!'):L('이제 같은 생각으로 푸는 새 퍼즐을 혼자서 풀어 볼까요?','Now, can you solve a fresh puzzle with the same idea on your own?');
+ SFX.good();boardMsg('👍',900);say(head+(t?' '+t:''));const nk=z.k+1,bk=z.mode==='ladder'||z.mode==='mine'||z.mode==='warm'?z.back||(z.mode==='mine'?'grow':z.mode==='ladder'?'ladder':'home'):z.mode==='town'?'town':'home';
+ const btn=stage?nk<10?`<button class="btn ghost" type="button" data-act="next">${L('다음 스테이지','Next stage')} ▶</button>`:`<button class="btn ghost" type="button" data-act="boss">${L('보스 대결!','Boss match!')} 🏁${plusBadge(bossOK(CHAPTERS[z.c].boss))}</button>`:`<button class="btn ghost" type="button" data-act="back">${bk==='home'?L('홈','Home'):L('돌아가기','Back')}</button>`;
+ setTimeout(()=>{if(PZ!==z)return;modal(`${stage?`<div class="bigstars">${[0,1,2].map(i=>`<span class="${i<1?'':'dim'}">⭐</span>`).join('')}</div>`:`<div style="font-size:64px">${thIc(pzTh(z))}</div>`}<h2>${head}</h2>${t?`<p>${t}</p>`:''}${r.coins||r.xp||stage?rewardChips(r,stage?townStageChip(z.c):''):''}<div class="row stack">${i==null?'':`<button class="btn green" type="button" data-act="fresh">✨ ${L('새 퍼즐 풀기','Fresh puzzle')}</button>`}${btn}</div>`,
+  {closable:false,acts:{fresh:()=>()=>startFresh(z,i),next:()=>()=>startStage(z.c,nk),boss:()=>()=>bossIntro(z.c),back:()=>()=>go(bk),close:()=>()=>go(gameBack())},onOpen:box=>box.querySelectorAll('.bigstars span:not(.dim)').forEach(s=>setTimeout(()=>{s.classList.add('in');SFX.star(0)},250))})},900);
+ save()}
+const easySay=i=>i!=null?L('같은 생각으로 푸는 조금 쉬운 퍼즐이 있어요. 먼저 해 보고 돌아와도 좋아요!','Here is an easier puzzle with the same idea. You can try it first and come back!'):L('이 생각을 그림으로 보여 주는 수업이 있어요. 같이 볼까요?','There is a lesson that shows this idea in pictures. Shall we look?');
+const easyBody=(i,ls,more)=>`<div style="font-size:64px">${pic((COACHES[S.equip.coach]||COACHES.puppy).img,'🌱')}</div><h2>${L('한 걸음씩 해 봐요!','One step at a time!')}</h2><p>${easySay(i)}</p><div class="row stack">${i!=null?`<button class="btn green" type="button" data-act="easy">🌱 ${L('조금 쉬운 퍼즐','Easier puzzle')}</button>`:''}${ls&&lsOK(ls)?`<button class="btn ${i!=null?'ghost':'green'}" type="button" data-act="les">📖 ${L('수업 보기','See the lesson')}</button>`:''}${more}</div>`;
+function easyOffer(z){pzQuick=0;if(z.eased||z.mode==='teach')return;z.eased=true;const i=pzFresh(z,true),ls=TH_LS[pzTh(z)];if(i==null&&!(ls&&lsOK(ls)))return;
+ setTimeout(()=>{if(PZ!==z||z.done||CUR||MiniLesson.on)return;modal(easyBody(i,ls,`<button class="btn ghost" type="button" data-act="close">${L('이 퍼즐 계속하기','Keep going here')}</button>`),{acts:{easy:()=>()=>startWarm(z,i),les:()=>{MiniLesson.open(chL(ls));return false}},onOpen:()=>speak(easySay(i))})},500)}
 
 // ---------------------------------------------------------------- Lightning round (timed puzzles)
 let RUSH=null;
@@ -8762,8 +8811,9 @@ function coDone(bt,res,why){S.battle=null;S.btN=(S.btN|0)+1;const b=bt.bot,c=bt.
 function powChip(g){const a=powShow(g.r),b=powShow(g.r-(g.dr||0));return `💪 ${L('내 체스 힘','My chess power')} ${num(a)}${a>b?` (+${a-b})`:g.dr>0?' ▲':''}`}
 
 // ---- puzzles solved in any mode (S.pzOk, PUZ indexes); one solved right after "show answer" waits for another visit
-const PZOK=new Set(S.pzOk),ANS_SHOWN=new Set();
-function pzMark(idx){if(idx==null||idx<0||PZOK.has(idx)||ANS_SHOWN.has(idx))return;PZOK.add(idx);S.pzOk.push(idx)}
+const PZOK=new Set(S.pzOk),ANS_SHOWN=new Set(S.shown&&S.shown.d===dayKey()&&Array.isArray(S.shown.l)?S.shown.l:[]);
+// helped: it is solved for the ladder, but a course step counts it only once it was solved without help (S.pzH)
+function pzMark(idx,helped){if(idx==null||idx<0||ANS_SHOWN.has(idx))return;if(!helped){const i=S.pzH.indexOf(idx);if(i>=0)S.pzH.splice(i,1)}if(PZOK.has(idx))return;PZOK.add(idx);S.pzOk.push(idx);if(helped)S.pzH.push(idx)}
 
 // ---- skill ladders: a theme's puzzles by rating (the adventure's 60 stay for the map), in steps of 100. The next puzzle is
 // the easiest unsolved one from the step the child picked, else from a little under their puzzle score.
@@ -8921,7 +8971,7 @@ const COURSES=[
 COURSES.forEach(c=>{c.bi=BOTS.findIndex(b=>b.id===c.boss);c.sp=SPARS.find(p=>p.id===c.spar);c.ch=CHAPTERS.findIndex(x=>x.boss===c.bi)});
 function stepProg(c,s){
  if(s.k==='ls')return {n:s.ids.filter(chSeen).length,of:s.need||s.ids.length};
- if(s.k==='pz'){const th=new Set(s.th);let n=0;for(const i of S.pzOk){const p=PUZ[i];if(p&&th.has(p.theme)&&p.rating>=s.min)n++}return {n,of:s.of}}
+ if(s.k==='pz'){const th=new Set(s.th),H=new Set(S.pzH);let n=0;for(const i of S.pzOk){const p=PUZ[i];if(p&&!H.has(i)&&th.has(p.theme)&&p.rating>=s.min)n++}return {n,of:s.of}}
  if(s.k==='dr')return {n:s.ids.filter(drOk).length,of:s.need||s.ids.length};
  if(s.k==='my')return {n:S.myOk||0,of:s.of};
  if(s.k==='pow')return {n:powShow(S.grow.r),of:s.min,pow:true};
@@ -9506,7 +9556,7 @@ function learnSummary(){
  const tried={},ch5=new Set(ADV_STAGES[5]),r2=v=>Math.round(clamp(v,0,1)*100)/100;
  for(const i of S.seen){const p=PUZ[i];if(!p)continue;const k=TH_SK[p.theme];if(k)tried[k]=(tried[k]||0)+1;if(ch5.has(i))tried.mixed=(tried.mixed||0)+1}
  const sk=(id,st,p)=>{const o={id,name:SK_NAME[id],st,p:st===2?1:st?r2(p):0},x=LR.stat(id);if(x){o.r=x.r;o.w=x.w}return o};
- const chap=c=>{const id=CH_SK[c];let n=0;for(let k=0;k<10;k++)if(S.stars[c+'-'+k]>0)n++;const boss=S.bossWins.includes(c);return sk(id,boss?2:(n||tried[id]||LR.stat(id))?1:0,n/11)};
+ const chap=c=>{const id=CH_SK[c];let n=0;for(let k=0;k<10;k++)if(S.stars[c+'-'+k]>0)n++;const boss=S.bossWins.includes(c);let hp=0;for(let k=0;k<10;k++)if(S.stH[c+'-'+k])hp++;return sk(id,boss&&hp<=3?2:(n||tried[id]||LR.stat(id))?1:0,n/11)};
  const pool=id=>sk(id,(tried[id]||LR.stat(id))?1:0,(tried[id]||0)/(SK_POOL[id]||1));
  const ach=id=>S.ach.includes(id)||!!(ACH.find(a=>a.id===id)||{test:()=>false}).test(S);
  const mile=(id,aid,name,v,goal,began)=>{const d=ach(aid);return {id,name,st:d?2:began?1:0,p:d?1:began?r2(v/goal):0}};
@@ -10654,13 +10704,13 @@ function fsTokens(){const z=FS,box=$('pieces');if(!z||!box)return;box.querySelec
 function fsTokOff(s){const e=$('pieces').querySelector(`.fstok[data-sq="${s}"]`);if(!e)return;e.classList.add('got');setTimeout(()=>e.remove(),450)}
 function renderFs(){const z=FS;if(!z)return;const w=z.w,ls=FS_LV.filter(l=>l.w===w.k),i=ls.indexOf(z.lv)+1,c=COACHES[S.equip.coach]||COACHES.puppy,left=fsLeft(z);
  $('topBar').innerHTML=`<div class="av fsav ps-${S.equip.pieces}">${pieceHTML(w.t)}</div><div class="who"><b>👣 ${L('체스 첫걸음','First Steps')} · ${esc(tx(w.name))} ${i}/${ls.length}</b><small>${fsTok(z.lv.tok)} ${L(`남은 것 ${left}개`,`${left} left`)}</small></div>`;
- $('botBar').innerHTML=`<div class="av">${pic(c.img,c.icon)}</div><div class="who"><b>🦶 ${L(`${z.moves}번 움직였어요`,`${z.moves} moves`)}</b><small>⭐⭐⭐ ${L(`${z.par}번 만에!`,`in ${z.par} moves`)}</small></div>${z.over?'':`<span class="turn on">${L('내 차례!','Your move!')}</span>`}`;
+ $('botBar').innerHTML=`<div class="av">${pic(c.img,c.icon)}</div><div class="who"><b>🦶 ${L(`${z.moves}번 움직였어요`,`${z.moves} moves`)}</b><small>⭐⭐⭐ ${L(`${z.par}번 만에!`,`in ${z.par} move${z.par===1?'':'s'}`)}</small></div>${z.over?'':`<span class="turn on">${L('내 차례!','Your move!')}</span>`}`;
  $('goalCard').innerHTML=`<span class="ic">${z.lv.take&&!z.tk.length?'💤':fsTok(z.lv.tok)}</span><div><b>${esc(fsGoalText(z))}</b><small>${L(`적게 움직일수록 별이 많아요 · ${z.par}번이면 별 3개`,`Fewer moves, more stars · ${z.par} moves for 3 stars`)}</small></div>`;
  $('tools').innerHTML=toolBtn('fshelp',pic(ITEMS.hint.img,'💡'),L('도와줘요','Help me'),{dis:z.over})+toolBtn('fsretry','↺',L('처음부터','Restart'))+toolBtn('fsles','📖',L(`${tx(w.name)} 배우기`,`How the ${tx(w.name).toLowerCase()} moves`),{wide:true});
  if(z.lv.req)townReqBar(z); // chess-flow: a villager's errand shows the villager
 }
 // the glow: the piece (after the 2nd miss) and its best square (after the 3rd, or on 💡)
-function fsGlow(to){const z=FS;if(!z||z.over)return;const f=fsSolve(z,z.hero,z.ty,z.bm,z.tm).first;BD.hint={f:z.hero,t:to&&f?f[1]:-1};marks();
+function fsGlow(to){const z=FS;if(!z||z.over)return;const f=fsSolve(z,z.hero,z.ty,z.bm,z.tm).first;if(to&&f&&z.glowAt!==z.moves){z.glowAt=z.moves;z.glow=(z.glow||0)+1}BD.hint={f:z.hero,t:to&&f?f[1]:-1};marks();
  say(to?L('반짝이는 칸으로 옮겨 봐요!','Move it to the glowing square!'):L(`반짝이는 ${tx(z.w.name)}${pcl(tx(z.w.name),'을','를')} 잘 봐요. 점이 있는 칸으로 갈 수 있어요!`,`Look at the glowing ${tx(z.w.name).toLowerCase()}. It can go to the squares with dots!`))}
 function fsMiss(){const z=FS;z.miss++;if(z.miss>=3)fsGlow(true);else if(z.miss>=2)fsGlow(false);else say(L('괜찮아요! 더 가까운 길도 있어요.','That’s okay! There’s a shorter way too.'))}
 function fsMove(m){
@@ -10686,20 +10736,22 @@ function fsMove(m){
 function fsWin(){
  if(FS&&FS.lv.req){townReqWin();return} // chess-flow: a villager's errand (no First Steps stars)
  const z=FS;z.over=true;BD.interactive=false;BD.sel=-1;BD.targets=[];marks();
- const id=z.lv.id,st=z.moves<=z.par?3:z.moves<=z.par+2?2:1,was=fsSt()[id]||0,allBefore=fsAllDone(S);
- if(st>was)fsSt()[id]=st;
+ // with the best square glowing: two stars at most; when every step was shown, one
+ const all_=!!z.glow&&z.glow>=z.par,cap=all_?1:z.glow?2:3;
+ const id=z.lv.id,st=Math.min(cap,z.moves<=z.par?3:z.moves<=z.par+2?2:1),was=fsSt()[id]||0,allBefore=fsAllDone(S);
+ if(st>was)fsSt()[id]=st;if(!z.glow)delete S.fsH[id];else if(!was)S.fsH[id]=1;
  const add=Math.max(0,st-was),r=grant({coins:add*5,xp:add*5}),ls=FS_LV.filter(l=>l.w===z.lv.w),wNew=!was&&ls.every(l=>fsDone(l.id)),all=fsAllDone(S);
  if(all)try{LR.les('fs:all')}catch(e){}
  save();renderFs();checkTrophies();
  SFX.win();celebrate();if(wNew)setTimeout(()=>celebrate('fireworks'),500);boardMsg('🎉 '+L('성공!','Done!'));
  const i=FS_LV.indexOf(z.lv),nx=FS_LV[i+1]||null,nw=nx&&nx.w!==z.lv.w?fsW(nx.w):null,road=!nx||(all&&!allBefore),nm=tx(z.w.name);
- const head=st===3&&!z.miss?L('완벽해요!','Perfect!'):st>1?L('잘했어요!','Well done!'):L('해냈어요!','You did it!');
- const more=st<3?L(`${z.par}번 만에 하면 별 3개예요!`,`Do it in ${z.par} moves for 3 stars!`):'';
+ const head=all_?L('보고 나서 따라 해냈어요!','You did it after watching!'):st===3&&!z.miss?L('완벽해요!','Perfect!'):st>1?L('잘했어요!','Well done!'):L('해냈어요!','You did it!');
+ const pm=z.par===1?'1 move':z.par+' moves',more=st<3?z.glow?L(`혼자서 ${z.par}번 만에 하면 별 3개예요!`,`Do it on your own in ${pm} for 3 stars!`):L(`${z.par}번 만에 하면 별 3개예요!`,`Do it in ${pm} for 3 stars!`):'';
  const line=all&&!allBefore?L('체스 첫걸음을 모두 끝냈어요! 이제 모험을 떠나요!','You finished First Steps! Now it’s time for the adventure!'):wNew?L(`${nm}${pcl(nm,'이','가')} 움직이는 법을 다 배웠어요!`,`You know how the ${nm.toLowerCase()} moves!`):'';
- say(`${head} ${L(`${z.moves}번 만에 했어요!`,`Done in ${z.moves} moves!`)} ${more} ${line}`.replace(/\s+/g,' ').trim());
+ say(`${head} ${L(`${z.moves}번 만에 했어요!`,`Done in ${z.moves} move${z.moves===1?'':'s'}!`)} ${more} ${line}`.replace(/\s+/g,' ').trim());
  const extra=wNew?`<span class="item">🏅 ${esc(L(`${nm} 첫걸음 끝!`,`${nm} done!`))}</span>`:'';
  const btn=road?`<button class="btn green" type="button" data-act="adv">🗺️ ${L('모험 시작!','Start the adventure!')}</button>`:`<button class="btn green" type="button" data-act="next">${nw?esc(tx(nw.name))+' ':''}${L('다음','Next')} ▶</button>`;
- setTimeout(()=>modal(`<i data-coach-noread hidden></i><div class="bigstars">${[0,1,2].map(k=>`<span class="${k<st?'':'dim'}">⭐</span>`).join('')}</div><h2>${head}</h2><p>🦶 ${L(`${z.moves}번 만에 했어요!`,`Done in ${z.moves} moves!`)}${more?' '+esc(more):''}</p>${line?`<p><b>${esc(line)}</b></p>`:''}${flowWinLines()}${z.w.k==='p'&&z.lv.goal==='flag'?`<p>${L('폰이 끝줄에 닿으면 퀸으로 바뀌어요!','A pawn that reaches the last row becomes a queen!')}</p>`:''}${coachLine('up')}${rewardChips(r,extra)}
+ setTimeout(()=>modal(`<i data-coach-noread hidden></i><div class="bigstars">${[0,1,2].map(k=>`<span class="${k<st?'':'dim'}">⭐</span>`).join('')}</div><h2>${head}</h2><p>🦶 ${L(`${z.moves}번 만에 했어요!`,`Done in ${z.moves} move${z.moves===1?'':'s'}!`)}${more?' '+esc(more):''}</p>${line?`<p><b>${esc(line)}</b></p>`:''}${flowWinLines()}${z.w.k==='p'&&z.lv.goal==='flag'?`<p>${L('폰이 끝줄에 닿으면 퀸으로 바뀌어요!','A pawn that reaches the last row becomes a queen!')}</p>`:''}${coachLine('up')}${rewardChips(r,extra)}
   <div class="row"><button class="btn ghost" type="button" data-act="again">↺ ${L('다시','Again')}</button>${btn}</div>`,
   {closable:false,acts:{again:()=>()=>fsPlay(id),next:()=>()=>fsPlay(nx.id),adv:()=>()=>fsToAdventure()},onOpen:box=>{box.querySelectorAll('.bigstars span:not(.dim)').forEach((s,k)=>setTimeout(()=>{s.classList.add('in');SFX.star(k)},250+k*260))}}),800);
 }
@@ -10728,7 +10780,7 @@ $('board').addEventListener('pointerup',()=>{const z=FS;if(MODE==='fs'&&z&&!z.ov
 // the concept notebook's first card: First Steps (ticked once every level is done, lesson 'fs:all')
 function fsBookItem(){const n=fsDoneN(),T=FS_LV.length;return {id:'fs:all',icon:pic('images/chess-mode-steps.webp','👣'),title:['체스 첫걸음','First Steps'],key:[[`기물이 움직이는 법을 놀이로 배워요 · ${n}/${T}`,`Learn how each piece moves by playing · ${n}/${T}`]],lesson:()=>{MiniLesson.close();go('fs');return null}}}
 // the parents' report: how each piece moves (First Steps), with the basics
-function fsSkill(){const n=fsDoneN(),T=FS_LV.length;return {id:'moves',name:['기물 움직이는 법 (체스 첫걸음)','How each piece moves (First Steps)'],st:n>=T?2:n?1:0,p:Math.round(n/T*100)/100}}
+function fsSkill(){const n=fsDoneN(),T=FS_LV.length,hp=FS_LV.filter(l=>S.fsH[l.id]).length;return {id:'moves',name:['기물 움직이는 법 (체스 첫걸음)','How each piece moves (First Steps)'],st:n>=T&&hp<=T*.3?2:n?1:0,p:Math.round((n>=T&&hp<=T*.3?n:n-hp)/T*100)/100}}
 
 // ---------------------------------------------------------------- Play together on one device (duo)
 // Two people, one device, no network and no accounts. Each side is an animal team (never a name), White or Black or 🎲.
@@ -11385,7 +11437,8 @@ function trickKeep(k,rec){const T=trickSt(),d=dayKey(),x=trickOf(k);rec=Object.a
  if(!T[k]){T[k]=rec;TRICK_NEW.push(k);if(VIEW!=='game')toast(`🎒 ${esc(L('새 기술!','New trick!'))} ${x.e} ${esc(tx(x.n))}`);else if(BT&&!BT.over)boardMsg(`🎒 ${x.e}`,900)} // (the result window names it: trickWinLine)
  const td=S.trickDay;if(!td||td.d!==d||trickOf(td.k).v<x.v)S.trickDay=rec;save()}
 // my move in a game against the computer: what did it do?
-function trickPre(m){if(!BT)return null;try{return {fen:BD.pos.fen(),u:BD.pos.uci(m),mv:BT.moves.slice(),me:BT.me}}catch(e){return null}}
+function trickPre(m){if(!BT)return null;try{if(BT.tip&&BT.tip.uci===BD.pos.uci(m)||BT.yt&&BT.yt.shown)return null; // the coach showed this move: the trick is collected another time
+ return {fen:BD.pos.fen(),u:BD.pos.uci(m),mv:BT.moves.slice(),me:BT.me}}catch(e){return null}}
 function trickSaw(pre){if(!pre)return;try{const P=new Position(pre.fen),m=P.fromUci(pre.u);if(!m)return;const ty=typeOf(m.p),me=colorOf(m.p);P.make(m);
  const st=P.status(),opp=P.legal(),ks=[];if(st==='mate')ks.push('mate');if(m.pr)ks.push('promo');if(m.fl&2)ks.push('ep');if(m.fl&4)ks.push('castle');
  if(m.c&&typeOf(m.c)>=2&&!opp.some(x=>x.t===m.t))ks.push('free');
@@ -11466,6 +11519,7 @@ window.__chessTest={get:()=>S,set:o=>{Object.assign(S,o);save();updateHud()},PUZ
  make:{st:mkSt,open:openMake,now:()=>[MK,ED],ChMake,ChMakeSay,MK_ONE,MK_FIX,MK_PAT,mkJudge},
  pz:()=>PZ,bt:()=>BT,rush:()=>RUSH,go,startStage,startBattle,startRated,bossIntro,battleOver:r=>battleOver(r,'test'),
  // the boss road: ladders, drills, sparring partners and the courses
+ cp:{pzFresh:(z,e)=>pzFresh(z||PZ,e),shown:()=>ANS_SHOWN,helped:()=>PZ_HELP,run:()=>[pzGave,pzQuick],giveUp},
  road:{LADDER,ladNext,ladDone,ladRungs,startLadder,pzMark,PZOK,ANS_SHOWN,COURSES,stepProg,doneAt,courseCurD,courseNumD,courseNow,courseTick,openCourse,courseGo,coursePuzzle,
   CH_DRILLS,startDrill,drillBegin,dr:()=>DR,drillEnd,SPARS,startSpar,botOf,powShow,thIntro,lad:()=>LAD},
  lessons:{verify:lbVerify,ids:Object.keys(CH_LS),open:id=>MiniLesson.open(chL(id)),book:openClass,teach:battleTeach},

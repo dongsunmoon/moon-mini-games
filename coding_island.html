@@ -652,7 +652,7 @@ function gate(cb,kind){kind=kind||'buy';if(typeof window.mgGate==='function'){wi
  w.$('.go').addEventListener('click',go);w.$('.gin').addEventListener('keydown',e=>{if(e.key==='Enter')go()})}
 function parent(ctx){if(has()&&mode!=='app'&&mode!=='test'){paywall(ctx);return}gate(ok=>{if(ok)paywall(ctx)})}
 // ---- the parent screen: what Plus opens, the store's prices, restore, refund, license code, the fine print
-const OPENS=()=>[T('수학 아쿠아리움: 1~6학년 수족관 120곳 모두','Math Aquarium: all 120 aquariums, grades 1–6'),T('코딩 섬: 파이썬 미션 86개와 보스 13명','Coding Island: all 86 Python missions and 13 bosses'),
+const OPENS=()=>[T('수학 아쿠아리움: 1~6학년 수족관 120곳 모두','Math Aquarium: all 120 aquariums, grades 1–6'),T('코딩 섬: 파이썬 미션 95개와 보스 13명','Coding Island: all 95 Python missions and 13 bosses'),
  T('꼬마 체스 기사단: 보스 8명, 연습 상대, 대국 복기, 보스 코스, 레슨 57개','Little Chess Knights: all 8 bosses, practice partners, game review, boss courses, 57 lessons'),T('과학·음악의 모든 세계와 단원, 꼬마 탐정의 모든 사건, 구슬 레이스의 모든 세계','Every science world and music unit, every detective case, every Marble Rally world'),
  T('부모 리포트 전체: 과목별 분석, 틀린 문제, 집에서 돕기, 인쇄','The full parents’ report: subjects, missed questions, home plan, printing'),T('모든 수료증','Every certificate')];
 // The child's own record on this device, first on the parent screen (parents pay for learning they can see): days and
@@ -2083,7 +2083,7 @@ const J=(w,p)=>{const s=String(w).replace(/\s*\([^)]*\)\s*$/,''),c=s.charCodeAt(
 const near=(a,b)=>{if(a===b)return 0;const m=a.length,n=b.length;if(Math.abs(m-n)>2)return 9;let q=null,p=[...Array(n+1).keys()];for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++){c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])c[j]=Math.min(c[j],q[j-2]+1)}q=p;p=c}return p[n]};
 const guess=(name,pool)=>{const lo=name.toLowerCase();let best=null,bd=9;for(const c of pool){if(c===name||c.startsWith('_'))continue;const d=c.toLowerCase()===lo?0:near(name,c);if(d<bd&&d<=(name.length<3?0:name.length<6?1:2)){bd=d;best=c}}return best};
 // the ready-made names the missions teach: only these are ever suggested to a child
-const TAUGHT=new Set(['print','input','len','range','str','int','set','sorted']);
+const TAUGHT=new Set(['print','input','len','range','str','int','set','sorted','sum']);
 // … and the drawing commands among all those that `from turtle import *` brings
 const DRAWING=new Set(['forward','backward','left','right','color','penup','pendown','pensize','circle','dot','goto','begin_fill','end_fill','bgcolor','write']);
 const HEADS=['if','elif','else','for','while','def','class'],TIMES={'×':'*','✕':'*','÷':'/','−':'-','–':'-','≥':'>=','≤':'<=','≠':'!=','；':';'};
@@ -2137,7 +2137,7 @@ function lex(src){src=String(src).replace(/\r\n?/g,'\n');
   if(m&&m[0]!=='.'){let s=m[0];p+=s.length;s=s.replace(/_/g,'');
    if(/^0\d/.test(s)&&!/[.eE]/.test(s)&&/[1-9]/.test(s))throw syn('leading zeros in decimal integer literals are not permitted',line,'숫자를 0으로 시작할 수 없어요. 앞의 0을 빼요.','A number can’t start with 0. Drop the leading 0.');
    tok('num',/[.eE]/.test(s)?parseFloat(s):BigInt(s));
-   NAME_RE.lastIndex=p;if(p<n&&NAME_RE.test(src))throw syn('invalid decimal literal',line,'숫자 바로 뒤에 글자가 붙었어요. 변수 이름은 숫자로 시작할 수 없어요.','A letter is stuck right after a number. Names can’t start with a number.');
+   NAME_RE.lastIndex=p;if(p<n&&!/^(and|or|if|else|in|is|for|not)(?![\p{L}\w])/u.test(src.slice(p,p+5))&&NAME_RE.test(src))throw syn('invalid decimal literal',line,'숫자 바로 뒤에 글자가 붙었어요. 변수 이름은 숫자로 시작할 수 없어요.','A letter is stuck right after a number. Names can’t start with a number.');
    continue}
   NAME_RE.lastIndex=p;m=NAME_RE.exec(src);
   if(m){tok('name',m[0]);p+=m[0].length;continue}
@@ -2402,6 +2402,33 @@ function doctor(src,err,o){const L=String(src).split('\n'),n0=err.line;if(!n0||n
  const l=L[n0-1],m=M[n0-1],q=(l.match(/"/g)||[]).length,ind=/^\s*/.exec(l)[0],body=l.slice(ind.length),next=L.slice(n0).find(x=>x.trim())||'',deeper=/^\s*/.exec(next)[0].length>ind.length;let r,k;
  // swap a piece of the line (found in the masked copy, so never inside text)
  const re=(rx,f)=>{const a=rx.exec(m);return a?l.slice(0,a.index)+f(a,l.slice(a.index,a.index+a[0].length))+l.slice(a.index+a[0].length):l};
+ // two questions in one line: and / or
+ if(/^(if|elif|while)\b/.test(body)&&isSyn){const H=/^(if|elif|while)\b/.exec(body)[0];
+  if(k=/(?<![\w.])(AND|And|OR|Or|adn|nad|annd|ahd|amd)(?![\w])/.exec(m)){const w=/^o/i.test(k[1])?'or':'and';if(r=one(l.slice(0,k.index)+w+l.slice(k.index+k[1].length),/^(and|or)$/i.test(k[1])?`이 낱말은 작은 글자로 ${w} 라고 써요.`:`파이썬은 ‘${k[1]}’ 낱말을 몰라요. 혹시 ‘${w}’ 말인가요?`,/^(and|or)$/i.test(k[1])?`Write this word in small letters: ${w}`:`Python doesn’t know ‘${k[1]}’. Did you mean ‘${w}’?`))return r}
+  if(k=/\s*:\s*(?=(and|or)\b)/.exec(m)){const x=l.slice(0,k.index)+' '+l.slice(k.index+k[0].length).replace(/\s*:?\s*$/,'')+':';if(r=one(x,`콜론(:)은 질문 두 개를 다 쓴 다음, 줄 맨 끝에 써요: ${eq(x)}`,`The colon (:) goes at the very end, after both questions: ${eq(x)}`))return r}
+  if(k=/\b(and|or)\s+(if|elif|while)\b/.exec(m)){const x=l.slice(0,k.index)+k[1]+l.slice(k.index+k[0].length);if(r=one(x,`${H} 낱말은 줄 맨 앞에 한 번만 써요: ${eq(x)}`,`Write ${H} only once, at the front: ${eq(x)}`))return r}
+  if(k=/\b(and|or)\s*:?\s*$/.exec(m))return {line:n0,ko:`${k[1]} 뒤에 두 번째 질문이 빠졌어요. 질문을 쓰고 콜론(:)으로 끝내요.`,en:`The second question is missing after ${k[1]}. Write it, then end with a colon (:).`};
+  const Q='[\\p{L}_][\\p{L}\\w.]*\\s*(?:[<>]=?|[!=]=)\\s*(?:"§*"|-?[\\p{L}\\w.]+)';
+  if(k=new RegExp('('+Q+')(\\s*,\\s*|\\s+)(?='+Q+')','u').exec(m)){const x=l.slice(0,k.index+k[1].length)+' and '+l.slice(k.index+k[0].length);if(r=one(x,`질문 두 개는 ‘and’(둘 다) 또는 ‘or’(하나라도) 낱말로 이어요. 예: ${eq(x)}`,`Join two questions with ‘and’ (both) or ‘or’ (at least one). For example: ${eq(x)}`))return r}}
+ // a default value in the def line
+ if(/^def\s/.test(body)&&isSyn){
+  if((k=/==/.exec(m))&&(r=one(l.slice(0,k.index)+'='+l.slice(k.index+2),'기본값을 적을 때는 = 하나만 써요.','For a default value, write just one = sign.')))return r;
+  if(k=/^(\s*def\s+[\p{L}\w]+\s*\([^()]*?)\)\s*=\s*([^:=]+?)\s*:\s*$/u.exec(l)){const x=`${k[1]}=${k[2]}):`;if(r=one(x,`기본값은 괄호 안, 칸 이름 바로 뒤에 써요: ${eq(x)}`,`A default goes inside the brackets, right after the slot’s name: ${eq(x)}`))return r}
+  if(k=/([\p{L}_][\p{L}\w]*)\s*=\s*(?=[,)])/u.exec(m))return {line:n0,ko:`${k[1]}= 뒤에 기본값이 빠졌어요. 예: ${k[1]}=1`,en:`The default value is missing after ${k[1]}=. For example: ${k[1]}=1`};
+  if((k=/([\p{L}_][\p{L}\w]*)\s+(-?\d+)(?=\s*[,)])/u.exec(m))){const x=l.slice(0,k.index)+k[1]+'='+k[2]+l.slice(k.index+k[0].length);if(r=one(x,`칸 이름과 기본값 사이에 = 기호를 써요: ${eq(x)}`,`Put an = sign between the slot’s name and its default: ${eq(x)}`))return r}
+  if(k=/[(,]\s*(-?\d+)(?=\s*[,)])/.exec(m))return {line:n0,ko:`재료 칸에는 숫자만 쓸 수 없어요. 칸 이름을 먼저 쓰고 = 기호 뒤에 값을 써요. 예: count=${k[1]}`,en:`A slot can’t be just a number. Write its name first, then = and the value. For example: count=${k[1]}`}}
+ if(err.type==='IndentationError'&&n0>1&&(k=/^(def\s+[\p{L}\w]+\s*\()([^()]*)(\)\s*:)\s*([\p{L}_][\p{L}\w]*)\s*=\s*([^=\s].*)$/u.exec(L[n0-2]))&&k[2].split(',').pop().trim()===k[4]){const x=k[1]+k[2].trimEnd()+'='+k[5].trim()+k[3];if(r=say(n0-1,put(n0-1,x),`기본값은 괄호 안, 칸 이름 바로 뒤에 써요: ${eq(x)}`,`A default goes inside the brackets, right after the slot’s name: ${eq(x)}`))return r}
+ if(err.type==='TypeError'&&(k=/^(\w+)\(\) missing 1 required positional argument: '(\w+)'/.exec(err.pymsg)))for(let i=0;i<L.length;i++){const a=new RegExp('^(def\\s+'+k[1]+'\\s*\\([^()]*?\\b'+k[2]+')\\s*:\\s*([^,():]+)(.*)$').exec(L[i]);if(a){const x=`${a[1]}=${a[2].trim()}${a[3]}`;if(r=one(x,`${i+1>1?i+1:'첫 '}번째 줄에서, 기본값은 : 말고 = 기호로 적어요: ${eq(x)}`,`On line ${i+1}, write a default with =, not with : ${eq(x)}`,i+1))return r}}
+ // the train given to sum
+ if((k=/(?<![\w.])sum\(("§*"|\[\s*[\p{L}_][\p{L}\w]*\s*\])\)/u.exec(m))&&err.type==='TypeError'){const a=l.slice(k.index+5,k.index+k[0].length-2).trim();if(names.has(a)&&(r=one(l.slice(0,k.index)+`sum(${a})`+l.slice(k.index+k[0].length),`괄호 안에는 기차 이름만 써요: sum(${a})`,`Put just the name of the train in the brackets: sum(${a})`)))return r}
+ if(err.type==='AttributeError'&&(k=/([\p{L}_][\p{L}\w]*)\.sum\(\)/u.exec(m))&&(r=one(l.slice(0,k.index)+`sum(${k[1]})`+l.slice(k.index+k[0].length),`sum은 앞에 쓰고 기차는 괄호 안에 넣어요: sum(${k[1]})`,`Write sum first and put the train inside the brackets: sum(${k[1]})`)))return r;
+ // a loop over pairs: two box names
+ if(isSyn&&(k=/^for\s+([\p{L}_][\p{L}\w]*)(?:\s+and\s+|\s+)([\p{L}_][\p{L}\w]*)\s+in\s/u.exec(body))&&k[1]!=='in'){const x=ind+`for ${k[1]}, ${k[2]} in `+body.slice(k[0].length);if(r=one(x,`상자 이름 두 개 사이에 쉼표(,)를 써요: ${eq(x)}`,`Put a comma (,) between the two box names: ${eq(x)}`))return r}
+ if(isSyn&&/^[\p{L}_][\p{L}\w]*(\s*,\s*[\p{L}_][\p{L}\w]*)?\s+in\s+[^:]+:\s*$/u.test(body)&&(r=one(ind+'for '+body,`반복하는 줄은 for 말로 시작해요: for ${eq(body)}`,`A loop line starts with the word for: for ${eq(body)}`)))return r;
+ if(err.type==='TypeError'&&/builtin_function_or_method' object is not iterable/.test(err.pymsg)&&(k=/\.(items|keys|values)(?!\w|\s*\()/.exec(m))){const x=l.slice(0,k.index+k[0].length)+'()'+l.slice(k.index+k[0].length);if(r=one(x,`${k[1]} 뒤에 괄호 ( ) 가 필요해요: ${eq(x)}`,`${k[1]} needs brackets ( ) after it: ${eq(x)}`))return r}
+ if(err.type==='NameError'||err.type==='TypeError'&&/unsupported operand/.test(err.pymsg))for(let i=n0-2;i>=0;i--){const a=/^(\s*for\s+)([\p{L}_][\p{L}\w]*)(?:\s*,\s*([\p{L}_][\p{L}\w]*))?(\s+in\s+[\p{L}\w]+\.items\(\)\s*:.*)$/u.exec(L[i]);if(!a)continue;
+  if(!a[3]&&err.type==='NameError'){const nm=(/name '(.+?)'/.exec(err.pymsg)||[])[1],x=`${a[1]}${a[2]}, ${nm}${a[4]}`;if(nm&&(r=one(x,`${i+1>1?i+1:'첫 '}번째 줄에 상자 이름을 두 개 써요. 이름표와 값을 따로 받아요: ${eq(x)}`,`Write two box names on line ${i+1}, one for the name tag and one for the value: ${eq(x)}`,i+1)))return r}
+  if(a[3]&&err.type==='TypeError'&&new RegExp('(?<![\\w.])'+a[2]+'\\s*[-+*/]|[-+*/]\\s*'+a[2]+'(?!\\w)').test(m))return {line:n0,ko:`첫 번째 상자 ${a[2]}에는 이름표, 두 번째 상자 ${a[3]}에는 값이 들어가요. 계산은 값으로 해요.`,en:`The first box, ${a[2]}, gets the name tag. The second, ${a[3]}, gets the value. Do the math with the value.`};break}
  // the words at the start of the line
  if(k=/^(function|func|fun|define|deff?|recipe)\s+([\p{L}\w].*)$/u.exec(body))if(k[1]!=='def'&&(r=one(ind+'def '+k[2],`레시피 카드는 def 말로 시작해요: def ${eq(k[2])}`,`A recipe card starts with the word def: def ${eq(k[2])}`)))return r;
  if(/^[\p{L}\w]+\s*\(.*\)\s*:\s*$/u.test(body)&&deeper&&(r=one(ind+'def '+body,`레시피 카드를 만들려면 앞에 def 말을 써요: def ${eq(body)}`,`To make a recipe card, write def in front: def ${eq(body)}`)))return r;
@@ -2705,7 +2732,7 @@ function runIt(src,o={}){o={...DEFAULTS,...o};
  def('abs',args=>{argc('abs',args,1);const v=args[0];if(isInt(v)||isBool(v)){const x=big(v);return x<0n?-x:x}if(isFloat(v))return Math.abs(v);throw E('TypeError',`bad operand type for abs(): '${typeName(v)}'`,'abs()에는 숫자를 넣어요.','abs() needs a number.')});
  const minmax=(nm,pick)=>def(nm,(args,kw)=>{let a=args.length===1?toArr(args[0]):args;if(!a.length){if(kw.has('default'))return kw.get('default');throw E('ValueError',`${nm}() arg is an empty sequence`,`빈 묶음에서는 ${nm==='min'?'가장 작은':'가장 큰'} 값을 찾을 수 없어요.`,`An empty group has no ${nm==='min'?'smallest':'largest'} value.`)}const key=keyFn(kw);let best=a[0],bk=key(best);for(const x of a.slice(1)){const k=key(x);if(pick(k,bk)){best=x;bk=k}}return best});
  minmax('min',(k,b)=>lt(k,b));minmax('max',(k,b)=>lt(b,k));
- def('sum',args=>{let t=args.length>1?args[1]:0n;for(const x of iter(args[0]))t=arith('+',t,x);return t});
+ def('sum',args=>{if(!args.length)throw E('TypeError','sum() takes at least 1 positional argument (0 given)','sum 괄호 안이 비었어요. 더할 기차(리스트)의 이름을 넣어요.','The brackets of sum are empty. Put in the name of the train (list) to add up.');if(isInt(args[0])||isFloat(args[0]))throw E('TypeError',`'${typeName(args[0])}' object is not iterable`,'sum 괄호 안에는 수 하나가 아니라 기차(리스트)를 통째로 넣어요.','Give sum a whole train (list), not a single number.');let t=args.length>1?args[1]:0n;for(const x of iter(args[0]))t=arith('+',t,x);return t});
  def('sorted',(args,kw)=>mkList(sortArr(toArr(args[0]),kw)));
  def('reversed',args=>mkList(toArr(args[0]).reverse()));
  def('enumerate',(args,kw)=>{const st=Number(big(args[1]??kw.get('start')??0n));return mkList(toArr(args[0]).map((x,k)=>new PyTuple([BigInt(k+st),x])))});
@@ -2827,7 +2854,7 @@ function runIt(src,o={}){o={...DEFAULTS,...o};
     const nv=arith(s.op,cur,rhs,{a:s.t,b:s.x});if(HL)VAL.set(s.t,cur);assign(s.t,nv,f);if(HL)handSet(s.t,nv,f,{how:'aug',x:{k:'Bin',op:s.op,a:s.t,b:s.x}});return null}
    case 'If':res.used.add(s.orelse.length?'else':'if');{const c=truthy(ev(s.c,f));{const a=D.asks.get(s.line)||'';if(a.length<200)D.asks.set(s.line,a+(c?'T':'F'))}if(HL)hand({k:'test',line:s.line,kind:'if',v:c,sub:showX(s.c),src:showX(s.c,true)},f);return c?execBody(s.body,f):s.orelse.length?execBody(s.orelse,f):null}
    case 'While':{res.used.add('while');let first=true,n=0;inL++;try{while(true){if(!first)tick(s,f);first=false;const c=truthy(ev(s.c,f));if(HL)hand({k:'test',line:s.line,kind:'while',v:c,sub:showX(s.c),src:showX(s.c,true)},f);if(!c)return null;n++;if(n>(D.rounds.get(s.line)||0))D.rounds.set(s.line,n);const r=execBody(s.body,f);if(r===BRK)return null;if(r&&r!==CNT)return r}}finally{inL--}}
-   case 'For':{res.used.add('for');const it=ev(s.it,f);let first=true;let nth=0,n=0;inL++;try{for(const x of iter(it)){if(!first)tick(s,f);first=false;n++;if(n>(D.rounds.get(s.line)||0))D.rounds.set(s.line,n);went(it);assign(s.t,x,f);if(HL)handSet(s.t,x,f,{how:'for',n:nth++,over:it instanceof PyRange?{t:'range',a:Number(it.a),b:Number(it.b),c:Number(it.c),src:showX(s.it,true)}:{t:typeName(it),src:showX(s.it,true)}});const r=execBody(s.body,f);if(r===BRK)return null;if(r&&r!==CNT)return r}if(HL){if(!first)tick(s,f);hand({k:'forend',line:s.line,n:nth,a:it instanceof PyRange?Number(it.a):undefined,c:it instanceof PyRange?Number(it.c):undefined,src:showX(s.it,true),over:it instanceof PyRange?'range':typeName(it),b:it instanceof PyRange?Number(it.b):null},f)}return null}finally{inL--}}
+   case 'For':{res.used.add('for');const it=ev(s.it,f);let first=true;let nth=0,n=0;inL++;try{for(const x of iter(it)){if(it instanceof PyDict&&s.t.k==='Tuple'&&typeof x==='string'&&[...x].length!==s.t.el.length)throw E('ValueError',[...x].length>s.t.el.length?`too many values to unpack (expected ${s.t.el.length})`:`not enough values to unpack (expected ${s.t.el.length}, got ${[...x].length})`,'딕셔너리를 그냥 반복하면 이름표만 나와요. 이름표와 값을 짝으로 꺼내려면 뒤에 .items()를 붙여요.','Looping over a dict gives only the name tags. To get each tag with its value, add .items() after it.');if(!first)tick(s,f);first=false;n++;if(n>(D.rounds.get(s.line)||0))D.rounds.set(s.line,n);went(it);assign(s.t,x,f);if(HL)handSet(s.t,x,f,{how:'for',n:nth++,over:it instanceof PyRange?{t:'range',a:Number(it.a),b:Number(it.b),c:Number(it.c),src:showX(s.it,true)}:{t:typeName(it),src:showX(s.it,true)}});const r=execBody(s.body,f);if(r===BRK)return null;if(r&&r!==CNT)return r}if(HL){if(!first)tick(s,f);hand({k:'forend',line:s.line,n:nth,a:it instanceof PyRange?Number(it.a):undefined,c:it instanceof PyRange?Number(it.c):undefined,src:showX(s.it,true),over:it instanceof PyRange?'range':typeName(it),b:it instanceof PyRange?Number(it.b):null},f)}return null}finally{inL--}}
    case 'Break':if(HL)hand({k:'break',line:s.line},f);return BRK;case 'Continue':if(HL)hand({k:'continue',line:s.line},f);return CNT;case 'Pass':return null;
    case 'Return':{const v=s.x?ev(s.x,f):null;if(HL)hand({k:'ret',line:s.line,fn:f.fn&&f.fn.name,...valOf(v,s.x,f)},f);return {k:'return',v}}
    case 'Def':{res.used.add('def');const fn=new PyFunc({name:s.name,params:s.params,star:s.star,defs:s.defs.map(d=>ev(d,f)),body:s.body,scope:s.scope,outer:f.kind==='func'?f:null,line:s.line,owner:null});setName(s.name,fn,f);return null}
@@ -3345,6 +3372,9 @@ const R=[
  [/^for \w+ in range\(\s*(\d+)\s*\):$/,m=>[`🔁 ${m[1]}번 반복`,`🔁 repeat ${m[1]} times`]],
  [/^for \w+ in range\(\s*(\d+)\s*,\s*(\d+)\s*\):$/,m=>[`🔁 ${m[1]}부터 ${+m[2]-1}까지 세며 반복`,`🔁 count from ${m[1]} to ${+m[2]-1}`]],
  [/^for \w+ in range\(n\):$/,()=>['🔁 재료 칸 n에 든 수만큼 반복','🔁 repeat as many times as slot n says']],
+ [/^for \w+ in range\(([^,]+), ([^,]+), (\d+)\):$/,m=>[`🔁 ${m[1]}부터 ${m[3]}씩 커지며, ${m[2]} 앞까지 반복`,`🔁 start at ${m[1]}, grow by ${m[3]}, stop before ${m[2]}`]],
+ [/^for \w+ in range\(([^,]+), ([^,]+), -(\d+)\):$/,m=>[`🔁 ${m[1]}부터 ${m[3]}씩 작아지며, ${m[2]} 앞까지 반복`,`🔁 start at ${m[1]}, go down by ${m[3]}, stop before ${m[2]}`]],
+ [/^for (\w+), (\w+) in (\w+)\.items\(\):$/,m=>[`🔁 ${m[3]}에서 이름표와 값을 짝으로 꺼내며 반복`,`🔁 for each name tag and its value in ${m[3]}`]],
  [/^for \w+ in range\((.+)\):$/,m=>[`🔁 range(${m[1]}) 만큼 반복`,`🔁 repeat for range(${m[1]})`]],
  [/^for item in order:$/,()=>['🔁 주문표 재료를 하나씩 꺼내며 반복','🔁 for each ingredient in the order']],
  [/^for h in heights:$/,()=>['🔁 줄 선 손님 키를 하나씩 보며 반복','🔁 for each visitor’s height']],
@@ -3357,6 +3387,8 @@ const R=[
  [/^order = \[/,()=>['🚂 주문표 기차 (재료가 순서대로)','🚂 the order train (layers in order)']],
  [/^if (?:h|height) >= (\d+):$/,m=>[`📏 키가 ${m[1]} 이상이면`,`📏 if height is ${m[1]} or more`]],
  [/^if (?:h|height) <= (\d+):$/,m=>[`📏 키가 ${m[1]} 이하이면`,`📏 if height is ${m[1]} or less`]],
+ [/^if (.+) and (.+):$/,m=>[`❓ 둘 다 참이면: ${m[1]}, ${m[2]}`,`❓ if both are true: ${m[1]}, ${m[2]}`]],
+ [/^if (.+) or (.+):$/,m=>[`❓ 하나라도 참이면: ${m[1]}, ${m[2]}`,`❓ if at least one is true: ${m[1]}, ${m[2]}`]],
  [/^if (.+):$/,m=>[`❓ 만약 ${m[1]} 이면`,`❓ if ${m[1]}`]],
  [/^elif (.+):$/,m=>[`❓ 아니고 ${m[1]} 이면`,`❓ else if ${m[1]}`]],
  [/^else:$/,()=>['↪️ 아니면','↪️ otherwise']],
@@ -3390,6 +3422,8 @@ const R=[
  [/^show\(\)$/,()=>['🎆 쇼 카드대로 하기','🎆 run the show card']],[/^special\(\)$/,()=>['🍔 레시피 카드대로 만들기','🍔 cook from the recipe card']],
  // boxes (variables) last, so commands above win
  [/^(\w+) = \1 ([+\-*]) (\d+)$/,m=>[`📦 ${m[1]} 상자 값 ${m[2]==='+'?m[3]+' 늘리기':m[2]==='-'?m[3]+' 줄이기':m[3]+'배 하기'}`,m[2]==='*'?`📦 multiply ${m[1]} by ${m[3]}`:`📦 ${m[2]==='+'?'add '+m[3]+' to':'take '+m[3]+' from'} ${m[1]}`]],
+ [/^(\w+) = (\w+)\.pop\(\)$/,m=>[`✂️ ${m[2]} 맨 끝 칸을 떼어 ${m[1]} 상자에 넣기`,`✂️ take the last one off ${m[2]}, put it in the ${m[1]} box`]],
+ [/^(\w+) = (\w+)\[-1\]$/,m=>[`👀 ${m[2]} 맨 끝 칸을 보고 ${m[1]} 상자에 넣기`,`👀 look at the last one in ${m[2]}, put it in the ${m[1]} box`]],
  [/^(\w+) = input\((.*)\)$/,m=>[`⌨️ 물어보고 대답을 ${m[1]} 상자에 넣기`,`⌨️ ask, and put the answer in the ${m[1]} box`]],
  [/^(\w+) = (.+)$/,m=>[`📦 ${m[1]} 상자에 ${m[2]} 넣기`,`📦 put ${m[2]} in the ${m[1]} box`]],
  [/^(\w+)\(\)$/,m=>[`▶ ${m[1]} 명령 실행`,`▶ run ${m[1]}`]]];
@@ -3684,7 +3718,7 @@ W5.push(
  (R,d)=>{const x=R.int(1,4),t=R.int(5,9),w=LL('끝!','End!'),b=LL('큰 수','Big');return mend(R,`x = ${x}\nif x > ${t}:\n    print("${b}")\n    print("${w}")`,[[4,`print("${w}")`],[2,`if x < ${t}:`],[3,`    print("${w}")`],[1,`x = ${t+1}`]],{why:`x > ${nj(t,'은')} 거짓이라서 들여쓴 줄은 건너뛰어요. 들여쓰기를 없애면 언제나 실행돼요.|x > ${t} is False, so the indented lines are skipped. Without the indent the line always runs.`})},
  (R,d)=>{const t=R.int(4,8),x=R.chance(.5)?t+R.int(1,5):t-R.int(1,3),code=`x = ${x}\nprint("🐍")\nif x > ${t}:\n    print("🍎")\nelse:\n    print("🍌")\nprint("🏠")`,sk=[2,4,6,7].filter(k=>!hits(code,k));if(sk.length!==1)return null;
   return {kind:'skip',code,optKind:'text',answerText:LN(sk[0]),lits:[sk[0]===4?6:4,2,7].map(LN),ask:'한 번도 실행되지 않는 줄은 몇 번째 줄일까요?|Which line never runs?',why:`x > ${nj(t,'이')} ${x>t?'참이라서 else 쪽을':'거짓이라서 if 쪽을'} 건너뛰어요.|x > ${t} is ${x>t?'True, so the else side is':'False, so the if side is'} skipped.`}},
- (R,d)=>{if(d<2)return null;const a=R.int(2,5)*5,b=a+R.int(1,3)*10,x=b+R.int(1,9);return blank(R,`x = ${x}\nif x > ${a} ❓ x < ${b}:\n    print("⭕")\nelse:\n    print("❌")`,['and','or','or not'],{why:`${nj(x,'은')} ${a}보다 크지만 ${b}보다 작지 않아요. and는 둘 다 참이어야 참이에요.|${x} is more than ${a} but not less than ${b}. and needs both to be True.`})});
+ (R,d)=>{if(d<2)return null;const a=R.int(2,5)*5,b=a+R.int(1,3)*10,x=b+R.int(1,9);return blank(R,`x = ${x}\nif ❓:\n    print("⭕")\nelse:\n    print("❌")`,[`x > ${a} and x < ${b}`,`x > ${a} or x < ${b}`,`x > ${a}`],{why:`${nj(x,'은')} ${a}보다 크지만 ${b}보다 작지 않아요. and는 둘 다 참이어야 참이에요.|${x} is more than ${a} but not less than ${b}. and needs both to be True.`})});
 W6.push(
  (R,d)=>{const n=R.int(2,[4,5,7][d-1]),map=['P'+'.'.repeat(n)+'#'],code='while front_is_clear():\n    move()',g=grid(code,'E',map);if(g.r.err)return null;
   return {kind:'grid',grid:{map,dir:'E'},code,pic:{t:'map',s:'🐍'+'🟩'.repeat(n)+'🪨'},optKind:'out',answerText:String(g.moves),lits:[String(n+1),String(n-1),'1'],ask:`${FACE} 파이는 모두 몇 칸 움직일까요?|${FACE_EN} How many squares does Py move in all?`,why:`앞이 비어 있는 동안 계속 가요. 바위 바로 앞 칸에서 멈춰요.|Py keeps going while the way is clear, and stops on the square right before the rock.`}},
@@ -4280,7 +4314,7 @@ function judge(m0,r,code){const j=MISSION.judge(m0,r);
  // “make it with an if” waits until the other guests and values were tried: one of them may not come out right, and that shows better why it is needed
  const late=j.why==='uses'&&m0.kind!=='make'?j:null;if(!j.ok&&!late)return j;const m=late?{...m0,goal:{...m0.goal,uses:null}}:m0;
  for(const [i,t] of (m.tests||[]).entries()){let c=code,sol=m.solution,said=[],skip=false;
-  for(const [k,v] of Object.entries(t.set||{})){const re=new RegExp('^'+k+'[ \t]*=(?!=).*$','m');if(m.memo&&!re.test(c))return {ok:false,why:'part',part:'name',lack:'none',box:k,line:sol.match(re)[0]};if(!re.test(c)||!re.test(sol)){skip=true;break}c=c.replace(re,()=>k+' = '+v);sol=sol.replace(re,()=>k+' = '+v);said.push(k+' = '+v)}
+  for(const [k,v] of Object.entries(t.set||{})){const re=new RegExp('^'+k+'[ \t]*=(?!=).*$','m');if((m.memo||m.keep)&&!re.test(c))return {ok:false,why:'part',part:'name',lack:'none',box:k,line:sol.match(re)[0]};if(!re.test(c)||!re.test(sol)){skip=true;break}c=c.replace(re,()=>k+' = '+v);sol=sol.replace(re,()=>k+' = '+v);said.push(k+' = '+v)}
   if(skip)continue;if(t.more){c+='\n'+t.more;sol+='\n'+t.more}const mm={...m,id:m.id+'#t'+i,solution:sol,inputs:t.inputs||m.inputs},rr=MISSION.run(mm,c,{inputs:mm.inputs}),jj=MISSION.judge(mm,rr);
   if(!jj.ok)return {...jj,case:i+1,caseStart:said.join('\n'),inputs:t.inputs||null,more:t.more||null,run:rr,code:c}}
  if(!m.cases)return late||{ok:true};
@@ -4394,7 +4428,7 @@ const DRAWS=/^(forward|fd|backward|back|bk|circle|dot|goto|home|stamp|write)$/;
 function idle(A,draw){for(const c of A.calls.filter(c=>draw?DRAWS.test(c.f):c.f==='print'))if(!A.ran(c.line)){const w=notRun(A,c.line);if(w)return w}return null}
 // ---------------------------------------------------------------- “Make your own”: the piece that is still missing (mission.js, missing())
 function part(m,j,A){const b=j.box;switch(j.part+'-'+j.lack){
- case 'name-none':return [[`나온 글은 맞아요! 이 미션에는 \`${b}\` 이름의 상자도 필요해요. 첫 줄에 \`${m.solution.split('\n')[0]}\` 코드를 써요.`,`The right words came out! This mission also needs a box named \`${b}\`. Write \`${m.solution.split('\n')[0]}\` on the first line.`]];
+ case 'name-none':return [[`${m.stage==='turtle'?'그림은':'나온 글은'} 맞아요! 이 미션에는 \`${b}\` 이름의 상자도 필요해요. 맨 위에 \`${j.line}\` 코드를 써요.`,`${m.stage==='turtle'?'The picture is right':'The right words came out'}! This mission also needs a box named \`${b}\`. Write \`${j.line}\` at the top.`]];
  case 'box-none':return [['아직 상자가 없어요. `age = 8` 모양으로 상자를 만들고, `print(age)` 모양으로 보여 줘요.','There is no box yet. Make one like `age = 8`, then show it with `print(age)`.']];
  case 'box-show':return [[`\`${b}\` 상자를 만들었어요! 그런데 그 상자를 보여 준 줄이 아직 없어요. \`print(${b})\` 줄을 넣어 봐요.`,`You made the \`${b}\` box! But no line has shown what is in it yet. Add \`print(${b})\`.`]];
  case 'loop-never':{const s=A.loops.find(x=>x.k===m.goal.uses[0]),w=s&&notRun(A,(s.body[0]||{}).line);return w?[w]:[['반복이 한 번도 돌지 않았어요.','The loop has not gone round yet.']]}
@@ -4460,6 +4494,25 @@ function endless(r,code){if(!r||!r.err||!/^(TooLong|TooMuchOutput|RecursionError
    else if(!(r.events||[]).some(e=>e.a==='move'&&e.step>=tr.length/2))p.push(['파이가 벽 앞에 서서 더는 앞으로 가지 않아요. 벽 앞에서 어느 쪽으로 돌아야 할까요?','Py stands at a wall and doesn’t go any farther. Which way should Py turn there?']);
    else if(/at_goal/.test(q))p.push(['파이가 계속 움직이는데 집에 멈추지 않아요. 한 줄씩 보면서 어디에서 도는지 찾아봐요.','Py keeps moving but never stops at home. Step through it and see where Py turns.'])}}
  return out(p)}
+// ---------------------------------------------------------------- what the program still lacks for the idea of this mission (m.need)
+// a loop that is not there or never went round, `pop`, `sum`: each is looked up in the program before it is said
+function lacks(m,A){const N=m.need||[],call=f=>A.calls.some(c=>c.f===f)||A.mcalls.some(c=>c.f===f),loop=A.loops.length>0;
+ if(N.includes('For')){if(!loop)return ['반복하는 `for` 줄이 코드에 아직 없어요.','There is no `for` loop in the code yet.'];const s=A.loops.find(x=>x.k==='For'&&A.ran(x.line)&&x.body.every(y=>!A.ran(y.line)));if(s)return notRun(A,s.body[0].line);return turns(A)}
+ if(N.includes('pop')&&!call('pop'))return ['맨 끝 칸을 떼어 내는 `pop()` 줄이 코드에 없어서, 기차는 그대로예요.','No line takes the last car off with `pop()`, so the train stays the same.'];
+ if(N.includes('sum')&&!call('sum')&&!loop)return ['기차의 수를 모두 더하는 `sum()` 함수가 코드에 아직 없어요.','There is no `sum()` in the code yet to add up the numbers in the train.'];return null}
+// what the loop box held, round after round (the first loop over a range with a start, an end and a step)
+function turns(A){const s=A.loops.find(x=>x.k==='For'&&x.t&&x.t.k==='Name'&&x.it.k==='Call'&&x.it.f.id==='range'&&x.it.args.length>2);if(!s||!s.body[0]||(A.up.get(s.line)||[]).length)return null;
+ const v=A.tr.filter(t=>t.line===s.body[0].line).map(t=>held(A,t,[s.t.id])).filter(Boolean).map(h=>h[0][1]);if(v.length<2)return null;const few=v.length>5?v.slice(0,3).join(', ')+', …, '+v[v.length-1]:v.join(', ');
+ return [`\`${s.t.id}\` 상자에는 차례로 ${few} 값이 들어갔어요.`,`The \`${s.t.id}\` box held ${few}, in this order.`]}
+// `and` / `or`: a side that asks nothing, or what each side was answered in this run
+function joined(A){const src=x=>x.k==='Name'?x.id:x.k==='Str'?`"${x.v}"`:x.k==='Num'?String(x.v):x.k==='Cmp'&&x.ops.length===1&&src(x.xs[0])!=null&&src(x.xs[1])!=null?`${src(x.xs[0])} ${x.ops[0]} ${src(x.xs[1])}`:null;
+ for(const s of A.ifs)if(A.ran(s.line)&&s.c.k==='Cmp'&&/[<>=][^"']*\s&\s/.test(A.src(s.line)))return ['`&` 기호는 질문을 잇지 않아요. 질문 두 개는 `and` 단어로 이어요.','`&` does not join questions. Join two questions with the word `and`.'];
+ for(const s of A.ifs){const c=s.c;if(c.k!=='Bool'||!A.ran(s.line))continue;const xs=[c.a,c.b],w=c.op,bare=xs.find(x=>/^(Name|Str|Num)$/.test(x.k));
+  if(bare)return [`\`${w}\` 단어 앞뒤에는 온전한 질문이 하나씩 있어야 해요. \`${src(bare)}\` 코드에는 비교하는 기호가 없어요.`,`\`${w}\` needs a whole question on each side. \`${src(bare)}\` has no sign that compares.`];
+  if(xs.some(x=>src(x)==null))continue;const t=A.tr.filter(x=>x.line===s.line).pop(),h=held(A,t,A.names(c));if(!h||h.length<A.names(c).length)continue;
+  const r=PY.run(h.map(([n,v])=>`${n} = ${v}`).join('\n')+'\n'+xs.map(x=>`print(${src(x)})`).join('\n'),{maxTrace:1,vars:false});if(r.err)continue;const a=r.out.trim().split('\n');
+  return [`\`${src(xs[0])}\` 답은 \`${a[0]}\`, \`${src(xs[1])}\` 답은 \`${a[1]}\`예요. ${w==='and'?'`and` 단어는 둘 다 참이어야 참이에요.':'`or` 단어는 하나만 참이어도 참이에요.'}`,`\`${src(xs[0])}\` is \`${a[0]}\` and \`${src(xs[1])}\` is \`${a[1]}\`. ${w==='and'?'`and` is true only when both are true.':'`or` is true when at least one is true.'}`]}
+ return null}
 // ---------------------------------------------------------------- the whole answer
 function say({m,r,j,code}){const R=j.run||r,C=j.code||code,A=facts(C,R),p=[],out={p,dish:null,diff:null,after:0},park=m.stage==='park';
  // another guest, another number, other answers: say first that the child's own run was right, and which value was tried now
@@ -4473,7 +4526,8 @@ function say({m,r,j,code}){const R=j.run||r,C=j.code||code,A=facts(C,R),p=[],out
  const add=x=>{if(x)p.push(x)};
  switch(j.why){
  case 'error':{const z=endless(R,C);if(z){z.p.forEach(add);break}}
-  {const at=j.err.at||j.err.line;add([`${at>1?at:'첫 '}번째 줄에서 멈췄어요. ${errFor(j.err.ko)}`,`It stopped on line ${at}. ${errFor(j.err.en)}`])};break;
+  {const at=j.err.at||j.err.line;add([`${at>1?at:'첫 '}번째 줄에서 멈췄어요. ${errFor(j.err.ko)}`,`It stopped on line ${at}. ${errFor(j.err.en)}`]);
+   const d=j.more&&/^(\w+)\(\) missing 1 required positional argument: '(\w+)'/.exec(j.err.pymsg||'');if(d)add([`그런데 손님은 값을 안 넣을 때도 있어요. \`def ${d[1]}\` 줄의 \`${d[2]}\` 칸에 기본값을 적어 두면 멈추지 않아요.`,`But a guest may leave it out. Write a default for \`${d[2]}\` in the \`def ${d[1]}\` line, and it won’t stop.`])};break;
  case 'uses':{const u=USES[j.use]||[`\`${j.use}\``,`\`${j.use}\``];add(m.kind==='make'?[`이번 미션은 ${u[0]}${jo(u[0],'을','를')} 써서 만들어요.`,`This mission wants you to use ${u[1]}.`]:[`결과는 맞아요! 이번에는 ${u[0]}${jo(u[0],'을','를')} 써서 만들어 봐요.`,`The result is right! This time, make it with ${u[1]}.`]);break}
  case 'short':{const z=idle(A,m.stage==='turtle');if(z){add(z);break}}
   add(m.stage==='turtle'?['조금 더 그려 봐요! 선을 더 그어요.','Draw a bit more! Add more lines.']:['조금 더 만들어 봐요! 줄을 더 보여 줘요.','Make a bit more! Print more lines.']);break;
@@ -4481,7 +4535,7 @@ function say({m,r,j,code}){const R=j.run||r,C=j.code||code,A=facts(C,R),p=[],out
  case 'apples':{const s=j.at,e=A.calls.filter(c=>c.f==='eat').map(c=>c.line);add([`사과가 ${j.left}개 남았어요.${s.eaten?` ${s.eaten}개는 먹었어요.`:''}`,`${j.left} apple${j.left===1?' is':'s are'} left.${s.eaten?` Py ate ${s.eaten}.`:''}`]);
   if(!e.length)add(['사과를 먹는 `eat()` 줄이 코드에 없어요.','There is no `eat()` in the code.']);else if(!e.some(A.ran))add(notRun(A,e[0]));else add(['사과가 있는 칸마다 `eat()` 명령을 했나요?','Did Py use `eat()` on every apple square?']);break}
  case 'home':home(m,R,j,A).forEach(add);break;
- case 'drawing':drawing(j.got,j.want).forEach(add);break;
+ case 'drawing':drawing(j.got,j.want).forEach(add);add(lacks(m,A));break;
  case 'twice':add(['그림은 맞아요! 그런데 같은 선을 한 번 더 그었어요.','The picture is right, but you drew over a line again.']);add([`점선 그림은 선이 ${j.want.segs.length}개예요. 지금은 ${j.got.segs.length}개를 그렸어요.`,`The dotted picture has ${j.want.segs.length} lines. You drew ${j.got.segs.length}.`]);break;
  case 'colors':{const c=A.calls.filter(x=>x.f==='color').map(x=>x.line),n=j.got.map(x=>COLN[x]||x).join(', '),e=j.got.join(', ');
   add(j.got.length===1?[`모양은 맞아요! 그런데 변이 모두 ${n}${jo(n,'이에요','예요')}.`,`The shape is right! But every side is ${j.got[0]}.`]:[`모양은 맞아요! 변의 색은 차례로 ${n}${jo(n,'이에요','예요')}.`,`The shape is right! The sides are ${e}, in this order.`]);
@@ -4492,7 +4546,7 @@ function say({m,r,j,code}){const R=j.run||r,C=j.code||code,A=facts(C,R),p=[],out
   if(!j.got.trim()){add(['게시판에 아무것도 안 나왔어요.','Nothing was shown on the board.']);const l=A.calls.filter(c=>c.f==='print').map(c=>c.line);if(!l.length)add(['보여 주는 `print()` 줄이 코드에 없어요.','There is no `print()` in the code.']);else add(notRun(A,l[0]))}
   else if(w.length!==g.length)add([`목표는 ${w.length}줄인데 ${g.length}줄이 나왔어요.`,`The goal has ${w.length} line${w.length===1?'':'s'}, but ${g.length} came out.`]);
   else add(sq(w[i])===sq(g[i])?[`${(i+1)>1?i+1:'첫 '}번째 줄은 빈칸만 달라요.`,`In line ${i+1} only the spaces are different.`]:sq(w[i]).toLowerCase()===sq(g[i]).toLowerCase()?[`${(i+1)>1?i+1:'첫 '}번째 줄은 큰 글자, 작은 글자만 달라요.`,`In line ${i+1} only a capital letter is different.`]:w.length>1?[`${(i+1)>1?i+1:'첫 '}번째 줄이 목표와 달라요.`,`Line ${i+1} is not like the goal.`]:['나온 글이 목표와 달라요.','What came out is not like the goal.']);
-  add(unseen);break}
+  add(unseen||joined(A)||lacks(m,A));break}
  case 'unserved':{const s=A.calls.filter(c=>c.f==='serve').map(c=>c.line);
   if(!s.length)add(['버거를 만들었는데 아직 손님께 안 드렸어요. 마지막에 `serve()` 명령을 써요!','The burger is made but not served yet. End with `serve()`!']);
   else if(!s.some(A.ran)){add(['버거를 만들었는데 손님께 못 드렸어요.','The burger was made but not served.']);add(notRun(A,s[0]))}
@@ -4524,9 +4578,9 @@ return {say,facts,endless,idle:(r,code,draw)=>idle(facts(code,r),draw),USES,act,
 // _src/dev/u1232/coding-taught.js checks the table against the real missions, lessons and questions.
 const TAUGHT=(()=>{
 // the mission in which a piece is explained (its own short lesson, or its words); the place's own lesson counts as its first mission
-const AT={"move()":'w1-1',"eat()":'w1-1',"turn_right()":'w1-3',"turn_left()":'w1-3',"say()":'w1-7',"print":'w2-1',"+ - *":'w2-3',"text + text":'w2-3',"text * n":'w2-3',"print(a, b)":'w2-5',"/":'w2-6',"print()":'w2-7',"box":'w3-1',"str()":'w3-5',"int()":'w3-5',"forward()":'w3-6',"left()":'w3-6',"input()":'w3-7',"f\"…\"":'w3-7',"for":'w4-1',"range(n)":'w4-1',"range(a, b)":'w4-5',"color()":'w4-6',"right()":'w4-6',"pensize()":'w4-7',"circle()":'w4-7',"dot()":'w4-7',"penup()":'w4-7',"pendown()":'w4-7',"loop in a loop":'w4-8',"if":'w5-1',"< >":'w5-1',"==":'w5-1',"!=":'w5-1',"else":'w5-3',"<= >=":'w5-3',"%":'w5-4',"elif":'w5-5',"if in a loop":'w5-6',"apple_here()":'w5-6',"while":'w6-1',"front_is_clear()":'w6-1',"not":'w6-2',"at_goal()":'w6-2',"def":'w7-1',"backward()":'w7-2',"slot":'w7-4',"return":'w7-6',"two slots":'w7-8',"list":'w8-1',"list[i]":'w8-1',"len()":'w8-1',"list[-1]":'w8-1',"-n":'w8-1',"for in list":'w8-3',"list[i] =":'w8-4',".append()":'w8-5',"dict":'w9-1',"dict[k]":'w9-1',"dict[k] =":'w9-1',".get()":'w9-3',"for in dict":'w9-5',"set":'w10-1',".add()":'w10-1',"in":'w10-1',"set()":'w10-3',"set |":'w10-5',"set &":'w10-6',"set -":'w10-6',"sorted()":'w10-6',"class":'w11-1',"__init__":'w11-1',"object":'w11-1',"obj.a":'w11-1',"obj.a =":'w11-1',"method":'w11-3',"obj.m()":'w11-3',"bgcolor()":'w12-1',"begin_fill()":'w12-1',"end_fill()":'w12-1',"goto()":'w12-1',"write()":'w12-1',
+const AT={"move()":'w1-1',"eat()":'w1-1',"turn_right()":'w1-3',"turn_left()":'w1-3',"say()":'w1-7',"print":'w2-1',"+ - *":'w2-3',"text + text":'w2-3',"text * n":'w2-3',"print(a, b)":'w2-5',"/":'w2-6',"print()":'w2-7',"box":'w3-1',"str()":'w3-5',"int()":'w3-5',"forward()":'w3-6',"left()":'w3-6',"input()":'w3-7',"f\"…\"":'w3-7',"range(a, b, step)":'w4-9',"range(a, b, -n)":'w4-10',"for in text":'w4-11',"and":'w5-8',"or":'w5-9',"slot = default":'w7-9',".pop()":'w8-9',"sum()":'w8-8',".items()":'w9-8',"for":'w4-1',"range(n)":'w4-1',"range(a, b)":'w4-5',"color()":'w4-6',"right()":'w4-6',"pensize()":'w4-7',"circle()":'w4-7',"dot()":'w4-7',"penup()":'w4-7',"pendown()":'w4-7',"loop in a loop":'w4-8',"if":'w5-1',"< >":'w5-1',"==":'w5-1',"!=":'w5-1',"else":'w5-3',"<= >=":'w5-3',"%":'w5-4',"elif":'w5-5',"if in a loop":'w5-6',"apple_here()":'w5-6',"while":'w6-1',"front_is_clear()":'w6-1',"not":'w6-2',"at_goal()":'w6-2',"def":'w7-1',"backward()":'w7-2',"slot":'w7-4',"return":'w7-6',"two slots":'w7-8',"list":'w8-1',"list[i]":'w8-1',"len()":'w8-1',"list[-1]":'w8-1',"-n":'w8-1',"for in list":'w8-3',"list[i] =":'w8-4',".append()":'w8-5',"dict":'w9-1',"dict[k]":'w9-1',"dict[k] =":'w9-1',".get()":'w9-3',"for in dict":'w9-5',"set":'w10-1',".add()":'w10-1',"in":'w10-1',"set()":'w10-3',"set |":'w10-5',"set &":'w10-6',"set -":'w10-6',"sorted()":'w10-6',"class":'w11-1',"__init__":'w11-1',"object":'w11-1',"obj.a":'w11-1',"obj.a =":'w11-1',"method":'w11-3',"obj.m()":'w11-3',"bgcolor()":'w12-1',"begin_fill()":'w12-1',"end_fill()":'w12-1',"goto()":'w12-1',"write()":'w12-1',
  // real Python the school does not teach: a child may use it in a program, but no question is asked with it
- "end=":0,"sep=":0,"range(a, b, step)":0,"for in text":0,"for in set":0,"and":0,"or":0,"**":0,"//":0,"break":0,"continue":0,"while True":0,"slot = default":0,".items()":0,".keys()":0,".values()":0,"sum()":0,"max()":0,"min()":0,"abs()":0,"round()":0,"range()":0,"list()":0,"float()":0,".pop()":0,".remove()":0,".insert()":0,"[a:b]":0,"tuple":0,"a, b =":0,"chain =":0,"import":0,"a < b < c":0,"+=":0,"text[i]":0,"if in an if":0,"lambda":0,"[… for …]":0,"a if b else c":0,"*args":0,"name= in a call":0,"self.m()":0,"class from class":0,"global":0,"del":0,"not in":0,"pass":0,"type()":0};
+ "end=":0,"sep=":0,"for in set":0,"**":0,"//":0,"break":0,"continue":0,"while True":0,".keys()":0,".values()":0,"max()":0,"min()":0,"abs()":0,"round()":0,"range()":0,"list()":0,"float()":0,".remove()":0,".insert()":0,"[a:b]":0,"tuple":0,"a, b =":0,"chain =":0,"import":0,"a < b < c":0,"+=":0,"text[i]":0,"if in an if":0,"lambda":0,"[… for …]":0,"a if b else c":0,"*args":0,"name= in a call":0,"self.m()":0,"class from class":0,"global":0,"del":0,"not in":0,"pass":0,"type()":0};
 const memo=new Map();
 function feats(code){const had=memo.get(code);if(had)return had;const o=new Set(),add=(...x)=>x.forEach(y=>o.add(y));let t;try{t=PY.parse(code)}catch(e){return null}
  const defs=new Map(),cls=new Set();
@@ -4560,7 +4614,7 @@ function feats(code){const had=memo.get(code);if(had)return had;const o=new Set(
     else if(id==='print'){add('print');if(n.args.length>1)add('print(a, b)');if(!n.args.length)add('print()');(n.kw||[]).forEach(k=>add((k[0]||k.name||k.n)+'='))}
     else if(cls.has(id))add('object');else if(!defs.has(id)&&(AT[id+'()']!==undefined))add(id+'()');else if((n.kw||[]).length)add('name= in a call')}
    else if(f.k==='Attr'){if(f.x.k==='Name'&&f.x.id==='self')add('self.m()');else add(['append','pop','get','add','remove','insert','items','keys','values','sort','upper','lower','count','index','join','split','reverse','union','clear','discard','replace'].includes(f.name)?'.'+f.name+'()':'obj.m()');go(f.x,c);go(n.args,c);go((n.kw||[]).map(k=>k[1]||k.x||k.v),c);return}
-   go(f.k==='Name'?null:f,{...c,call:true});go(n.args,c);go((n.kw||[]).map(k=>k[1]||k.x||k.v),c);return}}
+   go(f.k==='Name'?null:f,{...c,call:true});if(f.k==='Name'&&f.id==='range'&&n.args.length>2&&/^(Neg|Unary)$/.test(n.args[2].k)){add('range(a, b, -n)');go(n.args.slice(0,2),c);return}go(n.args,c);go((n.kw||[]).map(k=>k[1]||k.x||k.v),c);return}}
   for(const [k,v] of Object.entries(n))if(k!=='scope'&&v&&typeof v==='object')go(v,d)};
  go(t.body,{cls:false,loop:false,iff:false,def:false});if(/\belif\b/.test(code))o.add('elif');memo.set(code,o);if(memo.size>600)memo.clear();return o}
 // is mission a (like 'w4-5') at or before mission b, in the order of the school? idx: {id: [place, place in the row]}
@@ -4999,6 +5053,27 @@ WORLD(4,{icon:'🌀',name:'빙글빙글 풍차|Whirl Windmill',concept:'for 반�
    extra:['    print("Zzz 😴")']},
   learn:'`range(1, 6)` 코드는 1부터 5까지 세어요. 끝 숫자 6은 들어가지 않아요.|`range(1, 6)` counts from 1 to 5. The end number 6 is left out.',
   hints:['처음 인사 한 번 → 🔁 반복 안에서 양 5번 → 반복이 끝나고 쿨쿨 한 번이에요.|Hello once → 5 sheep inside the 🔁 loop → after the loop, snore once.','쿨쿨 카드가 2장이에요. 앞에 빈칸이 없는 카드를 골라야 마지막에 한 번만 나와요.|There are two snore cards. Pick the one with no space in front, so it shows just once at the end.']},
+ {id:'w4-9',added:true,keep:true,need:['For'],kind:'tiles',stage:'turtle',title:'달팽이 집|Snail shell',
+  say:'🐌 달팽이 집을 그려요! 선이 20에서 시작해 20씩 길어지고, `size` 상자의 200이 되기 전에 멈춰요. ✏️ 선 하나를 그을 때마다 ↰ 90도 돌아요.|🐌 Draw a snail shell! The lines start at 20, grow by 20 each time, and stop before they reach the 200 in the `size` box. ↰ Turn left 90 after each line.',
+  start:'from turtle import *\nsize = 200',
+  tiles:['for i in range(<<10|20|50>>, size, <<10|20|50>>):','forward(i)','forward(<<50>>)','left(<<60>>)'],
+  solution:'from turtle import *\nsize = 200\nfor i in range(20, size, 20):\n    forward(i)\n    left(90)',
+  tests:[{set:{size:'120'}}],goal:{uses:['For']},
+  learn:'`range(20, 200, 20)` 코드는 20부터 20씩 커져요. 세 번째 수가 한 번에 커지는 만큼이에요.|`range(20, 200, 20)` starts at 20 and grows by 20. The third number is the step.',
+  hints:['🔁 타일의 첫 번째 수는 시작, 세 번째 수는 한 번에 커지는 만큼이에요. 숫자를 눌러서 바꿔요.|In the 🔁 tile, the first number is the start and the third is how much it grows. Tap a number to change it.',
+   '선이 점점 길어져야 해요. 반복 상자 `i` 안의 수만큼 그리는 `forward(i)` 타일을 써요.|The lines must get longer. Use the `forward(i)` tile: it draws as far as the number in the loop box `i`.',
+   '`for i in range(20, size, 20):` 줄 아래에 `forward(i)`, `left(90)` 두 줄을 들여 써요.|Under `for i in range(20, size, 20):`, indent two lines: `forward(i)` and `left(90)`.']},
+ {id:'w4-10',added:true,keep:true,need:['For'],kind:'tiles',stage:'text',title:'로켓 발사!|Rocket launch!',scene:'🚀🌙⭐',
+  say:'로켓을 쏘아 올려요! 🔁 `start` 상자의 5부터 1까지 거꾸로 세고, 반복이 끝나면 🚀 발사! 줄을 한 번 보여 줘요.|Launch the rocket! 🔁 Count down from the 5 in the `start` box to 1. When the loop is done, show 🚀 Liftoff! once.',
+  start:'start = 5',
+  tiles:['for i in range(start, <<1|0|5>>, <<1|2|-1>>):','print(i)','print("🚀 발사!")'],
+  solution:'start = 5\nfor i in range(start, 0, -1):\n    print(i)\nprint("🚀 발사!")',
+  en:{tiles:['for i in range(start, <<1|0|5>>, <<1|2|-1>>):','print(i)','print("🚀 Liftoff!")'],solution:'start = 5\nfor i in range(start, 0, -1):\n    print(i)\nprint("🚀 Liftoff!")'},
+  tests:[{set:{start:'3'}},{set:{start:'10'}}],goal:{uses:['For']},
+  learn:'`range(5, 0, -1)` 코드는 5부터 1까지 거꾸로 세어요. 끝 숫자 0은 들어가지 않아요.|`range(5, 0, -1)` counts down from 5 to 1. The end number 0 is left out.',
+  hints:['거꾸로 세려면 세 번째 수가 `-1` 값이어야 해요. 한 번에 1씩 작아진다는 뜻이에요.|To count down, the third number must be `-1`. It means 1 less each time.',
+   '끝 숫자는 들어가지 않아요. 1까지 세려면 끝 숫자가 1보다 하나 더 작아야 해요.|The end number is left out. To count all the way to 1, the end must be one less than 1.',
+   '`for i in range(start, 0, -1):` 줄 아래에 `print(i)` 줄을 들여 써요. 🚀 줄은 들여 쓰지 않아요.|Indent `print(i)` under `for i in range(start, 0, -1):`. Don’t indent the 🚀 line.']},
  {id:'w4-6',kind:'tiles',stage:'turtle',title:'반짝반짝 별|Twinkle star',
   say:'반복으로 별을 그려요! 🧱 🔁 5번 반복 타일을 놓고, 그 안에 ✏️ 150만큼 앞으로 그리기와 ↱ 144도 오른쪽으로 돌기를 넣어요. 숫자는 눌러서 바꿔요.|Let’s draw a star with a loop! 🧱 Place a 🔁 repeat 5 times tile, and put ✏️ draw forward 150 and ↱ turn right 144 inside it. Tap the numbers to change them.',
   start:'from turtle import *',
@@ -5006,6 +5081,18 @@ WORLD(4,{icon:'🌀',name:'빙글빙글 풍차|Whirl Windmill',concept:'for 반�
   solution:'from turtle import *\ncolor("gold")\nfor i in range(5):\n    forward(150)\n    right(144)',
   learn:'반복 안의 두 줄을 5번 되풀이하니 별이 됐어요. 숫자만 바꿔도 모양이 달라져요.|Repeating the two lines 5 times made a star. Change the numbers and the shape changes.',
   hints:['먼저 🔁 `for` 타일을 놓아요. 그 아래 두 줄은 들여 써서 반복 안에 넣어요. ⇥ 버튼이 들여쓰기예요.|Place the 🔁 `for` tile first. Indent the two lines under it to put them inside the loop. ⇥ is the indent button.','타일 속 숫자를 눌러 바꿔요. 반복은 5, 앞으로는 150, 도는 건 144예요.|Tap the numbers in the tiles: 5 for the repeat, 150 for forward, 144 for the turn.','↰ `left` 타일 말고 ↱ `right` 타일로 돌아요. 🎨 색 타일은 맨 위에 놓아도 되고, 없어도 괜찮아요.|Turn with the ↱ `right` tile, not ↰ `left`. The 🎨 color tile can go at the top, or you can skip it.']},
+ {id:'w4-11',added:true,keep:true,need:['For'],kind:'tiles',stage:'text',title:'세로 간판|A tall shop sign',scene:'🏮🍕🏮',
+  say:'피자 가게에 세로 간판을 달아요! 🔁 `sign` 상자의 글자를 한 글자씩 꺼내 🏮 등불 옆에 보여 주고, 마지막에 👇 인사 줄을 한 번 보여 줘요.|Hang a tall sign at the pizza shop! 🔁 Take the letters in the `sign` box one by one, show each beside a 🏮 lantern, and show the 👇 welcome line once at the end.',
+  start:'sign = "피자가게"',
+  tiles:['for ch in sign:','print("🏮", ch)','print("🏮", sign)','print("👇 어서 와요!")'],
+  solution:'sign = "피자가게"\nfor ch in sign:\n    print("🏮", ch)\nprint("👇 어서 와요!")',
+  tests:[{set:{sign:'"김밥"'}},{set:{sign:'"햄버거"'}}],
+  en:{start:'sign = "PIZZA"',tiles:['for ch in sign:','print("🏮", ch)','print("🏮", sign)','print("👇 Come in!")'],solution:'sign = "PIZZA"\nfor ch in sign:\n    print("🏮", ch)\nprint("👇 Come in!")',tests:[{set:{sign:'"TEA"'}},{set:{sign:'"BURGER"'}}]},
+  goal:{uses:['For']},
+  learn:'글자에 `for` 반복을 쓰면 앞에서부터 한 글자씩 꺼내요. 글자 수만큼 돌아요.|A `for` loop over text takes out one letter at a time, from the front. It goes round once for each letter.',
+  hints:['`for ch in sign:` 줄은 `sign` 상자의 글자를 하나씩 꺼내 `ch` 상자에 넣어요.|`for ch in sign:` takes the letters in the `sign` box one at a time and puts each in the `ch` box.',
+   '반복 안에서는 한 글자만 보여 줘야 해요. `sign` 말고 `ch` 상자를 보여 주는 타일을 골라요.|Inside the loop, show just one letter. Pick the tile that shows `ch`, not `sign`.',
+   '`print("🏮", ch)` 줄은 들여 쓰고, 👇 인사 줄은 들여 쓰지 않아요.|Indent `print("🏮", ch)`, but don’t indent the 👇 line.']},
  {id:'w4-8',added:true,kind:'tiles',stage:'turtle',title:'네모 세 개|Three squares',
   say:'네모 세 개를 한 줄로 그려요! 🔁 3번 반복 안에 🔁 4번 반복을 넣어 네모를 그리고, 네모마다 ✏️ 50만큼 옆으로 가요.|Draw three squares in a row! Put a 🔁 4-times loop that draws a square inside a 🔁 3-times loop. After each square, ✏️ move on 50.',
   start:'from turtle import *',
@@ -5091,6 +5178,28 @@ WORLD(5,{icon:'🔀',name:'갈림길|Crossroads',concept:'if 조건|if decisions
   hints:['맨 먼저 📦 fish 상자 카드를 놓아요. 상자가 있어야 크기를 물어볼 수 있어요.|First place the 📦 fish box card. The box must be there before you can ask about its size.',
    '`if` 줄 → 들여 쓴 `print` 줄 → `elif` 줄 → `print` 줄 → `else` 줄 → `print` 줄 순서예요.|`if` → its indented `print` → `elif` → `print` → `else` → `print`.',
    '50보다 크면 왕 큰 물고기, 20보다 크면 멋진 물고기, 아니면 아기 물고기예요. 들여 쓴 카드는 각 질문 바로 아래!|Over 50: huge fish. Over 20: great fish. Otherwise: baby fish. Each indented card goes right under its question!']},
+ {id:'w5-8',added:true,keep:true,kind:'type',stage:'text',title:'놀이기구 문지기|The ride gate',scene:'🎢📏🎫',
+  say:'문지기 로봇이 표를 안 봐요! ⌨️ 3번 줄에 `and` 단어를 써서, 키가 120 이상이고 표도 1장 이상 있을 때만 🎢 타세요! 인사가 나오게 고쳐요.|The gate robot never checks tickets! ⌨️ Use `and` on line 3, so that 🎢 Hop on! shows only when the height is 120 or more and there is at least 1 ticket.',
+  start:'height = 130\ntickets = 1\nif height >= 120:\n    print("🎢 타세요!")\nelse:\n    print("👋 다음에 만나요!")',
+  snippets:[' and ','tickets > 0'],
+  solution:'height = 130\ntickets = 1\nif height >= 120 and tickets > 0:\n    print("🎢 타세요!")\nelse:\n    print("👋 다음에 만나요!")',
+  en:{start:'height = 130\ntickets = 1\nif height >= 120:\n    print("🎢 Hop on!")\nelse:\n    print("👋 See you next time!")',solution:'height = 130\ntickets = 1\nif height >= 120 and tickets > 0:\n    print("🎢 Hop on!")\nelse:\n    print("👋 See you next time!")'},
+  tests:[{set:{height:'130',tickets:'0'}},{set:{height:'119',tickets:'1'}},{set:{height:'120',tickets:'2'}}],
+  learn:'`and` 단어로 질문 두 개를 이으면, 둘 다 참일 때만 참이에요.|Join two questions with `and`, and the answer is `True` only when both are `True`.',
+  hints:['지금은 키만 물어봐요. 표가 있는지 묻는 질문도 있어야 해요.|Right now it only asks about height. It also needs a question about tickets.',
+   '첫 번째 질문 뒤, `:` 기호 앞에 `and` 단어를 쓰고 두 번째 질문을 써요. 아래 버튼을 눌러도 돼요.|After the first question, before the `:`, write `and` and then the second question. You can tap the buttons below.',
+   '3번 줄을 `if height >= 120 and tickets > 0:` 코드로 만들어요.|Make line 3 `if height >= 120 and tickets > 0:`.']},
+ {id:'w5-9',added:true,keep:true,kind:'tiles',stage:'text',title:'주말 세일|Weekend sale',scene:'📅🎉🍔',
+  say:'가게 간판을 바꿔요! 🧱 오늘이 토요일이거나 일요일이면 🎉 주말 세일!, 다른 날이면 🍔 보통 가격을 보여 줘요. 가운데 단어는 눌러서 골라요.|Change the shop sign! 🧱 If today is Saturday or Sunday, show 🎉 Weekend sale! On other days, show 🍔 Regular price. Tap the word in the middle to pick it.',
+  start:'day = "일"',
+  tiles:['if day == "토" <<and|or>> day == "일":','print("🎉 주말 세일!")','else:','print("🍔 보통 가격")'],
+  solution:'day = "일"\nif day == "토" or day == "일":\n    print("🎉 주말 세일!")\nelse:\n    print("🍔 보통 가격")',
+  tests:[{set:{day:'"토"'}},{set:{day:'"월"'}}],
+  en:{start:'day = "Sun"',tiles:['if day == "Sat" <<and|or>> day == "Sun":','print("🎉 Weekend sale!")','else:','print("🍔 Regular price")'],solution:'day = "Sun"\nif day == "Sat" or day == "Sun":\n    print("🎉 Weekend sale!")\nelse:\n    print("🍔 Regular price")',tests:[{set:{day:'"Sat"'}},{set:{day:'"Mon"'}}]},
+  learn:'`or` 단어로 질문 두 개를 이으면, 하나만 참이어도 참이에요.|Join two questions with `or`, and the answer is `True` if at least one is `True`.',
+  hints:['하루가 토요일이면서 일요일일 수는 없어요. 둘 중 하나만 맞아도 되는 단어는 무엇일까요?|A day can’t be Saturday and Sunday at once. Which word is happy with just one of them?',
+   '❓ 타일의 `and` 단어를 눌러서 `or` 단어로 바꿔요.|Tap `and` in the ❓ tile and change it to `or`.',
+   '`if` 줄 → 들여 쓴 세일 줄 → `else:` 줄 → 들여 쓴 보통 가격 줄 순서예요.|The order is `if` → the indented sale line → `else:` → the indented regular-price line.']},
  {id:'w5-6',kind:'tiles',stage:'grid',title:'사과 있어?|Any apple here?',
   say:'사과가 띄엄띄엄 있어요. 🧱 🔁 6번 반복 안에 ➡️ 앞으로 한 칸, 그 아래 🍎 사과가 있으면 😋 사과 먹기를 넣어요. 사과를 다 먹고 🏠 집에 닿으면 성공!|Apples are here and there. 🧱 Inside 🔁 repeat 6 times, put ➡️ one step forward, then 🍎 if there’s an apple, 😋 eat it. Eat them all and reach 🏠 home to win!',
   grid:{map:['#########','#FFFFFFF#','#P.A.AAG#','#########'],dir:'E'},
@@ -5280,6 +5389,16 @@ WORLD(7,{icon:'🛠️',name:'발명가 공방|Inventor’s Workshop',concept:'�
   hints:['`box(140, 70)` 줄에서 140은 첫 번째 칸, 70은 두 번째 칸에 들어가요.|In `box(140, 70)`, 140 goes into the first slot and 70 into the second.',
    '파이는 먼저 옆으로 가요. 옆으로 가는 길이는 `width` 칸에 들어 있어요.|Py goes sideways first. How far sideways is in the `width` slot.',
    '첫 번째 빈칸에 `width`, 두 번째 빈칸에 `height` 재료를 골라요.|Pick `width` in the first blank and `height` in the second.']},
+ {id:'w7-9',added:true,keep:true,kind:'type',stage:'text',title:'주문 쪽지|Order slips',scene:'🍔🍟📝',
+  say:'`order` 카드는 음식을 개수만큼 보여 줘요. 그런데 개수를 말하지 않은 손님 때문에 멈춰요. ⌨️ 1번 줄 `count` 칸에 기본값 1을 적어요.|The `order` card shows a food `count` times. But it stops when a guest doesn’t say how many. ⌨️ On line 1, give the `count` slot the default value 1.',
+  start:'def order(food, count):\n    print(food * count)\n\norder("🍔")\norder("🍟", 3)',
+  errTip:['missing 1 required','이 미션에서는 값을 더 넣지 말고, 카드에 기본값을 적어 봐요.|In this mission, don’t add a value. Write a default on the card.'],
+  snippets:['=1'],tests:[{more:'order("🧃")\norder("🍩", 2)'}],
+  solution:'def order(food, count=1):\n    print(food * count)\n\norder("🍔")\norder("🍟", 3)',
+  learn:'`def` 줄의 재료 칸에 `count=1` 모양으로 기본값을 적으면, 값을 안 넣었을 때 그 값을 써요.|Write a default like `count=1` in the `def` line, and it is used when no value is given.',
+  hints:['`order("🍔")` 줄은 개수를 넣지 않았어요. 그럴 때 쓸 값을 카드에 적어 둬요.|The line `order("🍔")` gives no count. Write on the card which value to use then.',
+   '기본값은 재료 칸 이름 뒤에 `=` 기호를 쓰고 적어요.|Write the default after the slot’s name, with an `=` sign.',
+   '1번 줄을 `def order(food, count=1):` 코드로 만들어요.|Make line 1 `def order(food, count=1):`.']},
  {id:'w7-7',kind:'make',stage:'turtle',title:'나만의 꽃밭|My flower garden',
   say:'🎨 내 맘대로 만들어요! 먼저 `def flower():` 레시피 카드에 꽃 한 송이 그리는 법을 적어요. 그다음 `flower()` 명령을 여러 번 불러 꽃밭을 꾸며요.|🎨 Make your own! First, write how to draw one flower on a `def flower():` recipe card. Then call `flower()` many times to fill a garden.',
   idea:'`def` 카드로 나만의 그림을 그려요. 꽃, 집, 나무… 무엇이든 좋아요!|Draw your own picture with a `def` card. Flowers, a house, trees… anything!',
@@ -5347,6 +5466,17 @@ WORLD(8,{icon:'🚂',name:'리스트 기차역|List Train Station',concept:'리�
   hints:['기차를 만드는 `train = ["🐶"]` 줄이 맨 먼저예요. 기차가 있어야 칸을 붙여요.|The line that makes the train, `train = ["🐶"]`, comes first. You need a train before you add cars.',
    '🚂 🐱 붙이기, 그다음 🚂 🐰 붙이기예요. 🗨️ 보여 주는 두 줄은 맨 끝에 놓아요.|Add 🐱, then add 🐰. The two 🗨️ show lines go last.',
    '파이썬 리스트에는 `push` 기능이 없어요. 칸을 붙일 때는 `append` 메서드예요.|Python lists have no `push`. To add a car, use `append`.']},
+ {id:'w8-9',added:true,keep:true,need:['pop'],kind:'tiles',stage:'text',title:'간식 팔기|Selling snacks',scene:'🚂🍩🍪🧁',
+  say:'간식 기차의 맨 끝 간식이 팔렸어요! 🧱 맨 끝 칸을 떼어 `sold` 상자에 넣고, 팔린 간식과 남은 칸 수를 차례로 보여 줘요.|The last snack on the train is sold! 🧱 Take off the last car and put it in the `sold` box. Then show the sold snack and how many are left.',
+  start:'snacks = ["🍩", "🍪", "🧁"]',
+  tiles:['sold = snacks[-1]','sold = snacks.pop()','print("팔린 간식:", sold)','print("남은 칸 수:", len(snacks))'],
+  solution:'snacks = ["🍩", "🍪", "🧁"]\nsold = snacks.pop()\nprint("팔린 간식:", sold)\nprint("남은 칸 수:", len(snacks))',
+  en:{tiles:['sold = snacks[-1]','sold = snacks.pop()','print("Sold:", sold)','print("Left:", len(snacks))'],solution:'snacks = ["🍩", "🍪", "🧁"]\nsold = snacks.pop()\nprint("Sold:", sold)\nprint("Left:", len(snacks))'},
+  tests:[{set:{snacks:'["🍎", "🍌"]'}},{set:{snacks:'["🍬", "🍫", "🍭", "🍦"]'}}],
+  learn:'`pop` 메서드는 리스트의 맨 끝 칸을 떼어 내서 돌려줘요. 그래서 칸이 하나 줄어요.|`pop` takes the last car off a list and gives it back. So the list gets one car shorter.',
+  hints:['`snacks[-1]` 코드는 맨 끝 칸을 보기만 해요. 떼어 내는 타일은 무엇일까요?|`snacks[-1]` only looks at the last car. Which tile takes it off?',
+   '먼저 칸을 떼어 내고, 그다음에 남은 칸을 세요.|First take the car off, then count what is left.',
+   '`sold = snacks.pop()` → 팔린 간식 줄 → 남은 칸 수 줄 순서예요.|The order is `sold = snacks.pop()` → the sold line → the left line.']},
  {id:'w8-6',kind:'tiles',stage:'turtle',title:'무지개 네모|Rainbow square',
   say:'🧱 타일을 눌러 코드를 만들어요. `colors` 색깔 기차를 만들고 `for c in colors:` 반복으로 색을 하나씩 꺼내요. 칸마다 그 색으로 변을 하나씩 그려 4색 네모를 완성해요.|🧱 Tap tiles to build the code. Make the `colors` train, then use `for c in colors:` to take each color. For each car, draw one side in that color to finish a 4-color square.',
   start:'from turtle import *\npensize(5)',
@@ -5357,6 +5487,17 @@ WORLD(8,{icon:'🚂',name:'리스트 기차역|List Train Station',concept:'리�
   hints:['맨 위에 `colors` 기차 타일, 그 아래에 `for c in colors:` 타일을 놓아요.|Put the `colors` train tile on top, then the `for c in colors:` tile under it.',
    '반복 안에 `color(c)`, `forward(100)`, `left(90)` 세 줄을 ⇥ 버튼으로 들여 써요.|Inside the loop, indent three lines with ⇥: `color(c)`, `forward(100)`, `left(90)`.',
    '`color(c)` 줄은 `c` 상자에 든 색으로 펜을 바꿔요. 그래서 변마다 색이 달라요.|`color(c)` switches the pen to the color in the `c` box, so every side gets a new color.']},
+ {id:'w8-8',added:true,keep:true,need:['sum'],kind:'type',stage:'text',title:'오늘 번 돈|Money made today',scene:'🪙🧾🏪',
+  say:'가게 문을 닫을 시간이에요! ⌨️ 2번 줄의 쉼표 뒤에 `sum` 함수를 써서, `sales` 기차의 수를 모두 더한 오늘 번 돈을 보여 줘요.|Closing time at the shop! ⌨️ On line 2, write `sum` after the comma to add up every number in the `sales` train and show the money made today.',
+  start:'sales = [5, 3, 8]\nprint("오늘 번 돈:", )',
+  snippets:['sum()','sales'],
+  solution:'sales = [5, 3, 8]\nprint("오늘 번 돈:", sum(sales))',
+  en:{start:'sales = [5, 3, 8]\nprint("Made today:", )',solution:'sales = [5, 3, 8]\nprint("Made today:", sum(sales))'},
+  tests:[{set:{sales:'[10, 2]'}},{set:{sales:'[4, 4, 4, 4]'}}],
+  learn:'`sum` 함수는 리스트 안의 수를 모두 더해 줘요. 칸이 몇 개든 괜찮아요.|`sum` adds up all the numbers in a list, however many cars there are.',
+  hints:['`len` 함수가 칸 수를 세듯이, `sum` 함수는 칸에 든 수를 모두 더해요.|Just as `len` counts the cars, `sum` adds up the numbers in them.',
+   '`sum` 뒤 괄호 안에 기차 이름 `sales` 단어를 넣어요. 아래 버튼을 눌러도 돼요.|Put the name of the train, `sales`, in the brackets after `sum`. You can tap the buttons below.',
+   '쉼표 뒤에 `sum(sales)` 코드를 써요. 맨 끝의 `)` 괄호는 그대로 둬요.|Write `sum(sales)` after the comma. Leave the last `)` where it is.']},
  {id:'w8-7',kind:'make',stage:'text',title:'장보기 목록|Shopping list',scene:'🛒🍎🥛🍓',
   say:'🎨 내 맘대로 만들어요! `shopping` 장바구니 기차를 만들고 `append` 메서드로 하나 더 붙여요. `for item in shopping:` 반복으로 살 것을 한 줄씩 보여 줘요.|🎨 Make your own! Make a `shopping` basket train and add one more thing with `append`. Show each thing on its own line with `for item in shopping:`.',
   idea:'사고 싶은 것을 기차에 싣고, `for` 반복으로 3줄 이상 보여 줘요!|Load what you want onto the train and show 3 or more lines with a `for` loop!',
@@ -5435,6 +5576,17 @@ WORLD(9,{icon:'🏷️',name:'이름표 매점|Name-Tag Snack Shop',concept:'딕
   hints:['`menu` 메뉴판을 만드는 줄이 맨 먼저예요. 그다음에 제목을 보여 줘요.|The line that makes the `menu` comes first. Then show the title.',
    '`for food in menu:` 줄 아래에 `print(food, menu[food])` 줄을 들여 써요. 인사는 반복이 끝난 뒤, 맨 끝이에요.|Indent `print(food, menu[food])` under `for food in menu:`. The hello goes after the loop, at the very end.',
    '사물함은 번호가 아니라 이름표로 열어요. `menu[0]` 카드는 오류가 나니 쓰지 않아요.|Lockers open by tag, not by number. `menu[0]` gives an error, so leave it out.']},
+ {id:'w9-8',added:true,keep:true,need:['For'],kind:'type',stage:'text',title:'내일은 세일!|Sale tomorrow!',scene:'📋🎉🍔',
+  say:'세일 메뉴판을 만들어요! ⌨️ 3번 줄부터 써요. `items` 메서드로 음식과 가격을 짝으로 꺼내, 음식과 1코인 싼 가격을 한 줄씩 보여 줘요.|Make a sale menu! ⌨️ Start typing on line 3. Take out each food with its price using `items`, and show the food and a price 1 coin lower, one per line.',
+  start:'menu = {"🍔": 5, "🧃": 3, "🍰": 4}\nprint("🎉 내일은 1코인씩 싸요!")\n',
+  snippets:['for food, price in ','menu.items():','print(food, price - 1)'],
+  solution:'menu = {"🍔": 5, "🧃": 3, "🍰": 4}\nprint("🎉 내일은 1코인씩 싸요!")\nfor food, price in menu.items():\n    print(food, price - 1)',
+  en:{start:'menu = {"🍔": 5, "🧃": 3, "🍰": 4}\nprint("🎉 Tomorrow, 1 coin off!")\n',solution:'menu = {"🍔": 5, "🧃": 3, "🍰": 4}\nprint("🎉 Tomorrow, 1 coin off!")\nfor food, price in menu.items():\n    print(food, price - 1)'},
+  tests:[{set:{menu:'{"🍕": 6, "🍩": 2}'}}],goal:{uses:['For']},
+  learn:'`items` 메서드는 이름표와 값을 짝으로 꺼내 줘요. 상자 두 개로 한 번에 받아요.|`items` gives each name tag together with its value. Two boxes catch them both at once.',
+  hints:['반복 줄에 상자 이름을 두 개 써요. 이름표는 `food`, 값은 `price` 상자에 들어가요.|Write two box names in the loop line. The name tag goes into `food`, the value into `price`.',
+   '3번 줄은 `for food, price in menu.items():` 코드예요. 끝의 `:` 기호를 잊지 말아요.|Line 3 is `for food, price in menu.items():`. Don’t forget the `:` at the end.',
+   '4번 줄은 네 칸 들여 쓰고 `print(food, price - 1)` 코드를 써요.|Indent line 4 by four spaces and write `print(food, price - 1)`.']},
  {id:'w9-6',kind:'tiles',stage:'text',title:'합계 계산|Add up the bill',scene:'🧾🍔🧃🧃',
   say:'🧱 타일을 눌러 코드를 만들어요. 손님이 🍔 1개, 🧃 2개를 주문했어요. `order` 주문 기차를 하나씩 보며 `menu` 메뉴판 가격을 더해서 ‘합계: 7’을 보여 줘요.|🧱 Tap tiles to build the code. A customer ordered 1 🍔 and 2 🧃. Go through the `order` train, add up each price from the `menu`, and show "Total: 7".',
   start:'menu = {"🍔": 3, "🧃": 2, "🍰": 4}\norder = ["🍔", "🧃", "🧃"]',
@@ -6287,7 +6439,7 @@ function TypeEditor(host,code,o={}){
   if(e.key==='Enter'){e.preventDefault();const a=ta.selectionStart,line=ta.value.slice(0,a).split('\n').pop(),ind=/^ */.exec(line)[0];insert('\n'+ind+(/:\s*$/.test(line)?'    ':''));return}
   if(e.key==='Backspace'&&ta.selectionStart===ta.selectionEnd){const a=ta.selectionStart,line=ta.value.slice(0,a).split('\n').pop();if(line.length>=4&&/^ +$/.test(line)){e.preventDefault();ta.setSelectionRange(a-4,a);insert('')}}});
  host.querySelector('.keybar').addEventListener('click',e=>{const k=e.target.closest('[data-key]'),s=e.target.closest('[data-snip]');if(!k&&!s)return;e.preventDefault();sfx('tap');
-  if(s){const t=s.dataset.snip,i=t.search(/""|\(\)|\[\]/);insert(t,i>=0?t.length-i-1:0);return}
+  if(s){const t=s.dataset.snip,i=/\.items\(\)/.test(t)?-1:t.search(/""|\(\)|\[\]/);insert(t,i>=0?t.length-i-1:0);return}
   const v=k.dataset.key;if(v==='⇥')insert('    ');else if(v==='"')insert('""',1);else if(v==='(')insert('()',1);else if(v==='[')insert('[]',1);else if(v==='{')insert('{}',1);else insert(v)});
  host.querySelector('.keybar').addEventListener('pointerdown',e=>{if(e.target.closest('button'))e.preventDefault()});
  sync();ready=true;
@@ -7741,7 +7893,7 @@ const needOf=m=>{if(!m)return 0;if(m.rb)return m.world||0;   // (a shop program 
 const pyFinished=n=>{const w=WORLDS[n-1];return !!w&&allDone(w)&&restored(n)};   // every mission done and the boss beaten
 // one line for the parent screen about real progress (no child name)
 function plusCtx(){const ws=LIVE(),cp=w=>plusPair(w.concept);let f=0;for(const w of ws)if(pyFinished(w.n))f=w.n;
- if(!f){const w=ws[0],d=worldDone(w),k=w.missions.length;return [`1세계(${cp(w)[0]}) 미션 ${d}/${k}개를 했어요.`,`World 1 (${cp(w)[1]}): ${d} of ${k} missions done.`]}
+ if(!f){const w=ws[0],d=worldDone(w),k=worldSize(w);return [`1세계(${cp(w)[0]}) 미션 ${d}/${k}개를 했어요.`,`World 1 (${cp(w)[1]}): ${d} of ${k} missions done.`]}
  const a=cp(WORLDS[f-1]),nx=WORLDS[f];if(!nx)return ['12세계를 모두 마쳤어요.','Finished all 12 worlds.'];
  const b=cp(nx),c=b[0].charCodeAt(b[0].length-1),ye=c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?'이에요':'예요';
  return [`${f}세계(${a[0]})까지 마쳤어요. 다음은 ${nx.n}세계 ${b[0]}${ye}.`,`Finished world ${f} (${a[1]}). Next: world ${nx.n}, ${b[1]}.`]}
@@ -7853,9 +8005,9 @@ function placeSheet(n){const w=WORLDS[n-1];if(!w)return;if(!pyOpen(n)){pyLock({n
  if(!worldOpen(n)){const p=WORLDS[n-2];sfx('oops');coachTalk('idea',`${n-1}번 장소에서 미션을 ${worldNeed(p)-worldDone(p)}개 더 하면 여기가 열려요!|Do ${worldNeed(p)-worldDone(p)} more ${worldNeed(p)-worldDone(p)===1?'mission':'missions'} at place ${n-1} to open this one!`);return}
  const cur=nextMission(),fix=restored(n),boss=bossReady(n);
  const quick=canTest(n)?`<button type="button" class="mnode quick" data-act="test"><span class="mk">⚡</span><span class="mt"><b>${L('이미 알고 있나요?','Already know this?')}</b><small>${WORLDS[n]&&pyOpen(n+1)?L('버그의 문제를 풀면 다음 장소가 바로 열려요','Answer the bug’s questions to open the next place now'):L('버그의 문제로 아는 걸 보여 줘요','Show what you know with the bug’s questions')}</small></span></button>`:'',quickTop=!worldDone(w);
- modal(`<div class="shead"><span class="wic">${placePic(w)}</span><div><h2>${w.n}. ${tx(w.name)}</h2><p class="muted">${tx(w.concept)} · ${worldDone(w)}/${w.missions.length} ${fix?'· ✨'+L('복구 완료','restored'):''}</p></div></div>
+ modal(`<div class="shead"><span class="wic">${placePic(w)}</span><div><h2>${w.n}. ${tx(w.name)}</h2><p class="muted">${tx(w.concept)} · ${worldDone(w)}/${worldSize(w)}${lateN(w)?` · 🆕 ${L(`새 미션 ${lateN(w)}개`,`${lateN(w)} new mission${lateN(w)>1?'s':''}`)}`:''} ${fix?'· ✨'+L('복구 완료','restored'):''}</p></div></div>
   ${!fix?`<p class="glitchnote">🐛 ${bossOn()&&BOSS_BY[n]?L(`${josa(T(BOSS_BY[n].name),'이')} ${BOSS_BY[n].ride.emoji} ${josa(T(BOSS_BY[n].ride.name),'을')} 고장 냈어요! 미션을 하면 버그가 도망가고, 마지막에 보스 도전을 마치면 다시 움직여요.`,`${T(BOSS_BY[n].name)} broke the ${BOSS_BY[n].ride.emoji} ${T(BOSS_BY[n].ride.name)}! Missions chase the bugs away, and finishing the boss challenge makes it run again.`):L('버그 군단이 이곳을 고장 냈어요! 미션을 하면 버그가 도망가고, 마지막에 보스 도전을 마치면 다시 반짝반짝해져요.','The bug gang broke this place! Missions chase the bugs away, and finishing the boss challenge at the end makes it shine again.')}</p>`:bossOn()&&BOSS_BY[n]?`<p class="glitchnote fixed">✨ ${BOSS_BY[n].ride.emoji} ${L(`${josa(T(BOSS_BY[n].ride.name),'이')} 다시 움직여요! 🐞 ${josa(T(BOSS_BY[n].friend.name),'이')} 일하고 있어요.`,`The ${T(BOSS_BY[n].ride.name)} runs again! 🐞 ${T(BOSS_BY[n].friend.name)} works here now.`)}</p>`:''}
-  <div class="mnodes">${quickTop?quick:''}${w.missions.map(m=>{const open=missionOpen(m),d=S.done[m.id];return `<button type="button" class="mnode ${d?'done':''} ${open?'':'locked'} ${cur&&cur.id===m.id?'cur':''}" data-act="m" data-id="${m.id}"><span class="mk">${d?'✅':open?KIND[m.kind][0]:'🔒'}</span><span class="mt"><b>${m.idx+1}. ${tx(m.title)}</b><small>${T(KIND[m.kind][1])}${d&&d.b?' · ⭐':''}</small></span></button>`}).join('')}
+  <div class="mnodes">${quickTop?quick:''}${w.missions.map(m=>{const open=missionOpen(m),d=S.done[m.id];return `<button type="button" class="mnode ${d?'done':''} ${open?'':'locked'} ${cur&&cur.id===m.id?'cur':''}" data-act="m" data-id="${m.id}"><span class="mk">${d?'✅':open?KIND[m.kind][0]:'🔒'}</span><span class="mt"><b>${m.idx+1}. ${tx(m.title)}</b><small>${lateM(m)?'🆕 ':''}${T(KIND[m.kind][1])}${d&&d.b?' · ⭐':''}</small></span></button>`}).join('')}
    ${MEMOS.filter(x=>x.world===n&&doneM(x.of)).map(x=>`<button type="button" class="mnode memo ${memoDone_(x.id)?'done':''}" data-act="m" data-id="${x.id}"><span class="mk">${memoDone_(x.id)?'✅':'⌨️'}</span><span class="mt"><b>${tx(x.title)}</b><small>${L('기억해서 써 보기 · 하고 싶으면 해 봐요','Now from memory · if you like')}</small></span></button>`).join('')}
    ${quickTop?'':quick}
    ${bossOn()?`<button type="button" class="mnode boss ${boss?'cur':S.boss.won[n]?'done':'locked'}" data-act="boss"><span class="mk">${S.boss.won[n]?'🐞':'🏁'}</span><span class="mt"><b>${L('보스 도전','Boss challenge')}: ${tx((BOSSES.find(b=>b.n===n)||{}).name||'버그 보스|Bug boss')}</b><small>${S.boss.won[n]?L('해냈어요! 무당벌레 친구가 됐어요','Done! Now a ladybug friend'):boss?L('지금 도전할 수 있어요!','Ready for the challenge!'):L('미션을 모두 하면 나타나요','Appears when all missions are done')}</small></span></button>`:''}</div>
@@ -9676,7 +9828,7 @@ const STAGE_NAME={grid:'🐍 '+L('정원','garden'),turtle:'🐢 '+L('그림판'
 const doneM=id=>!!S.done[id];
 const worldOf=m=>WORLDS[m.world-1];
 const worldDone=w=>w.missions.filter(m=>doneM(m.id)).length;
-const worldNeed=w=>Math.ceil(w.missions.length/2);
+const worldNeed=w=>Math.ceil(w.missions.filter(m=>!m.added).length/2);   // missions added later never raise the bar: a place that was open stays open
 // CU-3: a place counts as learned with half its missions done, or by winning its "Already know this?" boss check (S.pass)
 const worldPassed=w=>!!w&&(worldDone(w)>=worldNeed(w)||!!(S.pass&&S.pass[w.n]));
 const worldOpen=n=>{if(n===1)return true;const p=WORLDS[n-2];return !p||worldPassed(p)};
@@ -9684,6 +9836,8 @@ const worldOpen=n=>{if(n===1)return true;const p=WORLDS[n-2];return !p||worldPas
 // who is already past it is not called back (it waits in the place's list)
 const lateM=m=>!!m.added&&!doneM(m.id)&&worldOf(m).missions.some(x=>x.idx>m.idx&&!x.added&&doneM(x.id));
 const missionOpen=m=>{if(m.memo)return doneM(m.of);if(doneM(m.id))return true;const ms=worldOf(m).missions;for(let i=m.idx-1;i>=0;i--){if(doneM(ms[i].id))return true;if(!ms[i].added)return false}return worldOpen(m.world)};
+// missions of a place that came after the child was past them do not count against it (the place stays finished); they are told apart as new
+const lateN=w=>w.missions.filter(lateM).length,worldSize=w=>w.missions.length-lateN(w);
 const worldLeft=w=>w.missions.filter(m=>!doneM(m.id)&&!lateM(m)).length,allDone=w=>!worldLeft(w);
 const starCount=()=>Object.values(S.done).reduce((t,d)=>t+1+(d.b?1:0),0);
 // the highest world the child has really learned (at least half its missions done): mini-games and bosses ask only up to here
@@ -9883,6 +10037,42 @@ const PY_SUB={
    {say:['남은 수가 0이면 딱 나누어떨어져요. 2로 나눈 나머지가 0인 수는 짝수예요.','When 0 is left over, it shares out evenly. A number with 0 left over after sharing by 2 is even.'],art:b=>mlPlay(b,code(8))},
    mlPick(['네 차례예요! 둘이 똑같이 나눌 수 있는 사탕 수를 눌러 봐요.','Your turn! Tap the number of candies that two can share evenly.'],[5,6,9].map(n=>({h:`🍬 ${n}`,code:code(n),ok:n===6})),{yes:['맞아요! 6 % 2 계산은 0이라서 남는 사탕이 없어요.','Yes! 6 % 2 is 0, so no candy is left over.'],no:['하나가 남아요. 남은 수가 0인 것을 찾아봐요.','One is left over. Find the one with 0 left over.']})],
   key:[['`%` 기호는 나누고 남은 수예요. 0이 나오면 똑같이 나눌 수 있어요.','`%` is what’s left over after sharing. If it is 0, it shares out evenly.'],mlPair(MBY['w5-4'].learn)]}},
+ 'w4-9':()=>{const ex=(a,b,c)=>`for i in range(${a}, ${b}, ${c}):\n    print(i)`;
+  return {icon:'🦘',title:['껑충껑충 세기','Counting in jumps'],steps:[
+   {say:['`range` 괄호 안에 수를 세 개 쓰면 껑충껑충 세요. 시작, 끝, 한 번에 커지는 만큼이에요.','Put three numbers inside `range`, and it counts in jumps: the start, the end, and how much it grows each time.'],art:b=>mlPlay(b,ex(2,10,2),{mem:true})},
+   {say:['`range(2, 10, 2)` 코드는 2, 4, 6, 8을 줘요. 끝 숫자 10은 이번에도 들어가지 않아요.','`range(2, 10, 2)` gives 2, 4, 6, 8. Just like before, the end number 10 is left out.'],art:b=>{b.innerHTML=`<div class="mlp"><div class="mlp-nums">${[2,4,6,8].map(k=>`<span>${k}</span>`).join('')}<span class="x">10</span></div>${mlNote(['2씩 껑충! 10이 되기 전에 멈춰요.','Jump by 2! It stops before 10.'])}</div>`}},
+   mlPick(['네 차례예요! 10, 20, 30을 차례로 보여 주는 코드를 눌러 봐요.','Your turn! Tap the code that shows 10, 20, 30.'],[[10,30,10,['30은 끝 숫자라서 빠졌어요. 끝 숫자가 더 커야 해요!','30 is the end number, so it was left out. The end must be bigger!']],[10,40,10,['맞아요! 10에서 시작해 10씩 커지고, 40이 되기 전에 멈춰요.','Yes! It starts at 10, grows by 10, and stops before 40.']],[10,40,5,['5씩 커졌어요. 세 번째 수를 다시 봐요!','It grew by 5. Look at the third number again!']]].map(([a,b,c,s])=>({h:hl(`range(${a}, ${b}, ${c})`),code:ex(a,b,c),say:s,ok:b===40&&c===10})),{cls:'code'})],
+  key:[mlPair(MBY['w4-9'].learn),['끝 숫자는 언제나 들어가지 않아요.','The end number is always left out.']]}},
+ 'w4-10':()=>{const ex=(...a)=>`for i in range(${a.join(', ')}):\n    print(i)`;
+  return {icon:'⏬',title:['거꾸로 세기','Counting down'],steps:[
+   {say:['세 번째 수에 `-1` 값을 쓰면 한 번에 1씩 작아져요. 그래서 거꾸로 세요.','Make the third number `-1`, and the count gets 1 smaller each time. So it counts down.'],art:b=>mlPlay(b,ex(3,0,-1),{mem:true})},
+   {say:['거꾸로 셀 때도 끝 숫자는 들어가지 않아요. `range(3, 0, -1)` 코드는 3, 2, 1을 주고 0 앞에서 멈춰요.','The end number is left out here, too. `range(3, 0, -1)` gives 3, 2, 1 and stops before 0.'],art:b=>{b.innerHTML=`<div class="mlp"><div class="mlp-nums">${[3,2,1].map(k=>`<span>${k}</span>`).join('')}<span class="x">0</span></div>${mlNote(['0은 들어가지 않아요. 1까지 세려면 끝 숫자를 0으로 써요.','0 isn’t included. To count all the way to 1, make the end number 0.'])}</div>`}},
+   mlPick(['네 차례예요! 4, 3, 2, 1을 차례로 보여 주는 코드를 눌러 봐요.','Your turn! Tap the code that shows 4, 3, 2, 1.'],[[[4,0],['아무것도 안 나왔어요! `-1` 값이 없으면 작아지지 않아요.','Nothing came out! Without `-1`, it can’t get smaller.']],[[4,1,-1],['1은 끝 숫자라서 빠졌어요. 끝 숫자를 더 작게 써요!','1 is the end number, so it was left out. Make the end smaller!']],[[4,0,-1],['맞아요! 4에서 시작해 1씩 작아지고, 0 앞에서 멈춰요.','Yes! It starts at 4, gets 1 smaller each time, and stops before 0.']]].map(([a,s])=>({h:hl(`range(${a.join(', ')})`),code:ex(...a),say:s,ok:a.length===3&&a[1]===0})),{cls:'code'})],
+  key:[mlPair(MBY['w4-10'].learn),['`-1` 값이 없으면 큰 수에서 작은 수로 셀 수 없어요.','Without `-1`, it can’t count from a big number down to a small one.']]}},
+ 'w4-11':()=>{const ex=w=>`for ch in "${w}":\n    print(ch)`,len=w=>[...w].length,ws=L('사과,바나나,아이스크림','pie,cake,cookie').split(',');
+  return {icon:'🔤',title:['글자를 하나씩 꺼내기','One letter at a time'],steps:[
+   {say:['`for` 반복은 숫자만 세는 게 아니에요. 글자를 넣으면 앞에서부터 한 글자씩 꺼내요.','A `for` loop doesn’t only count numbers. Give it text, and it takes out one letter at a time, from the front.'],art:b=>mlPlay(b,ex(L('고양이','cat')),{mem:true})},
+   {say:['꺼낸 글자는 `ch` 상자에 들어가요. 한 바퀴 돌 때마다 다음 글자로 바뀌고, 글자가 다 떨어지면 반복이 끝나요.','Each letter goes into the `ch` box. Every time round it changes to the next letter, and when there are no more letters, the loop ends.'],art:b=>mlShow(b,ex(L('고양이','cat')),{run:false,mark:{1:'mlin'}})},
+   mlPick(['네 차례예요! 반복이 네 번보다 더 많이 도는 낱말을 눌러 봐요.','Your turn! Tap the word that makes the loop go round more than 4 times.'],ws.map(w=>({h:hl(`"${w}"`),code:ex(w),ok:len(w)>4,say:len(w)>4?[`맞아요! ${len(w)}글자라서 ${len(w)}번 돌아요.`,`Yes! It has ${len(w)} letters, so the loop goes round ${len(w)} times.`]:[`${len(w)}글자라서 ${len(w)}번 돌아요. 더 긴 낱말을 찾아봐요.`,`It has ${len(w)} letters, so the loop goes round ${len(w)} times. Find a longer word.`]})),{cls:'code'})],
+  key:[mlPair(MBY['w4-11'].learn),['꺼낸 한 글자는 반복 상자에 들어가요.','The letter that was taken out goes into the loop box.']]}},
+ 'w5-8':()=>{const code=(a,b)=>L(`sky = "${a}"\nfood = ${b}\nif sky == "☀️" and food > 1:\n    print("소풍 가요! 🧺")\nelse:\n    print("집에서 놀아요 🏠")`,`sky = "${a}"\nfood = ${b}\nif sky == "☀️" and food > 1:\n    print("Picnic time! 🧺")\nelse:\n    print("Play at home 🏠")`),sun='☀️',rain='🌧️';
+  return {icon:'🤝',title:['둘 다 참일 때: `and`','When both are true: `and`'],steps:[
+   {say:['질문 두 개를 `and` 단어로 이을 수 있어요. ‘그리고’라는 뜻이에요. 두 답이 모두 참일 때만 참이 돼요.','You can join two questions with `and`. The answer is `True` only when both answers are `True`.'],art:b=>{b.innerHTML=mlCmp([['5 > 3 and 2 < 4',['참, 참','true, true']],['5 > 3 and 2 > 4',['참, 거짓','true, false']],['5 < 3 and 2 > 4',['거짓, 거짓','false, false']]])}},
+   {say:['▶ 보세요. 날씨가 맑고, 간식도 1개보다 많아요. 둘 다 참이라서 `if` 아래 줄을 해요.','Watch. It’s sunny, and there is more than 1 snack. Both are `True`, so the line under `if` runs.'],art:b=>mlPlay(b,code(sun,4))},
+   mlPick(['네 차례예요! 소풍을 갈 수 있는 쪽을 눌러 봐요.','Your turn! Tap the one that means picnic time.'],[[sun,0],[rain,3],[sun,2]].map(([a,b],i)=>({h:hl(`sky = "${a}"\nfood = ${b}`).replace('\n','<br>'),code:code(a,b),ok:i===2,say:[['간식이 없어서 두 번째 답이 거짓이에요. 하나만 거짓이어도 전체가 거짓이에요.','There are no snacks, so the second answer is `False`. One `False` makes the whole thing `False`.'],['비가 와서 첫 번째 답이 거짓이에요. 하나만 거짓이어도 전체가 거짓이에요.','It’s rainy, so the first answer is `False`. One `False` makes the whole thing `False`.'],['맞아요! 두 질문의 답이 모두 참이에요.','Yes! Both answers are `True`.']][i]})),{cls:'code'})],
+  key:[mlPair(MBY['w5-8'].learn),['`and` 단어 앞뒤에 질문을 하나씩 온전하게 써요.','Write a whole question on each side of `and`.']]}},
+ 'w5-9':()=>{const code=a=>L(`age = ${a}\nif age < 5 or age > 64:\n    print("무료예요 🎈")\nelse:\n    print("표를 사요 🎫")`,`age = ${a}\nif age < 5 or age > 64:\n    print("Free ride 🎈")\nelse:\n    print("Buy a ticket 🎫")`);
+  return {icon:'🙌',title:['하나만 참이어도: `or`','When one is enough: `or`'],steps:[
+   {say:['`or` 단어는 ‘또는’이라는 뜻이에요. 두 답 가운데 하나만 참이어도 참이 돼요. 둘 다 거짓일 때만 거짓이에요.','`or` needs just one: if at least one answer is `True`, the whole thing is `True`. It is `False` only when both are `False`.'],art:b=>{b.innerHTML=mlCmp([['5 > 3 or 2 < 4',['참, 참','true, true']],['5 > 3 or 2 > 4',['참, 거짓','true, false']],['5 < 3 or 2 > 4',['거짓, 거짓','false, false']]])}},
+   {say:['▶ 보세요. 4살은 5보다 작아서 첫 번째 답이 참이에요. 두 번째 답은 거짓이지만, 하나가 참이라서 무료예요.','Watch. 4 is less than 5, so the first answer is `True`. The second is `False`, but one is enough, so the ride is free.'],art:b=>mlPlay(b,code(4))},
+   mlPick(['네 차례예요! 무료로 타는 손님을 눌러 봐요.','Your turn! Tap the guest who rides for free.'],[9,70,30].map((a,i)=>({h:hl(`age = ${a}`),code:code(a),ok:i===1,say:i===1?['맞아요! 두 번째 답이 참이에요. 하나만 참이어도 돼요.','Yes! The second answer is `True`, and one is enough.']:['두 답이 모두 거짓이라서 `else` 길로 갔어요.','Both answers are `False`, so it took the `else` path.']})),{cls:'code'})],
+  key:[mlPair(MBY['w5-9'].learn),['`and` 단어는 둘 다 참이어야 해요. `or` 단어는 하나면 돼요.','`and` needs both to be `True`. `or` needs just one.']]}},
+ 'w7-9':()=>{const card='def wave(name, times=2):\n    print(name, "👋" * times)\n\n',n=L('파이','Py'),a=`wave("${n}")`,c=`wave("${n}", 5)`;
+  return {icon:'🎁',title:['기본값이 든 재료 칸','A slot with a default'],steps:[
+   {say:['재료 칸에 미리 값을 적어 둘 수 있어요. `times=2` 모양으로 쓰고, 이 값을 기본값이라고 해요.','You can write a value into a slot ahead of time, like `times=2`. This is called the default value.'],art:b=>mlShow(b,card+a,{run:false,mark:{1:'mlin'}})},
+   {say:['▶ 보세요. 카드를 부를 때 두 번째 값을 안 넣었어요. 그래서 `times` 상자에 기본값 2가 들어가요.','Watch. The call gives no second value, so the default 2 goes into the `times` box.'],art:b=>mlPlay(b,card+a,{mem:true})},
+   mlPick(['네 차례예요! 기본값을 쓰지 않는 줄을 눌러 봐요.','Your turn! Tap the line that does not use the default.'],[[a,['값을 안 넣어서 기본값 2를 썼어요. 값을 두 개 넣은 줄을 찾아봐요.','No second value, so the default 2 was used. Find the line that gives two values.']],[c,['맞아요! 5를 넣었으니 기본값 말고 5를 써요.','Yes! You gave it 5, so it uses 5, not the default.']]].map(([x,s],i)=>({h:hl(x),code:card+x,say:s,ok:i===1})),{cls:'code'})],
+  key:[mlPair(MBY['w7-9'].learn),['값을 넣으면 기본값 말고 넣은 값을 써요.','If you give a value, yours is used, not the default.']]}},
  'w4-8':()=>{const code=L('for i in range(2):\n    for k in range(3):\n        print("🐑")\n    print("🌙")','for i in range(2):\n    for k in range(3):\n        print("🐑")\n    print("🌙")');
   return {icon:'🎡',title:['반복 안의 반복','A loop inside a loop'],steps:[
    {say:['반복 안에 또 반복을 넣을 수 있어요. 안쪽 반복은 두 번 들여 써요.','You can put a loop inside a loop. The lines of the inner loop are indented twice.'],art:b=>mlShow(b,code,{run:false,mark:{2:'mlin',3:'mlin'}})},
@@ -9932,6 +10122,24 @@ const PY_SUB={
    {say:['점 뒤에 쓰는 이런 명령을 메서드라고 해요. 칸이 늘어서 `len()` 함수의 답도 1에서 3으로 커졌어요.','A command written after a dot like this is called a method. The train got longer, so `len()` went from 1 to 3.'],art:b=>mlShow(b,base,{mark:{2:'mlin',3:'mlin'},mem:true})},
    mlPick(['네 차례예요! 과일을 눌러서 기차 끝에 붙여 봐요.','Your turn! Tap a fruit to add it to the end of the train.'],['🍌','🍇','🍓'].map(f=>({h:f,code:()=>{if(add.length<5)add.push(f);return grow()},say:['기차 끝에 새 칸이 붙었어요!','A new car joined the end of the train!']})),{all:true,run:{mem:true},init:res=>{add.length=0;mlShow(res,grow(),{mem:true})}})],
   key:[mlPair(MBY['w8-5'].learn)]}},
+ 'w8-9':()=>{const code='train = ["🐶", "🐱", "🐰"]\nlast = train.pop()\nprint(last)\nprint(train)',look='train = ["🐶", "🐱", "🐰"]\nprint(train[-1])\nprint(train)',toys='toys = ["🚗", "🎈", "🧸"]\ngift = toys.pop()';
+  return {icon:'✂️',title:['맨 끝 칸 떼기: `pop`','Taking off the last car: `pop`'],steps:[
+   {say:['`append` 메서드는 맨 끝에 칸을 붙였죠? `pop` 메서드는 거꾸로 맨 끝 칸을 떼어 내요. 떼어 낸 값은 돌려줘서 상자에 넣을 수 있어요.','`append` adds a car at the end, remember? `pop` does the opposite: it takes the last car off. It gives the value back, so you can keep it in a box.'],art:b=>mlPlay(b,code,{mem:true})},
+   {say:['`train[-1]` 코드는 맨 끝 칸을 보기만 해요. 그래서 기차가 그대로예요. 떼어 내려면 `pop` 메서드를 써요.','`train[-1]` only looks at the last car, so the train stays the same. To take it off, use `pop`.'],art:b=>mlShow(b,look)},
+   mlPick(['네 차례예요! `gift` 상자에 들어가는 장난감을 눌러 봐요.','Your turn! Tap the toy that goes into the `gift` box.'],['🚗','🎈','🧸'].map((t,i)=>({h:t,ok:i===2,code:i===2?toys+'\nprint(gift)\nprint(toys)':null})),{cls:'train',top:mlCode(toys),yes:['맞아요! 맨 끝 칸 🧸가 떨어져 나왔고, 기차에는 두 칸이 남았어요.','Yes! The last car, 🧸, came off, and two cars are left.'],no:['그 칸은 기차에 남아 있어요. 떨어져 나오는 건 맨 끝 칸이에요!','That car stays on the train. The one that comes off is the last car!']})],
+  key:[mlPair(MBY['w8-9'].learn),['`[-1]` 코드는 보기만 하고, `pop` 메서드는 떼어 내요.','`[-1]` only looks; `pop` takes it off.']]}},
+ 'w8-8':()=>{const code='coins = [2, 3, 4]\nprint(sum(coins))',both='coins = [2, 3, 4]\nprint(len(coins))\nprint(sum(coins))';
+  return {icon:'🧮',title:['모두 더하기: `sum`','Adding it all up: `sum`'],steps:[
+   {say:['숫자가 든 기차를 `sum` 함수에 넣으면, 칸에 든 수를 모두 더해 줘요.','Give `sum` a train of numbers, and it adds up everything in the cars.'],art:b=>mlShow(b,code,{mem:true})},
+   {say:['`len` 함수는 칸이 몇 개인지 세고, `sum` 함수는 칸에 든 수를 더해요. 둘을 헷갈리지 말아요!','`len` counts how many cars there are. `sum` adds the numbers in them. Don’t mix them up!'],art:b=>mlPlay(b,both,{mem:true})},
+   mlPick(['네 차례예요! `sum([5, 1, 4])` 코드의 답을 눌러 봐요.','Your turn! Tap the answer to `sum([5, 1, 4])`.'],[[3,['3은 칸의 수예요. 그건 `len` 함수가 세요.','3 is how many cars there are. That’s what `len` counts.']],[514,['수를 이어 붙이지 않고 더해요!','The numbers are added, not put side by side!']],[10,['맞아요! 5 + 1 + 4는 10이에요.','Yes! 5 + 1 + 4 is 10.']]].map(([n,s])=>({h:String(n),ok:n===10,say:s,code:n===10?'print(sum([5, 1, 4]))':null})))],
+  key:[mlPair(MBY['w8-8'].learn),['`len` 함수는 칸의 수, `sum` 함수는 칸에 든 수를 더한 값이에요.','`len` is how many cars; `sum` is the numbers in them added up.']]}},
+ 'w9-8':()=>{const menu='ages = {"🐶": 3, "🐱": 5}\n',code=menu+'for pet, age in ages.items():\n    print(pet, age)',keys=menu+'for pet in ages:\n    print(pet)';
+  return {icon:'👫',title:['짝으로 꺼내기: `items`','Taking out pairs: `items`'],steps:[
+   {say:['딕셔너리를 그냥 반복하면 이름표만 하나씩 나와요.','Loop over a dict by itself, and only the name tags come out.'],art:b=>mlPlay(b,keys)},
+   {say:['뒤에 `.items()` 메서드를 붙이면 이름표와 값이 짝으로 나와요. 그래서 `for` 뒤에 상자 이름을 두 개 쓰고, 사이에 쉼표를 찍어요.','Add `.items()`, and each name tag comes out together with its value. So write two box names after `for`, with a comma between them.'],art:b=>mlPlay(b,code,{mem:true})},
+   mlPick(['네 차례예요! 첫 바퀴에 `age` 상자에 들어가는 것을 눌러 봐요.','Your turn! Tap what goes into the `age` box the first time round.'],[['"🐶"',['그건 이름표라서 첫 번째 상자 `pet`에 들어가요.','That’s the name tag, so it goes into the first box, `pet`.']],['3',['맞아요! 이름표는 `pet`, 값은 `age` 상자에 들어가요.','Yes! The tag goes into `pet` and the value into `age`.']],['5',['5는 🐱의 값이에요. 두 번째 바퀴에 나와요.','5 is the value for 🐱. It comes the second time round.']]].map(([x,s],i)=>({h:hl(x),say:s,ok:i===1})),{cls:'code',top:mlCode(code)})],
+  key:[mlPair(MBY['w9-8'].learn),['첫 번째 상자에는 이름표, 두 번째 상자에는 값이 들어가요.','The first box gets the name tag, the second gets the value.']]}},
  'w9-3':()=>{const getEx=L('menu = {"🍔": 3}\nprint(menu.get("🍔", "없어요"))\nprint(menu.get("🍩", "없어요"))','menu = {"🍔": 3}\nprint(menu.get("🍔", "none"))\nprint(menu.get("🍩", "none"))'),mine='menu = {"🍦": 4, "🍪": 1}';
   return {icon:'🗝️',title:['안전하게 열기: `get`','Opening safely: `get`'],steps:[
    {say:['없는 이름표로 사물함을 열면 `KeyError` 오류가 나요. 그런 이름표가 없다는 뜻이에요.','Open a locker with a tag that isn’t there, and you get a `KeyError`. It means there’s no such tag.'],art:b=>mlShow(b,'menu = {"🍔": 3}\nprint(menu["🍩"])',{mem:true})},
@@ -10190,7 +10398,7 @@ function respond(r,code){const m=P.m;let j=JOBS.judge(m,r,code);
   if(m.stage==='fryer'&&j.world)html=`<p>🛑 <b>${esc(L(e.ko,e.en))}</b></p>`;
   else if(j.world)html=`<p>🐍 <b>${esc(L(e.ko,e.en))}</b></p><p class="small">${L(`${e.line>1?e.line:'첫 '}번째 줄에서 그랬어요. 그 앞의 명령들을 확인해 봐요.`,`It happened on line ${e.line}. Check the commands before it.`)}</p>`;
   else if(Z){S.stats.bugs++;P.errSeen=true;firstBug();html=endlessHTML(Z);whyLen=html.length;heard=endlessSay(Z)}
-  else{S.stats.bugs++;P.errSeen=true;firstBug();html=`<p>🐞 <b>${L(`${e.line>1?e.line:'첫 '}번째 줄에서 버그 발견!`,`Bug found on line ${e.line}!`)}</b></p><p>${esc(L(e.ko,e.en))}</p><details><summary>${L('파이썬이 보여 준 메시지','What Python said')}</summary><code class="pyerr">${esc(e.type+': '+e.pymsg)}</code></details>`}}
+  else{S.stats.bugs++;P.errSeen=true;firstBug();html=`<p>🐞 <b>${L(`${e.line>1?e.line:'첫 '}번째 줄에서 버그 발견!`,`Bug found on line ${e.line}!`)}</b></p><p>${esc(L(e.ko,e.en))}</p><details><summary>${L('파이썬이 보여 준 메시지','What Python said')}</summary><code class="pyerr">${esc(e.type+': '+e.pymsg)}</code></details>`;if(m.errTip&&e.pymsg.includes(m.errTip[0]))html+=`<p>💡 ${tx(m.errTip[1])}</p>`}}
  else if(m.stage==='fryer')html=frySay(j,code);
  else if(m.stage==='cards')html=cardSay(m,j)+strayFood(j,code);
  else{const w=whyHTML(m,r,j,code);html=w.html;whyLen=html.length;heard=w.say}
@@ -10259,7 +10467,8 @@ function success(code,o={}){P.won=true;if(P.job)return jobDone(code);if(P.m.memo
  const up=addXP(xp);addApples(apples,$('runbar'));save();const goHit=goDone(m);
  sfx('win');celebrate(30);pySays(`<p>🎉 <b>${L('성공!','You did it!')}</b> ${tx(m.learn)}</p>`,'wow');
  const key=P.shown?'shown':m.kind==='predict'?'predict':m.kind==='make'?'make':m.kind==='fix'?'bug':m.kind==='watch'?'watch':P.tries===0&&P.hints===0&&!P.helped?'first':(P.hints||P.helped)&&P.tries<2?'hint':'retry';
- const extra=P.shown?'':ins.kinds.has('For')&&m.world>=4&&m.world<6&&key!=='make'?praise('loop'):ins.kinds.has('Def')&&m.world===7?praise('func'):'';
+ const gave=m=>/^\s*def /m.test(m.start||m.code||'');   // the card was already there: no “you made a function”
+ const extra=P.shown?'':ins.kinds.has('For')&&m.world>=4&&m.world<6&&key!=='make'?praise('loop'):ins.kinds.has('Def')&&m.world===7&&!gave(m)?praise('func'):'';
  const praiseText=praise(key)+(extra?' '+extra:'');
  const nx=nextInWorld(m),k=first?(wasAll?'big':'up'):'good',mo=memoOf(m.id);
  P.next=wasAll?{t:bossOn()?'🏁 '+L('보스 등장!','Boss time!'):nx?L('다음 미션','Next mission'):L('학교로','To the school'),f:()=>worldComplete(w)}:nextOf(m);runbar();
@@ -10268,7 +10477,7 @@ function success(code,o={}){P.won=true;if(P.job)return jobDone(code);if(P.m.memo
    ${apples||xp?`<div class="rew">${apples?`<span>+${apples} 🍎</span>`:''}${first?'<span>+1 🎟️</span>':''}<span>+${xp} XP</span>${newBonus?`<span class="bn">⭐ ${L('도전 성공!','Challenge done!')}</span>`:''}${up?`<span class="bn">🆙 ${L(`레벨 ${S.lvl}!`,`Level ${S.lvl}!`)}</span>`:''}</div>`:''}
    ${gift?`<div class="rbgift">🎁 ${L('가게 선물','Shop gift')}: ${gift.ic} ${esc(gift.name)}</div>`:''}
    ${m.bonus&&!S.done[m.id].b?`<div class="bonusbox">⭐ <b>${L('도전 미션','Challenge')}</b> ${esc(LANG==='en'?m.bonus.en:m.bonus.ko)}<button class="btn ghost small" type="button" data-act="close">${L('도전해 볼래요','I’ll try')}</button></div>`:''}
-   ${typeof coachLine==='function'?coachLine(k):''}${pybSay(P.errSeen?'fixed':key==='predict'&&o.predicted?'predict':ins.kinds.has('Def')?'func':ins.kinds.has('If')?'cond':ins.kinds.has('For')||ins.kinds.has('While')?'loop':'win')}
+   ${typeof coachLine==='function'?coachLine(k):''}${pybSay(P.errSeen?'fixed':key==='predict'&&o.predicted?'predict':ins.kinds.has('Def')&&!gave(m)?'func':ins.kinds.has('If')?'cond':ins.kinds.has('For')||ins.kinds.has('While')?'loop':'win')}
    ${mo&&!memoDone_(mo.id)?`<button class="btn ghost memo" type="button" data-act="memo">⌨️ ${L('기억해서 써 보기','Now from memory')} <small>${L('하고 싶으면 해 봐요','If you like')} · +10 🍎</small></button>`:''}
    <div class="row"><button class="btn ghost" type="button" data-act="again">🔄 ${L('다시 하기','Again')}</button><button class="btn ghost" type="button" data-act="shop">🍔 ${L('가게로','To the shop')}</button><button class="btn" type="button" data-act="next">${P.next.t} ▶</button></div>${goHit?goHome():''}`,
    {cls:'result',acts:{again:()=>()=>openMission(m.id),shop:()=>()=>go('home'),next:()=>P.next.f,memo:()=>()=>openMission(mo.id)}})},900)}
@@ -10576,7 +10785,7 @@ const LR_HOME={seq:['어른을 로봇이라고 하고 잼 샌드위치 만드는
  fix:['어른이 일부러 한 군데 틀린 길 안내를 하고, 아이가 버그를 찾아 고쳐요.','A grown-up gives directions with one mistake on purpose, and the child finds and fixes the bug.']};
 const pyNx=()=>{for(const skip of [true,false])for(const w of LIVE()){if(!worldOpen(w.n)||!pyOpen(w.n)||(skip&&S.pass&&S.pass[w.n]))continue;for(const m of w.missions)if(!doneM(m.id)&&!lateM(m)&&missionOpen(m)){const t=plusPair(m.title);return {go:m.id,t:[`${w.n}. ${t[0]}`,`${w.n}. ${t[1]}`]}}}return null};function learnSummary(){const pl=(n,w)=>`${n} ${w}${n===1?'':'s'}`;   // pyNx: nx (PLAN contract), the next school mission this child can start now (its place open and not locked) as a ?go= unit, or null
  const ws=LIVE(),wOf=id=>ws.find(w=>LR_W[w.n-1]===id),fixM=ws.flatMap(w=>w.missions.filter(m=>m.kind==='fix'));
- const prog=id=>{if(id==='fix'){const d=fixM.filter(m=>doneM(m.id)).length;return [d,fixM.length]}const w=wOf(id);return w?[worldDone(w),w.missions.length]:[0,0]};
+ const prog=id=>{if(id==='fix'){const d=fixM.filter(m=>doneM(m.id)).length;return [d,fixM.length]}const w=wOf(id);return w?[worldDone(w),worldSize(w)]:[0,0]};
  const areas=LR_AREAS.map(([id,icon,name,ids,school])=>({id,name,icon,...(school?{school}:{}),skills:ids.map(k=>{const [d,t]=prog(k),x=typeof LR!=='undefined'&&LR.stat?LR.stat(k):null;
   return {id:k,name:LR_SK[k],st:t&&d>=t?2:d||x&&x.r?1:0,p:t?Math.round(d/t*100)/100:0,...(x?{r:x.r,w:x.w}:{})}})}));
  const nAll=ws.reduce((t,w)=>t+w.missions.length,0),nDone=Object.keys(S.done).filter(id=>MBY[id]).length,nMemo=MEMOS.filter(m=>memoDone_(m.id)).length;
